@@ -34,12 +34,7 @@
 ## Combursa · 26/11/2026
 
 Respuestas de Jaime y comprobaciones en el
-[catálogo de corte](./assa-combursa-catalogo.md#respuestas-de-taller).
-
-| Duda | Pendiente | Mientras tanto |
-| --- | --- | --- |
-| Q-ASC09 | Tamara tiene que guardar el dibujo de la `430127-0068`. | Corte a mano. |
-| Q-ASC11 | Preguntar a Tamara qué hacer cuando difieren la plantilla y el último corte guardado. | Se mantiene el criterio vigente del catálogo. |
+[catálogo de corte](./assa-combursa-catalogo.md#respuestas-de-taller). Todas resueltas el 30/11/2026.
 
 - **Q-ASC01 y Q-ASC02.** Las cortinas `410xxx` se cortan a máquina, se cosen
   y van en sus palets, sin envarillar. El dibujo corresponde a la referencia
@@ -49,14 +44,18 @@ Respuestas de Jaime y comprobaciones en el
   La `410130-0172` sigue a mano. Lleva PLASTEL negra de 2.040 mm, PVC
   negro de 900 g y lona de 3 mm. Los materiales comparten DXF con tiradas
   separadas.
-- **Q-ASC06 · 420148-0115 (Iván, 27/11/2026).** No está en las plantillas. Se hizo una
-  sola vez, en el LOTE 23-05 (`AR.26.02151`, dibujo 2, 4 uds.): rectángulo de 9.815 × 661
-  (terminado 9.805 × 595, el de la ficha). La web la corta así y avisa del origen.
-  Tamara lo verá al contestar sus dudas.
+- **Q-ASC06 · 420148-0115 (30/11/2026).** La oficina la guardó en `COMBURSA (CRAWFORD).dwg`
+  a 9.815 × 661, la medida del LOTE 23-05. La web la corta por la plantilla.
 - **Q-ASC08 · 420148-0118 (Iván, 27/11/2026).** La plantilla la dibuja a NT 600
   (10.615 × 661) y así se cortó en el LOTE 17-10, pero el pedido ROBA010646
   (`AR.26.04884`, posición 70) y RPS dicen NT 900: se hizo mal. La web la corta a
-  10.615 × 961, el ancho de las NT 900 de la familia. Falta corregir la plantilla.
+  10.615 × 961. La oficina corrigió la plantilla a 961 el 30/11/2026 y la web la corta
+  por la plantilla, sin aviso.
+- **Q-ASC09 · 430127-0068 (30/11/2026).** La oficina guardó el cuerpo en
+  `COMBURSA (CRAWFORD).dwg`: 3.803 × 691 con 14 agujeros y 2 rayas de rotulador, con su
+  canalón. La web ya la corta.
+- **Q-ASC11 (Iván, 30/11/2026).** Manda siempre la plantilla. Los cortes anteriores solo
+  sirven de comprobación y no se toman al 100 %: pueden estar mal.
 - **420150-0126 (27/11/2026).** ASSA cambió la referencia a NW 2.900
   (pedido ROBA012908, `AR.26.05801`, posición 90: «Clad w.r.c NW2900 NH3400
   NT600») y la oficina actualizó `COMBURSA (CRAWFORD).dwg`: cuerpo de
@@ -261,7 +260,7 @@ Q-GAN05–09 permanecen contestadas; estas preguntas no reabren sus respuestas.
 
 - **430127-0023.** Resuelta en Q-ASC04 (27/11/2026): NT 600 y NB 2.900 según el pedido del cliente.
 - **430172-0010.** El maestro dibuja 9.860 × 966 mm y un canalón de 3.660 mm. Con NB 3.250 y NH 3.200 mm, la línea necesita otro juego. Falta confirmar si la referencia del pedido corresponde al dibujo.
-- **420148-0115.** Resuelta en Q-ASC06 (27/11/2026): se corta a 9.815 × 661 mm por el dibujo del LOTE 23-05.
+- **420148-0115.** Resuelta en Q-ASC06: está en la plantilla desde el 30/11/2026 (9.815 × 661 mm).
 - **Cortinas 410129-0117, 410130-0175, 410170-0001 y 410171-0001.** Resuelta
   la preparación por materiales el 27/11/2026. Véase el
   [contraste de cortinas](./assa-combursa-cortinas-410.md).

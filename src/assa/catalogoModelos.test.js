@@ -59,20 +59,29 @@ it('corta la 420150-0126 con NB2900 de la plantilla del 27/11/2026 aunque RPS si
   expect(agujeros.length + calcularDesdePlantilla(linea).pieza.entidades.circulos.filter(c => c.r === 7).length).toBe(12);
 });
 
-it('corta la 420148-0118 a NT900 (10615 × 961) aunque la plantilla la dibuje a NT600', () => {
+it('corta la 420148-0118 a NT900 (10615 × 961) como la plantilla corregida el 30/11/2026', () => {
   const linea = { ...techo, CodArticle: '0K420148-0118', descripcion: 'CLADDING NW3250 NH3680 NT900' };
   const lote = prepararLote(fecha, [linea]);
   expect(lote.lineas[0]).toMatchObject({ estado: 'validado', corteMm: [10615, 961] });
-  expect(lote.lineas[0].avisos.join(' ')).toMatch(/NT900/);
+  expect(calcularDesdePlantilla(linea).fuentePlantilla.fichero).toBe('COMBURSA (CRAWFORD).dwg');
   expect(prepararLote(fecha, [{ ...linea, descripcion: 'CLADDING NW3250 NH3680 NT600' }]).lineas[0].estado).toBe('a-mano');
 });
 
-it('corta la 420148-0115 por el dibujo del LOTE 23-05 aunque no esté en la plantilla', () => {
+it('corta la 420148-0115 por la plantilla (guardada por la oficina el 30/11/2026)', () => {
   const linea = { ...techo, CodArticle: 'H0K420148-0115', descripcion: 'CLADDING NW3250 NH3280 NT600 CONFIGURATION:' };
   const lote = prepararLote(fecha, [linea]);
   expect(lote.lineas[0]).toMatchObject({ estado: 'validado', corteMm: [9815, 661] });
-  expect(lote.lineas[0].avisos.join(' ')).toMatch(/LOTE 23-05/);
-  expect(calcularDesdePlantilla(linea).fuentePlantilla.fichero).toBe('LOTE 23-05.dwg');
+  expect(calcularDesdePlantilla(linea).fuentePlantilla.fichero).toBe('COMBURSA (CRAWFORD).dwg');
+});
+
+it('corta la 430127-0068 con el cuerpo y el canalón que guardó la oficina el 30/11/2026', () => {
+  const linea = { ...techo, CodArticle: 'H0K430127-0068', descripcion: 'ROOF CURTAIN WITH RAIN CHANNEL DS6060P NW3750 NT600 CONFIGURATION:' };
+  const g = calcularDesdePlantilla(linea);
+  expect(g.estado).toBe('generado');
+  expect(g.fuentePlantilla.fichero).toBe('COMBURSA (CRAWFORD).dwg');
+  expect(g.pieza.medidasMm).toEqual([3803, 691]);
+  expect(g.canalon).toBeTruthy();
+  expect(prepararLote(fecha, [linea]).lineas[0].estado).toBe('validado');
 });
 
 it('usa el cuerpo y el canalón de la 0005 para la 0010 con las cotas confirmadas', () => {
