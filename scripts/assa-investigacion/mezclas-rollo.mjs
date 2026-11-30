@@ -69,8 +69,8 @@ async function capturarRps(fechas) {
       if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
       const { lineas, programas, paletsOficina } = await respuesta.json();
       datos = { fecha, paletsOficina, recogido: new Date().toISOString(),
-        lineas: lineas.map(({ IDOrderLine, CodOrder, NumLine, CodArticle, cantidad, palet, corteMm, estado, descripcion }) =>
-          ({ IDOrderLine, CodOrder, NumLine, CodArticle, cantidad, palet, corteMm, estado, descripcion })),
+        lineas: lineas.map(({ IDOrderLine, CodOrder, NumLine, CodArticle, cantidad, palet, corteMm, estado, descripcion, of_, entregaSolicitada }) =>
+          ({ IDOrderLine, CodOrder, NumLine, CodArticle, cantidad, palet, corteMm, estado, descripcion, of_, entregaSolicitada })),
         programas: programas.map(({ codigo, material, palet, tipo }) => ({ codigo, material, palet, tipo })) };
     } catch (error) {
       datos = { fecha, error: error.message };
