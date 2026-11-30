@@ -179,7 +179,25 @@ export const caidaCorteAguas = (aguas, w) => (aguas * w) / (w - 20);
 // Cabeza: perfil de ancho `w` (sin orejas) y alto `h`, con orejas de `oreja` mm a cada lado. `puentes`: las
 // orejas son de los puentes de Hijos de Pedro López (sin ollaos, con sus marcas). `correas`: orejas sin ollaos y
 // una raya bajo cada cinta.
-function cabeza(f, w, h, oreja, ollaos, hecha, ventana, cremallera = false, puentes = false, marcaDesdeHecha, correas = false) {
+// Ganchos corazón (plantilla de Hijos de Pedro López, «RECOGE CON GANCHOS CORAZÓN.dwg», 0210217 y 0214565; Iván,
+// 30/11/2026): cualquier recogida que se llame así, también la propia de un cliente.
+export const esGanchosCorazon = (nombre) => /GANCHOS CORAZ[OÓ]N/i.test(nombre ?? '');
+// En el paño, la raya de la cinta (C.S.) a 7 cm por dentro de la lona hecha; los ganchos sobre ella, del primero al
+// último a 5 cm de sus puntas, repartidos a unos 25 cm (25,85 en 0214565).
+const CS_DESDE_HECHA = 70, GANCHO_A_PUNTA = 50, PASO_GANCHOS = 250;
+// En el contorno, la raya de delante a 17 cm por dentro de la lona hecha (0210217); la de detrás, en el doblez de
+// la bastilla de enfundar.
+export const CS_CONTORNO_DELANTE = 170;
+export function posicionesGanchos(desde, hasta) {
+  const a = desde + GANCHO_A_PUNTA, b = hasta - GANCHO_A_PUNTA;
+  if (b <= a) return [r1((desde + hasta) / 2)];
+  const n = Math.max(2, Math.round((b - a) / PASO_GANCHOS) + 1);
+  return Array.from({ length: n }, (_, k) => r1(a + ((b - a) * k) / (n - 1)));
+}
+// Los del contorno, a mitad de camino entre los del paño: el cordón va en zig-zag (17,7 y 43,5… en 0214565).
+export const ganchosIntermedios = (ys) => ys.slice(1).map((y, k) => r1((ys[k] + y) / 2));
+
+function cabeza(f, w, h, oreja, ollaos, hecha, ventana, cremallera = false, puentes = false, marcaDesdeHecha, correas = false, ganchos = false) {
   const W = w + 2 * oreja, p = pieza(W, h);
   const ag = f.tipo === 'TIPO 03' ? aguasArquilladas(f, w, h) : null;
   const ch = f.tipo === 'TIPO 04' ? esquinasChaflan(f, w, h) : null;
@@ -228,7 +246,15 @@ function cabeza(f, w, h, oreja, ollaos, hecha, ventana, cremallera = false, puen
   // Ollaos sobre la lona hecha, centrada en el perfil; en las orejas, dos más.
   const off = x0 + (w - hecha * 10) / 2;
   for (const pos of ollaos) p.ollaos.push([off + pos * 10, BORDE]);
-  if (oreja && !puentes && !correas) for (const d of [45, 115]) if (d < oreja) p.ollaos.push([d, BORDE], [W - d, BORDE]);
+  if (oreja && !puentes && !correas && !ganchos) for (const d of [45, 115]) if (d < oreja) p.ollaos.push([d, BORDE], [W - d, BORDE]);
+  if (oreja && ganchos) {
+    // Ganchos corazón: la oreja, sin ollaos; la raya C.S. de la lona hecha (3,5 cm sobre la base) hasta lo alto de
+    // la oreja, entera en el plano (`p.ganchosCs`) y en el corte sus dos puntas, como la cremallera.
+    const xs = [off + CS_DESDE_HECHA, off + hecha * 10 - CS_DESDE_HECHA];
+    p.ganchosCs = xs.map((x) => [x, 35, x, altoOreja]);
+    p.ganchos = posicionesGanchos(35, altoOreja);
+    for (const x of xs) { marca(p, x, 35, x, 60); marca(p, x, altoOreja - 25, x, altoOreja); }
+  }
   if (oreja && correas) {
     // En el plano se dibuja cada cinta entera (`p.correas`: la altura de su borde de abajo).
     p.correas = rayasCorreas(altoOreja);
@@ -284,7 +310,7 @@ function cabeza(f, w, h, oreja, ollaos, hecha, ventana, cremallera = false, puen
 // oreja de cada cabeza), o `null` si esa cabeza no cierra con orejas (solo la marca del centro).
 // `hebillas`: delante y detrás, la altura (mm desde cada borde del contorno) de la raya de cada hebilla, si esa
 // cabeza recoge con correas.
-function contorno(el, marcasHombro, rebajeLado = 0, marcasAtras = marcasHombro, hebillas = {}) {
+function contorno(el, marcasHombro, rebajeLado = 0, marcasAtras = marcasHombro, hebillas = {}, ganchos = {}) {
   const r = el.result, i = el.input;
   const A = r.panoContorno.ancho * 10, B = r.panoContorno.alto * 10, Bt = (r.panoContorno.altoAtras ?? r.panoContorno.alto) * 10;
   const m = Bt !== B ? HOLGURA_TRAPECIO : 0, H = Math.max(B, Bt) + 2 * m, p = pieza(A, H);
@@ -309,6 +335,19 @@ function contorno(el, marcasHombro, rebajeLado = 0, marcasAtras = marcasHombro, 
     for (const v of alturas ?? []) {
       marca(p, u, yb(u) + v, de, yb(de) + v); marca(p, u, yt(u) - v, de, yt(de) - v);
       p.hebillas.push([u === 10 ? 0 : A, v]);
+    }
+  }
+  // Ganchos corazón: en cada punta que recoge con ellos, una raya en los dos laterales, de la lona hecha (3,5 cm del
+  // borde) a lo alto de la oreja de su paño, con los ganchos a mitad de camino entre los del paño. Detrás va en el
+  // doblez de la bastilla; delante, a 17 cm por dentro de la lona hecha (0210217). En el corte, sus dos puntas.
+  p.ganchosCs = [];
+  for (const [g, u] of [[ganchos.delante, uDelante + CS_CONTORNO_DELANTE], [ganchos.atras, A - DOBLEZ_BASTILLA]]) {
+    if (!g) continue;
+    for (const [y0, s] of [[yb(u), 1], [yt(u), -1]]) {
+      p.ganchosCs.push({ u, desde: y0 + s * 35, hasta: y0 + s * g.alto, ganchos: g.ys.map((y) => y0 + s * y) });
+      // Detrás con bastilla, el arranque ya lo marca el doblez.
+      if (!(g === ganchos.atras && i.bastillaEnfundar)) marca(p, u, y0 + s * 35, u, y0 + s * 60);
+      marca(p, u, y0 + s * (g.alto - 25), u, y0 + s * g.alto);
     }
   }
   const centro = H / 2;
@@ -643,14 +682,14 @@ export function cortarLonasAltas(elementos, x0 = 0, letras = null, extras = [], 
     const longitudinal = aguasLongitudinales(el.input);
     if (longitudinal && soportada(el)) throw Error(soportada(el));
     const i = el.input;
-    const { d, t, ventana, marcasHombro, marcasAtras, rebajeLado, puentes, hebillas } = cabezasLona(el);
+    const { d, t, ventana, marcasHombro, marcasAtras, rebajeLado, puentes, hebillas, ganchos } = cabezasLona(el);
     if (ventana) out.avisos.push(`${el.of}: ventana marcada con rotulador y su tapa de ${ventana[0] / 10 + 3} × ${ventana[1] / 10 + 3}; revisar la altura de la ventana.`);
     if (puentes) out.avisos.push(`${el.of}: ${i.recogeAtras}: rebaje de ${rebajePuentes(el) / 10} cm detrás en el contorno y orejas sin ollaos; revisarlo.`);
     for (let u = 0; u < (i.cantidad || 1); u++) {
       const L = letras?.get(el)?.[u] ?? '';
       const soldado = longitudinal ? piezasContornoSoldado(el, L ? 1 : union, L.toLowerCase()) : null;
       if (soldado && !L) union += 2;
-      const c = soldado ? structuredClone(soldado.techo) : contorno(el, marcasHombro, rebajeLado, marcasAtras, hebillas);
+      const c = soldado ? structuredClone(soldado.techo) : contorno(el, marcasHombro, rebajeLado, marcasAtras, hebillas, ganchos);
       const conEmpate = c.h > ROLLO && c.w > ROLLO;
       if (conEmpate) { out.conTira = true; out.altoTira = Math.max(out.altoTira, c.w - ROLLO + EMPATE); }
       const entera = conEmpate && tira !== 'empatada' ? contornoConTiraEntera(c, L ? 1 : union, L.toLowerCase()) : null;
@@ -768,9 +807,10 @@ function cabezasLona(el) {
   const ollaosAtr = i.modoOllaos === 'REPARTIDOS' ? completas(r.ollaos.anchoAtras ?? r.ollaos.ancho, r.reparto.atras) : r.reparto.atras;
   const ventana = i.ventana && i.ventanaAncho > 0 && i.ventanaAlto > 0 ? [i.ventanaAncho * 10, i.ventanaAlto * 10] : null;
   const correasDel = esCorreas(i.recogeDelante) && orejaDelante > 0, correasAtr = esCorreas(i.recogeAtras) && oreja > 0;
-  const d = cabeza(f, anchoPerfil, del.alto * 10, orejaDelante, ollaosDel, hecha.ancho, ventana, /CREMALLERA/.test(i.recogeDelante ?? ''), false, undefined, correasDel);
+  const ganchosDel = esGanchosCorazon(i.recogeDelante) && orejaDelante > 0, ganchosAtr = esGanchosCorazon(i.recogeAtras) && oreja > 0;
+  const d = cabeza(f, anchoPerfil, del.alto * 10, orejaDelante, ollaosDel, hecha.ancho, ventana, /CREMALLERA/.test(i.recogeDelante ?? ''), false, undefined, correasDel, ganchosDel);
   const t = cabeza(f, anchoPerfilTra, tra.alto * 10, oreja, ollaosAtr, hecha.anchoAtras ?? hecha.ancho, null, /CREMALLERA/.test(i.recogeAtras ?? ''), puentes && oreja > 0,
-    puentes && oreja > 0 ? marcaOrejaPuentes(el.paramsSnapshot, i.recogeAtras) : undefined, correasAtr);
+    puentes && oreja > 0 ? marcaOrejaPuentes(el.paramsSnapshot, i.recogeAtras) : undefined, correasAtr, ganchosAtr);
   // Marcas del hombro en cada punta del contorno, solo si esa cabeza cierra con orejas (Iván, 21/10/2026: «solo
   // se hacen si el paño cierra con oreja o similar»; si no, solo la del centro, como a mano en AR2605088 con
   // cremallera), a la altura de su oreja: delante la del delantero y detrás la del trasero (AR2605158: 81,5 con
@@ -788,16 +828,19 @@ function cabezasLona(el) {
   // Hebillas en el contorno, a la altura de las cintas de cada paño (con la trasera a la línea por arriba, lo que
   // el trasero se queda corto por abajo, como las marcas del hombro).
   const hebillas = { delante: d.p.correas?.map((y) => y + bajaDelantera) ?? null, atras: t.p.correas?.map((y) => y + bajaTrasera) ?? null };
-  return { f, d, t, oreja, orejaDelante, anchoPerfil, anchoPerfilTra, ventana, ollaosDel, ollaosAtr, marcasHombro, marcasAtras, bajaTrasera, bajaDelantera, rebajeLado, puentes, hebillas };
+  // Ganchos corazón en el contorno: hasta lo alto de la oreja de cada paño y a mitad de camino entre sus ganchos.
+  const enContorno = (p, baja) => (p.ganchos ? { alto: p.ganchosCs[0][3] + baja, ys: ganchosIntermedios(p.ganchos).map((y) => y + baja) } : null);
+  const ganchos = { delante: enContorno(d.p, bajaDelantera), atras: enContorno(t.p, bajaTrasera) };
+  return { f, d, t, oreja, orejaDelante, anchoPerfil, anchoPerfilTra, ventana, ollaosDel, ollaosAtr, marcasHombro, marcasAtras, bajaTrasera, bajaDelantera, rebajeLado, puentes, hebillas, ganchos };
 }
 
 // Las tres piezas de una lona alta (en mm, sin colocar) y sus datos, para el dibujo de confección del plano.
 export function piezasLona(el) {
   const i = el.input, r = el.result;
-  const { marcasHombro, marcasAtras, rebajeLado, ollaosDel, ollaosAtr, hebillas, ...resto } = cabezasLona(el);
+  const { marcasHombro, marcasAtras, rebajeLado, ollaosDel, ollaosAtr, hebillas, ganchos, ...resto } = cabezasLona(el);
   const lat = i.modoOllaos === 'REPARTIDOS' ? completas(r.ollaos.largo, r.reparto.laterales) : r.reparto.laterales;
   const soldado = aguasLongitudinales(i) ? piezasContornoSoldado(el) : null;
-  const c = soldado ? soldado.techo : contorno(el, marcasHombro, rebajeLado, marcasAtras, hebillas);
+  const c = soldado ? soldado.techo : contorno(el, marcasHombro, rebajeLado, marcasAtras, hebillas, ganchos);
   return { ...resto, c, ...(soldado ? { soldado } : {}), ollaos: { delante: ollaosDel, atras: ollaosAtr, laterales: lat }, marcasHombro, marcasAtras, rebajeLado };
 }
 

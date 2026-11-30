@@ -40,6 +40,18 @@ function pintar(L, p, t) {
   for (const a of p.arcos) { const [x, y] = t(a.x, a.y); L.g.arcos.push({ capa: 'DISCO1', x, y, r: a.r / 10, desde: a.desde, hasta: a.hasta }); }
 }
 
+// Un gancho corazón (como el bloque «GANCHO CORAZON (alzado)» de la plantilla): la placa sobre la raya y la nariz
+// hacia `lado` (+1 o −1), a lo ancho del plano; con `vertical`, la nariz va hacia arriba o abajo (contorno).
+const H_NOTA = 5;
+const NOTA_CS = 'C.S. POR REVÉS +\nGANCHOS CORAZÓN POR DERECHO', NOTA_BENF = 'GANCHOS CORAZÓN\nPOR DERECHO EN B.ENF.';
+// Ancho aproximado de un texto en Arial (el renglón más largo), para apartarlo de lo que tiene al lado.
+const anchoTexto = (texto, h) => Math.max(...texto.split('\n').map((l) => l.length)) * h * 0.62;
+function gancho(L, x, y, lado, vertical = false) {
+  const pts = [[-1.2, 0], [1.2, 0], [0.8, 0.6], [0.35, 0.6], [0.35, 1.6], [-0.35, 1.6], [-0.35, 0.6], [-0.8, 0.6]];
+  const t = ([a, b]) => (vertical ? [x + a, y + lado * b] : [x + lado * b, y + a]);
+  L.g.polilineas.push({ capa: 'referencias', puntos: pts.map(t), cerrada: true });
+}
+
 // Rosa de terminado de una cabeza: 1 cm por dentro en los lados y arriba, 3,5 cm sobre la base (AR2605120).
 function rosaCabeza(L, f, x0, w, h, t) {
   const r = f.r, ag = f.aguas, i = 10, base = 35;
@@ -176,9 +188,29 @@ function confeccionLona(L, el, X, Y, letras = ['']) {
     L.texto('CORREAS EN ESQUINA', x0 + ancho / 2, Y + Math.max(...alturas) / 10 + 8, 5);
   };
 
+  // Ganchos corazón en un paño (plantilla de Hijos de Pedro López): la raya C.S. entera, los ganchos sobre ella y
+  // las notas de confección: arriba enfundar 1 cm, abajo bastilla normal de 3 con ollaos y la de 3 en las orejas.
+  const ganchosCabeza = (x0, p, ancho, alto, oreja) => {
+    if (!p.ganchosCs) return;
+    const t = enPlano(x0, Y);
+    for (const [a, b, c, d] of p.ganchosCs) {
+      const [x1, y1] = t(a, b), [x2, y2] = t(c, d);
+      L.linea('ROTULADOR', x1, y1, x2, y2);
+      for (const y of p.ganchos) gancho(L, x1, Y + y / 10, a < p.w / 2 ? -1 : 1);
+      // La nota junto a cada raya, por dentro del paño (los ganchos miran hacia fuera) y a lo largo de ella, en dos
+      // renglones para que quepa en grande.
+      L.texto(NOTA_CS, x1 + (a < p.w / 2 ? 8 : -8), (y1 + y2) / 2, H_NOTA, 90);
+    }
+    const yAlto = Y + p.ganchosCs[0][3] / 10;
+    L.texto('ENFUNDAR 1 CM', x0 + ancho / 2, Y + alto - 10, H_NOTA);
+    L.texto('B.N. (3) + OLLAOS', x0 + ancho / 2, Y + 9, H_NOTA);
+    for (const xo of [x0 + oreja / 2, x0 + ancho - oreja / 2]) L.texto('BN (3)', xo, (Y + yAlto) / 2, 4, 90);
+  };
+
   // Paño delantero (con orejas si recoge delante).
   const oD = P.orejaDelante / 10;
   pintar(L, P.d.p, enPlano(xDel, Y));
+  ganchosCabeza(xDel, P.d.p, W, H, oD);
   rosaCabeza(L, P.f, P.orejaDelante, P.anchoPerfil, H * 10, enPlano(xDel, Y));
   const eD = escaleraCabeza(P.ollaos.delante.length);
   orejas(xDel, W, oD, P.d.altoOreja, eD.bajan);
@@ -212,6 +244,7 @@ function confeccionLona(L, el, X, Y, letras = ['']) {
 
   // Paño trasero (con orejas si recoge con goma).
   pintar(L, P.t.p, enPlano(xTra, Y));
+  ganchosCabeza(xTra, P.t.p, Wt, Ht, o);
   rosaCabeza(L, P.f, P.oreja, P.anchoPerfilTra, Ht * 10, enPlano(xTra, Y));
   const eT = escaleraCabeza(P.ollaos.atras.length);
   orejas(xTra, Wt, o, P.t.altoOreja, eT.bajan, P.puentes ? marcaOrejaPuentes(el.paramsSnapshot, i.recogeAtras) : undefined);
@@ -235,6 +268,33 @@ function confeccionLona(L, el, X, Y, letras = ['']) {
   const g = P.c.geo, uD = g.uDelante, uA = g.uAtras;
   L.g.polilineas.push({ capa: 'referencias', puntos: [[uD, g.yb(uD) + 35], [uD, g.yt(uD) - 35], [uA, g.yt(uA) - 35], [uA, g.yb(uA) + 35]].map(([u, v]) => tc(u, v)), cerrada: true });
   L.texto(R(1), xCon + B / 2, Y + A / 2 - 4, 14);
+  // Ganchos corazón en el contorno: las rayas de cada punta enteras, sus ganchos y la nota junto a cada raya, por
+  // dentro de la pieza (0210217). Y el derecho de la lona, bajo la letra, como en la plantilla.
+  if (P.c.ganchosCs?.length) {
+    const conBastilla = Boolean(i.bastillaEnfundar);
+    for (const z of P.c.ganchosCs) {
+      const atras = z.u > A * 5;
+      const [x1, y1] = tc(z.u, z.desde), [x2, y2] = tc(z.u, z.hasta);
+      L.linea('ROTULADOR', x1, y1, x2, y2);
+      for (const v of z.ganchos) { const [x, y] = tc(z.u, v); gancho(L, x, y, atras ? 1 : -1, true); }
+      const nota = atras && conBastilla ? NOTA_BENF : NOTA_CS;
+      // Por dentro de la pieza, del lado contrario a los ganchos. En el lateral de la izquierda bajan las cotas en
+      // escalera de los ollaos: ahí la nota va pasada la escalera.
+      const izquierda = x1 < x2, anchoNota = anchoTexto(nota, H_NOTA);
+      const finEscalera = x1 + 1 + PASO_ESCALERA * P.ollaos.laterales.length + 6;
+      const xNota = izquierda ? Math.max((x1 + x2) / 2, finEscalera + anchoNota / 2) : (x1 + x2) / 2;
+      L.texto(nota, xNota, y1 + (atras ? -9 : 9), H_NOTA);
+    }
+    // Las puntas y el derecho, en el centro; las puntas, apartadas de la línea del empate de la tira, que va por el medio.
+    L.texto('DERECHO', xCon + B / 2, Y + A / 2 - 17, 8);
+    for (const [u, lado, signo] of [[0, 'DELANTE', 1], [A * 10, 'ATRÁS', -1]]) {
+      L.texto(conBastilla ? `${lado} · B.ENF. (5)` : lado, xCon + B / 2 + 35, Y + u / 10 + signo * 17, H_NOTA);
+    }
+    // La bastilla de los laterales, por fuera de cada lado (dentro van los ollaos y su escalera).
+    const uM = A * 5;
+    L.texto('B.N. (3) + OLLAOS', xCon + g.yb(uM) / 10 - 5, Y + A / 2, H_NOTA, 90);
+    L.texto('B.N. (3) + OLLAOS', xCon + g.yt(uM) / 10 + 5, Y + A / 2, H_NOTA, 90);
+  }
   // Hebillas de las correas, en los dos laterales de cada punta que recoge con correas: a la altura de la cinta
   // del paño, de la punta hacia dentro, y acotadas sobre la lona hecha (AR2504631: 15 y 52,5).
   for (const [lado, u0, signo] of [[A * 10, A * 10, -1], [0, 0, 1]]) {
