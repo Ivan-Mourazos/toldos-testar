@@ -945,9 +945,6 @@ export default function App() {
     <CorteMaquinaContexto.Provider value={{ settings: workflowSettings, usuario: currentUser, preguntar: askForConfirmation, notify }}>
     <EstadoBotContexto.Provider value={workflowSettings?.corteDirectoEnabled ? null : estadoDelBot}>
     <main className={`app-shell${activeTab === 'order' ? ' is-new-order' : ''}`}>
-      {/* Cabecera como la de CoordinaOT (diseño 29/09/2026, estilo CoordinaOT): del color de
-          la página, logo a la izquierda, pestañas como teclas sueltas y, a la derecha, el modo
-          y «Soy» como su chip de usuario. Las clases salen de src/client/coordina/. */}
       <CargandoPedido numero={cargandoCoordina} />
       <header className="cabecera glass-header">
         <div className="cabecera-logo">
@@ -966,23 +963,24 @@ export default function App() {
             </svg>
           </h1>
         </div>
-        <nav className="cabecera-pestanas tira-3d glass-chip" aria-label="Vistas">
-          <TabButton active={activeTab === 'order'} disabled={working === 'review'} label="Nuevo pedido" onClick={() => irAPestana('order')} />
-          <TabButton active={activeTab === 'reviews'} disabled={working === 'review'} label="Pedidos" count={pendingCount} onClick={() => irAPestana('reviews')} />
-          {/* Iván, 11/11/2026: los generados en su propia pestaña; en Pedidos, lo pendiente y lo de hoy. */}
-          <TabButton active={activeTab === 'historial'} disabled={working === 'review'} label="Historial" onClick={() => irAPestana('historial')} />
-          {/* Iván, 24/11/2026: «Planos a corte» (antes «DXF a CMT»), junto al trabajo diario y antes de los ajustes. */}
-          <TabButton active={activeTab === 'cmt'} disabled={working === 'review'} label="Planos a corte" onClick={() => irAPestana('cmt')} />
-          <TabButton active={activeTab === 'parameters'} disabled={working === 'review'} label="Parámetros" onClick={() => irAPestana('parameters')} />
-          <TabButton active={activeTab === 'settings'} disabled={working === 'review'} label="Configuración" onClick={() => irAPestana('settings')} />
-          {/* Iván, 02/10/2026: fuera el enlace a la web vieja de remolques; se hacen en Nuevo pedido. */}
+        <nav className="cabecera-pestanas" aria-label="Vistas">
+          <div className="cabecera-grupo">
+            <TabButton active={activeTab === 'order'} disabled={working === 'review'} label="Nuevo pedido" onClick={() => irAPestana('order')} />
+            <TabButton active={activeTab === 'reviews'} disabled={working === 'review'} label="Pedidos" count={pendingCount} onClick={() => irAPestana('reviews')} />
+            <TabButton active={activeTab === 'historial'} disabled={working === 'review'} label="Historial" onClick={() => irAPestana('historial')} />
+            <TabButton active={activeTab === 'cmt'} disabled={working === 'review'} label="Planos a corte" onClick={() => irAPestana('cmt')} />
+          </div>
+          <div className="cabecera-grupo">
+            <TabButton active={activeTab === 'parameters'} disabled={working === 'review'} label="Parámetros" onClick={() => irAPestana('parameters')} />
+            <TabButton active={activeTab === 'settings'} disabled={working === 'review'} label="Configuración" onClick={() => irAPestana('settings')} />
+          </div>
         </nav>
-        <BuscadorCabecera pedidos={pendingReviews.todos} cargando={pendingReviews.loading} onElegir={(pedido) => {
-          // El mismo camino que un pedido que manda CoordinaOT: Pedidos lo abre en cuanto lo tiene.
-          irAPestana('reviews');
-          setRevisarAlCargar(pedido.orderCode.replace(/[.\s-]/g, '').toUpperCase());
-        }} />
         <div className="cabecera-derecha">
+          <BuscadorCabecera pedidos={pendingReviews.todos} cargando={pendingReviews.loading} onElegir={(pedido) => {
+            // El mismo camino que un pedido que manda CoordinaOT: Pedidos lo abre en cuanto lo tiene.
+            irAPestana('reviews');
+            setRevisarAlCargar(pedido.orderCode.replace(/[.\s-]/g, '').toUpperCase());
+          }} />
           <SemaforoBot bot={workflowSettings?.corteDirectoEnabled ? null : estadoDelBot} />
           <button type="button" className="cabecera-modo glass-chip" onClick={() => setTheme((current) => (current === 'dark' ? 'light' : 'dark'))} aria-label={theme === 'dark' ? 'Pasar a modo claro' : 'Pasar a modo oscuro'} title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}>
             {theme === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}

@@ -562,6 +562,7 @@ html::-webkit-scrollbar-track { background: transparent; }
   align-items: center;
   display: flex;
   gap: 0.75rem;
+  min-height: var(--topnav-height);
   padding: 0.625rem 1.25rem;
   position: sticky;
   top: 0;
@@ -590,10 +591,20 @@ html::-webkit-scrollbar-track { background: transparent; }
   margin: 0;
 }
 
-.cabecera-pestanas {
-  border-radius: 0.5rem;
+.cabecera-pestanas,
+.cabecera-grupo {
+  align-items: center;
   display: inline-flex;
   flex-shrink: 0;
+  gap: 2px;
+}
+
+.cabecera-grupo + .cabecera-grupo::before {
+  background: var(--border);
+  content: "";
+  height: 1rem;
+  margin-inline: 0.375rem;
+  width: 1px;
 }
 
 .pestana {
@@ -612,44 +623,48 @@ html::-webkit-scrollbar-track { background: transparent; }
   text-decoration: none;
   white-space: nowrap;
 }
-@media (min-width: 1280px) {
+@media (min-width: 1440px) {
   .pestana { padding: 0 0.875rem; }
 }
-.pestana:not(.pestana-activa) { color: var(--text-muted); }
-.pestana:not(.pestana-activa):hover { color: var(--text); }
 /* Mientras se guarda un pedido las pestañas esperan (como antes): reloj y medio apagadas. */
 .pestana:disabled { cursor: wait; opacity: 0.65; }
 
-.pestana-contador {
-  background: #b45309; /* amber-700 de Tailwind */
-  border-radius: 9999px;
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 700;
-  padding: 0 0.375rem;
+.pestana-cuenta {
+  display: grid;
+  min-width: 1.625rem;
+  place-items: center;
 }
-.pestana-activa .pestana-contador {
-  background: var(--color-brand-400);
-  color: var(--tgm-black);
+
+.pestana-contador {
+  background: #b45309; /* Ámbar para los pedidos que aún requieren atención. */
+  border-radius: 999px;
+  color: #fff;
+  display: grid;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  height: 1rem;
+  min-width: 1rem;
+  padding-inline: 0.25rem;
+  place-items: center;
 }
 
 .cabecera-derecha {
   align-items: center;
   display: flex;
-  flex-shrink: 0;
+  flex: 1 1 auto;
   font-size: 0.75rem;
   gap: 0.5rem;
   justify-content: flex-end;
   margin-left: auto;
+  min-width: 0;
 }
 
-/* Buscador de la cabecera (11/11/2026), como el BuscadorGlobal de CoordinaOT: en el hueco central,
-   36 px de alto como las pestañas, con su lista de resultados debajo. */
+/* Buscador junto a los controles de la derecha, con su lista de resultados debajo. */
 .cabecera-buscador {
   flex: 1 1 16rem;
-  margin-left: auto;
-  max-width: 26rem;
-  min-width: 12rem;
+  max-width: 18rem;
+  min-width: 0;
   position: relative;
 }
 .cabecera-buscador-campo { align-items: center; display: flex; position: relative; }
@@ -680,6 +695,7 @@ html:root .app-shell .cabecera-buscador-campo input {
   position: absolute;
   right: 0.625rem;
 }
+html:root .app-shell .cabecera-buscador-campo input:placeholder-shown { text-overflow: ellipsis; }
 .cabecera-buscador-limpiar {
   background: none;
   border: 0;
@@ -731,11 +747,8 @@ html:root .app-shell .cabecera-buscador-campo input {
 .cabecera-buscador-texto > span { font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cabecera-buscador-texto b { font-family: var(--font-mono, monospace); font-weight: 600; }
 .cabecera-buscador-texto small { color: var(--text-muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Con el buscador en medio, el semáforo y «Soy» ya no necesitan empujar a la derecha. */
-.cabecera-buscador ~ .cabecera-derecha { margin-left: 0; }
-
 /* Semáforo del bot de corte: un chip como los demás con una luz del color del estado. */
-.cabecera-bot-caja { position: relative; }
+.cabecera-bot-caja { flex: none; position: relative; }
 .cabecera-bot {
   align-items: center;
   border-radius: 0.5rem;
@@ -750,8 +763,12 @@ html:root .app-shell .cabecera-buscador-campo input {
   margin: 0;
   padding: 0 0.625rem;
   white-space: nowrap;
+  /* Un mínimo y no un ancho fijo: con 12 rem sobraba media píldora. */
+  max-width: 16rem;
+  min-width: 8.5rem;
 }
-.cabecera-bot-luz { background: var(--text-muted); border-radius: 9999px; height: 0.5rem; width: 0.5rem; }
+.cabecera-bot > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.cabecera-bot-luz { background: var(--text-muted); border-radius: 9999px; flex: none; height: 0.5rem; width: 0.5rem; }
 .cabecera-bot.es-al-dia .cabecera-bot-luz { background: var(--correcto-texto); }
 .cabecera-bot.es-en-cola .cabecera-bot-luz { background: var(--aviso-texto); }
 .cabecera-bot.es-parado .cabecera-bot-luz { background: var(--error-texto); }
@@ -784,6 +801,7 @@ html:root .app-shell .cabecera-buscador-campo input {
 .cabecera-usuario {
   border-radius: 0.5rem;
   color: var(--text-muted);
+  flex: none;
   font-family: inherit;
   letter-spacing: inherit;
   margin: 0;

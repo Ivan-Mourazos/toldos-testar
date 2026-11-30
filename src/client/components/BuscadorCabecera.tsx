@@ -75,7 +75,7 @@ export function BuscadorCabecera({ pedidos, cargando, onElegir }: {
           aria-autocomplete="list"
           aria-activedescendant={visible && resultados.length ? `cabecera-buscador-op-${activo}` : undefined}
           aria-label="Buscar pedidos"
-          placeholder="Buscar pedido, cliente, OF o modelo…"
+          placeholder="Buscar…"
           onChange={(e) => { setQ(e.target.value); setCursor(0); setAbierto(true); }}
           onFocus={() => setAbierto(true)}
           onKeyDown={teclas}

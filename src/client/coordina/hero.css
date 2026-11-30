@@ -153,6 +153,62 @@ html[data-estilo="hero"]:root #root :is(.ghost-button, .icon-text-button, .icon-
   html[data-estilo="hero"] :is(.ghost-button, .icon-text-button, .icon-button, .glass-chip, .chip-3d, .primary-button, .tira-3d > *):active:not(:disabled) { transform: none; }
 }
 
+/* Cabecera de CoordinaOT: controles y pestaña actual sobre la misma superficie. */
+html[data-estilo="hero"]:root .cabecera {
+  --cabecera-relleno: var(--hero-superficie);
+  backdrop-filter: none;
+  border: 0;
+  box-shadow: none;
+}
+
+html[data-estilo="hero"][data-theme="dark"]:root .cabecera {
+  --cabecera-relleno: var(--hero-carril);
+}
+
+html[data-estilo="hero"]:root #root .cabecera :is(.pestana, .cabecera-modo, .cabecera-usuario, .cabecera-bot, .cabecera-buscador-campo input) {
+  background: var(--cabecera-relleno);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: none;
+  transition: none;
+}
+
+html[data-estilo="hero"]:root #root .cabecera .pestana {
+  color: var(--text);
+}
+
+html[data-estilo="hero"]:root #root .cabecera .pestana:not([aria-current="page"]) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--hero-texto-suave);
+}
+
+html[data-estilo="hero"]:root #root .cabecera .pestana:hover:not(:disabled) {
+  color: var(--text);
+}
+
+html[data-estilo="hero"]:root #root .cabecera :is(.cabecera-modo, .cabecera-usuario, .cabecera-bot):hover:not(:disabled) {
+  background: var(--hero-relleno-encima);
+}
+
+html[data-estilo="hero"]:root #root .cabecera :is(.cabecera-modo, .cabecera-usuario, .cabecera-bot):active:not(:disabled) {
+  transform: none;
+}
+
+html[data-estilo="hero"]:root #root .cabecera .cabecera-bot.es-parado { color: var(--error-texto); }
+html[data-estilo="hero"]:root #root .cabecera .cabecera-bot.es-sin-datos { color: var(--text-muted); }
+
+html[data-estilo="hero"]:root #root .cabecera .cabecera-buscador-campo input:focus {
+  outline: 2px solid var(--hero-anillo);
+  outline-offset: 1px;
+}
+
+@media (forced-colors: active) {
+  html[data-estilo="hero"]:root #root .cabecera .pestana[aria-current="page"] {
+    border-color: Highlight;
+  }
+}
+
 /* Desplegables: como los campos. */
 html[data-estilo="hero"]:root #root .select-control {
   background: var(--hero-superficie);

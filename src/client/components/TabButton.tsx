@@ -1,9 +1,7 @@
 import React from 'react';
 
-// Pestaña de la cabecera como las de CoordinaOT (ViewSwitcher.tsx): tecla suelta, sin
-// icono, y la de la vista en la que estás hundida en dorado (`pestana-activa`). El
-// contador va en una píldora como el de «Revisiones»; el « · » se queda para lectores de
-// pantalla, así el nombre accesible sigue siendo «Pedidos · N».
+// El contador solo ocupa sitio cuando hay algo: reservado a cero dejaba un
+// hueco raro tras «Pedidos». El separador se lee como «Pedidos · N».
 export function TabButton({ active, disabled = false, label, count, onClick }: {
   active: boolean;
   disabled?: boolean;
@@ -12,13 +10,13 @@ export function TabButton({ active, disabled = false, label, count, onClick }: {
   onClick: () => void;
 }) {
   return (
-    <button className={active ? 'pestana pestana-activa' : 'pestana'} aria-current={active ? 'page' : undefined} type="button" disabled={disabled} onClick={onClick}>
+    <button className="pestana" aria-current={active ? 'page' : undefined} type="button" disabled={disabled} onClick={onClick}>
       {label}
       {count ? (
-        <>
+        <span className="pestana-cuenta">
           <span className="sr-only"> · </span>
           <span className="pestana-contador">{count}</span>
-        </>
+        </span>
       ) : null}
     </button>
   );
