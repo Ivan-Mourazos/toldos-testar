@@ -171,7 +171,7 @@ describe('Presentación de ganado', () => {
     expect(hash(corpus.muestras.find(m => m.familia === p.familia && m.ejemplo === p.ejemplo).dxf)).toBe(p.dxf);
   });
 
-  it('conserva los 20 DXF del bot y su colocación, incluido el ganado', () => {
+  it('conserva los 21 DXF del bot y su colocación, incluido el ganado', () => {
     expect(corpus.integridadRemolques).toEqual(referenciaGanado.integridadRemolques);
   });
 });
