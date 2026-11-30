@@ -46,14 +46,21 @@ export function calcularFamilia(l, { nkValidado = false, terminadoMm, indiceCuer
       (familia === '420148' && ((clave === 'NB' && ajuste === '-8') || (clave === 'NT' && ajuste === '-5')));
     if (!permitido) motivos.push(`${clave}${ajuste}: suma o descuento sin validar para esta familia.`);
   }
+  let nhCortaConfirmada = false;
   if (familia === '420150' && medidas.NH < 1000 && terminadoMm?.length === 2 &&
     terminadoMm.every(n => Number.isFinite(n) && n > 0) && medidas.NB > 1000 && terminadoMm[1] === medidas.NT) {
-    medidas.NH = (terminadoMm[0] - medidas.NB + 8) / 2;
-    avisos.push('Descripción de RPS recortada: medida recuperada de la ficha de medidas de producción del cliente.');
+    const recuperada = (terminadoMm[0] - medidas.NB + 8) / 2;
+    // Abrigos bajos (0109, 0116: NH=400): la ficha confirma la NH escrita; no está recortada.
+    nhCortaConfirmada = recuperada === medidas.NH;
+    if (!nhCortaConfirmada) {
+      medidas.NH = recuperada;
+      avisos.push('Descripción de RPS recortada: medida recuperada de la ficha de medidas de producción del cliente.');
+    }
   }
   const requeridas = tunel || vierteaguas ? [] : familia === '420102' ? ['NH', 'NT'] : esTecho(familia) ? ['NB', 'NT'] : ['NB', 'NH', 'NT'];
   for (const k of requeridas) {
-    if (!Number.isFinite(medidas[k]) || medidas[k] < (k === 'NT' ? 100 : 1000)) motivos.push(`Falta ${k} completa en la línea de RPS.`);
+    const minimo = k === 'NT' || (k === 'NH' && nhCortaConfirmada) ? 100 : 1000;
+    if (!Number.isFinite(medidas[k]) || medidas[k] < minimo) motivos.push(`Falta ${k} completa en la línea de RPS.`);
   }
   const trazabilidad = { referencia: l.CodArticle, pedido: l.CodOrder, linea: l.IDOrderLine, of: l.of_, numeroLinea: l.NumLine };
   const resultado = { estado: 'a-mano', familia, codigo, motivos, avisos, medidas, trazabilidad, cantidadPedida: l.cantidad, unidos,

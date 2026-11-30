@@ -74,6 +74,21 @@ it('corta la 420148-0115 por la plantilla (guardada por la oficina el 30/11/2026
   expect(calcularDesdePlantilla(linea).fuentePlantilla.fichero).toBe('COMBURSA (CRAWFORD).dwg');
 });
 
+it('corta los abrigos bajos 420150-0109 y 0116 (NH=400 confirmada por la ficha) con su canalón', () => {
+  for (const [ref, descripcion, medidas] of [
+    ['H0K420150-0109', 'LONA ENVOLV. CON VIERTEA NT600 NB2200 NH400 BLACK', [3002, 666]],
+    ['H0K420150-0116', 'Lona envolvente con vierteagua NT=600 NB=2300 NH=400 black PCV', [3102, 666]],
+  ]) {
+    const g = calcularDesdePlantilla({ ...techo, CodArticle: ref, descripcion });
+    expect(g.estado, ref).toBe('generado');
+    expect(g.pieza.medidasMm).toEqual(medidas);
+    expect(g.canalon).toBeTruthy();
+    expect(g.avisos.join(' ')).not.toMatch(/recortada/);
+  }
+  // Una NH recortada que la ficha no confirma sigue a mano o se recupera de la ficha, como antes.
+  expect(calcularDesdePlantilla({ ...techo, CodArticle: 'H0K420150-0109', descripcion: 'NT600 NB2200 NH40' }).estado).not.toBe('error');
+});
+
 it('corta la 430127-0068 con el cuerpo y el canalón que guardó la oficina el 30/11/2026', () => {
   const linea = { ...techo, CodArticle: 'H0K430127-0068', descripcion: 'ROOF CURTAIN WITH RAIN CHANNEL DS6060P NW3750 NT600 CONFIGURATION:' };
   const g = calcularDesdePlantilla(linea);

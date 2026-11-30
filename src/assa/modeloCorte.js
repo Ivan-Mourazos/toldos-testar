@@ -18,8 +18,9 @@ function masCercanos(cuerpos, puntuar) {
 
 function operacionesUnicas(operaciones) {
   const clave = p => {
-    if (p.tipo === 'arco') return JSON.stringify([p.capa, p.punto.map(precision), precision(p.r), p.desde % 360,
-      (p.hasta - p.desde + 360) % 360 || 360]);
+    // Ángulos redondeados: la plantilla trae ruido de 1e-9° entre copias iguales (420150-0109).
+    if (p.tipo === 'arco') return JSON.stringify([p.capa, p.punto.map(precision), precision(p.r), precision(p.desde) % 360,
+      precision((p.hasta - p.desde + 360) % 360) || 360]);
     const extremos = [p.a.map(precision), p.b.map(precision)];
     const invertir = extremos[0][0] > extremos[1][0] || (extremos[0][0] === extremos[1][0] && extremos[0][1] > extremos[1][1]);
     return JSON.stringify([p.capa, ...invertir ? extremos.reverse() : extremos, (invertir ? -1 : 1) * (p.curva ?? 0)]);
