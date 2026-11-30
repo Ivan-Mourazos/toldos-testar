@@ -59,7 +59,7 @@ async function capturarRps(fechas) {
   for (const fecha of fechas) {
     const ruta = rutaFoto(fecha);
     const anterior = opcional(ruta);
-    if (Array.isArray(anterior?.lineas)) continue;
+    if (Array.isArray(anterior?.lineas) && anterior.lineas.every(l => 'of_' in l && l.entregaSolicitada === fecha)) continue;
     let datos;
     try {
       const respuesta = await fetch('http://192.168.0.90:4400/api/assa/lote/vista', {
@@ -71,7 +71,8 @@ async function capturarRps(fechas) {
       datos = { fecha, paletsOficina, recogido: new Date().toISOString(),
         lineas: lineas.map(({ IDOrderLine, CodOrder, NumLine, CodArticle, cantidad, palet, corteMm, estado, descripcion, of_, entregaSolicitada }) =>
           ({ IDOrderLine, CodOrder, NumLine, CodArticle, cantidad, palet, corteMm, estado, descripcion, of_, entregaSolicitada })),
-        programas: programas.map(({ codigo, material, palet, tipo }) => ({ codigo, material, palet, tipo })) };
+        programas: programas.flatMap(({ codigo, material, palet, tipo, calles }) =>
+          unico(calles?.map(c => c.codigo) ?? [codigo]).map(codigo => ({ codigo, material, palet, tipo }))) };
     } catch (error) {
       datos = { fecha, error: error.message };
     }
@@ -434,18 +435,16 @@ function generarInforme(archivos, estadoRps, referencias, familiasParejas) {
       ejemplosCandidatos.map(c => [`${fechaArchivo(c)} · ${c.nombre}`, c.ids.join(' + '), descripcion(c.ps), num(c.palet),
         c.ancho === c.nominal ? num(c.ancho) : `${num(c.nominal)} → ${num(c.ancho)}`, num(c.delta), num(c.ahorro)])),
     'Son contraejemplos geométricos. El orden de fabricación, los restos de rollo, las prioridades y el reparto final de esas piezas siguen pendientes de comprobar.',
-    '## Propuesta para programar después de confirmar con taller',
+    '## Criterio confirmado el 30/11/2026',
     `1. Empezar por tiras con un extremo común, diferencia máxima de ${num(umbralPiloto)} mm entre la mayor y la menor ` +
     `y hasta ${num(maxCalles)} calles dentro del ancho de rollo. El umbral cubre ${num(mismaMedida.length)} de ${num(alineadas.length)} mixtas con un extremo común ` +
-    `(${num(ligeras)} quedarían con un límite de 500 mm). Es un límite de prueba. Dejar revisión manual para escalonadas, piezas en serie y mezclas de largos muy dispares.`,
+    `(${num(ligeras)} quedarían con un límite de 500 mm). Las escalonadas y las piezas en serie quedan para otra fase.`,
     '2. Medir el largo de la tirada alineada por la tira mayor. Mantener uniones longitudinales y sentido de corte. Calcular el ahorro frente al lote por referencia ' +
     'antes de elegir una combinación y conservar el detalle de pedido, línea, OF y palet para cada paño.',
-    `3. En las mezclas con techos de fondo nominal 600, probar 691 mm por defecto. Con tres calles, probar 680 mm solo si a 691 mm la combinación supera ${num(rollo)} mm ` +
-    'y al reducir el techo cabe. Mantener el alto de plantilla para otros fondos. Confirmar con Tamara si quiere bajar a 680 mm en casos como el 28-11, ' +
-    'donde el techo también cabía a 691 mm, y por qué aparecen techos de 680 mm junto a una sola calle más.',
-    '4. Exigir mismo material, color y rollo, con datos confirmados, y partir del mismo palet. Permitir pedidos distintos con identificación de cada pieza. ' +
-    'Confirmar con Iván y Tamara si el cruce de palets del 07-11 se puede ofrecer como excepción explícita y cómo se entrega al cortador el reparto final. ' +
-    'Dejar fuera de esta prueba las cortinas, canalones y referencias con material, medidas o palet pendientes.',
+    `3. En las mezclas con techos de fondo nominal 600, usar 691 mm por defecto. Con tres calles, bajar a 680 mm los techos necesarios si a 691 mm la combinación supera ${num(rollo)} mm ` +
+    'y al reducirlos cabe. Mantener el alto de plantilla para otros fondos y la regla vigente para tres calles de la misma referencia.',
+    '4. Exigir el mismo material, color, ancho de rollo y palet. Permitir pedidos distintos con identificación de cada pieza. ' +
+    'Las cortinas, los túneles, los canalones y las líneas a mano quedan fuera de las mezclas.',
     '## Repetición',
     'Ejecutar desde la raíz del worktree con Node y las copias locales en los mismos directorios.\n\n' +
     '```powershell\nnode scripts/assa-investigacion/mezclas-rollo.mjs --informe\n```',
@@ -476,6 +475,13 @@ const mixtas = archivos.flatMap(a => (a.franjas ?? []).filter(f => f.contable &&
 const parejasReferencias = resumenPares(mixtas, codigo => codigo);
 const parejasFamilias = resumenPares(mixtas, codigo => codigo.slice(0, 6));
 fs.writeFileSync(path.join(base, 'detalle.json'), JSON.stringify({ archivos, fechas: estadoRps, parejasReferencias, parejasFamilias }, null, 2) + '\n');
-if (process.argv.includes('--informe')) fs.writeFileSync(path.join(raiz, 'docs/modelos/assa-combursa-mezclas.md'),
-  generarInforme(archivos, estadoRps, parejasReferencias, parejasFamilias));
+if (process.argv.includes('--informe')) {
+  const revision = process.argv.find(a => a.startsWith('--resultado-web='))?.split('=')[1];
+  let informe = generarInforme(archivos, estadoRps, parejasReferencias, parejasFamilias);
+  if (revision) {
+    const { resultadoWeb } = await import('./resultado-mezclas.mjs');
+    informe += '\n' + await resultadoWeb(archivos, fotos, revision, raiz, tabla) + '\n';
+  }
+  fs.writeFileSync(path.join(raiz, 'docs/modelos/assa-combursa-mezclas.md'), informe);
+}
 console.log(`${archivos.filter(f => f.franjas).length}/${archivos.length} DXF abiertos. Detalle en tmp/assa-mezclas/detalle.json.`);

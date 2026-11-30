@@ -278,15 +278,15 @@ Se compararon tiradas independientes de un solo código cada una. Se exige que e
 
 Son contraejemplos geométricos. El orden de fabricación, los restos de rollo, las prioridades y el reparto final de esas piezas siguen pendientes de comprobar.
 
-## Propuesta para programar después de confirmar con taller
+## Criterio confirmado el 30/11/2026
 
-1. Empezar por tiras con un extremo común, diferencia máxima de 1000 mm entre la mayor y la menor y hasta 3 calles dentro del ancho de rollo. El umbral cubre 236 de 262 mixtas con un extremo común (180 quedarían con un límite de 500 mm). Es un límite de prueba. Dejar revisión manual para escalonadas, piezas en serie y mezclas de largos muy dispares.
+1. Empezar por tiras con un extremo común, diferencia máxima de 1000 mm entre la mayor y la menor y hasta 3 calles dentro del ancho de rollo. El umbral cubre 236 de 262 mixtas con un extremo común (180 quedarían con un límite de 500 mm). Las escalonadas y las piezas en serie quedan para otra fase.
 
 2. Medir el largo de la tirada alineada por la tira mayor. Mantener uniones longitudinales y sentido de corte. Calcular el ahorro frente al lote por referencia antes de elegir una combinación y conservar el detalle de pedido, línea, OF y palet para cada paño.
 
-3. En las mezclas con techos de fondo nominal 600, probar 691 mm por defecto. Con tres calles, probar 680 mm solo si a 691 mm la combinación supera 2040 mm y al reducir el techo cabe. Mantener el alto de plantilla para otros fondos. Confirmar con Tamara si quiere bajar a 680 mm en casos como el 28-11, donde el techo también cabía a 691 mm, y por qué aparecen techos de 680 mm junto a una sola calle más.
+3. En las mezclas con techos de fondo nominal 600, usar 691 mm por defecto. Con tres calles, bajar a 680 mm los techos necesarios si a 691 mm la combinación supera 2040 mm y al reducirlos cabe. Mantener el alto de plantilla para otros fondos y la regla vigente para tres calles de la misma referencia.
 
-4. Exigir mismo material, color y rollo, con datos confirmados, y partir del mismo palet. Permitir pedidos distintos con identificación de cada pieza. Confirmar con Iván y Tamara si el cruce de palets del 07-11 se puede ofrecer como excepción explícita y cómo se entrega al cortador el reparto final. Dejar fuera de esta prueba las cortinas, canalones y referencias con material, medidas o palet pendientes.
+4. Exigir el mismo material, color, ancho de rollo y palet. Permitir pedidos distintos con identificación de cada pieza. Las cortinas, los túneles, los canalones y las líneas a mano quedan fuera de las mezclas.
 
 ## Repetición
 
@@ -297,3 +297,36 @@ node scripts/assa-investigacion/mezclas-rollo.mjs --informe
 ```
 
 Añadir `--capturar-rps` para completar las fechas ausentes o fallidas antes del análisis. La captura conserva las respuestas válidas presentes y espera más de un segundo entre peticiones a la ruta de vista. El análisis por defecto solo usa las copias locales.
+
+## Resultado de la web
+
+Se ejecutó `prepararLote` sobre 91 vistas de RPS con líneas, con las mismas entradas en la versión `118e4037` y en la nueva. Hubo ahorro en 67, con 1355,704 m ahorrados en total. En todos los lotes el papel del cortador cuadró con RPS para las líneas automáticas y el consumo nuevo fue igual o menor.
+
+Web antes y después suman largo por repetición en los cuerpos automáticos del alcance. Tamara suma las tiradas reconocidas del DXF principal. Las columnas de paños indican la cobertura de cada fuente. Un total de paños igual tampoco prueba que coincidan todas las referencias y medidas.
+
+El ensayo toma los palets de oficina cuando están disponibles. Para el resto, se aproxima el palet por la zona del DXF si el código, el pedido y la medida permiten vincular la línea y todas sus calles atribuibles apuntan a una sola zona. Los paños sin palet inferible se mantienen separados por referencia. En producción sigue siendo necesario indicar el palet de cada línea.
+
+La tabla recoge los cinco mayores ahorros con DXF principal de cada año, el lote del 07-11 y el del 28-11.
+
+| Fecha | DXF de Tamara | Web antes (m) | Web después (m) | Tamara (m) | Ahorro web (m) | Paños web / Tamara | Paños web sin palet |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2025-05-10 | LOTE 10-05.dxf | 1207,126 | 1153,698 | 1039,064 | 53,428 | 372 / 342 | 197 |
+| 2025-01-18 | LOTE 18-01.dxf | 830,863 | 779,757 | 786,509 | 51,106 | 227 / 227 | 0 |
+| 2025-07-19 | LOTE 19-07.dxf | 369,650 | 331,114 | 308,239 | 38,536 | 112 / 112 | 6 |
+| 2025-07-05 | LOTE 05-07.dxf | 954,841 | 916,942 | 901,263 | 37,899 | 278 / 275 | 86 |
+| 2025-04-12 | LOTE 12-04.dxf | 729,029 | 691,865 | 645,591 | 37,164 | 228 / 205 | 2 |
+| 2026-04-11 | LOTE 11-04.dxf | 519,524 | 471,325 | 295,934 | 48,199 | 144 / 108 | 6 |
+| 2026-01-10 | LOTE 10-01_2.dxf | 1183,147 | 1141,437 | 954,615 | 41,710 | 379 / 322 | 214 |
+| 2026-04-18 | LOTE18-04.dxf | 913,751 | 877,396 | 914,090 | 36,355 | 336 / 342 | 106 |
+| 2026-10-31 | LOTE 31-10.dxf | 604,226 | 580,088 | 551,269 | 24,138 | 197 / 195 | 55 |
+| 2026-08-08 | LOTE 08-08.dxf | 336,936 | 315,603 | 292,798 | 21,333 | 122 / 114 | 44 |
+| 2026-11-07 | LOTE 07-11_.dxf | 788,480 | 750,178 | 744,894 | 38,302 | 231 / 233 | 0 |
+| 2026-11-28 | LOTE 28-11.dxf | 338,182 | 307,858 | 297,342 | 30,324 | 94 / 91 | 0 |
+
+En el 28-11, RPS pide cuatro techos 430127-0014 y las tiradas reconocidas del DXF muestran uno. Tamara usó dos laterales 420102-0021 sueltos con ese techo. La web conserva esos dos laterales unidos en una calle de 7220 mm, fuera del margen de 1000 mm frente al techo. Si se colocan sueltos junto a ese techo, 666 + 666 + 691 suman 2023 mm.
+
+La web combina en esa fecha `420148-0105 + 430172-0002`, `430172-0007 + 420150-0088`, `420148-0115 + 420150-0001`.
+
+La búsqueda junta pasadas completas, por ahorro inmediato, con sus repeticiones disponibles. El estudio de Tamara incluye tiradas escalonadas y piezas en serie, además de las alineadas. Las diferencias frente a su DXF pueden reflejar stock, líneas a mano, medidas o repartos de palet distintos y formas que el lector omite.
+
+Para repetir el contraste con las copias locales: `node scripts/assa-investigacion/mezclas-rollo.mjs --informe --resultado-web=118e4037`.

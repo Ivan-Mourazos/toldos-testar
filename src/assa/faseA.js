@@ -141,6 +141,11 @@ function pareja(pieza) {
   return { medidasMm: [2 * largo, pieza.medidasMm[1]], entidades: e };
 }
 
+export function calleDeCorte(pieza, alto, unidos) {
+  const ajustada = piezaConAlto(pieza, alto);
+  return unidos ? pareja(ajustada) : ajustada;
+}
+
 export function generarProgramas(g, { sueltas = false } = {}) {
   if (g.estado !== 'generado') return [];
   const ajustable = esTecho(g.familia) && g.medidas.NT === 600;
@@ -151,8 +156,7 @@ export function generarProgramas(g, { sueltas = false } = {}) {
   return cantidades.filter(([filas, , r]) => filas > 0 && r > 0).map(([filas, enFila, repeticiones]) => {
     // Iván, 28/10/2026: 68 solo con tres o más en el ancho; sueltas y pilas de dos conservan 69,1.
     const alto = ajustable && filas >= 3 ? 680 : g.pieza.medidasMm[1];
-    const pieza = piezaConAlto(g.pieza, alto);
-    const fila = enFila === 2 ? pareja(pieza) : pieza, entidades = entidadesVacias();
+    const fila = calleDeCorte(g.pieza, alto, enFila === 2), entidades = entidadesVacias();
     for (let i = 0; i < filas; i++) unirEntidades(entidades, desplazarEntidades(fila.entidades, 0, i * alto));
     entidades.textos.push({ capa: 'texto', x: 100, y: filas * alto + 120, h: 200,
       literal: true, valor: g.trazabilidad.referencia });

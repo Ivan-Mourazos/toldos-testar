@@ -3,6 +3,7 @@ import { calcularFamilia, fechaLote, generarProgramas, entidadesVacias, desplaza
 import { bloqueCanalon, canalonDe, firmaCanalon, juegosCanalon, pilaDePlantilla } from './canalon.js';
 import { calcularDesdePlantilla, CANALON_SIN_PLANTILLA } from './modeloCorte.js';
 import { generarProgramasCortina } from './cortinas410.js';
+import { mezclarTiradas } from './mezclas.js';
 import { anchoArial } from '../domain/corteLona/texto.js';
 
 export { CANALON_SIN_PLANTILLA };
@@ -52,8 +53,7 @@ export function prepararLote(fecha, lineasRps, sueltas = {}, certificados, { pal
   const programas = [], entidades = entidadesVacias();
   const ofConMuestra = new Set();
   let x0 = 0;
-  // Como los cortes mandados (LOTE 31-10): una zona por palet con «PALET n» enorme; dentro, una fila por referencia con el
-  // número de su línea de pedido (RPS) en grande, y debajo todo lo que lleva el palet.
+  // Una zona por palet con «PALET n» enorme, los números de línea junto a cada fila y debajo el listado del palet.
   for (const [palet, ls] of [...Map.groupBy(lineas.filter(l => l.estado === 'validado' || l.palet), l => l.palet ?? 0)].sort((a, b) => (a[0] || 1e9) - (b[0] || 1e9))) {
     const materialDe = l => l.calculo.material?.nombre ?? '';
     const deCorte = ls.filter(l => l.estado === 'validado')
@@ -81,7 +81,6 @@ export function prepararLote(fecha, lineasRps, sueltas = {}, certificados, { pal
         filas.push({ grupo, material: materialDe(grupo[0]), programas });
       }
     }
-    filas.sort((a, b) => a.material.localeCompare(b.material, 'es'));
     // Un canalón por unidad, entero o dos mitades (taller, 28/10/2026). Las referencias del palet con el mismo juego de la
     // plantilla y material comparten bloques; van en la fila de la primera que lo lleva.
     let grupoCanalon = 0;
@@ -102,9 +101,12 @@ export function prepararLote(fecha, lineasRps, sueltas = {}, certificados, { pal
           repeticiones: x, largoMm: b.largoMm, anchoOcupadoMm: b.altoMm, entidades: e });
       }
     }
-    // Cada fila es una tirada del rollo con el orillo abajo (y = 0 de la fila); las piezas van seguidas, sin girar.
+    // El histórico certificado reproduce el plano guardado. La mezcla requiere que el palet esté asignado.
+    if (!certificados && palet) mezclarTiradas(filas, palet, sueltas, reparto);
+    const filasConCorte = filas.filter(f => f.programas.length).sort((a, b) => a.material.localeCompare(b.material, 'es'));
+    // El orillo va abajo (y = 0 de la fila); los programas se dibujan seguidos, sin girar.
     let ancho = 0;
-    filas.forEach((fila, i) => {
+    filasConCorte.forEach((fila, i) => {
       const y = -i * PASO_FILA;
       let x = x0;
       for (const p of fila.programas) {
@@ -130,7 +132,7 @@ export function prepararLote(fecha, lineasRps, sueltas = {}, certificados, { pal
     entidades.textos.push({ capa: 'texto', x: x0, y: 2040 + 2500, h: GRANDE, literal: true, valor: palet ? `PALET ${palet}` : 'SIN PALET' });
     const listado = ls.sort(orden).map(l => [`L${l.NumLine ?? '—'}`, l.CodArticle, `${l.cantidad} UDS`, l.CodOrder, `OF ${l.of_ || '—'}`,
       l.estado === 'validado' ? '' : 'A MANO'].filter(Boolean).join('   '));
-    const yLista = -(Math.max(filas.length, 1) - 1) * PASO_FILA - 2500;
+    const yLista = -(Math.max(filasConCorte.length, 1) - 1) * PASO_FILA - 2500;
     listado.forEach((valor, i) => entidades.textos.push({ capa: 'texto', x: x0, y: yLista - i * LISTA * 1.8, h: LISTA, literal: true, valor }));
     ancho = Math.max(ancho, ...listado.map(v => v.length * LISTA * 0.7));
     x0 += ancho + SEPARACION_PALETS;
@@ -147,7 +149,11 @@ export function prepararLote(fecha, lineasRps, sueltas = {}, certificados, { pal
   // El papel del cortador (Iván, 28/10/2026: «solo le llega el papel donde le ponen las cantidades que debe cortar de
   // cada referencia, y debe coincidir con las cantidades que salen en el corte»): sale de los mismos programas del corte,
   // con sus repeticiones, por palet; y se comprueba contra lo que pide RPS.
-  const cortador = [...Map.groupBy(programas, p => JSON.stringify([p.palet, p.material, p.codigo, p.grupoCanalon])).values()].map(ps => {
+  const porReferencia = programas.flatMap(p => p.calles ? [...Map.groupBy(p.calles, c => c.codigo)].map(([codigo, calles]) => ({
+    codigo, palet: p.palet, material: p.material, repeticiones: p.repeticiones, rotulo: p.rotulo,
+    panos: calles.reduce((n, c) => n + c.panos, 0), filas: calles.length, unidos: calles[0].unidos,
+  })) : [p]);
+  const cortador = [...Map.groupBy(porReferencia, p => JSON.stringify([p.palet, p.material, p.codigo, p.grupoCanalon])).values()].map(ps => {
     const p0 = ps[0], canalon = p0.tipo === 'canalon', cortina = p0.tipo === 'cortina';
     const unidades = ps.reduce((s, p) => s + (p.canalones ?? p.piezas ?? p.panos) * p.repeticiones, 0);
     const pedidas = validadas.filter(l => (l.palet ?? 0) === (p0.palet ?? 0) &&
@@ -157,7 +163,8 @@ export function prepararLote(fecha, lineasRps, sueltas = {}, certificados, { pal
         .reduce((n, g) => n + g.piezasPorGrupo * g.gruposPorUnidad, 0) : 1), 0);
     const como = ps.map(p => canalon ? `x${p.repeticiones} pila de ${p.enteros} ${p.enteros === 1 ? 'entero' : 'enteros'} + ${2 * p.parejas} mitades`
       : cortina ? `${p.nombrePiezas} · ${p.gruposDePiezas} por corte × ${p.repeticiones}`
-      : `x${p.repeticiones} de ${p.unidos ? `${p.filas} ${p.filas === 1 ? 'fila' : 'filas'} de 2 unidos` : `${p.panos} ${p.panos === 1 ? 'paño' : 'paños'}`}`);
+      : `x${p.repeticiones} de ${p.unidos ? `${p.filas} ${p.filas === 1 ? 'fila' : 'filas'} de 2 unidos` : `${p.panos} ${p.panos === 1 ? 'paño' : 'paños'}`}` +
+        (p.rotulo ? ` (tirada mixta ${p.rotulo})` : ''));
     return { palet: p0.palet ?? null, referencia: canalon ? p0.codigo : validadas.find(l => l.codigo === p0.codigo)?.CodArticle ?? p0.codigo,
       referencias: canalon ? p0.referencias : undefined, material: p0.material, ...(cortina && { porPiezas: true }),
       unidades, como, pedidas, cuadra: unidades === pedidas };
