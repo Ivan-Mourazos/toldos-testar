@@ -3,8 +3,10 @@
 // hijos): pone en el contenedor la posición y el tamaño de la elegida (--px, --py, --pw, --ph) y el CSS (hero.css) dibuja
 // la píldora con un ::before que se mueve con transición.
 
-const CONTENEDORES = '.tira-3d, .segmented-control';
-const ELEGIDA = ':scope > :is(.pestana-activa, .glass-chip-activo, .segmented-option.active)';
+// La cabecera (30/11/2026) reparte sus pestañas en grupos y marca la actual con aria-current, no con clase: la píldora
+// recorre la cabecera entera, de un grupo a otro.
+const CONTENEDORES = '.tira-3d, .segmented-control, .cabecera-pestanas';
+const ELEGIDA = ':scope > :is(.pestana-activa, .glass-chip-activo, .segmented-option.active), :scope > .cabecera-grupo > .pestana[aria-current="page"]';
 
 function colocar(contenedor: HTMLElement) {
   const elegida = contenedor.querySelector<HTMLElement>(ELEGIDA);
@@ -39,7 +41,7 @@ export function iniciarPildoras(raiz: HTMLElement = document.body) {
     raiz.querySelectorAll<HTMLElement>(CONTENEDORES).forEach(colocar);
   };
   const pedir = () => { if (!pendiente) pendiente = requestAnimationFrame(todas); };
-  new MutationObserver(pedir).observe(raiz, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(pedir).observe(raiz, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-current'] });
   window.addEventListener('resize', pedir);
   document.fonts?.ready.then(pedir).catch(() => {});
   pedir();
