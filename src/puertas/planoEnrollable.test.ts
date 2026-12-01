@@ -144,8 +144,10 @@ describe('Plano de enrollables según el DWG de Iván AR2605134', () => {
     }
     // Los sacos de stock que rellenan el rollo no salen como piezas sueltas de la puerta.
     const pedido = pedidoDe('AR2605220', ar5220);
+    // Desde el 01/12/2026 su A2 sale de restos y el rollo, solo con A1, no deja sitio a sacos (AR2605668): el plano
+    // tampoco los pinta.
     const conStock = generarCortePuertas(pedido, { ofStockSacos: '0230811' }).cortes;
-    expect(conStock.some(c => c.colocadas.some(t => t.pieza.id.startsWith('stock-')))).toBe(true);
+    expect(conStock.some(c => c.colocadas.some(t => t.pieza.id.startsWith('stock-')))).toBe(false);
     // En el plano, una vez cada uno: lo comprueba corteEnPlano.test.ts contra los textos del bot.
     const textos = modelo(escribirPlanoPuertas({ pedido, cabecera, ofStockSacos: '0230811' })).filter(r => r.tipo === 'MTEXT').map(r => valor(r, 1) ?? '');
     expect(textos.filter(t => t.includes('STOCK')).length).toBe(generarCortePuertas(pedido, { ofStockSacos: '0230811' }).archivo!.entidades.textos.filter(t => t.valor.includes('STOCK')).length);
@@ -178,12 +180,12 @@ describe('Regresión: planos de oficina y presentación compartida', () => {
     // y los refuerzos centrados en su hueco con una raya a cada uno; sin los «a2» del saco partido en el dibujo
     // del saco (correcciones de Iván sobre AR2605035). Después, cotas verticales más juntas, nota BOLSILLO y
     // cajetín algo más pequeño (23/10/2026). Luego, presentación «PUERTA A», el corte en fila con la puerta y ventanas con la proporción justa. Después, el corte a la derecha y los recuadros DIBUJO y CORTE pegados, con margen del 20 %.
-    ['apilable', apilable, '9e50decd1df56a26224e1161eed543bf45506e5e1afb8f058bef7e2c9bfd655c'],
+    ['apilable', apilable, '22cab2711f12e8d25d7b29a9127c9a36c08b146a6abd7b527de6c736e8896284'],
     // Tetris coloca las dos E.T. sobre los paños: baja de 711 a 700 cm sin cambiar el alzado.
     // 27/10/2026 (AR2605249): saco de 2 × (rematado + 2) y la raya de soldar el saco, 2 cm sobre el bajo del paño.
     // Se elimina la segunda raya del saco y las dos referencias fijas de la regla anterior (Iván, 27/10/2026).
     // Empates: una raya en el paño superior y flecha hacia el borde a media escala; abajo solo mininúmeros.
-    ['autorreparable', autorreparable, '17666e5bae9bea320dea1b9670f397a053c43663f4a0bde0c23e7b56a3476340'],
+    ['autorreparable', autorreparable, '447a8b1316ff45501e8b0f84b617596d04b0e0aa460baa30ec523da9095d6c47'],
   ] as const)('%s conserva el DXF byte por byte', (_, crear, hash) => {
     const pedido = { ...pedidoDe('AR2600001', crear()), cabecera: { clienteRps: { codigo: '009999' } } };
     expect(createHash('sha256').update(escribirPlanoPuertas({ pedido, cabecera })).digest('hex')).toBe(hash);

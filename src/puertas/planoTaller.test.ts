@@ -162,6 +162,6 @@ describe('Planos de apilables y autorreparables, según capas de oficina', () =>
     expect(createHash('sha256').update(JSON.stringify(entidades)).digest('hex'))
       .toBe('1fd751f9224eb7879925912109cd313bad191090c1471120021378db8e421132');
     expect(createHash('sha256').update(escribirPlanoPuertas({ pedido: pedidoDe('AR2605134', p), cabecera })).digest('hex'))
-      .toBe('21b9ee476de0f39481b3d33cb4893b4c327a2a398af5af8b7cf6a7479c318d2a');
+      .toBe('dbcd678f3187210a7a892f51861e10ff27ef4ae227a6cb109a9a3cb0e104a3c6');
   });
 });

@@ -26,8 +26,10 @@ describe('Tetris contra todos los pedidos configurables de las fixtures', () => 
         expect(a.y).toBeGreaterThanOrEqual(0);
         const aparte = c.colocadas[j].aparte;
         if (aparte) {
-          // Iván, 26/11/2026: de restos puede salir cualquier pieza que no llegue a medio rollo, nunca un paño.
-          expect(c.colocadas[j].pieza.clase).not.toBe('pano');
+          // Iván, 26/11/2026: de restos puede salir cualquier pieza que no llegue a medio rollo. Desde el 01/12/2026
+          // (AR2605668) también el paño bajo de las enrollables, el que no llega a medio rollo; nunca un paño grande.
+          const pieza = c.colocadas[j].pieza;
+          if (pieza.clase === 'pano') expect(10 * Math.min(pieza.ancho, pieza.alto)).toBeLessThan(c.anchoRollo / 2);
           expect(a.x).toBeGreaterThanOrEqual(c.largo + 1500);
         }
         expect(a.x + a.w).toBeLessThanOrEqual((aparte ? c.extensionDibujo! : c.largo) + .001);

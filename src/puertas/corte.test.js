@@ -12,28 +12,21 @@ const pedido = () => {
   return { schemaVersion: 1, kind: 'puertas', orderCode: 'AR2604638', elementos: [{ id: 'puerta-a', input: p }] };
 };
 describe('Corte de puertas', () => {
-  it('AR2604725: Iván, 20/11/2026, mezcla dos tiras y dos trozos para tres sacos; sin OF reduce el ancho', () => {
+  it('AR2604725: Iván, 01/12/2026, A2 no llega a medio rollo y sale de restos; el rollo se queda sin sacos', () => {
     const p = pedido();
     Object.assign(p.elementos[0].input, { frente: 474, alto: 430, of: '0232504', color: 'GRIS 7038' });
     p.elementos[0].input.enrollable = { T: 239, D: 60, margen: 11, empates: [], sacoPartido: true };
     p.elementos[0].input.entradas = [60, 131, 191, 241].map(altura => ({ altura, diametro: 30, largo: 474, alto: 8, huecos: [] }));
     const conStock = generarCortePuertas(p, { ofStockSacos: '0230811' }).cortes;
     const lona = conStock.find(c => c.material === 'LAC900 GRIS 7038');
-    const sacos = lona.colocadas.filter(k => k.pieza.nombre === 'Saco de stock');
-    // Iván, 20/11/2026: cada tira da un saco con una costura menos. Los dos trozos forman el tercero.
-    expect(sacos).toHaveLength(4);
-    expect(sacos.map(k => [k.pieza.ancho, k.pieza.alto])).toEqual([[270, 88], [270, 88], [95, 140], [95, 140]]);
-    expect(sacos.reduce((s, k) => s + k.pieza.ancho * k.pieza.alto, 0)).toBe(74120);
-    expect(sacos.every(k => k.pieza.of === '0230811')).toBe(true);
-    expect(lona.entidades.textos.filter(t => t.valor === 'STOCK')).toHaveLength(4);
-    expect(Math.max(...lona.colocadas.filter(k => k.pieza.nombre !== 'Saco de stock')
-      .map(k => k.y + 10 * (k.girada ? k.pieza.ancho : k.pieza.alto)))).toBe(2902.5);
-    const sinStock = generarCortePuertas(p).cortes.find(c => c.material === lona.material);
-    expect(Math.max(...sinStock.colocadas.map(k => k.y + 10 * (k.girada ? k.pieza.ancho : k.pieza.alto)))).toBe(2462.5);
+    // Antes, A2 en el rollo con cuatro sacos encima (9,48 m); ahora A2 a restos y el rollo, solo con A1 (4,74 m).
+    expect(lona.largo).toBe(4740);
+    expect(lona.colocadas.filter(k => k.pieza.nombre === 'Saco de stock')).toHaveLength(0);
+    const aparte = lona.colocadas.filter(k => k.aparte);
+    expect(aparte.map(k => k.pieza.nombre)).toEqual(['Paño inferior']);
+    expect(aparte.every(k => k.x >= lona.largo + 1500)).toBe(true);
     // Ni en el transparente ni en el saco, y sin OF de stock no hay sacos.
-    expect(conStock.filter(c => c !== lona).flatMap(c => c.colocadas).some(k => k.pieza.nombre === 'Saco de stock')).toBe(false);
-    expect(generarCortePuertas(p).cortes.flatMap(c => c.colocadas).some(k => k.pieza.nombre === 'Saco de stock')).toBe(false);
-    // El largo de rollo no cambia: los sacos van en lo que sobra.
+    expect(conStock.flatMap(c => c.colocadas).some(k => k.pieza.nombre === 'Saco de stock')).toBe(false);
     expect(lona.largo).toBe(generarCortePuertas(p).cortes.find(c => c.material === 'LAC900 GRIS 7038').largo);
   });
   it('aprovecha el rollo como el corte a mano: AR2604638 gasta 172 cm de lona (paños con el frente a lo largo)', () => {
@@ -113,25 +106,20 @@ describe('Corte de puertas', () => {
     expect(textosPieza.some(t => t.valor.includes('REVÉS'))).toBe(false);
     expect(textosPieza.some(t => t.valor === '0232309' && t.h === 200)).toBe(true);
   });
-  it('AR2605220: Iván, 17/11/2026, seis trozos forman tres sacos y conserva los cachos pegados', () => {
+  it('AR2605220: Iván, 01/12/2026, A2 sale de restos y el rollo se queda con A1, sin sacos', () => {
     const p = pedido();
     Object.assign(p.elementos[0].input, { frente: 366, alto: 410, of: '0233291', color: 'AZUL 5010' });
     p.elementos[0].input.enrollable = { T: 229, D: 60, margen: 8, empates: [] };
     p.elementos[0].input.entradas = [50, 121, 181, 231].map(altura => ({ altura, diametro: 30, largo: 366, alto: 8, huecos: [] }));
     const lona = generarCortePuertas(p, { ofStockSacos: '0230811' }).cortes.find(c => c.material === 'LAC900 AZUL 5010');
-    expect(lona.largo).toBe(7320);
+    // Antes 7,32 m con seis trozos de saco encima de A2.
+    expect(lona.largo).toBe(3660);
+    expect(lona.colocadas.filter(k => k.pieza.id.startsWith('stock-'))).toHaveLength(0);
+    expect(lona.colocadas.filter(k => k.aparte).map(k => k.pieza.nombre)).toEqual(['Paño inferior']);
+    // Los cachos siguen pegados, compartiendo el corte.
     const cachos = lona.colocadas.filter(k => k.pieza.clase === 'cacho');
-    // Iván, 17/11/2026: esta configuración da seis trozos de 122×93, tres sacos completos.
-    const stock = lona.colocadas.filter(k => k.pieza.id.startsWith('stock-'));
-    expect(stock).toHaveLength(6);
-    expect(stock.map(k => [k.pieza.ancho, k.pieza.alto])).toEqual(Array.from({ length: 6 }, () => [122, 93]));
-    expect(stock.reduce((s, k) => s + k.pieza.ancho * k.pieza.alto, 0)).toBe(68076);
     expect(cachos[0].y).toBe(cachos[1].y);
     expect(cachos[1].x).toBe(cachos[0].x + 10 * (cachos[0].girada ? cachos[0].pieza.alto : cachos[0].pieza.ancho));
-    expect(Math.max(...lona.colocadas.filter(k => !k.pieza.id.startsWith('stock-'))
-      .map(k => k.y + 10 * (k.girada ? k.pieza.ancho : k.pieza.alto)))).toBe(2772.5);
-    const ocupado = Math.max(...lona.colocadas.map(k => k.y + 10 * (k.girada ? k.pieza.ancho : k.pieza.alto)));
-    expect(ocupado).toBe(2997.5);
   });
   it('sin OF dibuja SIN OF y no crea archivo ni aun con un pedido identificado', () => {
     const p=pedido(); p.elementos[0].input.of='';

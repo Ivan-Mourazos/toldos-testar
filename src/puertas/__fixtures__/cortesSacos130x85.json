@@ -5,12 +5,12 @@
       "pedido": "AR2604858",
       "cortes": [
         {
-          "largo": 7940,
-          "sacos": 4,
-          "tiras": 4,
+          "largo": 3970,
+          "sacos": 0,
+          "tiras": 0,
           "trozos": 0,
-          "area": 80070,
-          "ancho": 299.25
+          "area": 0,
+          "ancho": 260.25
         },
         {
           "largo": 3790,
@@ -79,12 +79,12 @@
       "pedido": "AR2604524",
       "cortes": [
         {
-          "largo": 9500,
-          "sacos": 3,
-          "tiras": 2,
-          "trozos": 2,
-          "area": 76820,
-          "ancho": 299.75
+          "largo": 4750,
+          "sacos": 0,
+          "tiras": 0,
+          "trozos": 0,
+          "area": 0,
+          "ancho": 294.25
         },
         {
           "largo": 4490,
@@ -153,12 +153,12 @@
       "pedido": "AR2604349",
       "cortes": [
         {
-          "largo": 3150,
+          "largo": 1912.5,
           "sacos": 0,
           "tiras": 0,
           "trozos": 0,
           "area": 0,
-          "ancho": 297
+          "ancho": 289
         },
         {
           "largo": 2740,
@@ -256,12 +256,12 @@
       "pedido": "AR2604725",
       "cortes": [
         {
-          "largo": 9480,
-          "sacos": 3,
-          "tiras": 2,
-          "trozos": 2,
-          "area": 74120,
-          "ancho": 299.75
+          "largo": 4740,
+          "sacos": 0,
+          "tiras": 0,
+          "trozos": 0,
+          "area": 0,
+          "ancho": 290.25
         },
         {
           "largo": 4560,
@@ -652,12 +652,12 @@
       "pedido": "AR2605220",
       "cortes": [
         {
-          "largo": 7320,
-          "sacos": 3,
+          "largo": 3660,
+          "sacos": 0,
           "tiras": 0,
-          "trozos": 6,
-          "area": 68076,
-          "ancho": 299.75
+          "trozos": 0,
+          "area": 0,
+          "ancho": 277.25
         },
         {
           "largo": 3540,

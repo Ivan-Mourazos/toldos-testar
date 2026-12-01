@@ -443,14 +443,23 @@ const FRACCION_ROLLO_ET_DE_RESTOS = 0.5;
 const AHORRO_MINIMO_RESTOS_MM = 300;
 
 function distribuirEntradas(grupo: PiezaPuerta[], completo: CortePuertas, anidar: (piezas: PiezaPuerta[]) => CortePuertas,
-  dibujar: (p: PiezaPuerta, x: number, y: number, entidades: EntidadesPuertas, girada?: boolean) => void): CortePuertas {
+  dibujar: (p: PiezaPuerta, x: number, y: number, entidades: EntidadesPuertas, girada?: boolean) => void,
+  esEnrollable: (idPieza: string) => boolean = () => false): CortePuertas {
   const soloEntradas = repartirRestos(grupo, completo, anidar, dibujar, p => p.clase === 'entrada');
   // Iván, 26/11/2026 (AR2605742): «sean cachos o lo que sea, debería ir separado»: con paños, todo lo demás (E.T.,
   // cachos, sacos, refuerzos…) puede salir de restos si no llega a medio rollo. Solo cuando el rollo baja al menos
   // 30 cm: si no, sería trabajo de más (AR2605669: el saco y las E.T. caben de pie en 1,76 m).
   if (!grupo.some(p => p.clase === 'pano')) return soloEntradas;
   const general = repartirRestos(grupo, completo, anidar, dibujar, p => p.clase !== 'pano');
-  return soloEntradas.largo - general.largo >= AHORRO_MINIMO_RESTOS_MM ? general : soloEntradas;
+  const elegido = soloEntradas.largo - general.largo >= AHORRO_MINIMO_RESTOS_MM ? general : soloEntradas;
+  // Iván, 01/12/2026 (AR2605668): en las enrollables, el paño bajo que no llega a medio rollo (A2) va junto con los
+  // cachos y las E.T.; si todo eso no llega a la mitad del rollo, sale separado, de restos, y el rollo se queda con
+  // los paños grandes, sin sacos de stock en el hueco. Mismo umbral de ahorro que lo demás.
+  const panoBajo = (p: PiezaPuerta) => p.clase === 'pano' && esEnrollable(p.id)
+    && mm(Math.min(p.ancho, p.alto)) < completo.anchoRollo * FRACCION_ROLLO_ET_DE_RESTOS;
+  if (!grupo.some(panoBajo) || grupo.every(p => p.clase !== 'pano' || panoBajo(p))) return elegido;
+  const conPanoBajo = repartirRestos(grupo, completo, anidar, dibujar, p => p.clase !== 'pano' || panoBajo(p));
+  return elegido.largo - conPanoBajo.largo >= AHORRO_MINIMO_RESTOS_MM ? conPanoBajo : elegido;
 }
 
 function repartirRestos(grupo: PiezaPuerta[], completo: CortePuertas, anidar: (piezas: PiezaPuerta[]) => CortePuertas,
@@ -726,7 +735,8 @@ function colocar(
     const completo = anidar(grupo, presupuesto);
     if (opcion !== 'principal') return completo;
     return distribuirEntradas(grupo, completo, piezas => anidar(piezas, pruebasRestos),
-      (p, x, y, entidades, girada = false) => dibujarPieza(entidades, p, x, y, girada, codigosPano.get(p.id), !esEnrollable(p.id), false, esAraujo(p.id)));
+      (p, x, y, entidades, girada = false) => dibujarPieza(entidades, p, x, y, girada, codigosPano.get(p.id), !esEnrollable(p.id), false, esAraujo(p.id)),
+      esEnrollable);
   });
 }
 

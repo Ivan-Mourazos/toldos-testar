@@ -691,7 +691,8 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
             if (!siguiente) {
               const largo = Math.max(...g.map(q => q.ancho));
               cota(dibujo, 0, y, 0, linea, -35, 'XERA 20');
-              dibujo.cotas.push({ capa: 'cotas', estilo: 'XERA 20', x1: 0, y1: y, x2: largo, y2: y, d: y - 30, giro: 0, valor: entero });
+              // La cota dice lo que mide cada mitad, no el saco ya empatado (Iván, 01/12/2026, AR2605668).
+              cota(dibujo, 0, y, largo, y, y - 30, 'XERA 20');
             }
             arriba = y;
             continue;
