@@ -65,6 +65,13 @@ function conOllaos<T extends LonaInput | BaquetonInput>(input: T, ollaos: Repart
 
 function aplicarLona(entrada: LonaInput, ficha: FichaCliente, campos: string[], params: CalcParams): LonaInput {
   let input: LonaInput = { ...entrada };
+  // Ayala (AR2605823, 01/12/2026) escribe «113/124» por el alto del lateral y el de la cumbrera:
+  // RPS lo lee como delante/detrás y aquí pasa a 124 de alto con 11 de aguas.
+  if (ficha.altoBarraAguas && !(input.aguas ?? 0) && input.altoDelante > 0 && input.altoAtras > input.altoDelante) {
+    input.aguas = r1(input.altoAtras - input.altoDelante);
+    input.altoDelante = input.altoAtras;
+    campos.push("altoDelante", "altoAtras", "aguas");
+  }
   if (ficha.demasiaLonaHecha !== undefined && input.demasiaLonaHecha === undefined) {
     input.demasiaLonaHecha = ficha.demasiaLonaHecha;
     campos.push("demasiaLonaHecha");

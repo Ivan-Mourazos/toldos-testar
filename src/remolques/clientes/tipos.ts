@@ -74,6 +74,8 @@ export interface FichaCliente {
   ollaosRepartidos?: boolean;
   /** Su pedido da el alto sin las aguas (p. ej. «Arquillo p.8»): al poner las aguas se suman al alto. */
   altoSinAguas?: boolean;
+  /** Su alto con barra son las aguas, no delante/detrás: «113/124» = 124 de alto con 11 de aguas (Ayala). */
+  altoBarraAguas?: boolean;
   extrasBaqueton?: ExtrasBaqueton;
   /** Observaciones fijas, una por línea: salen siempre en sus planteamientos. */
   observaciones?: string[];
