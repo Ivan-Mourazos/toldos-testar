@@ -50,7 +50,7 @@ Los DXF están en `\\192.168.0.128\Oftecnica\maqcorte\<año>\COMBURSA\LOTE dd-mm
 **Q-A410-10 · Qué lona negra: PVC 580 g del corte o POLYMAR de la OF**
 - 410251-0002: AR.25.01976 lín. 29 (OF 0216014, 18 uds, 10/05/2025; imputó POLYMAR 650 g); también AR.24.06305 lín. 1 (16/11/2024).
 - 410252-0002: AR.25.01976 lín. 3 (OF 0215988, 18 uds, 10/05/2025; imputó POLYMAR 620 g).
-- 410123-0005, 410241-0007, 410242-0003 y 410245-0002: lote del 16/04/2025; no aparecen en RPS en esas fechas.
+- 410123-0005, 410241-0007, 410242-0003 y 410245-0002: AR.25.01505, líneas 1–4 (OF 0215166–0215169, 8/8/8/16 uds, entrega el miércoles 16/04/2025).
 
 **Q-A410-11 · 300 o 400 mm a cada lado de la abertura**
 - 410143-0004: AR.24.01272 lín. 1 (OF 0202338, 23/03/2024).
@@ -74,7 +74,7 @@ Los DXF están en `\\192.168.0.128\Oftecnica\maqcorte\<año>\COMBURSA\LOTE dd-mm
 ## Cortinas de túnel
 
 - **Q-ATU02:** AR.26.05285 lín. 8, P1602304-0001 (OF 0233469), RPS pide 18 uds y el LOTE 05-12 corta 24. ¿Las 6 de más son para stock?
-- **Q-ATU03:** techo con vierteaguas D001624514-001: qué marcas, agujeros y accesorios lleva y con qué herramienta. No ha salido en ningún lote de los revisados.
+- **Q-ATU03:** techo con vierteaguas D001624514-001: qué marcas, agujeros y accesorios lleva y con qué herramienta. En el cotejo posterior se localizó en el lote del 17/01/2026, AR.25.06366 lín. 1 (OF 0223808, 4 uds).
 
 ## Respuestas de Jaime (01/12/2026)
 

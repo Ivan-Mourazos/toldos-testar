@@ -64,11 +64,14 @@ RPS, con el palet que indica Oficina Técnica.
   el 01/08/2026 (20 laterales y 10 techos). Las copias de oficina y
   máquina de `LOTE 01-08` no traen sus rótulos. La referencia del
   cotejo anterior es `LOTE 17-01`, pedido `AR.25.06366`.
-- `D001624514-001` es un techo con vierteaguas. RPS lo describe como
-  `ROOF W RAIN CHANNEL NT=600` y su DWG indica relación con
-  `HOK420150`. Su corte histórico del 17/01 tiene un cuerpo de
-  4052 × 666 mm, accesorios y recorridos propios. Se prepara a mano
-  hasta validar ese conjunto por separado (Q-ATU03).
+- `D001624514-001` es un techo con vierteaguas. Para la descripción
+  de RPS `ROOF W RAIN CHANNEL NT=600` se usa su plantilla
+  `D001624514.dwg` y los recorridos del modelo 420150 que confirmó
+  Jaime. Cada unidad lleva un paño de PLASTEL de 4.052 × 666 mm con
+  dos marcas, dos ranuras de 70 × 20 y doce agujeros Ø14. El juego del
+  canalón mide 3.610 mm y sus pestañas, 79 mm. La OF `0223808` del
+  17/01/2026 pide cuatro unidades. El papel cuadra cuatro paños y
+  cuatro canalones, con el paño y el canalón medidos en el DXF.
 
 ## Contraste del 05/12/2026
 

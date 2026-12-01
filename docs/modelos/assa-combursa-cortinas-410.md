@@ -8,9 +8,9 @@ con el despiece por unidad y la cantidad de RPS.
 
 ## Estado final de las 116 referencias
 
-La web corta **58** referencias. Quedan **43** a mano hasta que Taller
-resuelva una duda y **15** a mano porque falta un corte de taller
-completo para contrastar. Las **116** están clasificadas.
+La web corta **97** referencias. Quedan **4** a mano por las marcas
+laterales de Q-A410-06 y **15** a mano sin corte de taller completo
+para contrastar. Las **116** están clasificadas.
 
 En la tabla se leen las referencias uniendo la familia y la terminación.
 Por ejemplo, 410121 y 0004 forman 410121-0004.
@@ -20,55 +20,84 @@ columna se aplica el aviso «Sin corte de taller para contrastar».
 | Familia | Corta la web | A mano por duda | A mano sin corte |
 | --- | --- | --- | --- |
 | 410121 | `0004`, `0006` | — | `0001` |
-| 410122 | — | `0007` (Q-A410-04), `0008` (Q-A410-09) | `0006` |
-| 410123 | `0004` | `0005` (Q-A410-10) | — |
+| 410122 | `0007`, `0008` | — | `0006` |
+| 410123 | `0004`, `0005` | — | — |
 | 410124 | `0003` | — | — |
-| 410129 | `0010`, `0013`, `0015`, `0052`, `0053`, `0056`, `0091`, `0112`, `0115`, `0117`, `0209`, `0212` | `0002` (Q-A410-06), `0003` (Q-A410-02), `0005` (Q-A410-07), `0051` (Q-A410-06), `0105` (Q-A410-03), `0205` (Q-A410-06), `0206` (Q-A410-06), `0211` (Q-A410-07) | `0116`, `0200`, `0210`, `0213` |
+| 410129 | `0003`, `0005`, `0010`, `0013`, `0015`, `0052`, `0053`, `0056`, `0091`, `0105`, `0112`, `0115`, `0117`, `0209`, `0211`, `0212` | `0002` (Q-A410-06), `0051` (Q-A410-06), `0205` (Q-A410-06), `0206` (Q-A410-06) | `0116`, `0200`, `0210`, `0213` |
 | 410130 | `0003`, `0004`, `0006`, `0015`, `0017`, `0018`, `0098`, `0165`, `0166`, `0167`, `0169`, `0170`, `0171`, `0172`, `0173`, `0175` | — | `0088`, `0176`, `0177` |
 | 410134 | `0002` | — | — |
 | 410135 | `0106`, `0108`, `0109` | — | — |
 | 410137 | `0037`, `0038`, `0039` | — | — |
-| 410143 | `0002`, `0006`, `0007` | `0003` (Q-A410-08), `0004` (Q-A410-11), `0005` (Q-A410-11) | — |
+| 410143 | `0002`, `0003`, `0004`, `0005`, `0006`, `0007` | — | — |
 | 410149 | `0001`, `0002`, `0003` | — | — |
-| 410155 | — | `0002` (Q-A410-01) | — |
-| 410170 | `0001` | `0002` (Q-A410-05), `0003` (Q-A410-05) | — |
-| 410171 | `0001` | `0002` (Q-A410-05), `0003` (Q-A410-05) | — |
-| 410172 | — | `0104` (Q-A410-05), `0105` (Q-A410-05) | `0107` |
-| 410173 | — | `0104` (Q-A410-05), `0105` (Q-A410-05), `0106` (Q-A410-05) | — |
-| 410174 | `0062` | `0025` (Q-A410-05), `0049` (Q-A410-01), `0060` (Q-A410-05), `0063` (Q-A410-05) | — |
-| 410179 | `0054` | `0053` (Q-A410-13) | — |
+| 410155 | `0002` | — | — |
+| 410170 | `0001`, `0002`, `0003` | — | — |
+| 410171 | `0001`, `0002`, `0003` | — | — |
+| 410172 | `0104`, `0105` | — | `0107` |
+| 410173 | `0104`, `0105`, `0106` | — | — |
+| 410174 | `0025`, `0049`, `0060`, `0062`, `0063` | — | — |
+| 410179 | `0053`, `0054` | — | — |
 | 410182 | `0031`, `0037` | — | `0036`, `0038` |
 | 410185 | — | — | `0001` |
-| 410186 | — | `0001` (Q-A410-12) | — |
-| 410187 | — | `0001` (Q-A410-12) | — |
-| 410241 | `0019` | `0007` (Q-A410-10), `0011` (Q-A410-04), `0017` (Q-A410-04) | `0014` |
-| 410242 | `0019` | `0003` (Q-A410-10), `0004` (Q-A410-04), `0008` (Q-A410-04) | `0007` |
-| 410245 | — | `0001` (Q-A410-04), `0002` (Q-A410-10), `0005` (Q-A410-09) | — |
-| 410251 | `0006` | `0002` (Q-A410-10) | — |
-| 410252 | `0006` | `0002` (Q-A410-10), `0003` (Q-A410-04) | — |
+| 410186 | `0001` | — | — |
+| 410187 | `0001` | — | — |
+| 410241 | `0007`, `0011`, `0017`, `0019` | — | `0014` |
+| 410242 | `0003`, `0004`, `0008`, `0019` | — | `0007` |
+| 410245 | `0001`, `0002`, `0005` | — | — |
+| 410251 | `0002`, `0006` | — | — |
+| 410252 | `0002`, `0003`, `0006` | — | — |
 | 410300 | `0001`, `0005`, `0006` | — | — |
 
-### Decisiones pendientes de Taller
+### Respuestas de Taller del 01/12/2026
 
-Cada respuesta permite retomar las referencias de su fila. El motivo
-y los lotes en que se vio la diferencia figuran en
-[Dudas abiertas](dudas-abiertas.md).
+La web toma la geometría del maestro y aplica la respuesta de Jaime
+cuando corrige una medida o una herramienta. El DXF de máquina sirve
+para comprobar las operaciones y el despiece.
 
-| Duda | Qué tiene que confirmar Taller | Referencias que desbloquea |
+| Duda | Referencias | Corte aplicado |
 | --- | --- | --- |
-| Q-A410-01 | Cuántas solapas y tiras se cortan por cortina. En la 410174-0049, si la primera tira sirve de muestra. En la 410155-0002, si se repite el bloque de solapas. | `410155-0002`, `410174-0049` |
-| Q-A410-02 | Qué dibujo y despiece corresponden a la cortina con una referencia que RPS también usa para una puerta. | `410129-0003` |
-| Q-A410-03 | Qué patrón de agujeros se corta, el de cinco del maestro o el de seis de máquina. | `410129-0105` |
-| Q-A410-04 | Qué se marca en la lona de cada paño, la letra, el número o ambos. | `410122-0007`, `410241-0011`, `410241-0017`, `410242-0004`, `410242-0008`, `410245-0001`, `410252-0003` |
-| Q-A410-05 | Si las solapas se entregan ya separadas o en tiras con las separaciones marcadas. | `410170-0002`, `410170-0003`, `410171-0002`, `410171-0003`, `410172-0104`, `410172-0105`, `410173-0104`, `410173-0105`, `410173-0106`, `410174-0025`, `410174-0060`, `410174-0063` |
-| Q-A410-06 | Si máquina tiene que hacer las cuatro marcas laterales del maestro. | `410129-0002`, `410129-0051`, `410129-0205`, `410129-0206` |
-| Q-A410-07 | Qué largo manda cuando el pedido y el corte del frente dan medidas distintas. | `410129-0005`, `410129-0211` |
-| Q-A410-08 | Si los dos círculos del frente se cortan con cuchilla o se hacen con rotulador. | `410143-0003` |
-| Q-A410-09 | Si la D va marcada sobre la lona o figura como texto del plano. | `410122-0008`, `410245-0005` |
-| Q-A410-10 | Qué lona negra se prepara cuando la ficha de RPS y el DXF indican gramajes distintos. | `410123-0005`, `410241-0007`, `410242-0003`, `410245-0002`, `410251-0002`, `410252-0002` |
-| Q-A410-11 | Si se dejan 300 o 400 mm de lona a cada lado de la abertura. | `410143-0004`, `410143-0005` |
-| Q-A410-12 | Si la tira de lona de 1 mm se corta a 400 o a 416,2 mm en cada mano. | `410186-0001`, `410187-0001` |
-| Q-A410-13 | Con qué herramienta se corta el cuerpo, si las tapas se perforan o se marcan y cuántos cuerpos se rotulan. | `410179-0053` |
+| Q-A410-01 | `410174-0049`, `410155-0002` | `0049`: un cuerpo de 3.100 × 1.200 de 2 mm, dos tapas de PVC negro de 900 g, 11 solapas sueltas de 350 × 300 y una tira de 1.400 × 300 con las tres separaciones. `0002`: un cuerpo, dos sesgados de 2 mm, dos refuerzos de 300 × 400 del mismo material y cuatro solapas de 1 mm de 350 × 300. |
+| Q-A410-02 | `410129-0003` | La variante TWP de `OK410129.dwg` lleva cuerpo de PLASTEL de 2.500 × 1.000, seis agujeros Ø40, dos tapas de 340 × 370 y un frente de 2.500 × 300 de 3 mm. La descripción de puerta plegable sigue a mano. |
+| Q-A410-03 | `410129-0105` | El maestro tiene dos dibujos. La vista de corte que coincide con máquina lleva seis agujeros Ø40 a paso de 340, cuerpo de 2.500 × 1.200, dos tapas de 470 × 340 y un frente de 2.500 × 300. |
+| Q-A410-04 y 09 | `410241-0011`, `410242-0004`, `410241-0017`, `410242-0008`, `410122-0007`, `410245-0001`, `410252-0003`, `410122-0008`, `410245-0005` | ROTULADOR escribe letra y número de 10 mm en cada paño de PVC, como el lote 26-09-2026. Las `410122` llevan además su refuerzo rectangular de 3 mm. |
+| Q-A410-05 | `410170-0002`, `410171-0002`, `410170-0003`, `410171-0003`, `410172-0105`, `410173-0105`, `410174-0025`, `410174-0060`, `410174-0063` | Sueltas de 350 mm de largo, con ancho 300 o 400 según maestro, y 4 solapas por tira con sus separaciones a rotulador. Por cortina se cortan 7 lisas en las `170/171-0002`, 9 en las `170/171-0003`, 10 en las `172/173-0105`, 8 en la `174-0025`, 10 en la `174-0060` y 9 en la `174-0063`. |
+| Q-A410-05 | `410172-0104`, `410173-0104`, `410173-0106` | Todas en tiras con separación a rotulador. Las `0104` llevan 12 solapas de 350 × 400 por cortina. La `0106` lleva 13 de 350 × 200. |
+| Q-A410-06 | `410129-0002`, `410129-0051`, `410129-0205`, `410129-0206` | A mano. Hay que enseñar a Jaime las cuatro marcas de 20 mm. |
+| Q-A410-07 | `410129-0005`, `410129-0211` | `0005`: cuerpo de 3.000 × 1.000 (tres anchos de 300 y dos márgenes de 50). `0211`: frente de 2.200 × 300. Jaime corrigió los 3.100 mm del frente histórico. |
+| Q-A410-08 | `410143-0003` | CUTTER en los siete agujeros Ø40 del cuerpo de 2 mm. ROTULADOR en los dos círculos Ø8 del frente de 3 mm. |
+| Q-A410-10 | `410123-0005`, `410241-0007`, `410242-0003`, `410245-0002`, `410251-0002`, `410252-0002` | PVC negro de 580 g. Las cuatro referencias del 16-04-2025 corresponden al pedido `AR.25.01505`, OF `0215166` a `0215169`. |
+| Q-A410-11 | `410143-0004`, `410143-0005` | Se mantienen los 300 mm de hombro a cada lado del frente en el maestro. Jaime corrigió los cortes históricos a 400. |
+| Q-A410-12 | `410186-0001`, `410187-0001` | Tira de 1 mm de 2.600 × 416,2 con la mano de cada maestro. |
+| Q-A410-13 | `410179-0053` | Cuerpo de 2 mm de 2.900 × 1.000 con CUTTER. Tapas de PVC de 900 g con DISCO1, con seis agujeros Ø40 en una de ellas con CUTTER. El maestro marca cada cuerpo. |
+
+Los frentes `410130` llevan **B** con ROTULADOR para la guía blanca y
+**A** para la amarilla.
+
+Se regeneraron **91 líneas históricas de RPS** de las 39 referencias
+410 habilitadas y del techo con vierteaguas. En todas, las cantidades
+del papel del cortador cuadraron con el pedido y su despiece. Las dos
+líneas de puerta plegable que usan el código `410129-0003` quedaron a
+mano. Las fechas de entrega entre semana se trasladaron al sábado solo
+para ejecutar la comprobación local.
+
+En máquina, además de las diferencias confirmadas por Jaime, se vieron
+distintas agrupaciones y bordes compartidos. El bloque A del 16/04
+agrupa las piezas de la `410123-0005`; la web usa los tres contornos
+del maestro. El bloque de solapas del 10/10/2026 corta con cuchilla el
+cuerpo, los sesgados y los refuerzos de la `410155-0002`; la vista de
+corte del maestro los dibuja en DISCO1. La `410129-0003` se atribuye
+mediante su maestro y la descripción TWP. El DXF del 04/10 no lleva su
+referencia junto al corte.
+
+| Comprobación de máquina | Resultado para los cortes nuevos |
+| --- | --- |
+| 09-11-2024, 27-07-2024 y 14-03-2026 | `410129-0105` y `410129-0005` coinciden en cuerpo, tapas y frente. El frente histórico de la `0211` mide 3.100 mm y el nuevo mide 2.200 mm. |
+| 08-06-2024, 23-03-2024 y 03-05-2025 | Cuerpos y tapas de las tres `410143` coinciden. En la `0003`, el DXF de junio trae los círculos de 2 mm en CUTTER y los de 3 mm en ROTULADOR. En las otras dos referencias se corrige a 300 mm cada lado de la abertura. |
+| 23-03-2024, 04-10-2025, 11-05-2024, 17-05-2025, 27-07-2024, 16-11-2024, 25-10-2025, 11-10-2025 y 21-03-2026 | Se revisaron las tapas, los contornos y las marcas de los laterales con solapas. La web cuenta las solapas pedidas y conserva las divisiones a rotulador en las tiras. Las lisas salen separadas. En la `174-0025` se conservan las cinco líneas de la flecha que aparecen en la vista de corte del maestro. |
+| 26-09-2026, 30-11-2024, 09-11-2024, 22-06-2024 y 10-05-2025 | Se cotejaron los paños B, C y D. Hay bordes compartidos y de orillo en algunos bloques. El lote de septiembre confirma el rótulo de letra y número de 10 mm. En la `410245-0005` se usa D3 en la pieza inferior, como en el DXF de junio de 2024. El maestro repite D1 en esa pieza. |
+| 16-04-2025, 16-11-2024, 10-05-2025 y 05-07-2025 | Se cotejaron los tres paños de cubierta, las manos laterales y los fondos de PVC negro de 580 g. Las ventanas de la `410251-0002` y `410252-0002` se mantienen en el tercer paño. |
+| 21-07 y 14-10 de 2023 | Cuerpos y tapas sesgadas de las `410186/187` coinciden en el lote de octubre. La tira confirmada de 416,2 mm coincide con la `410187-0001` de octubre. |
+| 30-08 y 01-10 de 2025 | El corte de octubre de la `410179-0053` confirma las herramientas decididas por Jaime. Se conservan las marcas de cada cuerpo que trae el maestro. |
 
 ## Despieces de las primeras variantes habilitadas
 
@@ -118,7 +147,7 @@ históricos están descritas en
 | `410129-0117` | 26-07 y 13-09 de 2025, 07-11-2026 | **Igual** en piezas y herramientas. Máximo 0,690 mm en los frentes de 3 mm. El «X8» del 07-11 elevaría la cantidad sobre las 27 de RPS. |
 | `410129-0212` | 21-03-2026 (cuerpos, tapas y frentes) | **Igual** al maestro `OK410129.dwg` y al DXF de máquina en geometría por herramienta, dentro de 0,001 mm. **Difiere** en un recorrido de DISCO1 repetido en la unión del cuerpo con una tapa. La web lo corta una sola vez. La OF `0225444` imputa PLASTEL y lona de 3 mm. |
 | `410130-0004` | 06-04 y 17-08 de 2024 | **Igual** al 06-04 en los tres materiales y al 17-08 en el cuerpo, dentro de 0,001 mm. El 17-08 **difiere** en el frente, que omite el cierre superior del bloque y añade una B de rotulador, y usa DISCO2 en los travesaños de PVC. La web sigue el cierre y el rectángulo de `OK410130.dwg` y el juego de máquina del 06-04. Las OF imputan PLASTEL y lona de 3 mm. El 17-08 identifica el resto de PVC como negro de 900 g. |
-| `410130-0006` | 06-04 y 13-04 de 2024 | **Igual** en contorno y herramientas geométricas. Máximo 0,023 mm. Usa la columna alternada con DISCO1. El 13-04 añade una letra B en rotulador. La web conserva la marca rectangular del maestro y del 06-04, con el blanco indicado en el rótulo del programa. |
+| `410130-0006` | 06-04 y 13-04 de 2024 | **Igual** en contorno y herramientas geométricas. Máximo 0,023 mm. Usa la columna alternada con DISCO1. El 13-04 añade una letra B en rotulador. La web conserva la marca rectangular del maestro y del 06-04, y marca B en la lona para identificar el blanco. |
 | `410130-0017` | 30-06-2023 y 01-06-2024 | **Igual** en el cuerpo de los dos lotes y en el juego de tapas y el frente del 01-06, dentro de 0,001 mm en geometría. **Difiere** del frente de 2023, marcado con cuatro círculos Ø5 en las esquinas. El 01-06 añade la B en rotulador. Se conserva el rectángulo del maestro `OK410130.dwg` y se indica blanco en el nombre del programa. Las OF imputan PLASTEL, lona de 3 mm y PVC negro de 900 g de 3.000 mm o resto de PVC. |
 | `410130-0018` | 11-01-2025 (cuerpo y frente), 23-08-2025 (juego completo) | **Igual**. Máximo 0,033 mm. El 23-08 corta las cuatro tapas perforadas y luego las cuatro lisas con travesaños DISCO2. El 11-01 usa un recorte de PVC con alturas de 374 y 378 mm en dos tapas. |
 | `410130-0165` | 14-07-2023 (cuerpo doble, tapa lisa, tapa perforada y frente) | **Igual** a `OK410130.dwg` y a máquina por herramienta, dentro de 0,001 mm. El bloque corta las tapas de 320 y 324,1 mm en columnas separadas. La OF `0192925` imputa PLASTEL y lona de 3 mm. Máquina identifica el resto de PVC como negro de 900 g. |
@@ -322,7 +351,7 @@ verificaron las dos copias por SHA-256.
 \\192.168.0.128\Oftecnica\Oficina Tecnica\DXF PRUEBAS WEB\COMBURSA\Cortinas 410 - LOTE 21-03 - 20261127-092716
 ```
 
-## A mano por duda de Taller
+## Observaciones de máquina antes de las respuestas de Taller
 
 El SELECT de RPS entre 2023 y 2026 devolvió 216 líneas para 116 referencias
 `410xxx`. `MUESTRALONA` se prepara a mano y queda fuera de este recuento.
@@ -504,7 +533,7 @@ juego completo. El método mide corte y marcas con tolerancia de 1 mm.
 | --- | --- | --- | --- | --- |
 | `410130-0003` / `0219214` | 23-08-2025 | 2.800 × 1.000 / 2.750 × 300 | 340 × 370 ambas | **Igual** en geometría. **Difiere** por trazos duplicados de DISCO1 en las tapas. La web sigue el recorrido una vez. |
 | `410130-0015` / `0200467` | 03-02-2024 | 2.650 × 1.000 / 2.600 × 300 | 340 × 370 ambas | **Igual**. La descripción de RPS empieza por «00», y el maestro y la máquina coinciden en el despiece. |
-| `410130-0098` / `0223004` | 06-12-2025 | 2.700 × 1.000 / 2.650 × 300 | 340 × 370 / 340 × 373 | **Igual** en geometría. **Difiere** la letra B. La web indica guía blanca en el rótulo del programa y dibuja dos marcas longitudinales para la guía continua. |
+| `410130-0098` / `0223004` | 06-12-2025 | 2.700 × 1.000 / 2.650 × 300 | 340 × 370 / 340 × 373 | **Igual** en geometría. La web dibuja dos marcas longitudinales de guía continua y marca B en cada frente. |
 | `410130-0167` / `0201346` | 24-02-2024 | 2.900 × 1.100 / 2.850 × 400 | 370 × 440 / 373 × 440, giradas | **Igual**. El cuerpo se corta de uno en uno. La guía amarilla RAL 1021 se indica en el rótulo del programa. |
 | `410130-0169` / `0203528` | 11-05-2024 | 3.400 × 1.000 / 3.350 × 300 | 340 × 370 / 340 × 373 | **Igual** en geometría. **Difiere** la letra B. Se usa el cuerpo de 3.400 mm del juego, también rotulado `0166` en ese fichero. |
 | `410130-0170` / `0204972` y `0205128` | 01-06-2024 | 2.780 × 1.000 / 2.730 × 300 | 340 × 370 / 340 × 373 | **Igual**, con la A de la guía amarilla RAL 1021 en rotulador. |
