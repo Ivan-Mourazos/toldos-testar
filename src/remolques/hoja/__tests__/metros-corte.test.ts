@@ -21,6 +21,11 @@ describe("metrosCortePorElemento", () => {
     expect(r["10"]).toBe("CORTE: OPCIÓN 1 9,00 ML / OPCIÓN 2 9,50 ML");
   });
 
+  it("suma lo que va aparte para cortar de restos (AR2605809: 595,4 + 398,9)", () => {
+    expect(metrosCortePorElemento({ cortes: [{ largo: 5954, versiones: ["10"], apartes: [{ w: 3989 }] }], aMano: [] }))
+      .toEqual({ "10": "CORTE: 5,95 ML + 3,99 ML DE RESTOS" });
+  });
+
   it("lo que se corta a mano lo dice, y sin vista no pone nada", () => {
     expect(metrosCortePorElemento({ cortes: [], aMano: [{ versiones: ["12"] }] })).toEqual({ "12": "CORTE: A MANO" });
     expect(metrosCortePorElemento(null)).toEqual({});

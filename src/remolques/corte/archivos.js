@@ -81,7 +81,7 @@ export function crearCorteRemolques({ ajustes, oda, aprovecharStock = false, ofS
       cortes: cortes.map((c) => ({
         nombre: c.nombre, material: c.materialCorto, materialOriginal: c.material, largo: c.largo, refuerzos: c.refuerzos, ...(c.opcion ? { opcion: c.opcion } : {}),
         elementos: c.elementos, versiones: c.versiones, avisos: c.avisos, entidades: c.entidades,
-        sacos: c.sacos,
+        sacos: c.sacos, apartes: (c.apartes ?? []).map(({ w, h, nombre }) => ({ w, h, nombre })),
           refuerzosStock: c.refuerzosStock,
       })),
       aMano: aMano.map(({ nombre, material, motivo, elementos, versiones }) => ({ nombre, material, motivo, elementos, versiones })),

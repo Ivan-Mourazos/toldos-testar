@@ -5,13 +5,18 @@
 
 /** Lo que hace falta de la vista del corte (corte/archivos.js → vista). */
 export interface VistaCorteMetros {
-  cortes: Array<{ largo: number; opcion?: string; versiones?: string[] }>;
+  cortes: Array<{ largo: number; opcion?: string; versiones?: string[]; apartes?: Array<{ w: number }> }>;
   aMano: Array<{ versiones?: string[] }>;
 }
 
 const ml = (mm: number) => `${(mm / 1000).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ML`;
 
 /** «OPCIÓN 1 · TIRA EMPATADA EN DOS · ELEGIR SOLO UNA» → «OPCIÓN 1». */
+// Lo que va aparte «para cortar de restos» (la tira entera, la tapa que no cabe) no entra en el largo del corte,
+// pero también gasta lona: se suma detrás, «5,95 ML + 3,99 ML DE RESTOS» (Iván, 01/12/2026, AR2605809).
+const conRestos = (corte: VistaCorteMetros["cortes"][number]) =>
+  [ml(corte.largo), ...(corte.apartes ?? []).map((a) => `${ml(a.w)} DE RESTOS`)].join(" + ");
+
 const nombreOpcion = (opcion: string) => /^OPCIÓN \d+/.exec(opcion)?.[0] ?? opcion;
 
 /**
@@ -25,7 +30,7 @@ export function metrosCortePorElemento(vista: VistaCorteMetros | null | undefine
   for (const corte of vista.cortes) {
     const versiones = corte.versiones ?? [];
     for (const version of versiones) {
-      (partes[version] ??= []).push(corte.opcion ? `${nombreOpcion(corte.opcion)} ${ml(corte.largo)}` : ml(corte.largo));
+      (partes[version] ??= []).push(corte.opcion ? `${nombreOpcion(corte.opcion)} ${conRestos(corte)}` : conRestos(corte));
       juntos[version] = versiones.length;
     }
   }
