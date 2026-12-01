@@ -87,6 +87,7 @@ export function tituloOllaos(input: LonaInput | BaquetonInput, primerOllao: numb
       ? `OLLAOS · SEGÚN GANCHOS · UNO ENTRE CADA DOS GANCHOS Y LOS DE LOS EXTREMOS A ${fmt(primerOllao)} CM DEL BORDE`
       : "OLLAOS · SEGÚN GANCHOS · UNO ENTRE CADA DOS GANCHOS, SIN OLLAOS EN LOS EXTREMOS";
   }
+  if (input.modoOllaos === "SIN OLLAOS") return "SIN OLLAOS";
   return `OLLAOS · ${input.modoOllaos || "SIN ELEGIR"}`;
 }
 
@@ -98,7 +99,8 @@ const NOMBRE_OLLAOS: Record<Lado, string> = {
 
 /** Las posiciones de los ollaos sobre la lona hecha (o el remolque hecho del baquetón). */
 export function tablaOllaos(input: LonaInput | BaquetonInput, reparto: RepartoLados, primerOllao: number): TablaPosiciones {
-  const filas = LADOS_TABLA.map((lado) => ({ nombre: NOMBRE_OLLAOS[lado], posiciones: reparto[lado] }));
+  // Sin ollaos no hay tabla: la hoja lleva solo el título.
+  const filas = input.modoOllaos === "SIN OLLAOS" ? [] : LADOS_TABLA.map((lado) => ({ nombre: NOMBRE_OLLAOS[lado], posiciones: reparto[lado] }));
   return { titulo: tituloOllaos(input, primerOllao), columnas: columnas(filas), filas };
 }
 

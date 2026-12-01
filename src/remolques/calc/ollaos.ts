@@ -1,8 +1,9 @@
 import { excelRound } from "./redondeo.ts";
 import type { CalcParams } from "./params.ts";
 
-/** "" = sin elegir. «SEGUN GANCHOS»: el pedido trae los ganchos y los ollaos van entre ellos. */
-export type ModoOllaos = "REPARTIDOS" | "SEGUN SE INDICA" | "SEGUN GANCHOS" | "";
+/** "" = sin elegir. «SEGUN GANCHOS»: el pedido trae los ganchos y los ollaos van entre ellos.
+ *  «SIN OLLAOS»: no lleva ninguno, que es una decisión distinta de no haber elegido. */
+export type ModoOllaos = "REPARTIDOS" | "SEGUN SE INDICA" | "SEGUN GANCHOS" | "SIN OLLAOS" | "";
 
 /** Posiciones por lado, con el convenio de siempre: delante y detrás de izquierda a derecha,
  *  laterales de atrás a delante. */

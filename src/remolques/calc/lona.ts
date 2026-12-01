@@ -306,7 +306,7 @@ export function calcLona(input: LonaInput, params: CalcParams): LonaResult {
   // Sin modo elegido no se reparte nada: enseñar un reparto plausible que
   // nadie ha confirmado es justo el fallo que este bloque corrige, y aquí
   // acabaría dibujado en la hoja de taller.
-  const reparto = input.modoOllaos === ""
+  const reparto = input.modoOllaos === "" || input.modoOllaos === "SIN OLLAOS"
     ? { laterales: [], atras: [], delante: [] }
     : segunGanchos
       ? segunGanchos.ollaos

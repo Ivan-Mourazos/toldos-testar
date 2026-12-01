@@ -84,7 +84,7 @@ export function FormularioBaqueton({ input, materiales, params, errores = {}, me
           metrosTela={metrosTela} ofsPedido={ofsPedido} onChange={(v) => set('material', v)} />
         <AvisoOllaosAdaptados propuesta={input.ollaosAdaptados} modo={input.modoOllaos} />
         <div className="rem-banda rem-span-4">
-          <CampoSelect name="modoOllaos" delCliente={dc('modoOllaos')} label="Distribución de ollaos" span={input.modoOllaos === 'REPARTIDOS' ? 4 : 2} value={input.modoOllaos} opciones={MODOS_OLLAOS}
+          <CampoSelect name="modoOllaos" delCliente={dc('modoOllaos')} label="Distribución de ollaos" span={input.modoOllaos === 'REPARTIDOS' || input.modoOllaos === 'SIN OLLAOS' ? 4 : 2} value={input.modoOllaos} opciones={MODOS_OLLAOS}
             sinElegir="Elige el reparto" error={errores.modoOllaos}
             onChange={(v) => set('modoOllaos', v as BaquetonInput['modoOllaos'])} />
           {input.modoOllaos === 'REPARTIDOS' ? (
@@ -105,7 +105,7 @@ export function FormularioBaqueton({ input, materiales, params, errores = {}, me
                   value={input.primerOllao ?? DEFAULT_PARAMS.primerOllao} onChange={(v) => set('primerOllao', v)} />
               )}
             </>
-          ) : (
+          ) : input.modoOllaos === 'SIN OLLAOS' ? null : (
             <p className="rem-nota rem-span-2">Introduce las posiciones exactas en el apartado de ollaos del resultado.</p>
           )}
         </div>

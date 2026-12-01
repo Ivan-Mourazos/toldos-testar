@@ -85,7 +85,7 @@ export function calcBaqueton(input: BaquetonInput, params: CalcParams): Baqueton
     : null;
   // Sin modo elegido no se reparte nada, igual que en la lona: un reparto que
   // nadie ha confirmado acabaría dibujado en la hoja de taller.
-  const reparto = input.modoOllaos === ""
+  const reparto = input.modoOllaos === "" || input.modoOllaos === "SIN OLLAOS"
     ? { laterales: [], atras: [], delante: [] }
     : segunGanchos
       ? segunGanchos.ollaos

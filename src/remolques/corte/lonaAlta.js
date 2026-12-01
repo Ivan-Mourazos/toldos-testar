@@ -197,7 +197,7 @@ export function posicionesGanchos(desde, hasta) {
 // Los del contorno, a mitad de camino entre los del paño: el cordón va en zig-zag (17,7 y 43,5… en 0214565).
 export const ganchosIntermedios = (ys) => ys.slice(1).map((y, k) => r1((ys[k] + y) / 2));
 
-function cabeza(f, w, h, oreja, ollaos, hecha, ventana, cremallera = false, puentes = false, marcaDesdeHecha, correas = false, ganchos = false) {
+function cabeza(f, w, h, oreja, ollaos, hecha, ventana, cremallera = false, puentes = false, marcaDesdeHecha, correas = false, ganchos = false, sinOllaos = false) {
   const W = w + 2 * oreja, p = pieza(W, h);
   const ag = f.tipo === 'TIPO 03' ? aguasArquilladas(f, w, h) : null;
   const ch = f.tipo === 'TIPO 04' ? esquinasChaflan(f, w, h) : null;
@@ -243,10 +243,10 @@ function cabeza(f, w, h, oreja, ollaos, hecha, ventana, cremallera = false, puen
     if (ag.rh > 0) p.arcos.push({ x: x0 + ag.rh, y: ag.cyH, r: ag.rh, desde: 90 + grados, hasta: 180 }, { x: x1 - ag.rh, y: ag.cyH, r: ag.rh, desde: 0, hasta: 90 - grados });
     if (ag.rc > 0) p.arcos.push({ x: x0 + ag.a, y: ag.cyC, r: ag.rc, desde: 90 - grados, hasta: 90 + grados });
   }
-  // Ollaos sobre la lona hecha, centrada en el perfil; en las orejas, dos más.
+  // Ollaos sobre la lona hecha, centrada en el perfil; en las orejas, dos más (si el remolque lleva ollaos).
   const off = x0 + (w - hecha * 10) / 2;
   for (const pos of ollaos) p.ollaos.push([off + pos * 10, BORDE]);
-  if (oreja && !puentes && !correas && !ganchos) for (const d of [45, 115]) if (d < oreja) p.ollaos.push([d, BORDE], [W - d, BORDE]);
+  if (oreja && !puentes && !correas && !ganchos && !sinOllaos) for (const d of [45, 115]) if (d < oreja) p.ollaos.push([d, BORDE], [W - d, BORDE]);
   if (oreja && ganchos) {
     // Ganchos corazón: la oreja, sin ollaos; la raya C.S. de la lona hecha (3,5 cm sobre la base) hasta lo alto de
     // la oreja, entera en el plano (`p.ganchosCs`) y en el corte sus dos puntas, como la cremallera.
@@ -806,11 +806,13 @@ function cabezasLona(el) {
   const ollaosDel = i.modoOllaos === 'REPARTIDOS' ? completas(r.ollaos.ancho, r.reparto.delante) : r.reparto.delante;
   const ollaosAtr = i.modoOllaos === 'REPARTIDOS' ? completas(r.ollaos.anchoAtras ?? r.ollaos.ancho, r.reparto.atras) : r.reparto.atras;
   const ventana = i.ventana && i.ventanaAncho > 0 && i.ventanaAlto > 0 ? [i.ventanaAncho * 10, i.ventanaAlto * 10] : null;
+  // «Sin ollaos» es en todo el remolque: tampoco los dos de cada oreja.
+  const sinOllaos = i.modoOllaos === 'SIN OLLAOS';
   const correasDel = esCorreas(i.recogeDelante) && orejaDelante > 0, correasAtr = esCorreas(i.recogeAtras) && oreja > 0;
   const ganchosDel = esGanchosCorazon(i.recogeDelante) && orejaDelante > 0, ganchosAtr = esGanchosCorazon(i.recogeAtras) && oreja > 0;
-  const d = cabeza(f, anchoPerfil, del.alto * 10, orejaDelante, ollaosDel, hecha.ancho, ventana, /CREMALLERA/.test(i.recogeDelante ?? ''), false, undefined, correasDel, ganchosDel);
+  const d = cabeza(f, anchoPerfil, del.alto * 10, orejaDelante, ollaosDel, hecha.ancho, ventana, /CREMALLERA/.test(i.recogeDelante ?? ''), false, undefined, correasDel, ganchosDel, sinOllaos);
   const t = cabeza(f, anchoPerfilTra, tra.alto * 10, oreja, ollaosAtr, hecha.anchoAtras ?? hecha.ancho, null, /CREMALLERA/.test(i.recogeAtras ?? ''), puentes && oreja > 0,
-    puentes && oreja > 0 ? marcaOrejaPuentes(el.paramsSnapshot, i.recogeAtras) : undefined, correasAtr, ganchosAtr);
+    puentes && oreja > 0 ? marcaOrejaPuentes(el.paramsSnapshot, i.recogeAtras) : undefined, correasAtr, ganchosAtr, sinOllaos);
   // Marcas del hombro en cada punta del contorno, solo si esa cabeza cierra con orejas (Iván, 21/10/2026: «solo
   // se hacen si el paño cierra con oreja o similar»; si no, solo la del centro, como a mano en AR2605088 con
   // cremallera), a la altura de su oreja: delante la del delantero y detrás la del trasero (AR2605158: 81,5 con

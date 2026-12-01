@@ -138,6 +138,11 @@ function escaleraV(L, yb, x, posiciones) {
   });
 }
 
+// Sin ollaos (Iván, 01/12/2026): la bastilla no los pide y el título lo dice.
+const sinOllaos = (i) => i.modoOllaos === 'SIN OLLAOS';
+const bastillaNormal = (i) => (sinOllaos(i) ? 'B.N. (3)' : 'B.N. (3) + OLLAOS');
+const rotuloSinOllaos = (i) => (sinOllaos(i) ? ' · SIN OLLAOS' : '');
+
 // `letras`: las de las unidades de este elemento; varias iguales van en un solo dibujo (A1 · B1), como los baquetones.
 function confeccionLona(L, el, X, Y, letras = ['']) {
   const i = el.input, r = el.result, P = piezasLona(el);
@@ -149,7 +154,7 @@ function confeccionLona(L, el, X, Y, letras = ['']) {
   const enPlano = (x0, y0) => (u, v) => [x0 + u / 10, y0 + v / 10];
   const xDel = X, xTra = X + W + 60, xCon = xTra + Wt + 80;
   const conLetra = letras.filter(Boolean);
-  const titulo = `${conLetra.length ? `${conLetra.join(', ')} · ` : ''}LONA ALTA ${i.largo} × ${i.ancho} × ${i.altoDelante}${i.altoAtras && i.altoAtras !== i.altoDelante ? `/${i.altoAtras}` : ''}${letras.length > 1 ? ` × ${letras.length}` : ''} · ${PERFILES[i.tipoPerfil] ?? i.tipoPerfil} · OF ${el.of}`;
+  const titulo = `${conLetra.length ? `${conLetra.join(', ')} · ` : ''}LONA ALTA ${i.largo} × ${i.ancho} × ${i.altoDelante}${i.altoAtras && i.altoAtras !== i.altoDelante ? `/${i.altoAtras}` : ''}${letras.length > 1 ? ` × ${letras.length}` : ''} · ${PERFILES[i.tipoPerfil] ?? i.tipoPerfil} · OF ${el.of}${rotuloSinOllaos(i)}`;
   L.texto(titulo, (X + xCon + B) / 2, Y + Math.max(H, A) + 40, 12);
 
   // El rótulo de cada pieza, con todas las unidades: «A2 · B2».
@@ -203,7 +208,7 @@ function confeccionLona(L, el, X, Y, letras = ['']) {
     }
     const yAlto = Y + p.ganchosCs[0][3] / 10;
     L.texto('ENFUNDAR 1 CM', x0 + ancho / 2, Y + alto - 10, H_NOTA);
-    L.texto('B.N. (3) + OLLAOS', x0 + ancho / 2, Y + 9, H_NOTA);
+    L.texto(bastillaNormal(i), x0 + ancho / 2, Y + 9, H_NOTA);
     for (const xo of [x0 + oreja / 2, x0 + ancho - oreja / 2]) L.texto('BN (3)', xo, (Y + yAlto) / 2, 4, 90);
   };
 
@@ -292,8 +297,8 @@ function confeccionLona(L, el, X, Y, letras = ['']) {
     }
     // La bastilla de los laterales, por fuera de cada lado (dentro van los ollaos y su escalera).
     const uM = A * 5;
-    L.texto('B.N. (3) + OLLAOS', xCon + g.yb(uM) / 10 - 5, Y + A / 2, H_NOTA, 90);
-    L.texto('B.N. (3) + OLLAOS', xCon + g.yt(uM) / 10 + 5, Y + A / 2, H_NOTA, 90);
+    L.texto(bastillaNormal(i), xCon + g.yb(uM) / 10 - 5, Y + A / 2, H_NOTA, 90);
+    L.texto(bastillaNormal(i), xCon + g.yt(uM) / 10 + 5, Y + A / 2, H_NOTA, 90);
   }
   // Hebillas de las correas, en los dos laterales de cada punta que recoge con correas: a la altura de la cinta
   // del paño, de la punta hacia dentro, y acotadas sobre la lona hecha (AR2504631: 15 y 52,5).
@@ -407,7 +412,7 @@ function confeccionLonaSoldada(L, el, P, X, Y, letras) {
   pintarPano(P.d.p, xDel, Y + fila, 'DELANTERO', 2);
   pintarPano(P.t.p, xTra, Y + fila, 'TRASERO', 3);
   L.texto(`EL TECHO MONTA ENCIMA DEL LATERAL HASTA LA MARCA ROJA · SOLAPE ${coma(g.solape)} CM`, X + ancho / 2, Y + alto + 18, 7);
-  L.texto(`LONA ALTA · AGUAS HACIA DELANTE Y ATRÁS · OF ${el.of}`, X + ancho / 2, Y + alto + 40, 10);
+  L.texto(`LONA ALTA · AGUAS HACIA DELANTE Y ATRÁS · OF ${el.of}${rotuloSinOllaos(el.input)}`, X + ancho / 2, Y + alto + 40, 10);
   return { ancho: ancho + 35, alto: alto + 50 };
 }
 
@@ -421,7 +426,7 @@ function confeccionBaqueton(L, el, params, X, Y, letras, refuerzos) {
   const W = pz.L / 10, H = pz.A / 10, b = i.baqueton;
   // Varias unidades iguales, un solo dibujo con todas sus piezas (A1 · B1), como a mano (AR2605071).
   const conLetra = letras.filter(Boolean);
-  const titulo = `${conLetra.length ? `${conLetra.join(', ')} · ` : ''}BAQUETÓN ${i.largo} × ${i.ancho} × ${b}${letras.length > 1 ? ` × ${letras.length}` : ''} · OF ${el.of}`;
+  const titulo = `${conLetra.length ? `${conLetra.join(', ')} · ` : ''}BAQUETÓN ${i.largo} × ${i.ancho} × ${b}${letras.length > 1 ? ` × ${letras.length}` : ''} · OF ${el.of}${rotuloSinOllaos(i)}`;
   L.texto(titulo, X + W / 2, Y + H + 36, 9);
 
   // Corte y ollaos, como en el DXF del bot.

@@ -161,7 +161,10 @@ export function PaginaHoja({ pagina, vistas }: { pagina: PaginaHojaDatos; vistas
         )}
       </section>
 
-      {pagina.ollaos.filas.length > 0 && <Tabla tabla={pagina.ollaos} />}
+      {/* Sin ollaos, dicho: que nadie piense que falta la tabla. El de ganado los lleva en su dibujo. */}
+      {pagina.ollaos.filas.length > 0 ? <Tabla tabla={pagina.ollaos} /> : !pagina.ganado && (
+        <section className="hoja-tabla-bloque"><strong className="hoja-cab-grande">{pagina.ollaos.titulo}</strong></section>
+      )}
       {pagina.ganchos && <Tabla tabla={pagina.ganchos} />}
     </article>
   );

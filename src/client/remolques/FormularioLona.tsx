@@ -286,7 +286,7 @@ export function FormularioLona({ input, materiales, params, errores = {}, metros
       <PasoFormulario numero={4} titulo="Ajustes finales" columnas={4}>
         <AvisoOllaosAdaptados propuesta={input.ollaosAdaptados} modo={input.modoOllaos} />
         <div className="rem-banda rem-span-4">
-          <CampoSelect name="modoOllaos" delCliente={dc('modoOllaos')} label="Distribución de ollaos" span={input.modoOllaos === 'REPARTIDOS' ? 4 : 2} value={input.modoOllaos} opciones={MODOS_OLLAOS}
+          <CampoSelect name="modoOllaos" delCliente={dc('modoOllaos')} label="Distribución de ollaos" span={input.modoOllaos === 'REPARTIDOS' || input.modoOllaos === 'SIN OLLAOS' ? 4 : 2} value={input.modoOllaos} opciones={MODOS_OLLAOS}
             sinElegir="Elige el reparto" error={errores.modoOllaos}
             onChange={(v) => set('modoOllaos', v as LonaInput['modoOllaos'])} />
           {input.modoOllaos === 'REPARTIDOS' ? (
@@ -307,7 +307,7 @@ export function FormularioLona({ input, materiales, params, errores = {}, metros
                   value={input.primerOllao ?? DEFAULT_PARAMS.primerOllao} onChange={(v) => set('primerOllao', v)} />
               )}
             </>
-          ) : (
+          ) : input.modoOllaos === 'SIN OLLAOS' ? null : (
             <p className="rem-nota rem-span-2">Introduce las posiciones exactas en el apartado de ollaos del resultado.</p>
           )}
         </div>

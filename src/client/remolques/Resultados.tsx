@@ -217,6 +217,9 @@ function Ollaos({ modo, reparto, primerOllao, error, onChange, ganchos }: {
   if (modo === '') {
     return <p className="rem-vacio-resultado">Elige cómo van repartidos los ollaos para verlos aquí.</p>;
   }
+  if (modo === 'SIN OLLAOS') {
+    return <p className="rem-vacio-resultado">Este remolque va sin ollaos.</p>;
+  }
   return (
     <div className="rem-ollaos">
       {modo === 'SEGUN SE INDICA' ? (

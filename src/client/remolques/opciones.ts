@@ -9,6 +9,7 @@ export const MODOS_OLLAOS: Opcion[] = [
   { value: 'REPARTIDOS', label: 'Repartidos automáticamente' },
   { value: 'SEGUN SE INDICA', label: 'A medida' },
   { value: 'SEGUN GANCHOS', label: 'Según ganchos' },
+  { value: 'SIN OLLAOS', label: 'Sin ollaos' },
 ];
 
 export function opcionesConEtiqueta(valores: string[]): Opcion[] {

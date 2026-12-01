@@ -134,7 +134,7 @@ export function erroresPlanteamiento(input: LonaInput | BaquetonInput | GanadoIn
         "La distancia del ollao del extremo no puede ser negativa.",
       );
     }
-  } else {
+  } else if (input.modoOllaos !== "SIN OLLAOS") {
     const vacias = [
       ["laterales", input.ollaosManuales.laterales],
       ["atrás", input.ollaosManuales.atras],
