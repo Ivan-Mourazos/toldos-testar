@@ -17,6 +17,16 @@ const antiguos = {
 };
 const familias = { P1602298: lateral, P1602304: techo };
 
+export const CODIGO_VIERTEAGUAS = 'D001624514-001';
+
+// D001624514.dwg, bloque de corte propio. Mismo juego de herramientas que 420150.
+export const VIERTEAGUAS = {
+  medidas: { NT: 600, NB: 3450, NH: 300 },
+  terminadoMm: [4042, 600],
+  canalon: { mitad: 1805, pestana: 79 },
+  fuentePlantilla: { fichero: 'D001624514.dwg', rotulo: CODIGO_VIERTEAGUAS },
+};
+
 export const familiaTunel = codigo => antiguos[codigo]?.familia ?? codigo?.match(/^P160(?:2298|2304)(?=-)/)?.[0];
 
 export function medidasTunel(codigo, texto, leidas) {

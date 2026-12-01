@@ -78,6 +78,15 @@ function frenteConDosTrazos(ancho, fondo, alturaMarca, herramienta, { material =
   ]);
 }
 
+function superior143(largo, alto, agujeros, anchoTapa, hombro, base, fondo) {
+  const cuerpo = grupo(lona2, 'cuerpos', 1, Math.floor(lona2.anchoRolloMm / alto), [largo, alto],
+    cuerpoReforzado(largo, alto, agujeros));
+  const tapas = grupo(lona2, 'tapas', 1, 5, [anchoTapa, 370], rectangulo('CUTTER', anchoTapa, 370), 2);
+  const frente = grupo(lona3, 'frentes con abertura', 1, 2, [largo, base + fondo],
+    frenteConAbertura(largo, hombro, base, fondo));
+  return [cuerpo, tapas, { ...frente, frentesEnfrentados: true, cerrarFrenteSuelto: true }];
+}
+
 function superiorPlastelConFrenteMarcado(ancho) {
   const [cuerpo] = superiorPerforada(ancho, { alto: 1000, agujeros: 12, margenAgujeros: 150, tapa: [340, 370], tapasJuntas: true });
   return [cuerpo, frenteConDosTrazos(ancho, 675, 320, 'ROTULADOR', { desdeArriba: true })];
@@ -456,6 +465,52 @@ function conMano(codigo, derecha) {
 }
 
 const modelos = {
+  '410129-0003': {
+    descripcion: 'TOP CURTAIN TWP 300X300X2500',
+    fichero: 'OK410129.dwg', medidasMm: [2500, 1000],
+    grupos: superiorPerforada(2500, { alto: 1000, agujeros: 6, tapa: [340, 370], tapasJuntas: true }),
+  },
+  '410129-0005': {
+    descripcion: 'PLANE TWP OBEN 300X300X300',
+    fichero: 'OK410129.dwg', medidasMm: [3000, 1000],
+    grupos: superiorPerforada(3000, { alto: 1000, agujeros: 8, tapa: [340, 370] }),
+  },
+  '410129-0105': {
+    descripcion: 'PLANE TWP OBEN 300X400X2500 SCHWARZ SCHWARZ',
+    fichero: 'OK410129.dwg', medidasMm: [2500, 1200],
+    grupos: superiorPerforada(2500, { alto: 1200, agujeros: 6, alturaAgujeros: 950, tapa: [470, 340], tapasArriba: true }),
+  },
+  '410129-0211': {
+    descripcion: 'TOP PVC WB300XWT200X2200 BLACK',
+    fichero: 'OK410129.dwg', medidasMm: [2200, 800],
+    grupos: superiorPerforada(2200, { alto: 800, agujeros: 5, alturaAgujeros: 675, tapa: [340, 270], tapasArriba: true, cerrarBase: true }),
+  },
+  '410143-0003': {
+    descripcion: 'PLANE PWP OBEN TWB400XTWT300XB3100 OP=700',
+    fichero: 'HOK410143.dwg', medidasMm: [3100, 1100], grupos: superior143(3100, 1100, 7, 440, 400, 400, 275),
+  },
+  '410143-0004': {
+    descripcion: 'PLANE TWP OBEN TWB300XTWT300XB2850 OP=700 PVC BLACK 2MM REINFORCED',
+    fichero: 'HOK410143.dwg', medidasMm: [2850, 1000], grupos: superior143(2850, 1000, 6, 340, 300, 300, 375),
+  },
+  '410143-0005': {
+    descripcion: 'PLANE SC IN COMPLETE WIDTH WB300XWT300XB3000 OP=400 PVC BLACK, 2MM REINFORCED',
+    fichero: 'HOK410143.dwg', medidasMm: [3000, 1000], grupos: superior143(3000, 1000, 7, 340, 300, 300, 75),
+  },
+  '410179-0053': {
+    descripcion: 'PLANE 2MM WB=300 WT=300 H=2900, SCHWARZPVC, WHITE PKG IN CONTINUOUS HEIGHT, H=2900',
+    fichero: 'OK410179.dwg', medidasMm: [2900, 1000],
+    grupos: [
+      grupo(lona2, 'cuerpos', 1, 2, [2900, 1000], [
+        ...contornoLateral('CUTTER', 2900, 1000, 350, 650),
+        ...marcasLaterales(50, 70, [450, 550]), ...marcasLaterales(2900, 2880, [450, 550]),
+      ]),
+      {
+        ...grupo(pvc, 'pares de tapas (lisa y perforada)', 2, 4, [340, 744]),
+        tapa: { ancho: 340, alto: 374, altoLisa: 370, travesano: 'DISCO1', xs: [70, 170, 270], ys: [170, 270], perforadaPrimero: true, alternas: true },
+      },
+    ],
+  },
   '410121-0004': {
     descripcion: 'TOP PVC 0,5MM GLOSSY BLK. TNB2080XTWB300XTWT400_WITHOUT OP_WITHOUT CAMERA RECESS',
     fichero: 'HOK410121.dwg', medidasMm: [2924, 320], grupos: techoSinEntrante(320, true),
@@ -754,7 +809,6 @@ const modelos = {
 };
 
 const marcasLateralesSinConfirmar = 'El plano lleva marcas laterales que faltan en los cortes guardados. Falta confirmar si se rotulan.';
-const hombrosSinConfirmar = 'El plano deja 300 mm a cada lado de la abertura del frente y el corte deja 400 mm. Falta confirmar la medida.';
 const anchoTiraSinConfirmar = 'El corte de julio lleva una tira de 400 mm y el plano de 416,2 mm. Falta confirmar el ancho de corte.';
 const gramajeSinConfirmar = 'El corte indica PVC negro de 580 g y la lona de la OF figura en RPS con 650 g. Falta confirmar qué lona se prepara.';
 const separacionSolapasSinConfirmar = 'Falta confirmar si las solapas se entregan separadas o en tiras marcadas.';
@@ -765,17 +819,10 @@ const pendientes = {
   '410122-0008': 'El plano indica la letra D y en máquina solo figuran los números como texto del plano. Falta confirmar si se marca la lona.',
   '410123-0005': gramajeSinConfirmar,
   '410129-0002': marcasLateralesSinConfirmar,
-  '410129-0005': 'La descripción de RPS indica 300 de largo y el dibujo de corte mide 3.000 mm. Falta confirmar el largo.',
   '410129-0051': marcasLateralesSinConfirmar,
   '410129-0205': marcasLateralesSinConfirmar,
   '410129-0206': marcasLateralesSinConfirmar,
-  '410129-0211': 'RPS y el cuerpo del plano miden 2.200 mm. El frente del plano y de máquina mide 3.100 mm. Falta confirmar el largo.',
   '410174-0049': 'Falta confirmar cuántas solapas lisas y tiras para rotular se cortan en lona de 1 mm por cortina.',
-  '410129-0003': 'La misma referencia de RPS figura como puerta y como cortina. Falta confirmar el dibujo y el despiece.',
-  '410129-0105': 'El maestro dibuja cinco agujeros y el corte real lleva seis. Taller tiene que confirmar el dibujo de corte.',
-  '410143-0003': 'Los dos círculos pequeños del frente aparecen cortados en un lote y rotulados en otro. Falta confirmar la herramienta.',
-  '410143-0004': hombrosSinConfirmar,
-  '410143-0005': hombrosSinConfirmar,
   '410155-0002': 'Falta confirmar cuántas solapas se cortan para las cuatro cortinas del pedido. El dibujo y el lote no dan la misma cantidad.',
   '410170-0002': separacionSolapasSinConfirmar,
   '410170-0003': separacionSolapasSinConfirmar,
@@ -789,7 +836,6 @@ const pendientes = {
   '410174-0025': separacionSolapasSinConfirmar,
   '410174-0060': separacionSolapasSinConfirmar,
   '410174-0063': separacionSolapasSinConfirmar,
-  '410179-0053': 'Un lote corta los cuerpos con disco y otro con cuchilla. Falta confirmar cómo cortar el cuerpo y si se perforan las tapas en máquina.',
   '410186-0001': anchoTiraSinConfirmar,
   '410187-0001': anchoTiraSinConfirmar,
   '410241-0007': gramajeSinConfirmar,

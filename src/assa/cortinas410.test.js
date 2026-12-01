@@ -490,20 +490,15 @@ it('retiene un cambio de cotas o de marca de RPS y las muestras de lona', () => 
 });
 
 it.each([
-  ['410129-0105', /cinco agujeros.*seis/],
   ['410155-0002', /solapas.*cuatro cortinas/],
   ['410122-0007', /letra D.*A1/],
   ['410122-0008', /letra D.*texto del plano/],
-  ['410129-0003', /figura como puerta y como cortina/],
   ['410174-0049', /solapas lisas y tiras para rotular/],
   ['410241-0011', /marca D.*D1 a D5/],
   ['410242-0004', /marca C.*C1 a C5/],
   ['410129-0051', /marcas laterales.*faltan/],
   ['410129-0205', /marcas laterales.*faltan/],
   ['410129-0206', /marcas laterales.*faltan/],
-  ['410129-0211', /2\.200 mm.*3\.100 mm/],
-  ['410143-0004', /300 mm.*400 mm/],
-  ['410143-0005', /300 mm.*400 mm/],
   ['410186-0001', /400 mm.*416,2 mm/],
   ['410187-0001', /400 mm.*416,2 mm/],
   ['410174-0060', /tiras marcadas/],
@@ -516,7 +511,6 @@ it.each([
   ['410173-0105', /tiras marcadas/],
   ['410174-0025', /tiras marcadas/],
   ['410174-0063', /tiras marcadas/],
-  ['410179-0053', /disco.*cuchilla/],
   ['410245-0005', /letra D.*rotulador/],
   ['410241-0017', /letra B.*número/],
   ['410242-0008', /letra C.*número/],

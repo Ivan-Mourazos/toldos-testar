@@ -84,7 +84,7 @@ describe('cortinas de túnel de Combursa', () => {
     const lineas = [
       { ...base, CodArticle: 'D001602298-001', descripcion: 'SIDE CURTAIN WIDTH=600' },
       { ...base, IDOrderLine: '2', CodArticle: 'D001602304-001', descripcion: 'ROOF CURTAIN' },
-      { ...base, IDOrderLine: '3', CodArticle: 'D001624514-001', descripcion: 'ROOF W RAIN CHANNEL NT=600' },
+      { ...base, IDOrderLine: '3', CodArticle: 'D001624514-001', descripcion: 'ROOF W RAIN CHANNEL NT=900' },
       { ...base, IDOrderLine: '4', CodArticle: 'D001602298-001', descripcion: 'SIDE CURTAIN WIDTH=900' },
       { ...base, IDOrderLine: '5', CodArticle: 'P1602298-0099' },
     ];
@@ -93,8 +93,32 @@ describe('cortinas de túnel de Combursa', () => {
       ['validado', [3253, 661]], ['validado', [4060, 721]], ['a-mano', undefined],
       ['a-mano', undefined], ['a-mano', undefined],
     ]);
-    expect(lote.lineas[2].motivos.join(' ')).toMatch(/vierteaguas/i);
+    expect(lote.lineas[2].motivos.join(' ')).toMatch(/plantilla.*vierteaguas/i);
     expect(lote.lineas[4].motivos.join(' ')).toMatch(/variante.*plantilla/i);
+  });
+
+  it('corta el techo con vierteaguas con su plantilla y cuadra los dos juegos con RPS', () => {
+    const rps = { ...linea(variantes[0]), CodArticle: 'D001624514-001',
+      descripcion: 'ROOF W RAIN CHANNEL NT=600', cantidad: 4, of_: '0223808', CodOrder: 'AR.25.06366' };
+    const lote = prepararLote(fecha, [rps]);
+    expect(lote.lineas[0]).toMatchObject({
+      estado: 'validado', corteMm: [4052, 666], terminadoMm: [4042, 600],
+      fuentePlantilla: { fichero: 'D001624514.dwg', rotulo: 'D001624514-001' },
+    });
+    const pano = lote.programas.find(p => p.panos === 1);
+    expect(pano.entidades.circulos).toHaveLength(12);
+    expect(pano.entidades.circulos.map(c => [c.capa, c.r, c.y])).toEqual(Array(12).fill(['CUTTER', 7, 333]));
+    expect(pano.entidades.circulos.map(c => c.x)).toEqual([
+      455, ...Array.from({ length: 10 }, (_, i) => 455 + (i + 1) * 3140 / 11), 3597,
+    ]);
+    expect(pano.entidades.arcos).toHaveLength(8);
+    expect(pano.entidades.lineas.filter(l => l.capa === 'ROTULADOR').map(l => [l.x1, l.x2, l.y1]))
+      .toEqual([[305, 3747, 300.5], [305, 3747, 365.5]]);
+    const canalon = lote.programas.find(p => p.tipo === 'canalon');
+    expect(canalon).toMatchObject({ largoMm: 3610, canalones: 4 });
+    expect(lote.cortador).toMatchObject([
+      { unidades: 4, pedidas: 4, cuadra: true }, { unidades: 4, pedidas: 4, cuadra: true },
+    ]);
   });
 
   it('conserva los pedidos impares y deja el paño suelto con tres bordes de disco', () => {

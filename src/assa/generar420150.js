@@ -34,7 +34,7 @@ export function leerMedidas420150(descripcion) {
   return { medidas, motivos };
 }
 
-function entidadesPano({ NB, NH }, largo, ancho) {
+function entidadesPano({ NB, NH }, largo, ancho, centros) {
   const e = vacias(), y = ancho / 2;
   // El borde inferior es el orillo del rollo o el corte compartido del paño anterior.
   linea(e, 'DISCO1', 0, 0, 0, ancho);
@@ -42,10 +42,15 @@ function entidadesPano({ NB, NH }, largo, ancho) {
   linea(e, 'DISCO1', 0, ancho, largo, ancho);
   ranura(e, NH - 30, y);
   ranura(e, NH + NB + 32, y);
-  const desde = NH + 155, hasta = NH + NB - 153, agujeros = AGUJEROS_POR_NB.get(NB);
-  for (let i = 0; i < agujeros; i++) e.circulos.push({ capa: 'CUTTER', x: desde + (hasta - desde) * i / (agujeros - 1), y, r: 7 });
+  for (const x of centros) e.circulos.push({ capa: 'CUTTER', x, y, r: 7 });
   for (const dy of [-32.5, 32.5]) linea(e, 'ROTULADOR', NH + 5, y + dy, NH + NB - 3, y + dy);
   return e;
+}
+
+export function piezaDeVierteaguas() {
+  // D001624514.dwg, vista de corte. El último agujero está a 2 mm del paso teórico.
+  const centros = [455, ...Array.from({ length: 10 }, (_, i) => 455 + (i + 1) * 3140 / 11), 3597];
+  return { tipo: 'pano', medidasMm: [4052, 666], entidades: entidadesPano({ NB: 3450, NH: 300 }, 4052, 666, centros) };
 }
 
 function programa(pieza, panos, repeticiones, trazabilidad) {
@@ -71,8 +76,10 @@ export function generarPanos420150(lineaRps, { completarConjuntosDe3 = false } =
   const material = { nombre: 'PLASTEL 8800 TE62 negra', anchoRolloMm: 2040, permitirEmpates: false, permitirGiro: false };
   if (motivos.length) return { estado: 'a-mano', motivos, trazabilidad, medidas, material, programas: [] };
   const { NB, NH, NT } = medidas, largo = NB + 2 * NH + 2, ancho = NT + 66;
+  const cantidadAgujeros = AGUJEROS_POR_NB.get(NB);
+  const centros = Array.from({ length: cantidadAgujeros }, (_, i) => NH + 155 + (NB - 308) * i / (cantidadAgujeros - 1));
   const pieza = { tipo: 'pano', medidasMm: [largo, ancho], contorno: [[0, 0], [largo, 0], [largo, ancho], [0, ancho]],
-    entidades: entidadesPano(medidas, largo, ancho) };
+    entidades: entidadesPano(medidas, largo, ancho, centros) };
   const cantidadCortada = completarConjuntosDe3 ? Math.ceil(lineaRps.cantidad / 3) * 3 : lineaRps.cantidad;
   const programas = [], conjuntos = Math.floor(cantidadCortada / 3), sueltas = cantidadCortada % 3;
   if (conjuntos) programas.push(programa(pieza, 3, conjuntos, trazabilidad));

@@ -3,7 +3,7 @@ import { codigoAssa } from './leerCorte.js';
 import { calcularFamilia, esTecho, piezaConAlto, piezaDePlantilla } from './faseA.js';
 import { canalonDe } from './canalon.js';
 import { calcularCortina410 } from './cortinas410.js';
-import { familiaTunel } from './tuneles.js';
+import { CODIGO_VIERTEAGUAS, familiaTunel } from './tuneles.js';
 
 export const CANALON_SIN_PLANTILLA = 'Canalón a mano: falta un juego de plantilla inequívoco para esta referencia y sus medidas.';
 const requiereCanalon = familia => ['420150', '430127', '430129', '430172'].includes(familia);
@@ -45,7 +45,7 @@ export function plantillaVigente(ref) {
 
 export function calcularDesdePlantilla(lineaRps) {
   const codigo = codigoAssa(lineaRps.CodArticle);
-  if (familiaTunel(codigo) || codigo === 'D001624514-001') return calcularFamilia(lineaRps);
+  if (familiaTunel(codigo) || codigo === CODIGO_VIERTEAGUAS) return calcularFamilia(lineaRps);
   if (codigo?.startsWith('410')) return calcularCortina410(lineaRps, codigo);
   if (String(lineaRps.CodArticle ?? '').trim().toUpperCase() === 'MUESTRALONA') {
     return { estado: 'a-mano', motivos: ['Las muestras de lona se preparan a mano.'], avisos: [] };

@@ -1,7 +1,7 @@
 import { codigoAssa } from './leerCorte.js';
-import { generarPanos420150 } from './generar420150.js';
+import { generarPanos420150, piezaDeVierteaguas } from './generar420150.js';
 import plantilla from './geometriasPlantilla.json' with { type: 'json' };
-import { familiaTunel, medidasTunel } from './tuneles.js';
+import { CODIGO_VIERTEAGUAS, familiaTunel, medidasTunel, VIERTEAGUAS } from './tuneles.js';
 
 export const esTecho = familia => ['430125', '430127', '430129'].includes(familia);
 
@@ -23,9 +23,8 @@ export function calcularFamilia(l, { nkValidado = false, terminadoMm, indiceCuer
   const familia = tunel ?? codigo?.slice(0, 6);
   const motivos = [], avisos = [], medidas = {};
   const texto = String(l.descripcion ?? '').toUpperCase().replace(/NW(?=\s*=?\s*\d)/g, 'NB');
-  const vierteaguas = codigo === 'D001624514-001';
-  if (vierteaguas) motivos.push('Techo con vierteaguas: pendiente de validar el corte de su propia plantilla.');
-  else if (!tunel && !['420102', '420148', '420150', '430125', '430127', '430129', '430172'].includes(familia)) motivos.push('Familia sin regla contrastada: preparación a mano.');
+  const vierteaguas = codigo === CODIGO_VIERTEAGUAS;
+  if (!vierteaguas && !tunel && !['420102', '420148', '420150', '430125', '430127', '430129', '430172'].includes(familia)) motivos.push('Familia sin regla contrastada: preparación a mano.');
   if (!String(l.of_ ?? '').trim()) motivos.push('Falta la OF de RPS.');
   if (!Number.isSafeInteger(l.cantidad) || l.cantidad <= 0) motivos.push('La cantidad de RPS debe ser un entero positivo.');
   const roja = material.color === 'roja';
@@ -65,6 +64,12 @@ export function calcularFamilia(l, { nkValidado = false, terminadoMm, indiceCuer
   const trazabilidad = { referencia: l.CodArticle, pedido: l.CodOrder, linea: l.IDOrderLine, of: l.of_, numeroLinea: l.NumLine };
   const resultado = { estado: 'a-mano', familia, codigo, motivos, avisos, medidas, trazabilidad, cantidadPedida: l.cantidad, unidos,
     material };
+  if (vierteaguas) {
+    if (!/^ROOF W RAIN CHANNEL NT\s*=\s*600$/.test(texto.trim().replace(/\s+/g, ' '))) {
+      motivos.push('La descripción de RPS difiere de la plantilla del techo con vierteaguas NT600.');
+    }
+    return motivos.length ? resultado : { ...resultado, ...VIERTEAGUAS, estado: 'generado', pieza: piezaDeVierteaguas() };
+  }
   if (tunel) {
     const { corteMm, terminadoMm: cuerpoMm, fuentePlantilla, motivo } = medidasTunel(codigo, texto, medidas);
     if (motivo) motivos.push(motivo);
