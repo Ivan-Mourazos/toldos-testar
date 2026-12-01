@@ -1,4 +1,5 @@
 import cuerpos from './cuerposCortinas410.json' with { type: 'json' };
+import panos from './panosCortinas410.json' with { type: 'json' };
 import { MATERIAL_COMBURSA, entidadesVacias, desplazarEntidades, unirEntidades } from './faseA.js';
 
 const lona1 = { nombre: 'Lona 1 mm', anchoRolloMm: 1500 };
@@ -6,6 +7,7 @@ const lona2 = { nombre: 'Lona 2 mm', anchoRolloMm: 2100 };
 const lona3 = { nombre: 'Lona 3 mm', anchoRolloMm: 1600 };
 const pvc = { nombre: 'PVC 900 g negro', anchoRolloMm: 3000 };
 const alpha = { nombre: 'ALPHA negro 580 g', anchoRolloMm: 2500 };
+const pvc580 = { nombre: 'PVC 580 g negro', anchoRolloMm: 2500 };
 
 const rectangulo = (capa, largo, alto) => [
   [capa, 0, 0, 0, alto], [capa, largo, 0, largo, alto], [capa, 0, alto, largo, alto],
@@ -495,7 +497,77 @@ function lateralDePlantilla(codigo, fichero, anchoSolapa, lisas = 0, marcadas = 
   return { fichero, medidasMm, grupos };
 }
 
+function panosDePlantilla(codigo, fichero, material = alpha) {
+  const piezas = panos[codigo];
+  const grupos = piezas.map(({ medidasMm, operaciones, rotulo, refuerzo }, i) => ({
+    ...grupo(refuerzo ? lona3 : material, refuerzo ? 'refuerzos de 3 mm' : `paños ${i + 1}`,
+      1, 1, medidasMm, operaciones),
+    ...(rotulo && { rotulos: [rotulo] }),
+  }));
+  return { fichero, medidasMm: piezas[0].medidasMm, grupos };
+}
+
 const modelos = {
+  '410122-0007': {
+    descripcion: "TOP PVC 0,5MM GLOSSY BLACK TNB1980XTWB300XTWT400_OP=200_WITHOUT CAMERA RECESS",
+    ...panosDePlantilla('410122-0007', 'HOK410122.dwg'),
+  },
+  '410122-0008': {
+    descripcion: "TOP PVC 0,5MM GLOSSY BLACK TNB2080XTWB300XTWT400_OP=200_WITHOUT CAMERA RECESS",
+    ...panosDePlantilla('410122-0008', 'HOK410122.dwg'),
+  },
+  '410123-0005': {
+    descripcion: "TOP PVC 0,5MM GLOSSY BLK TNB2080XTWB300XTWT450",
+    ...panosDePlantilla('410123-0005', 'HOK410123.dwg', pvc580),
+  },
+  '410241-0007': {
+    descripcion: "SIDE LEFT CURTAIN SNH1850_SWBO400_SWBU300_SWT0450",
+    ...panosDePlantilla('410241-0007', 'HOK410241.dwg', pvc580),
+  },
+  '410241-0011': {
+    descripcion: "SIDE LEFT CURTAIN SNH2000_SWBO400_SWBU300_SWTO400_SWTU250_WTM310_WTMH1350",
+    ...panosDePlantilla('410241-0011', 'HOK410241.dwg'),
+  },
+  '410241-0017': {
+    descripcion: "SIDE LEFT SNH2250_SWBO400_SWBU300_SWTO400_SWTU250_WTM310_WTMH1450 GLOSS BLK PVC",
+    ...panosDePlantilla('410241-0017', 'HOK410241-0015.dwg'),
+  },
+  '410242-0003': {
+    descripcion: "SIDE RIGHT CURTAIN DH1850_SWBO400_SWBU300_SWTO450",
+    ...panosDePlantilla('410242-0003', 'HOK410242-0004.dwg', pvc580),
+  },
+  '410242-0004': {
+    descripcion: "SIDE RIGHT DH2000_SWBO400_SWBU300_SWTO400_SWTU250_WTM310_WTMH1350 GLOSSY BLACK P",
+    ...panosDePlantilla('410242-0004', 'HOK410242-0004.dwg'),
+  },
+  '410242-0008': {
+    descripcion: "SIDE RIGHT SNH2250_SWBO400_SWBU300_SWTO400_SWTU250_WTM310_WTMH1450",
+    ...panosDePlantilla('410242-0008', 'HOK410242-0004.dwg'),
+  },
+  '410245-0001': {
+    descripcion: "BOTTOM PVC 0,5MM GLOSSY BLACK B1980-WBXWT/250X250",
+    ...panosDePlantilla('410245-0001', 'HOK410245-0001.dwg'),
+  },
+  '410245-0002': {
+    descripcion: "BOTTOM PVC 0,5MM BLACK, B400_WBXWT300X250",
+    ...panosDePlantilla('410245-0002', 'HOK410245.dwg', pvc580),
+  },
+  '410245-0005': {
+    descripcion: "BOTTOM PVC 0,5MM, GLOSSY BLACK, BNB=2080_BWBXBWT/250X250",
+    ...panosDePlantilla('410245-0005', 'HOK410245-0005.dwg'),
+  },
+  '410251-0002': {
+    descripcion: "LEFT PVC GLOSS BLACK_WS 1000X200_SNH2000_SWBO400_SWBU300_SWTO400_SWBU300_SWTO400_SWTU250_WTM310_WTMH1350",
+    ...panosDePlantilla('410251-0002', 'HOK410251.dwg', pvc580),
+  },
+  '410252-0002': {
+    descripcion: "RIGHT PVC_WS_1200X200_SNH2000_SWBO400_SWBU300_SWTO400_SWTU250_WTM310_WTMH1350",
+    ...panosDePlantilla('410252-0002', 'HOK410252.dwg', pvc580),
+  },
+  '410252-0003': {
+    descripcion: "RIGHT PVC_WS_ 1000X200_SNH2000_SWBO400_SWBU300_SWTO400_SWTU250_WTM310_WTMH1350",
+    ...panosDePlantilla('410252-0003', 'HOK410252.dwg'),
+  },
   '410170-0002': {
     descripcion: "PLANE RIGHT SCHUPPEN/REINFORCED 2MM H=2300 FRONT=400 SWB REAR=300, SWT=300 PKG 750MM WHITE",
     ...lateralDePlantilla('410170-0002', 'OK410170.dwg', 400, 7, [4]),
@@ -908,29 +980,11 @@ const modelos = {
 };
 
 const marcasLateralesSinConfirmar = 'El plano lleva marcas laterales que faltan en los cortes guardados. Falta confirmar si se rotulan.';
-const gramajeSinConfirmar = 'El corte indica PVC negro de 580 g y la lona de la OF figura en RPS con 650 g. Falta confirmar qué lona se prepara.';
-const rotuladoConNumeroSinConfirmar = letra =>
-  `El plano indica la letra ${letra}. Falta confirmar si hay que marcar también el número de pieza como en el DXF de máquina.`;
 const pendientes = {
-  '410122-0007': 'El plano indica la letra D y máquina marca A1, A2 y A3. Falta confirmar el texto de cada paño.',
-  '410122-0008': 'El plano indica la letra D y en máquina solo figuran los números como texto del plano. Falta confirmar si se marca la lona.',
-  '410123-0005': gramajeSinConfirmar,
   '410129-0002': marcasLateralesSinConfirmar,
   '410129-0051': marcasLateralesSinConfirmar,
   '410129-0205': marcasLateralesSinConfirmar,
   '410129-0206': marcasLateralesSinConfirmar,
-  '410241-0007': gramajeSinConfirmar,
-  '410241-0011': 'El plano marca D y el corte reciente marca D1 a D5. Falta confirmar qué rotular en las piezas.',
-  '410241-0017': rotuladoConNumeroSinConfirmar('B'),
-  '410242-0003': gramajeSinConfirmar,
-  '410242-0004': 'El plano marca C y el corte reciente marca C1 a C5. Falta confirmar qué rotular en las piezas.',
-  '410242-0008': rotuladoConNumeroSinConfirmar('C'),
-  '410245-0001': rotuladoConNumeroSinConfirmar('D'),
-  '410245-0002': gramajeSinConfirmar,
-  '410245-0005': 'Un corte lleva la letra D en rotulador y otro solo como rótulo del plano. Falta confirmar si se marca la lona.',
-  '410251-0002': gramajeSinConfirmar,
-  '410252-0002': 'El corte indica PVC negro de 580 g y la lona de la OF figura en RPS con 620 g. Falta confirmar qué lona se prepara.',
-  '410252-0003': rotuladoConNumeroSinConfirmar('C'),
 };
 
 const sinCorteLocalizado = new Set([

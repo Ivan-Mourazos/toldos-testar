@@ -490,24 +490,9 @@ it('retiene un cambio de cotas o de marca de RPS y las muestras de lona', () => 
 });
 
 it.each([
-  ['410122-0007', /letra D.*A1/],
-  ['410122-0008', /letra D.*texto del plano/],
-  ['410241-0011', /marca D.*D1 a D5/],
-  ['410242-0004', /marca C.*C1 a C5/],
   ['410129-0051', /marcas laterales.*faltan/],
   ['410129-0205', /marcas laterales.*faltan/],
   ['410129-0206', /marcas laterales.*faltan/],
-  ['410245-0005', /letra D.*rotulador/],
-  ['410241-0017', /letra B.*número/],
-  ['410242-0008', /letra C.*número/],
-  ['410245-0001', /letra D.*número/],
-  ['410123-0005', /580 g.*650 g/],
-  ['410241-0007', /580 g.*650 g/],
-  ['410242-0003', /580 g.*650 g/],
-  ['410245-0002', /580 g.*650 g/],
-  ['410251-0002', /580 g.*650 g/],
-  ['410252-0002', /580 g.*620 g/],
-  ['410252-0003', /letra C.*número/],
 ])('muestra por qué %s requiere una decisión de taller', (codigo, motivo) => {
   const lote = prepararLote(fecha, [{ ...cortinas[0], CodArticle: `H0K${codigo}` }]);
   expect(lote.lineas[0]).toMatchObject({ estado: 'a-mano', motivos: [expect.stringMatching(motivo)] });

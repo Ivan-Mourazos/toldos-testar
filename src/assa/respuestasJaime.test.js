@@ -127,3 +127,40 @@ it('corta el cuerpo, dos sesgados, dos refuerzos y cuatro solapas de la 410155-0
   expect(p.entidades.lineas.filter(l => l.x1 === 3100 && l.x2 === 3470 && l.y1 !== l.y2)).toHaveLength(2);
   expect(p.entidades.lineas.filter(l => l.x1 === 3470 && l.x2 === 3770 && l.y1 === l.y2).map(l => l.y1)).toEqual([400, 800]);
 });
+
+it.each([
+  ["410122-0007","TOP PVC 0,5mm GLOSSY BLACK TNB1980xTWB300xTWT400_OP=200_WITHOUT CAMERA RECESS",2000,432,6,"D",3,1180],
+  ["410122-0008","TOP PVC 0,5MM GLOSSY BLACK TNB2080xTWB300xTWT400_OP=200_WITHOUT CAMERA RECESS",2100,432,6,"D",3,1280],
+  ["410123-0005","TOP PVC 0,5mm GLOSSY BLK TNB2080xTWB300xTWT450",3100,482,6,"A",3,0,false,true],
+  ["410241-0007","SIDE LEFT CURTAIN SNH1850_SWBO400_SWBU300_SWT0450",483.22,1870,4,"B",5,0,false,true],
+  ["410241-0011","SIDE LEFT CURTAIN SNH2000_SWBO400_SWBU300_SWTO400_SWTU250_WTM310_WTMH1350",433.22,2020,4,"D",5],
+  ["410241-0017","SIDE LEFT SNH2250_SWBO400_SWBU300_SWTO400_SWTU250_WTM310_WTMH1450 GLOSS BLK PVC",433.22,2270,4,"B",5],
+  ["410242-0003","SIDE RIGHT CURTAIN DH1850_SWBO400_SWBU300_SWTO450",483.22,1870,4,"C",5,0,false,true],
+  ["410242-0004","SIDE RIGHT DH2000_SWBO400_SWBU300_SWTO400_SWTU250_WTM310_WTMH1350 glossy black P",433.22,2020,4,"C",5],
+  ["410242-0008","SIDE RIGHT SNH2250_SWBO400_SWBU300_SWTO400_SWTU250_WTM310_WTMH1450",433.22,2270,4,"C",5],
+  ["410245-0001","BOTTOM PVC 0,5mm GLOSSY BLACK B1980-WBxWT/250x250",2000,282,3,"D",3],
+  ["410245-0002","BOTTOM PVC 0,5MM BLACK, B400_WBxWT300X250",400,282,3,"D",3,0,false,true],
+  ["410245-0005","BOTTOM PVC 0,5MM, GLOSSY BLACK, BNB=2080_BWBXBWT/250X250",2100,282,3,"D",3],
+  ["410251-0002","LEFT PVC GLOSS BLACK_WS 1000x200_SNH2000_SWBO400_SWBU300_SWTO400_SWBU300_SWTO400_SWTU250_WTM310_WTMH1350",433.22,2020,4,"B",5,0,false,true],
+  ["410252-0002","RIGHT PVC_WS_1200x200_SNH2000_SWBO400_SWBU300_SWTO400_SWTU250_WTM310_WTMH1350",433.22,2020,4,"C",5,0,true,true],
+  ["410252-0003","RIGHT PVC_WS_ 1000x200_SNH2000_SWBO400_SWBU300_SWTO400_SWTU250_WTM310_WTMH1350",433.22,2020,4,"C",5],
+])('corta y rotula los paños de %s', (codigo, descripcion, largo, alto, agujeros, letra, numeroPanos, refuerzo, numerado = true, pvc580 = false) => {
+  const lote = loteJaime(codigo, descripcion, 3);
+  const material = pvc580 ? 'PVC 580 g negro' : 'ALPHA negro 580 g';
+  expect(piezasPorMaterial(lote)).toEqual({ [material]: 3 * numeroPanos, ...(refuerzo && { 'Lona 3 mm': 3 }) });
+  expect(lote.lineas[0].corteMm).toEqual([largo, alto]);
+  const panos = lote.programas.filter(p => p.material === material);
+  expect(panos).toHaveLength(numeroPanos);
+  expect(panos.every(p => p.entidades.lineas.some(l => l.capa === 'DISCO1'))).toBe(true);
+  const rotulos = panos.flatMap(p => p.entidades.textos.filter(t => t.capa === 'ROTULADOR'));
+  expect(rotulos.map(t => [t.valor, t.h])).toEqual(
+    Array.from({ length: numeroPanos }, (_, i) => [numerado ? letra + (i + 1) : letra, 10]),
+  );
+  expect(panos.flatMap(p => p.entidades.circulos).map(c => [c.r, c.capa])).toEqual(Array(agujeros).fill([12.5, 'CUTTER']));
+  if (refuerzo) {
+    const p = lote.programas.find(programa => programa.material === 'Lona 3 mm');
+    expect(p).toMatchObject({ largoMm: refuerzo, anchoOcupadoMm: 210, repeticiones: 3 });
+    expect(p.entidades.lineas.every(l => l.capa === 'CUTTER')).toBe(true);
+  }
+});
+
