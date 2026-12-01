@@ -326,7 +326,8 @@ it.each([
   expect(frente.anchoOcupadoMm).toBe(anchoFrente * 2);
   const marcas = frente.entidades.lineas.filter(l => l.capa === 'ROTULADOR');
   if (continua) expect(marcas.map(l => l.x2 - l.x1)).toEqual(Array(4).fill(largo - 50));
-  else expect(frente.entidades.textos.filter(t => t.capa === 'ROTULADOR').map(t => t.valor)).toEqual(['A', 'A']);
+  expect(frente.entidades.textos.filter(t => t.capa === 'ROTULADOR').map(t => t.valor))
+    .toEqual(Array(2).fill(continua ? 'B' : 'A'));
 });
 
 it('corta las tapas de la 410130-0167 giradas y los cuerpos de uno en uno', () => {

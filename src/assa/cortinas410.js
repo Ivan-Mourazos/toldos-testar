@@ -98,7 +98,7 @@ function contornoLateral(capa, largo, alto, inicio, fin) {
 }
 
 function lateral(largo, alto, [marcaInicio, marcaFin, longitudMarca], tapa, nombreFrente, frentesPorTirada,
-  { material = lona3, ancho = 300, continua = false, rotulo } = {}) {
+  { material = lona3, ancho = 300, continua = false, rotulo = 'B' } = {}) {
   const [inicio, fin] = [(alto - ancho) / 2, (alto + ancho) / 2], alturas = [inicio, fin];
   const cuerpo = grupo(MATERIAL_COMBURSA, 'cuerpos', 1, Math.floor(MATERIAL_COMBURSA.anchoRolloMm / alto), [largo, alto], [
     ...contornoLateral('DISCO1', largo, alto, inicio, fin),
@@ -114,12 +114,13 @@ function lateral(largo, alto, [marcaInicio, marcaFin, longitudMarca], tapa, nomb
     ['ROTULADOR', 350, y0, 350, y1], ['ROTULADOR', 350, y0, 1100, y0],
     ['ROTULADOR', 350, y1, 1100, y1], ['ROTULADOR', 1100, y0, 1100, y1],
   ];
-  const frente = grupo(material, nombreFrente, 1, frentesPorTirada, [largoFrente, ancho], [
-    ...rectangulo('CUTTER', largoFrente, ancho), ...marcas,
-  ]);
-  return [cuerpo, ...tapas, rotulo ? {
-    ...frente, rotulos: [{ valor: rotulo, x: 355.2732, y: y0 + 4.4298, giro: 0 }],
-  } : frente];
+  const frente = {
+    ...grupo(material, nombreFrente, 1, frentesPorTirada, [largoFrente, ancho], [
+      ...rectangulo('CUTTER', largoFrente, ancho), ...marcas,
+    ]),
+    rotulos: [{ valor: rotulo, x: 355.2732, y: y0 + 4.4298, giro: 0 }],
+  };
+  return [cuerpo, ...tapas, frente];
 }
 
 function tapasPvcSeparadas({ ancho, alto, xs, ys, lisa: [anchoLisa, altoLisa] }) {
@@ -549,7 +550,7 @@ const modelos = {
     fichero: 'OK410130.dwg', medidasMm: [2900, 1100],
     grupos: lateral(2900, 1100, [60, 10, 50],
       { ancho: 373, alto: 440, xs: [103, 203], ys: [120, 220, 320], lisa: [370, 440] },
-      'frentes con marca amarilla RAL 1021', 4, { ancho: 400 }),
+      'frentes con marca amarilla RAL 1021', 4, { ancho: 400, rotulo: 'A' }),
   },
   '410130-0169': {
     descripcion: 'PLANE SC SEITLICH WB300XWT300XH3400 PARKIING GUIDE WHITE/STANDARD (750MM)',
