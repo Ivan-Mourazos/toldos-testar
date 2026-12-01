@@ -75,3 +75,23 @@ Los DXF están en `\\192.168.0.128\Oftecnica\maqcorte\<año>\COMBURSA\LOTE dd-mm
 
 - **Q-ATU02:** AR.26.05285 lín. 8, P1602304-0001 (OF 0233469), RPS pide 18 uds y el LOTE 05-12 corta 24. ¿Las 6 de más son para stock?
 - **Q-ATU03:** techo con vierteaguas D001624514-001: qué marcas, agujeros y accesorios lleva y con qué herramienta. No ha salido en ningún lote de los revisados.
+
+## Respuestas de Jaime (01/12/2026)
+
+1. **Q-A410-01.** 410174-0049, lona de 1 mm: 15 solapas, 11 sin rotular y 4 rotuladas. Las rotuladas se cortan en tiras que después se cortan a mano por la marca roja. Se aprovecha el ancho de la lona aunque se corte alguna solapa de más. Lona de 900 g: 2 por lona, una con agujeros y otra sin ellos. 410155-0002: 4 solapas de 1 mm por lona, 2 refuerzos de 300 × 400 en lona de 2 mm y 2 lonas de 2 mm con sesgado.
+2. **Q-A410-02.** 410129-0003 no estaba metida en esa fecha; está guardada con la referencia OK410129 en la carpeta de COMBURSA.
+3. **Q-A410-03.** 410129-0105 lleva 6 agujeros, en el plano y en el corte.
+4. **Q-A410-04.** Marcar letra y número, como en el lote del 26/09/26 (410241-0011, 410242-0004, 410241-0017, 410242-0008, 410122-0007, 410245-0001, 410252-0003).
+5. **Q-A410-05.** Las solapas que no van rotuladas se cortan ya separadas; las rotuladas se cortan en tiras marcadas (410170/171-0002 y -0003, 410172-0105, 410173-0105, 410174-0025, 410174-0060, 410174-0063). 410172-0104, 410173-0104 y 410173-0106 van todas en tiras porque van todas rotuladas.
+6. **Q-A410-06.** Jaime no sabe a qué marcas nos referimos: hay que enseñárselas (dos marcas de 20 mm a cada lado en el maestro de 410129-0002, -0051, -0205 y -0206).
+7. **Q-A410-07.** 410129-0005: 300 × 300 × 300 es el ancho; sumadas con 50 + 50 de margen dan 1.000 mm, el ancho de la lona; el largo es 3.000. 410129-0211: la buena es 2.200; la lona de 3 mm se cortó mal.
+8. **Q-A410-08.** 410143-0003: con cuchilla en la lona de 2 mm y con rotulador en la de 3 mm.
+9. **Q-A410-09.** Como la 4: letra con número en pequeño.
+10. **Q-A410-10.** PVC 580 g; aquella vez no había y se cortó en otro material.
+11. **Q-A410-11.** 410143-0004 y 410143-0005: 300 mm; las de 400 se cortaron mal.
+12. **Q-A410-12.** 416,2 mm.
+13. **Q-A410-13.** 410179-0053: la lona de 2 mm con cutter; la de 900 g con DISCO1, salvo los círculos interiores, con cutter.
+
+- **Letra B.** Se marca con rotulador: indica que la rotulación es en blanco; en amarillo llevaría la letra A.
+- **Q-ATU02.** Preguntar a Tamara.
+- **Q-ATU03.** D001624514-001 se corta igual que el modelo 420150.
