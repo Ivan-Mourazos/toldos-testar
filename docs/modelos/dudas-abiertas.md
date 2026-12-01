@@ -22,7 +22,7 @@
 
 | Duda | Qué se consultó | Estado |
 | --- | --- | --- |
-| Q-ATU02 | ¿Las seis unidades de más de la línea 8 del lote del 05/12 se prepararon para stock? | Pendiente de Tamara. El corte y el papel del cortador usan las 18 unidades de RPS. |
+| Q-ATU02 | ¿Por qué figuraban seis unidades de más de `P1602304-0001` en la línea 8 del pedido `AR.26.05285` (LOTE 05-12)? | Resuelta. Tamara confirmó el 01/12/2026 que fue un error suyo y que ya lo corrigió. El corte y el papel del cortador usan las 18 unidades de RPS. |
 | Q-ATU03 | Confirmar el juego completo y la herramienta de cada marca, agujero y accesorio del techo con vierteaguas `D001624514-001`. | Resuelta. Jaime confirma el corte como en el modelo 420150. Se emplean las medidas y el juego de la plantilla propia, `D001624514.dwg`. |
 
 - **Q-ATU01 (Iván, 27/11/2026).** Los techos NT 600 no caben de tres en

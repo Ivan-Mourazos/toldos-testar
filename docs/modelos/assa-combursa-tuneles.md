@@ -76,14 +76,19 @@ RPS, con el palet que indica Oficina Técnica.
 ## Contraste del 05/12/2026
 
 `AR.26.05285`, cliente 029465, 10 líneas y 228 paños en RPS. El DXF
-de Tamara contiene 234 paños. El número de línea del dibujo y los
+original de Tamara contenía 234 paños. El número de línea del dibujo y los
 rótulos de palet coinciden entre su DWG de oficina y el DXF de máquina.
 Las OF se copiaron de RPS. La comparación relee ambos DXF y coteja
 el contorno, la posición y la capa de cada trayectoria con tolerancia
 de 1 mm. La geometría coincide en las diez referencias. Los techos
 se agrupan en menos filas y la línea 8 se fabrica en la cantidad de RPS.
 
-| Línea | OF | Palet | Referencia | RPS | Nuevo | Tamara | Resultado |
+**Q-ATU02, resuelta el 01/12/2026.** Tamara confirmó que las seis
+unidades de más de `P1602304-0001` en la línea 8 fueron un error suyo
+y que ya lo corrigió. La web y el papel del cortador siguen usando
+las 18 unidades de RPS.
+
+| Línea | OF | Palet | Referencia | RPS | Web | DXF original | Resultado |
 | ---: | --- | ---: | --- | ---: | ---: | ---: | --- |
 | 1 | 0233462 | 2 | P1602298-0003 | 36 | 6 × 6 | 6 × 6 | Igual |
 | 2 | 0233463 | 2 | P1602304-0003 | 18 | 4 × 4 + 2 × 1 | 6 × 3 | Menos filas por tirada |
@@ -92,7 +97,7 @@ se agrupan en menos filas y la línea 8 se fabrica en la cantidad de RPS.
 | 5 | 0233466 | 1 | P1602298-0004 | 24 | 4 × 6 | 4 × 6 | Igual |
 | 6 | 0233467 | 1 | P1602298-0005 | 36 | 6 × 6 | 6 × 6 | Igual |
 | 7 | 0233468 | 2 | P1602298-0006 | 24 | 4 × 6 | 4 × 6 | Igual |
-| 8 | 0233469 | 1 | P1602304-0001 | 18 | 4 × 4 + 2 × 1 | 6 × 4 | Seis menos y tiradas más estrechas |
+| 8 | 0233469 | 1 | P1602304-0001 | 18 | 4 × 4 + 2 × 1 | 6 × 4 | Seis unidades de más en el original, ya corregidas por Tamara |
 | 9 | 0233470 | 1 | P1602304-0002 | 12 | 2 × 6 | 4 × 3 | Menos filas por tirada |
 | 10 | 0233471 | 2 | P1602304-0004 | 12 | 2 × 6 | 4 × 3 | Menos filas por tirada |
 
