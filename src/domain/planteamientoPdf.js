@@ -963,7 +963,7 @@ export function buildFabricSheetPages({ order: fullOrder, calculation, onlyAwnin
       total: {
         label: glassCurtainLabel(lines) || totalLabel || 'TELA SIN DEFINIR',
         amount: glassCurtainTotal(lines)
-          || `${formatFabricMeasure(totals.reduce((sum, { amount }) => sum + (Number(amount) || 0), 0))} ML`
+          || `${formatFabricTotal(totals, lines)} ML`
       },
       notes: fabricPageNotes(order, lines),
       footer: 'Planteamiento de telas'
@@ -1164,7 +1164,7 @@ function drawExcelFabricBody(doc, { order, lines, diagram, diagramAwning, diagra
     .text('PAÑO TOTAL NECESARIO', contentX + 8, totalY + 23, { width: labelW - 16, align: 'center' });
   drawCell(doc, contentX + labelW, totalY, contentW - labelW, 42,
     // Con varias telas el taller quiere la cifra ya sumada; los códigos van al lado.
-    `${formatFabricMeasure(totals.reduce((sum, { amount }) => sum + (Number(amount) || 0), 0))} ML`, {
+    `${formatFabricTotal(totals, lines)} ML`, {
       bold: true, size: 23, align: 'right', fill: '#dedede'
     });
   return remainingNotes;
@@ -2986,6 +2986,14 @@ function fabricWorkLabel(model) {
   if (model === 'CAMBIO ANTICA') return 'CAMB. ANTICA';
   if (model === 'ANTICA') return 'ANTICA';
   return model || 'TOLDO';
+}
+
+// Los metros medidos en el corte salen al centímetro: 4,04 no puede quedarse en 4,0 (01/12/2026).
+function formatFabricTotal(totals, lines) {
+  const total = totals.reduce((sum, { amount }) => sum + (Number(amount) || 0), 0);
+  return lines.some(({ calc }) => calc?.metrosDelCorte)
+    ? (Math.round(total * 100) / 100).toFixed(2).replace('.', ',')
+    : formatFabricMeasure(total);
 }
 
 function formatFabricMeasure(input) {

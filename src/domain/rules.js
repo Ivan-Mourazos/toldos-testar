@@ -30,6 +30,7 @@ import { withLacadoFallback } from './lacadoFallback.js';
 import { orderDespieceByLength } from './despieceOrder.js';
 import { fabricDropAdjustmentCm } from './fabricDropAdjustment.js';
 import { formatNumber } from './math.js';
+import { aplicarMetrosDeTiras } from './tirasCorte.js';
 
 const implementedRules = new Map([
   ['ARZUA PRO', calculateArzuaPro],
@@ -208,7 +209,7 @@ export function calculateOrder(payload) {
 
   return {
     orderCode: order.orderCode,
-    ofs,
+    ofs: aplicarMetrosDeTiras(order, ofs),
     diagnostics,
     totals: {
       awnings: order.awnings.length,
