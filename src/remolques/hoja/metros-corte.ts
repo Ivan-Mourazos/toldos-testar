@@ -9,26 +9,29 @@ export interface VistaCorteMetros {
   aMano: Array<{ versiones?: string[] }>;
 }
 
-const ml = (mm: number) => `${(mm / 1000).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ML`;
+// En centímetros enteros, para que el total sea la suma exacta de lo que se lee.
+const cm = (mm: number) => Math.round(mm / 10);
+const ml = (cms: number) => `${(cms / 100).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ML`;
 
-/** «OPCIÓN 1 · TIRA EMPATADA EN DOS · ELEGIR SOLO UNA» → «OPCIÓN 1». */
 // Lo que va aparte «para cortar de restos» (la tira entera, la tapa que no cabe) no entra en el largo del corte,
-// pero también gasta lona: se suma detrás, «5,95 ML + 3,99 ML» (Iván, 01/12/2026, AR2605809), sin más texto.
-const conRestos = (corte: VistaCorteMetros["cortes"][number]) =>
-  [ml(corte.largo), ...(corte.apartes ?? []).map((a) => ml(a.w))].join(" + ");
-
-const nombreOpcion = (opcion: string) => /^OPCIÓN \d+/.exec(opcion)?.[0] ?? opcion;
+// pero también gasta lona. Primero el total y, si hay restos, el desglose: «9,94 ML (5,95 ML + 3,99 ML RESTOS)»
+// (Iván, 01/12/2026, AR2605809/AR2605823). Sin restos, solo «5,95 ML».
+const conRestos = (corte: VistaCorteMetros["cortes"][number]) => {
+  const largo = cm(corte.largo);
+  const restos = (corte.apartes ?? []).reduce((suma, a) => suma + cm(a.w), 0);
+  return restos ? `${ml(largo + restos)} (${ml(largo)} + ${ml(restos)} RESTOS)` : ml(largo);
+};
 
 /**
  * Por versión de elemento, la línea que va debajo del MATERIAL: «CORTE: 12,35 ML»; con dos opciones,
- * las dos; si se corta a mano, lo dice. Nada más de texto (Iván, 01/12/2026: «solo XX ML + XX ML»).
+ * las dos en la misma fila, sin nombrarlas; si se corta a mano, lo dice. Nada más de texto (Iván, 01/12/2026).
  */
 export function metrosCortePorElemento(vista: VistaCorteMetros | null | undefined): Record<string, string> {
   const partes: Record<string, string[]> = {};
   if (!vista) return {};
   for (const corte of vista.cortes) {
     for (const version of corte.versiones ?? []) {
-      (partes[version] ??= []).push(corte.opcion ? `${nombreOpcion(corte.opcion)} ${conRestos(corte)}` : conRestos(corte));
+      (partes[version] ??= []).push(conRestos(corte));
     }
   }
   const lineas: Record<string, string> = {};

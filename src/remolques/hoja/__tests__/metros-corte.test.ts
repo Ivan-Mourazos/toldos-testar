@@ -16,12 +16,20 @@ describe("metrosCortePorElemento", () => {
       { largo: 9000, opcion: "OPCIÓN 1 · TIRA EMPATADA EN DOS · ELEGIR SOLO UNA", versiones: ["10"] },
       { largo: 9500, opcion: "OPCIÓN 2 · TIRA ENTERA · ELEGIR SOLO UNA", versiones: ["10"] },
     ], aMano: [] });
-    expect(r["10"]).toBe("CORTE: OPCIÓN 1 9,00 ML / OPCIÓN 2 9,50 ML");
+    expect(r["10"]).toBe("CORTE: 9,00 ML / 9,50 ML");
   });
 
-  it("suma lo que va aparte para cortar de restos, solo «XX ML + XX ML» (AR2605809: 595,4 + 398,9)", () => {
+  it("con restos, primero el total y luego el desglose (AR2605809: 595,4 + 398,9)", () => {
     expect(metrosCortePorElemento({ cortes: [{ largo: 5954, versiones: ["10"], apartes: [{ w: 3989 }] }], aMano: [] }))
-      .toEqual({ "10": "CORTE: 5,95 ML + 3,99 ML" });
+      .toEqual({ "10": "CORTE: 9,94 ML (5,95 ML + 3,99 ML RESTOS)" });
+  });
+
+  it("varios trozos de restos se suman en uno, y las opciones van en la misma fila", () => {
+    const r = metrosCortePorElemento({ cortes: [
+      { largo: 20500, opcion: "OPCIÓN 1", versiones: ["10"], apartes: [{ w: 2000 }, { w: 2340 }] },
+      { largo: 23000, opcion: "OPCIÓN 2", versiones: ["10"] },
+    ], aMano: [] });
+    expect(r["10"]).toBe("CORTE: 24,84 ML (20,50 ML + 4,34 ML RESTOS) / 23,00 ML");
   });
 
   it("lo que se corta a mano lo dice, y sin vista no pone nada", () => {
