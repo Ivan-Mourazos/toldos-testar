@@ -69,3 +69,61 @@ it('corta la 410179-0053 con cuchilla en el cuerpo y en los agujeros de las tapa
   expect(tapas.entidades.circulos).toHaveLength(6);
   expect(tapas.entidades.circulos.every(c => c.capa === 'CUTTER' && c.r === 20)).toBe(true);
 });
+
+it.each([
+  ["410170-0002","PLANE RIGHT SCHUPPEN/REINFORCED 2MM H=2300 FRONT=400 SWB REAR=300, SWT=300 PKG 750MM WHITE",2300,1116.2,416.2,400,7,[4],false],
+  ["410170-0003","PLANE RIGHT SCHUPOEN/REINFORCED 2MM H=2800 SWB FRONT=400 SWB REAR=300 SWT=350 PKG 750MM WHITE",2800,1214.2,464.2,400,9,[4],false],
+  ["410171-0002","PLANE LEFT SCHUPPEN/REINFORCED 2MM H=2300 SWB FRONT=400 SWB REAR=300, SWT=300 PKG STD 750MM WHITE",2300,1116.2,416.2,400,7,[4],false],
+  ["410171-0003","PLANE LEFT SCHUPOEN/REINFORCED 2MM H=2800 SWB FRONT=400 SWB REAR=300 SWT=350 PKG 750MM WHITE",2800,1214.2,464.2,400,9,[4],false],
+  ["410172-0104","PLANE LEFT Schuppen/reinf.WB400XWT300X2600 Parking guide throughout (410172-:0104)",2600,1100,400,400,0,[4,4,4],true],
+  ["410172-0105","PLANE LEFT SCHUPPEN/REINF.300x300x3000 PARKING GUIDE WHITE 750mm",3000,1000,400,300,10,[4],true],
+  ["410173-0104","PLANE RIGHT SCHUPPEN/REINF.WB400xWT300x2600 Parking guide throughout (410173-:0104)",2600,1100,400,400,0,[4,4,4],true],
+  ["410173-0105","PLANE RIGHT SCHUPPEN/REINF.WB300xWT300x3000 PARKING GUIDE 750mm",3000,1000,400,300,10,[4],true],
+  ["410173-0106","Side R PVC for SC 2mm Reinf. WB=200 WT=300 H=2760 black",2760,900,400,200,0,[4,4,5],true],
+  ["410174-0025","PLANE SEITE MIT SCHUPPEN 300x300x2500 STR; STANDARSCHW A=SCHW, PKG WHITE",2500,1000,0,300,8,[4],true],
+  ["410174-0049","PLANE SEITE MIT SCHUPPEN 300X500X3100 STR:ST SCHW",3100,1200,0,300,11,[4],true],
+  ["410174-0060","PLANE SEITE MIT SCHUPPEN WB300xWT400xH3000 WHITE",3000,1200,0,300,10,[4],true],
+  ["410174-0063","PLANE SEITE MIT SCHUPPEN WB300XWT300XH2700 WHITE PARKING GUIDE 750MM, BLACK PVC",2700,1000,0,300,9,[4],true],
+  ["410186-0001","PLANE RIGHT REINFORCED 2MM H=2600 SWB FRONT=400 SWB REAR=300, SWT=300 PKG 750MM, SIMILAR DRAW. OK410170 BUT WITHOUT SCHUPOEN (WEAR PLEATS)",2600,1116.2,416.2,0,0,[],false],
+  ["410187-0001","PLANE LEFT REINFORCED 2MM H=2600 SWB FRONT=400 SWB REAR=300, SWT=300 PKG 750MM, SIMILAR DRAW. OK410171 BUT WITHOUT SCHUPPEN (WEAR PLEATS)",2600,1116.2,416.2,0,0,[],false],
+])('despieza las solapas y respeta el maestro de %s', (codigo, descripcion, largo, alto, tira, anchoSolapa, lisas, tirasMarcadas, pvc) => {
+  const lote = loteJaime(codigo, descripcion, 1);
+  const marcadas = tirasMarcadas.reduce((suma, unidades) => suma + unidades, 0);
+  expect(piezasPorMaterial(lote)).toEqual({
+    'Lona 2 mm': pvc ? 1 : 3, 'Lona 1 mm': lisas + marcadas + Number(Boolean(tira)),
+    ...(pvc && { 'PVC 900 g negro': 2 }),
+  });
+  expect(lote.lineas[0].corteMm).toEqual([largo, alto]);
+  const cuerpo = lote.programas.find(p => p.nombrePiezas === 'cuerpos');
+  expect(cuerpo.entidades.lineas.some(l => l.capa === 'CUTTER' && l.y1 === alto && l.y2 === alto)).toBe(true);
+  const tapas = lote.programas.filter(p => p.nombrePiezas.includes('tapa'));
+  const agujeros = codigo === '410173-0106' ? 4 : 6;
+  expect(tapas.flatMap(p => p.entidades.circulos).map(c => [c.r, c.capa])).toEqual(Array(agujeros).fill([20, 'CUTTER']));
+  if (tira) expect(lote.programas.find(p => p.nombrePiezas === 'tiras')).toMatchObject({ largoMm: largo, anchoOcupadoMm: tira });
+  const sueltas = lote.programas.filter(p => p.nombrePiezas === 'solapas lisas');
+  expect(sueltas.reduce((n, p) => n + p.piezas * p.repeticiones, 0)).toBe(lisas);
+  for (const p of sueltas) {
+    expect(p.largoMm).toBe(350);
+    expect(p.anchoOcupadoMm).toBe(anchoSolapa * p.piezas);
+    expect(p.entidades.lineas.every(l => l.capa === 'DISCO1')).toBe(true);
+  }
+  const programas = lote.programas.filter(p => p.nombrePiezas === 'tiras de solapas para rotular');
+  expect(programas.reduce((n, p) => n + p.piezas * p.repeticiones, 0)).toBe(marcadas);
+  for (const p of programas) {
+    const solapasPorTira = p.largoMm / 350;
+    expect(tirasMarcadas).toContain(solapasPorTira);
+    const separaciones = p.entidades.lineas.filter(l => l.x1 === l.x2 && l.x1 > 0 && l.x1 < p.largoMm);
+    expect(separaciones).toHaveLength((solapasPorTira - 1) * p.gruposDePiezas);
+    expect(separaciones.every(l => l.capa === 'ROTULADOR')).toBe(true);
+  }
+});
+
+it('corta el cuerpo, dos sesgados, dos refuerzos y cuatro solapas de la 410155-0002', () => {
+  const lote = loteJaime('410155-0002', 'TOP PVC 2MM W.WP ON EDGSE TRWB500 TFWB400 B3100 BLACK', 4);
+  expect(piezasPorMaterial(lote)).toEqual({ 'Lona 2 mm': 20, 'Lona 1 mm': 16 });
+  expect(lote.lineas[0].corteMm).toEqual([3100, 1116.2]);
+  const p = lote.programas.find(p => p.material === 'Lona 2 mm');
+  expect(p).toMatchObject({ largoMm: 3770, anchoOcupadoMm: 1116.2, piezas: 5, repeticiones: 4 });
+  expect(p.entidades.lineas.filter(l => l.x1 === 3100 && l.x2 === 3470 && l.y1 !== l.y2)).toHaveLength(2);
+  expect(p.entidades.lineas.filter(l => l.x1 === 3470 && l.x2 === 3770 && l.y1 === l.y2).map(l => l.y1)).toEqual([400, 800]);
+});

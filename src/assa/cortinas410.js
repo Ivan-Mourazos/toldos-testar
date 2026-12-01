@@ -464,7 +464,106 @@ function conMano(codigo, derecha) {
   ];
 }
 
+function solapasLisas(ancho, cantidad) {
+  return grupo(lona1, 'solapas lisas', 1, Math.floor(lona1.anchoRolloMm / ancho),
+    [350, ancho], rectangulo('DISCO1', 350, ancho), cantidad);
+}
+
+function tirasDeSolapas(ancho, reparto, marcasDeRotulacion) {
+  return [...Map.groupBy(reparto, cantidad => cantidad)].map(([cantidad, tiras]) => {
+    const largo = cantidad * 350;
+    const separaciones = Array.from({ length: cantidad - 1 }, (_, i) =>
+      ['ROTULADOR', (i + 1) * 350, 0, (i + 1) * 350, ancho]);
+    const marcas = marcasDeRotulacion ? [(ancho - 100) / 2, (ancho + 100) / 2]
+      .map(y => ['ROTULADOR', 0, y, largo, y]) : [];
+    return grupo(lona1, 'tiras de solapas para rotular', cantidad, Math.floor(lona1.anchoRolloMm / ancho),
+      [largo, ancho], [...rectangulo('DISCO1', largo, ancho), ...separaciones, ...marcas], tiras.length);
+  });
+}
+
+const tapasPvc340 = { ancho: 340, alto: 373, xs: [70, 170, 270], ys: [170, 270], lisa: [340, 370] };
+const tapasPvc340Altas = { ...tapasPvc340, alto: 473, lisa: [340, 470] };
+
+function lateralDePlantilla(codigo, fichero, anchoSolapa, lisas = 0, marcadas = [], tapasPvc) {
+  const { medidasMm, operaciones, tapa, tira } = cuerpos[codigo];
+  const grupos = [grupo(lona2, 'cuerpos', 1, Math.floor(lona2.anchoRolloMm / medidasMm[1]), medidasMm, operaciones)];
+  if (tapa) grupos.push(grupo(lona2, 'pares de tapas sesgadas', 2, 1, tapa.medidasMm, tapa.operaciones));
+  if (tapasPvc) grupos.push(...tapasPvcSeparadas(tapasPvc));
+  if (tira) grupos.push(grupo(lona1, 'tiras', 1, 1, tira.medidasMm, tira.operaciones));
+  if (lisas) grupos.push(solapasLisas(anchoSolapa, lisas));
+  grupos.push(...tirasDeSolapas(anchoSolapa, marcadas, codigo !== '410174-0049'));
+  return { fichero, medidasMm, grupos };
+}
+
 const modelos = {
+  '410170-0002': {
+    descripcion: "PLANE RIGHT SCHUPPEN/REINFORCED 2MM H=2300 FRONT=400 SWB REAR=300, SWT=300 PKG 750MM WHITE",
+    ...lateralDePlantilla('410170-0002', 'OK410170.dwg', 400, 7, [4]),
+  },
+  '410170-0003': {
+    descripcion: "PLANE RIGHT SCHUPOEN/REINFORCED 2MM H=2800 SWB FRONT=400 SWB REAR=300 SWT=350 PKG 750MM WHITE",
+    ...lateralDePlantilla('410170-0003', 'OK410170.dwg', 400, 9, [4]),
+  },
+  '410171-0002': {
+    descripcion: "PLANE LEFT SCHUPPEN/REINFORCED 2MM H=2300 SWB FRONT=400 SWB REAR=300, SWT=300 PKG STD 750MM WHITE",
+    ...lateralDePlantilla('410171-0002', 'OK410171.dwg', 400, 7, [4]),
+  },
+  '410171-0003': {
+    descripcion: "PLANE LEFT SCHUPOEN/REINFORCED 2MM H=2800 SWB FRONT=400 SWB REAR=300 SWT=350 PKG 750MM WHITE",
+    ...lateralDePlantilla('410171-0003', 'OK410171.dwg', 400, 9, [4]),
+  },
+  '410172-0104': {
+    descripcion: "PLANE LEFT SCHUPPEN/REINF.WB400XWT300X2600 PARKING GUIDE THROUGHOUT (410172-:0104)",
+    ...lateralDePlantilla('410172-0104', 'OK410172.dwg', 400, 0, [4, 4, 4], { ancho: 440, alto: 373, xs: [120, 220, 320], ys: [103, 203], lisa: [440, 370] }),
+  },
+  '410172-0105': {
+    descripcion: "PLANE LEFT SCHUPPEN/REINF.300X300X3000 PARKING GUIDE WHITE 750MM",
+    ...lateralDePlantilla('410172-0105', 'OK410172.dwg', 300, 10, [4], tapasPvc340),
+  },
+  '410173-0104': {
+    descripcion: "PLANE RIGHT SCHUPPEN/REINF.WB400XWT300X2600 PARKING GUIDE THROUGHOUT (410173-:0104)",
+    ...lateralDePlantilla('410173-0104', 'OK410173.dwg', 400, 0, [4, 4, 4], { ancho: 440, alto: 373, xs: [120, 220, 320], ys: [103, 203], lisa: [440, 370] }),
+  },
+  '410173-0105': {
+    descripcion: "PLANE RIGHT SCHUPPEN/REINF.WB300XWT300X3000 PARKING GUIDE 750MM",
+    ...lateralDePlantilla('410173-0105', 'OK410173.dwg', 300, 10, [4], { ...tapasPvc340, ys: [103, 203] }),
+  },
+  '410173-0106': {
+    descripcion: "SIDE R PVC FOR SC 2MM REINF. WB=200 WT=300 H=2760 BLACK",
+    ...lateralDePlantilla('410173-0106', 'OK410173.dwg', 200, 0, [4, 4, 5], { ancho: 240, alto: 373, xs: [70, 170], ys: [103, 203], lisa: [240, 373] }),
+  },
+  '410174-0025': {
+    descripcion: "PLANE SEITE MIT SCHUPPEN 300X300X2500 STR; STANDARSCHW A=SCHW, PKG WHITE",
+    ...lateralDePlantilla('410174-0025', 'OK410174.dwg', 300, 8, [4], { ...tapasPvc340, ys: [103, 203] }),
+  },
+  '410174-0049': {
+    descripcion: "PLANE SEITE MIT SCHUPPEN 300X500X3100 STR:ST SCHW",
+    ...lateralDePlantilla('410174-0049', 'OK410174.dwg', 300, 11, [4], tapasPvc340Altas),
+  },
+  '410174-0060': {
+    descripcion: "PLANE SEITE MIT SCHUPPEN WB300XWT400XH3000 WHITE",
+    ...lateralDePlantilla('410174-0060', 'OK410174.dwg', 300, 10, [4], tapasPvc340Altas),
+  },
+  '410174-0063': {
+    descripcion: "PLANE SEITE MIT SCHUPPEN WB300XWT300XH2700 WHITE PARKING GUIDE 750MM, BLACK PVC",
+    ...lateralDePlantilla('410174-0063', 'OK410174.dwg', 300, 9, [4], { ...tapasPvc340, ys: [103, 203] }),
+  },
+  '410186-0001': {
+    descripcion: "PLANE RIGHT REINFORCED 2MM H=2600 SWB FRONT=400 SWB REAR=300, SWT=300 PKG 750MM, SIMILAR DRAW. OK410170 BUT WITHOUT SCHUPOEN (WEAR PLEATS)",
+    ...lateralDePlantilla('410186-0001', 'HOK410186.dwg'),
+  },
+  '410187-0001': {
+    descripcion: "PLANE LEFT REINFORCED 2MM H=2600 SWB FRONT=400 SWB REAR=300, SWT=300 PKG 750MM, SIMILAR DRAW. OK410171 BUT WITHOUT SCHUPPEN (WEAR PLEATS)",
+    ...lateralDePlantilla('410187-0001', 'HOK410187.dwg'),
+  },
+  '410155-0002': {
+    descripcion: 'TOP PVC 2MM W.WP ON EDGSE TRWB500 TFWB400 B3100 BLACK',
+    fichero: '0K410155.dwg', medidasMm: [3100, 1116.2],
+    grupos: [
+      grupo(lona2, 'juegos de cuerpo, 2 sesgados y 2 refuerzos', 5, 1, cuerpos['410155-0002'].medidasMm, cuerpos['410155-0002'].operaciones),
+      solapasLisas(300, 4),
+    ],
+  },
   '410129-0003': {
     descripcion: 'TOP CURTAIN TWP 300X300X2500',
     fichero: 'OK410129.dwg', medidasMm: [2500, 1000],
@@ -809,9 +908,7 @@ const modelos = {
 };
 
 const marcasLateralesSinConfirmar = 'El plano lleva marcas laterales que faltan en los cortes guardados. Falta confirmar si se rotulan.';
-const anchoTiraSinConfirmar = 'El corte de julio lleva una tira de 400 mm y el plano de 416,2 mm. Falta confirmar el ancho de corte.';
 const gramajeSinConfirmar = 'El corte indica PVC negro de 580 g y la lona de la OF figura en RPS con 650 g. Falta confirmar qué lona se prepara.';
-const separacionSolapasSinConfirmar = 'Falta confirmar si las solapas se entregan separadas o en tiras marcadas.';
 const rotuladoConNumeroSinConfirmar = letra =>
   `El plano indica la letra ${letra}. Falta confirmar si hay que marcar también el número de pieza como en el DXF de máquina.`;
 const pendientes = {
@@ -822,22 +919,6 @@ const pendientes = {
   '410129-0051': marcasLateralesSinConfirmar,
   '410129-0205': marcasLateralesSinConfirmar,
   '410129-0206': marcasLateralesSinConfirmar,
-  '410174-0049': 'Falta confirmar cuántas solapas lisas y tiras para rotular se cortan en lona de 1 mm por cortina.',
-  '410155-0002': 'Falta confirmar cuántas solapas se cortan para las cuatro cortinas del pedido. El dibujo y el lote no dan la misma cantidad.',
-  '410170-0002': separacionSolapasSinConfirmar,
-  '410170-0003': separacionSolapasSinConfirmar,
-  '410171-0002': separacionSolapasSinConfirmar,
-  '410171-0003': separacionSolapasSinConfirmar,
-  '410172-0104': 'Falta confirmar si la máquina separa las solapas de 1 mm o las marca para separarlas después.',
-  '410172-0105': separacionSolapasSinConfirmar,
-  '410173-0104': 'Falta confirmar si la máquina separa las solapas de 1 mm o las marca para separarlas después.',
-  '410173-0105': separacionSolapasSinConfirmar,
-  '410173-0106': separacionSolapasSinConfirmar,
-  '410174-0025': separacionSolapasSinConfirmar,
-  '410174-0060': separacionSolapasSinConfirmar,
-  '410174-0063': separacionSolapasSinConfirmar,
-  '410186-0001': anchoTiraSinConfirmar,
-  '410187-0001': anchoTiraSinConfirmar,
   '410241-0007': gramajeSinConfirmar,
   '410241-0011': 'El plano marca D y el corte reciente marca D1 a D5. Falta confirmar qué rotular en las piezas.',
   '410241-0017': rotuladoConNumeroSinConfirmar('B'),
