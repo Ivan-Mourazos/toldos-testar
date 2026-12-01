@@ -47,6 +47,31 @@ describe("crearInputDesdeRps", () => {
     }])).toBe("PVC 580 GRIS 7038 · 220 AN");
   });
 
+  // AR2605823: «GRIS OSCURO 7037» solo casaba con la VIP-FR (la única que dice OSCURO), sin stock.
+  describe("color con RAL y lonas ignífugas", () => {
+    const materiales = [
+      { nombre: "LONA MONZA 1L 580g/m² :GRIS RAL7037 :250AN (580)", codigoBobina: "MONZAGR37P250", stockArzua: 0 },
+      { nombre: "LONA NS86 2L 630 g/m²  :GRIS 7037:250 AN (580)", codigoBobina: "NS86GR37P250", stockArzua: 293 },
+      { nombre: "LONA VIP-FR  2L M2 580GR :66671 GRIS OSCURO RAL 7037 :250AN", codigoBobina: "VIPFRGR37P250", stockArzua: 500 },
+    ];
+    const gris = (detalle: string) => ({ ...linea, detalle,
+      materialRps: { gramaje: 580, color: "GRIS OSCURO 7037", texto: "PVC 580 · color GRIS OSCURO 7037" } });
+
+    it("con número RAL manda el número y la ignífuga no se propone si no se pide", () => {
+      const elegido = materialPreferidoRps(gris("LONA REMOLQUE 202 X 130, PVC 580, GRIS OSCURO 7037."), materiales);
+      expect(elegido).not.toMatch(/VIP|FR/);
+      expect(elegido).toBe(materialPreferidoRps(gris(""), materiales.slice(0, 2)));
+    });
+
+    it("si la línea pide lona ignífuga, propone la ignífuga", () => {
+      expect(materialPreferidoRps(gris("LONA IGNÍFUGA PVC 580 GRIS OSCURO 7037"), materiales)).toMatch(/VIP-FR/);
+    });
+
+    it("si solo hay ignífuga de ese color, la propone antes que nada", () => {
+      expect(materialPreferidoRps(gris(""), materiales.slice(2))).toMatch(/VIP-FR/);
+    });
+  });
+
   describe("RPS resuelve lo que sabe y deja sin elegir lo que no", () => {
     const crear = (cambios: Partial<LineaPedidoRps>) =>
       crearInputDesdeRps(pedido, { ...linea, ...cambios }, 0, [], DEFAULT_PARAMS).input as LonaInput;
