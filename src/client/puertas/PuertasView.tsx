@@ -353,7 +353,8 @@ function CadenaDibujo({p,cadena}:{p:Puerta;cadena:(parche:Partial<Puerta['apilab
     <small>{aviso||(inclinado?'Rellena los pasos y la cabecera; el pie izquierdo va en su campo.':'Rellena el pie, los pasos y la cabecera de una vez. Se pueden corregir debajo.')}</small></label>;
 }
 export function AcabadoSaco({ p, cambiar }: { p: Puerta; cambiar: (p: Puerta) => void }) {
-  const negro = 'LAC900 NEGRO', diagonales = 'Negro con diagonales amarillas';
+  // El saco amarillo/negro se corta de LAC900 amarillo y las franjas negras se pintan después (Iván, 01/12/2026).
+  const negro = 'LAC900 NEGRO', diagonales = 'Amarillo con franjas negras';
   const material = p.materialSaco.trim().toUpperCase();
   const acabado = p.sacoDiagonalesAmarillas ? diagonales
     : material === MATERIAL_SACO_AMARILLO ? 'Amarillo' : material === negro ? 'Negro' : 'Personalizado';
@@ -361,8 +362,9 @@ export function AcabadoSaco({ p, cambiar }: { p: Puerta; cambiar: (p: Puerta) =>
   if (acabado === 'Personalizado') opciones.push(acabado);
   return <SelectField label="Acabado del saco" value={acabado} options={opciones} onChange={v=>{
     if (v === acabado || v === 'Personalizado') return;
-    cambiar({ ...p, materialSaco: v === 'Amarillo' ? MATERIAL_SACO_AMARILLO : negro,
-      rolloSaco: v === 'Amarillo' ? 300 : p.rolloSaco, sacoDiagonalesAmarillas: v === diagonales });
+    const amarillo = v === 'Amarillo' || v === diagonales;
+    cambiar({ ...p, materialSaco: amarillo ? MATERIAL_SACO_AMARILLO : negro,
+      rolloSaco: amarillo ? 300 : p.rolloSaco, sacoDiagonalesAmarillas: v === diagonales });
   }}/>;
 }
 

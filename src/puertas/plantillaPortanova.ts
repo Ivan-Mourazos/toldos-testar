@@ -145,7 +145,7 @@ export function presentacionPortanova(pedido: PedidoPuertas,
   const materiales = unicos(puertas.flatMap(p => p.abrigo?calcularPuerta(p).piezas.map(x=>x.material):[
     ...(calcularPuerta(p).piezas.some(x => x.clase === 'cristal') ? [p.materialCristal] : []),
     `${p.material} ${p.color}`,
-    ...(p.modelo==='SACOARENA'?[]:[p.sacoDiagonalesAmarillas ? p.materialSaco.replace(/NEGRO\s*$/i, 'AMARILLO/NEGRO') : p.materialSaco]),
+    ...(p.modelo==='SACOARENA'?[]:[p.sacoDiagonalesAmarillas ? p.materialSaco.replace(/(NEGRO|AMARILLO)\s*$/i, 'AMARILLO/NEGRO') : p.materialSaco]),
   ]))
     .map(v => textoSeguro(v).replace(/LAC\s*900/g, 'LAC 900'));
   const ventana = (z: Zona, centro: Punto, ancho: number, alto: number) => ({ z, centro, ancho, alto });

@@ -151,7 +151,7 @@ export function invertirPanoInclinado(pieza: PiezaPuerta): PiezaPuerta {
     entradasIncorporadas: pieza.entradasIncorporadas?.map(e => ({ ...e, y: red(h - e.y) })) };
 }
 
-/** Iván, 22/10/2026: las diagonales se imprimen después de cortar el saco negro. */
+/** Saco amarillo; con franjas, las negras se pintan después de cortarlo (Iván, 01/12/2026; antes, 22/10, negro con diagonales). */
 export const MATERIAL_SACO_AMARILLO = 'LAC900 AMARILLO';
 
 export function soldaduraSacoEnrollable(p: Puerta): string {
@@ -159,7 +159,7 @@ export function soldaduraSacoEnrollable(p: Puerta): string {
     const accion = sacoIntegradoEnrollable(p) ? 'DOBLAR SACO Y SOLDAR EN LA E.T.' : 'SOLDAR SACO EN LA E.T.';
     return `${accion} (${anchoSoldaduraSacoEnrollable(p).toLocaleString('es-ES')} CM)`;
   }
-  const amarillo = !p.sacoDiagonalesAmarillas && p.materialSaco.trim().toUpperCase() === MATERIAL_SACO_AMARILLO;
+  const amarillo = p.materialSaco.trim().toUpperCase() === MATERIAL_SACO_AMARILLO;
   return `SOLDAR SACO ${amarillo ? 'AMARILLO' : 'NEGRO'} 2 CM MÁXIMO`;
 }
 

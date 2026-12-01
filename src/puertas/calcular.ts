@@ -488,7 +488,8 @@ export function calcularPuertaDerivada(p: Puerta): ResultadoPuerta {
     const entero = a.doble
       ? pieza('Envoltorio del doble saco', 'saco', w, h, materialSaco, rolloSaco)
       : sacoConPestana(w, h, pestana, altoPestana, desdePestana, 'Saco');
-    if (sacoEnLona || esNegro(p.color) && p.sacoDiagonalesAmarillas) { entero.material=lona; entero.rollo=p.rollo; agregar(entero); }
+    // Con franjas, solo los guardados antes en negro se cortan de la lona negra; los nuevos van en LAC900 amarillo.
+    if (sacoEnLona || esNegro(p.color) && p.sacoDiagonalesAmarillas && esNegro(p.materialSaco)) { entero.material=lona; entero.rollo=p.rollo; agregar(entero); }
     else {
       const izquierdo = a.doble
         ? pieza('Envoltorio partido · izquierda', 'saco', w / 2 + 1, h, p.materialSaco, p.rolloSaco)

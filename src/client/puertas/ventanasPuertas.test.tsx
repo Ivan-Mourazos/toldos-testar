@@ -16,10 +16,14 @@ it('configura el tramo y margen del ventanal y el acabado del saco', () => {
   expect(html).toContain('value="150"');
   let editada = p;
   const selector = AcabadoSaco({ p, cambiar: nueva => { editada = nueva; } });
-  expect(selector.props.options).toEqual(['Negro', 'Amarillo', 'Negro con diagonales amarillas']);
+  expect(selector.props.options).toEqual(['Negro', 'Amarillo', 'Amarillo con franjas negras']);
   expect(selector.props.value).toBe('Amarillo');
-  selector.props.onChange('Negro con diagonales amarillas');
-  expect(editada).toMatchObject({ materialSaco: 'LAC900 NEGRO', sacoDiagonalesAmarillas: true });
+  // Se corta de LAC900 amarillo y las franjas negras se pintan después (Iván, 01/12/2026).
+  selector.props.onChange('Amarillo con franjas negras');
+  expect(editada).toMatchObject({ materialSaco: 'LAC900 AMARILLO', rolloSaco: 300, sacoDiagonalesAmarillas: true });
+  expect(AcabadoSaco({ p: editada, cambiar: () => undefined }).props.value).toBe('Amarillo con franjas negras');
+  // Los guardados antes, en negro, se siguen viendo con franjas.
+  expect(AcabadoSaco({ p: { ...editada, materialSaco: 'LAC900 NEGRO' }, cambiar: () => undefined }).props.value).toBe('Amarillo con franjas negras');
   AcabadoSaco({ p: editada, cambiar: nueva => { editada = nueva; } }).props.onChange('Amarillo');
   expect(editada).toMatchObject({ materialSaco: 'LAC900 AMARILLO', rolloSaco: 300, sacoDiagonalesAmarillas: false });
 });

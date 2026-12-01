@@ -155,7 +155,8 @@
 /* Los bloques siguen el pedido, con separación entre ayudas y campos. */
 .puerta-config > fieldset > .puerta-campos + .puerta-campos,
 .puerta-config fieldset > .puerta-campo + .puerta-campos,
-.puerta-config fieldset > .ghost-button + .puerta-campos { margin-top:12px; }
+.puerta-config fieldset > .ghost-button + .puerta-campos,
+.puerta-config fieldset > .select-field + .puerta-campos { margin-top:12px; }
 .puerta-campos > .puerta-ayuda { grid-column:1 / -1; margin:0; }
 .puerta-config fieldset > .puerta-campos > .puerta-casilla { grid-column:1 / -1; }
 .puerta-config .puerta-hueco { grid-template-columns:repeat(3,minmax(0,1fr)); }
