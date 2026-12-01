@@ -102,6 +102,8 @@ function etiquetaClasePieza(pieza: PiezaPuerta, codigoPano?: string): string {
     const nombre=pieza.nombre==='Faldón'?'FALDÓN':'SACO';
     return pieza.sacoDiagonalesAmarillas ? `${nombre} AMARILLO/NEGRO` : nombre;
   }
+  // Ventanas de mosquitera: misma pieza que el transparente, cortada en rejilla.
+  if (/rej|malla|mosquit/i.test(pieza.material)) return 'REJILLA';
   return 'CRISTAL';
 }
 

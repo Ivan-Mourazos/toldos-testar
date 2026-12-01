@@ -91,8 +91,11 @@ export function calcularPuertaDerivada(p: Puerta): ResultadoPuerta {
   if (!p.of.trim() || p.of.trim().toUpperCase()==='SIN OF') aviso('SIN_OF', 'Sin OF: se puede ver y revisar, pero no se guardan archivos hasta poner la OF.', 'aviso');
   if (p.modelo === 'PUERTAPLE' && /enrollable|varilla\s+superior/i.test(p.observaciones)) aviso('TEXTO_MODELO', 'El texto del pedido habla de enrollable o de varilla superior: comprueba en el dibujo que es apilable.', 'aviso');
   const franjaApilable = p.modelo === 'PUERTAPLE' && Boolean(p.apilable.ventanales?.length);
-  if ((!rejilla && /rejilla/i.test(p.observaciones)) || (!franjaApilable && /franja corrida/i.test(p.observaciones))
-    || /mosquitera|antivand[aá]lica|recambio/i.test(p.observaciones)) aviso('FUERA_FASE', 'El texto del pedido pide algo que la web todavía no despieza (rejilla, mosquitera, antivandálica…): hazlo a mano.');
+  // Mosquitera (AR2605828, AR2602026): ventanas de rejilla hechas como el transparente; solo cambia el material (Iván, 01/12/2026).
+  const mosquitera = /mosquitera/i.test(p.observaciones);
+  if (mosquitera && !/rej|malla|mosquit/i.test(p.materialCristal)) aviso('MOSQUITERA', 'El pedido lleva mosquitera: pon la rejilla en «Material transparente» (por ejemplo, REJ. 3ª AZUL 5015).', 'aviso');
+  if ((!rejilla && !mosquitera && /rejilla/i.test(p.observaciones)) || (!franjaApilable && /franja corrida/i.test(p.observaciones))
+    || /anti\s*vand[aá]lica|recambio/i.test(p.observaciones)) aviso('FUERA_FASE', 'El texto del pedido pide algo que la web todavía no despieza (rejilla, antivandálica, recambio…): hazlo a mano.');
   if (avisos.some(a => ['MEDIDAS', 'CANTIDAD'].includes(a.codigo))) return r;
   const bastilla = p.tgm?.laterales === 'bastilla' ? p.tgm.bastilla ?? 0 : 0;
   const envoltorio = envoltorioTgm(p);
