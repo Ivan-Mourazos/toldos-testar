@@ -10,7 +10,12 @@ describe('restar', () => {
     const r = restar(l('D', 0, 0, 100, 0), l('D', 30, 0, 60, 0));
     expect(r).toHaveLength(2); expect(total(r)).toBeCloseTo(70);
   });
-  it('líneas paralelas a 0,02 mm no se tocan', () => expect(restar(l('D', 0, 0, 100, 0), l('D', 0, 0.02, 100, 0.02))).toHaveLength(1));
+  it('líneas paralelas a 1,5 mm no se tocan', () => expect(restar(l('D', 0, 0, 100, 0), l('D', 0, 1.5, 100, 1.5))).toHaveLength(1));
+  it('líneas paralelas a 0,5 mm son el mismo corte', () => expect(restar(l('D', 0, 0, 100, 0), l('D', 0, 0.5, 100, 0.5))).toEqual([]));
+  it('círculos concéntricos a 0,5 mm de radio son el mismo corte', () => {
+    const otro: Pieza = { tipo: 'arco', capa: 'D', id: 'b', c: { x: 0.3, y: 0 }, r: 100.5, desde: 0, hasta: 360, circulo: true };
+    expect(restar(arco('D', 0, 360, true), otro)).toEqual([]);
+  });
   it('línea idéntica en sentido contrario desaparece', () => expect(restar(l('D', 0, 0, 100, 0), l('D', 100, 0, 0, 0))).toEqual([]));
   it('arco pisado por la mitad', () => expect(total(restar(arco('D', 0, 180), arco('D', 90, 270)))).toBeCloseTo(100 * Math.PI / 2));
   it('círculo menos un arco queda en un solo arco', () => {

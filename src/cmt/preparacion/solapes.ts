@@ -2,7 +2,8 @@ import { normGrados } from './hornear.ts';
 import { barridoArco as barrido, cajaPieza } from './marco.ts';
 import type { Caja, Pieza } from './tipos.ts';
 
-export const TOL_MM = 0.01;
+// Trazos a menos de 1 mm se consideran el mismo corte (Iván, 02/12/2026).
+export const TOL_MM = 1;
 type Linea = Extract<Pieza, { tipo: 'linea' }>; type Arco = Extract<Pieza, { tipo: 'arco' }>;
 export const longitud = (p: Pieza) => p.tipo === 'linea' ? Math.hypot(p.b.x - p.a.x, p.b.y - p.a.y) : p.tipo === 'arco' ? p.r * barrido(p) * Math.PI / 180 : 0;
 const cercanas = (a: Caja, b: Caja, t: number) => a.x0 <= b.x1 + t && b.x0 <= a.x1 + t && a.y0 <= b.y1 + t && b.y0 <= a.y1 + t;
