@@ -125,6 +125,16 @@ describe('Ventanas de mosquitera', () => {
     expect(pieza.marcas.some(m => m[0] === pieza.ancho / 2 && n(m[1]) === y && m[3] > m[1])).toBe(true);
     expect(() => escribirPlanoPuertas({ pedido: pedidoDe('MUESTRA', rejilla), cabecera: { cliente: 'PORTANOVA', tecnico: 'IVÁN', revisor: '', fecha: '02/12/2026' } })).not.toThrow();
   });
+
+  // Iván, 02/12/2026 (AR2605828 B): en el corte la rejilla va tumbada, con su ancho a lo largo del rollo, no de pie.
+  it('corta la rejilla tumbada, nunca de pie', () => {
+    const enrollable = { ...puertaPlanoReal('AR2605065'), observaciones: TEXTO, materialCristal: 'REJ. 3ª AZUL 5015', rolloCristal: 300 };
+    for (const [nombre, q] of [['enrollable', enrollable], ['enrollable de un ventanal', { ...enrollable, enrollable: { ...enrollable.enrollable, ventanales: [] } }], ['apilable', apilable5828('REJ. 3ª AZUL 5015')]] as Array<[string, Puerta]>) {
+      const colocadas = generarCortePuertas(pedidoDe('MUESTRA', q)).cortes.flatMap(c => c.colocadas).filter(t => t.pieza.clase === 'cristal');
+      expect(colocadas.length, nombre).toBeGreaterThan(0);
+      for (const t of colocadas) expect(t.girada, `${nombre}: ${t.pieza.nombre}`).toBe(false);
+    }
+  });
 });
 
 describe('Nombres de rejilla', () => {

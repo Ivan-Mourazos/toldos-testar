@@ -123,7 +123,11 @@ export function calcularPuertaDerivada(p: Puerta): ResultadoPuerta {
     return { id: `${clase}-${piezas.length}-${nombre}`, nombre, clase, ancho: n(w), alto: n(h), material, rollo, cantidad: cantidad * p.cantidad,
       of: p.of.trim() || 'SIN OF', radio: 0, contorno: [[0,0],[n(w),0],[n(w),n(h)],[0,n(h)]], marcas: [], textos: [], huecos: [] };
   }
-  const agregar = (x: PiezaPuerta) => { piezas.push(x); return x; };
+  const agregar = (x: PiezaPuerta) => {
+    // La rejilla se corta tumbada, con su ancho a lo largo del rollo, como en la puerta (Iván, 02/12/2026, AR2605828 B).
+    if (x.clase === 'cristal' && esRejilla(x.material) && x.alto <= x.rollo) x.sinGiro = true;
+    piezas.push(x); return x;
+  };
   // Las cintas (recortes centrales) se escriben desde el borde de la puerta, como en el dibujo del cliente, y
   // su lado derecho es simétrico respecto al frente. Si la E.T. es más larga que el frente (apilables de más
   // de 6 m: 1 cm por lado para escuadrar), se pasan a la E.T. sumando esa mitad. Sin esto, en el AR2605391
