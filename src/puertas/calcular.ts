@@ -132,8 +132,8 @@ export function calcularPuertaDerivada(p: Puerta): ResultadoPuerta {
     const extremo = h.x <= 1.01 ? 'izquierda' as const : h.x + h.ancho >= e.largo - 1.01 ? 'derecha' as const : null;
     return extremo ? { ...h, abierto: extremo } : { ...h, x: n(h.x + desfaseCintas(e, p.frente)) };
   });
-  function marca(x:PiezaPuerta,y:number,direccion?:1|-1) {
-    y=n(y); const m=p.margenMarcas;
+  function marca(x:PiezaPuerta,y:number,direccion?:1|-1,m=p.margenMarcas) {
+    y=n(y);
     if(y<0||y>x.alto) return;
     if(x.marcas.some(s=>Math.abs(s[1]-y)<.001&&Math.abs(s[3]-y)<.001&&Math.abs(s[2]-s[0])>x.ancho/2))return;
     x.marcas.push([m,y,x.ancho-m,y]);
@@ -184,16 +184,19 @@ export function calcularPuertaDerivada(p: Puerta): ResultadoPuerta {
     const plan = tramosRejilla(desde, hasta, w, p.rolloCristal);
     if (plan.error) aviso('EMPATE', `Rejilla: ${plan.error}`);
     const numeros = plan.uniones.map(() => ++numeroUnion);
+    // Las rayas no llegan al borde: empiezan pasados los 2 cm que montan las tiras de los lados, y un poco más
+    // (Iván, 02/12/2026).
+    const margenRaya = SOLAPE_VENTANAL + p.margenMarcas;
     for (const [i, t] of plan.tramos.entries()) {
       const x = agregar(pieza(`${nombre}${plan.tramos.length > 1 ? ` · ${i + 1}` : ''}`, 'cristal', w, t.hasta - t.desde, p.materialCristal, p.rolloCristal));
       x.origenAlzado = [x0, n(t.desde)];
       if (t.unionInferior !== undefined) {
         const u = plan.uniones[t.unionInferior];
-        marca(x, u.solape); x.marcas.push(...flechaEmpate(x.ancho / 2, u.solape, -1));
+        marca(x, u.solape, undefined, margenRaya); x.marcas.push(...flechaEmpate(x.ancho / 2, u.solape, -1));
         numerarBorde(x, numeros[t.unionInferior], 'abajo');
       }
       if (t.unionSuperior !== undefined) numerarBorde(x, numeros[t.unionSuperior], 'arriba');
-      for (const et of ets) if (et.origenAlzado) marca(x, et.origenAlzado[1] - t.desde, 1);
+      for (const et of ets) if (et.origenAlzado) marca(x, et.origenAlzado[1] - t.desde, 1, margenRaya);
     }
   }
   // La E.T. de TGM se corta al ancho del pedido y se suelda 2-3 cm arriba y abajo, con el tubo en el centro (Q-TGM03).

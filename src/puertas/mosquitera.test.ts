@@ -77,13 +77,17 @@ describe('Ventanas de mosquitera', () => {
     expect(rejilla[1].origenAlzado![1]).toBe(desde + 298);
     expect(rejilla[1].origenAlzado![1] + rejilla[1].alto).toBe(hasta);
     // El empate como en los paños: raya a 2 cm y flecha en la de arriba; mininúmeros en las dos.
-    expect(rejilla[1].marcas).toContainEqual([1.5, 2, 528.5, 2]);
+    // Las rayas empiezan pasados los 2 cm de las tiras de los lados y 1,5 más: a 3,5 de cada borde.
+    expect(rejilla[1].marcas).toContainEqual([3.5, 2, 526.5, 2]);
+    const largas = rejilla.flatMap(x => x.marcas.filter(m => m[1] === m[3] && m[2] - m[0] > x.ancho / 2));
+    expect(largas.length).toBeGreaterThanOrEqual(7);
+    for (const m of largas) expect([m[0], m[2]]).toEqual([3.5, 526.5]);
     expect(rejilla[0].unionesCorte?.map(u => u.y)).toEqual([299, 299]);
     expect(rejilla[1].unionesCorte?.map(u => u.y)).toEqual([1, 1]);
     // Una raya de rotulador con flecha en el borde de abajo de cada una de las 6 E.T. de en medio.
     const ets = r.piezas.filter(x => x.nombre.startsWith('Entrada entre ventanales') && x.nombre.endsWith('delantera'));
     expect(ets).toHaveLength(6);
-    const rayas = rejilla.flatMap(x => x.marcas.filter(m => m[1] === m[3] && m[2] - m[0] > 500).map(m => n(x.origenAlzado![1] + m[1])));
+    const rayas = rejilla.flatMap(x => x.marcas.filter(m => m[1] === m[3] && m[2] - m[0] > 400).map(m => n(x.origenAlzado![1] + m[1])));
     for (const et of ets) expect(rayas).toContain(n(et.origenAlzado![1]));
     const flechas = rejilla.flatMap(x => x.marcas.filter(m => m[0] === m[2] && m[0] === x.ancho / 2 && m[3] > m[1]));
     expect(flechas.length).toBeGreaterThanOrEqual(6);
