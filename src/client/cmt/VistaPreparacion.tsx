@@ -84,7 +84,7 @@ function rectangulo(c: Caja, min = 0) {
 function geometriaCota(c: CotaVista, letra: number, empuje = 0) {
   const x = c.eje === 'x';
   const lado = (x ? c.linea.y - (c.a.y + c.b.y) / 2 : c.linea.x - (c.a.x + c.b.x) / 2) >= 0 ? 1 : -1;
-  const pasa = letra * 0.3, hueco = letra * 0.75, raya = letra * 0.3;
+  const pasa = letra * 0.3, hueco = letra * 0.75;
   // `empuje`: la cota se aparta hacia fuera si su número pisa un texto del plano u otra cota.
   const linea = x ? { x: c.linea.x, y: c.linea.y + lado * empuje } : { x: c.linea.x + lado * empuje, y: c.linea.y };
   const [p, q] = x ? [{ x: c.a.x, y: linea.y }, { x: c.b.x, y: linea.y }] : [{ x: linea.x, y: c.a.y }, { x: linea.x, y: c.b.y }];
@@ -98,9 +98,8 @@ function geometriaCota(c: CotaVista, letra: number, empuje = 0) {
   const caja: Caja = x
     ? { x0: Math.min(p.x, q.x, centro.x - largo / 2), x1: Math.max(p.x, q.x, centro.x + largo / 2), y0: Math.min(c.a.y, c.b.y, centro.y - letra / 2), y1: Math.max(c.a.y, c.b.y, centro.y + letra / 2) }
     : { y0: Math.min(p.y, q.y, centro.y - largo / 2), y1: Math.max(p.y, q.y, centro.y + largo / 2), x0: Math.min(c.a.x, c.b.x, centro.x - letra / 2), x1: Math.max(c.a.x, c.b.x, centro.x + letra / 2) };
-  // Trazo oblicuo en cada extremo, como las cotas de arquitectura del CAD.
-  const marca = (m: { x: number; y: number }) => ({ a: { x: m.x - raya, y: m.y - raya }, b: { x: m.x + raya, y: m.y + raya } });
-  return { lineas: [{ a: p, b: q }, extension(c.a, p), extension(c.b, q), marca(p), marca(q)], centro, caja, cajaNumero };
+  // Sin trazos oblicuos en los extremos: confundían más que ayudaban (Iván, 02/12/2026).
+  return { lineas: [{ a: p, b: q }, extension(c.a, p), extension(c.b, q)], centro, caja, cajaNumero, letra };
 }
 
 type GeometriaCota = ReturnType<typeof geometriaCota>;
@@ -125,26 +124,52 @@ function cajaTexto(p: TextoVista): Caja | null {
  * Coloca las cotas ordenadas (Iván, 26/11/2026: «las cotas se mezclan con textos… iguala textos y posiciones para que
  * se vea ordenado»): todas con la misma letra, en su lado del plano, y apartadas hacia fuera si el número pisa algo.
  */
-function colocarCotas(cotas: CotaVista[], vista: PiezaVista[], letra: number): GeometriaCota[] {
+function colocarCotas(cotas: CotaVista[], vista: PiezaVista[], letra: number): { geometrias: GeometriaCota[]; fallos: number } {
   // Los textos y las rayas del corte: el número no puede caer encima de nada.
   const ocupado = vista.flatMap(p => p.tipo === 'texto' ? [cajaTexto(p)].filter((c): c is Caja => c !== null) : [cajaPieza(p)]);
-  return cotas.map(c => {
+  let fallos = 0;
+  const geometrias = cotas.map(c => {
     const libre = (g: GeometriaCota) => !ocupado.some(o => chocan(o, g.cajaNumero));
-    let g = geometriaCota(c, letra);
-    for (let paso = 1; paso <= 10 && !libre(g); paso++) {
-      const otra = geometriaCota(c, letra, paso * letra * 0.5);
-      if (libre(otra)) g = otra;
+    const buscar = (tamano: number) => {
+      for (let paso = 0; paso <= 10; paso++) {
+        const g = geometriaCota(c, tamano, paso * tamano * 0.5);
+        if (libre(g)) return g;
+      }
+      return null;
+    };
+    let g = buscar(letra);
+    if (!g) {
+      fallos++;
+      // Solo esta cota, más pequeña, si con la letra de todas no cabe sin pisar nada.
+      // Sin bajar del 60 %: más pequeña ya no se lee.
+      for (let tamano = letra * 0.85; !g && tamano >= letra * 0.6; tamano *= 0.85) g = buscar(tamano);
+      g ??= geometriaCota(c, letra * 0.6);
     }
     ocupado.push(g.cajaNumero);
     return g;
   });
+  return { geometrias, fallos };
 }
 
-function cota(c: CotaVista, g: GeometriaCota, letra: number, i: number) {
+/**
+ * Si algún número no cabe sin pisar algo, la letra de todas las cotas baja por igual hasta que quepan (Iván,
+ * 02/12/2026, AR2605639: con el corte largo, los números de sacos y cristales pisaban el título de la fila de abajo).
+ */
+function colocarCotasSinSolapes(cotas: CotaVista[], vista: PiezaVista[], letra: number) {
+  // Todas bajan, como mucho un 30 %, solo si así caben más números; la que aun así no quepa baja sola.
+  let r = colocarCotas(cotas, vista, letra);
+  for (let tamano = letra * 0.85; r.fallos && tamano >= letra * 0.7; tamano *= 0.85) {
+    const otra = colocarCotas(cotas, vista, tamano);
+    if (otra.fallos < r.fallos) r = otra;
+  }
+  return r.geometrias;
+}
+
+function cota(c: CotaVista, g: GeometriaCota, i: number) {
   return <g key={`cota-${i}`} className="cmt-cota">
     {g.lineas.map((l, j) => <line key={j} x1={l.a.x} y1={-l.a.y} x2={l.b.x} y2={-l.b.y} vectorEffect="non-scaling-stroke" />)}
     <text className="cmt-cota-texto" transform={`translate(${g.centro.x} ${-g.centro.y})${c.eje === 'y' ? ' rotate(-90)' : ''}`}
-      fontSize={letra} textAnchor="middle" dominantBaseline="central">{c.texto}</text>
+      fontSize={g.letra} textAnchor="middle" dominantBaseline="central">{c.texto}</text>
   </g>;
 }
 
@@ -162,8 +187,7 @@ export function VistaPreparacion({ vista, cotas = [], marcos = [], marco, zonas 
   const cajas = [...vista.map(p => (p.tipo === 'texto' && cajaTexto(p)) || cajaPieza(p)), ...marcos];
   if (!cajas.length) return null;
   const pieza = limites(cajas);
-  const letra = Math.max(pieza.x1 - pieza.x0, pieza.y1 - pieza.y0, 10) * 0.03;
-  const colocadas = colocarCotas(cotas, vista, letra);
+  const colocadas = colocarCotasSinSolapes(cotas, vista, Math.max(pieza.x1 - pieza.x0, pieza.y1 - pieza.y0, 10) * 0.03);
   const c = limites([pieza, ...colocadas.map(g => g.caja)]);
   // Lo justo para el grosor de las líneas: el corte, lo más grande posible en su recuadro (Iván, 26/11/2026).
   const margen = Math.max(c.x1 - c.x0, c.y1 - c.y0, 10) * 0.015;
@@ -182,7 +206,7 @@ export function VistaPreparacion({ vista, cotas = [], marcos = [], marco, zonas 
       {marcos.map((m, i) => <rect key={i} {...rectangulo(m)}
         className={`cmt-marco${marco === i ? ' cmt-marco-elegido' : ''}`} />)}
       {vista.map((p, i) => <g key={`${p.id}-${i}`}>{trazo(p)}</g>)}
-      {cotas.map((x, i) => cota(x, colocadas[i], letra, i))}
+      {cotas.map((x, i) => cota(x, colocadas[i], i))}
       {zonas.flatMap(({ clave, zonas: cajas }) => cajas.map((m, i) =>
         <rect key={`${clave}-${i}`} {...rectangulo(m, margen * 0.035)} className="cmt-zona" />))}
     </svg>

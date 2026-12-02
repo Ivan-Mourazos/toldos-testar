@@ -691,7 +691,9 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
             // El alto, de las dos mitades juntas (Iván, 24/10/2026).
             if (!siguiente) {
               const largo = Math.max(...g.map(q => q.ancho));
-              cota(dibujo, 0, y, 0, linea, -35, 'XERA 20');
+              // Solo en la primera pareja de la fila, como en las demás muestras: las otras miden lo mismo y su cota
+              // caía entre las piezas de la pareja anterior (Iván, 02/12/2026, AR2605639).
+              if (!xo) cota(dibujo, 0, y, 0, linea, -35, 'XERA 20');
               // La cota dice lo que mide cada mitad, no el saco ya empatado (Iván, 01/12/2026, AR2605668).
               cota(dibujo, 0, y, largo, y, y - 30, 'XERA 20');
             }
