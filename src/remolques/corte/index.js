@@ -3,6 +3,7 @@
 // junto: primero las lonas altas y, a continuación, los baquetones. Una lona con algo que todavía no se
 // sabe cortar (TIPO 03/04, puentes, más ancho detrás) se deja entera para hacerla a mano.
 import { escribirDxf2004 } from '../../domain/corteLona/dxfCorte.js';
+import { estirarAlBorde } from '../../domain/corteLona/estirarAlBorde.js';
 import { ofElemento, OF_PROVISIONAL } from './of.js';
 import { cabeEnRollo, cortarBaquetones, piezasBaqueton } from './baqueton.js';
 import { descripcionGanado, piezasGanado, soportadaGanado } from './ganado.js';
@@ -170,6 +171,8 @@ export function generarCorteRemolques(pedido, { ofStockSacos, largoMinimoRefuerz
         circulos: [...la.ollaos, ...cb.marcas.map(([x, y]) => [x + dx, y])].map(([x, y]) => ({ capa: 'ROTULADOR', x, y, r: R_OLLAO })),
         arcos: la.arcos.map((a) => ({ capa: 'DISCO1', ...a })),
       };
+      // A menos de 1 cm del borde del rollo la máquina corta mal: la pieza se estira hasta el borde (Iván, 02/12/2026).
+      estirarAlBorde(entidades, ROLLO);
       cortes.push({
         nombre, material, materialCorto: corto, largo, refuerzos, ...(opcion ? { opcion } : {}),
         elementos: els.map((e) => ({ of: e.of, descripcion: descripcion(e), cantidad: e.input.cantidad || 1 })),

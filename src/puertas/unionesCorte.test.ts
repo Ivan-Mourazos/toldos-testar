@@ -38,7 +38,7 @@ describe('Identificación de las soldaduras del corte', () => {
     const p = base('PUERTAENR', 474, 430);
     p.enrollable = { T: 239, D: 60, margen: 11, empates: [], sacoPartido: true };
     const r = generarCortePuertas(pedidoDe('AR2604725', p));
-    const saco = r.cortes.find(c => c.material === p.materialSaco)!;
+    const saco = r.cortes.find(c => c.material === p.materialSaco && c.opcion === 'saco-partido')!;
     expect(saco.entidades.textos.filter(t => t.capa === 'ROTULADOR' && t.h === 10 && t.valor === 'a1')).toHaveLength(4);
   });
 

@@ -387,17 +387,11 @@ export function calcularPuertaDerivada(p: Puerta): ResultadoPuerta {
     }
     if(!sinSaco && !sacoIntegrado){
       const mitad=(p.frente+6.5+2)/2;
-      if(e.sacoPartido){
-        const izquierda=agregar(sacoConPestana(mitad-6.5,s.corte,6.5,s.altoPestana,s.corte/2,'Saco partido · con pestaña'));
-        const derecha=agregar(pieza('Saco partido · sin pestaña','saco',mitad,s.corte,materialSaco,rolloSaco));
-        numerarBorde(izquierda,++numeroUnion,'derecha');
-        numerarBorde(derecha,numeroUnion,'izquierda');
-      }else{
-        // El saco entero y, de alternativa, en dos mitades, por si aprovecha mejor el rollo, como en las apilables
-        // (Iván, 06/11/2026, AR2605429). Con «saco partido» marcado, solo las dos mitades.
-        agregar(sacoConPestana(p.frente,s.corte,6.5,s.altoPestana,s.corte/2));
-      }
-      if(!e.sacoPartido&&!sacoEnLona){
+      // El saco entero y, de alternativa, en dos mitades, por si aprovecha mejor el rollo, como en las apilables
+      // (Iván, 06/11/2026, AR2605429). Siempre las dos opciones: la casilla «saco en dos piezas», que dejaba solo
+      // las mitades, ya no existe (Iván, 02/12/2026, AR2605639); en pedidos guardados con ella se ignora.
+      agregar(sacoConPestana(p.frente,s.corte,6.5,s.altoPestana,s.corte/2));
+      if(!sacoEnLona){
         const izquierda=sacoConPestana(mitad-6.5,s.corte,6.5,s.altoPestana,s.corte/2,'Saco partido · con pestaña');
         const derecha=pieza('Saco partido · sin pestaña','saco',mitad,s.corte,p.materialSaco,p.rolloSaco);
         numerarBorde(izquierda,++numeroUnion,'derecha');

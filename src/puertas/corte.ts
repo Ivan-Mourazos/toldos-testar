@@ -1,6 +1,7 @@
 import { metrosLonaPuertas } from './metrosPorOf.ts';
 import { columnasPanos } from './columnasPanos.ts';
 import { escribirDxf2004 } from '../domain/corteLona/dxfCorte.js';
+import { estirarAlBorde } from '../domain/corteLona/estirarAlBorde.js';
 import { anchoArial } from '../domain/corteLona/texto.js';
 import { sacosEnRectangulos, valorarSacos } from '../domain/corteLona/colocacion.js';
 import { calcularPuerta } from './calcular.ts';
@@ -456,8 +457,12 @@ function distribuirEntradas(grupo: PiezaPuerta[], completo: CortePuertas, anidar
   // Iván, 01/12/2026 (AR2605668): en las enrollables, el paño bajo que no llega a medio rollo (A2) va junto con los
   // cachos y las E.T.; si todo eso no llega a la mitad del rollo, sale separado, de restos, y el rollo se queda con
   // los paños grandes, sin sacos de stock en el hueco. Mismo umbral de ahorro que lo demás.
-  const panoBajo = (p: PiezaPuerta) => p.clase === 'pano' && esEnrollable(p.id)
+  const bajo = (p: PiezaPuerta) => p.clase === 'pano' && esEnrollable(p.id)
     && mm(Math.min(p.ancho, p.alto)) < completo.anchoRollo * FRACCION_ROLLO_ET_DE_RESTOS;
+  // Iván, 02/12/2026 (AR2605639): los A2 cuentan juntos, uno encima de otro. Los dos C2 de 125,75 ocupan 251,5 de los
+  // 300 del rollo: van en la lona y no sueltos a restos.
+  const altoBajos = grupo.filter(bajo).reduce((s, p) => s + mm(Math.min(p.ancho, p.alto)) * p.cantidad, 0);
+  const panoBajo = (p: PiezaPuerta) => bajo(p) && altoBajos < completo.anchoRollo * FRACCION_ROLLO_ET_DE_RESTOS;
   if (!grupo.some(panoBajo) || grupo.every(p => p.clase !== 'pano' || panoBajo(p))) return elegido;
   const conPanoBajo = repartirRestos(grupo, completo, anidar, dibujar, p => p.clase !== 'pano' || panoBajo(p));
   return elegido.largo - conPanoBajo.largo >= AHORRO_MINIMO_RESTOS_MM ? conPanoBajo : elegido;
@@ -799,6 +804,8 @@ export function generarCortePuertas(
     ...colocar(entero, 'saco-entero', codigosPano, esEnrollable, esAutorreparable, presupuesto),
     ...colocar(partido, 'saco-partido', codigosPano, esEnrollable, esAutorreparable, presupuesto),
   ];
+  // A menos de 1 cm del borde del rollo la máquina corta mal: la pieza se estira hasta el borde (Iván, 02/12/2026).
+  for (const c of cortes) estirarAlBorde(c.entidades, c.anchoRollo);
   // El título de Santa Pau queda centrado sobre su rollo, sin tocar cortes ni marcas.
   if(pedido.elementos.every(e=>e.input.santapau))for(const c of cortes)for(const t of c.entidades.textos.filter(t=>!t.centrado)){
     t.x=c.largo/2;t.centrado=true;t.h=Math.min(TITULO_MATERIAL_MM,(c.largo-120)/anchoArial(t.valor,1));

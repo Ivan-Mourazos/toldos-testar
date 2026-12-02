@@ -38,20 +38,20 @@ describe('E.T. de los bordes del ventanal de enrollable', () => {
 
 describe('E.T. enteras de restos en el mismo corte', () => {
   const stock = { ofStockSacos: '0230811' };
-  it('5639 completo coloca las cinco puertas y sus 15 E.T. en 15,80 ML, con los A2 de 312 de restos', () => {
+  it('5639 completo coloca las cinco puertas y sus 15 E.T. en 18,92 ML, con los dos A2 de 312 uno encima de otro', () => {
     const a = puerta5639([60, 131, 191]);
     const b = { ...a, frente: 322, cantidad: 2, of: '0234165', entradas: a.entradas.map(e => ({ ...e, largo: 322 })) };
     const c = { ...a, alto: 360, cantidad: 2, of: '0234166', enrollable: { ...a.enrollable, T: 169 } };
     const pedido = pedidoDe('AR2605639', a, b, c);
     const lona = generarCortePuertas(pedido, stock).cortes[0];
-    // 18,92 ML a mano; desde el 01/12/2026 (AR2605668) los dos A2 de la puerta A, de 125,75 (menos de medio rollo),
-    // salen de restos y el rollo baja a 15,80.
-    expect(lona.largo).toBeLessThanOrEqual(15800);
+    // 18,92 ML a mano. Los dos A2 de 125,75 de la puerta C, juntos, pasan de medio rollo: van uno encima de otro en la
+    // lona y no sueltos a restos (Iván, 02/12/2026).
+    expect(lona.largo).toBeLessThanOrEqual(18920);
     expect(lona.colocadas.filter(t => t.pieza.clase === 'entrada')).toHaveLength(15);
-    expect(lona.colocadas.filter(t => t.aparte).map(t => [t.pieza.nombre, t.pieza.ancho])).toEqual([['Paño inferior', 312], ['Paño inferior', 312]]);
+    expect(lona.colocadas.filter(t => t.aparte)).toHaveLength(0);
     expect(lona.colocadas.filter(t => t.pieza.clase === 'pano')).toHaveLength(10);
     expect(lona.colocadas.filter(t => t.pieza.clase === 'cacho')).toHaveLength(10);
-    expect(lona.colocadas.filter(t => t.pieza.id.startsWith('stock-'))).toHaveLength(4);
+    expect(lona.colocadas.filter(t => t.pieza.id.startsWith('stock-'))).toHaveLength(2);
     const cajas = lona.colocadas.map(t => ({ x: t.x, y: t.y, aparte: t.aparte,
       w: 10 * (t.girada ? t.pieza.alto : t.pieza.ancho), h: 10 * (t.girada ? t.pieza.ancho : t.pieza.alto) }));
     cajas.forEach((a,i) => {
@@ -67,7 +67,7 @@ describe('E.T. enteras de restos en el mismo corte', () => {
     expect(lona.largo).toBe(3120);
     expect(aparte).toHaveLength(3);
     expect(aparte.every(t => t.pieza.clase === 'entrada')).toBe(true);
-    const ids = cortes.flatMap(c => c.colocadas.filter(t=>!t.pieza.id.startsWith('stock-')).map(t=>t.pieza.id)).sort();
+    const ids = cortes.filter(c => c.opcion === 'principal').flatMap(c => c.colocadas.filter(t=>!t.pieza.id.startsWith('stock-')).map(t=>t.pieza.id)).sort();
     expect(ids).toEqual(resultados.flatMap(r=>r.piezas.flatMap(p=>Array(p.cantidad).fill(p.id))).sort());
     // Apiladas sin hueco y sin la raya de abajo del todo, que es el borde del resto (Iván, 23/11/2026, AR2605694).
     const bordes = lona.entidades.lineas.filter(l=>l.capa==='DISCO1' && Math.min(l.x1,l.x2)>=lona.largo+1500);
@@ -135,6 +135,6 @@ describe('E.T. enteras de restos en el mismo corte', () => {
     expect(c.colocadas.filter(t=>t.pieza.clase==='entrada')).toHaveLength(3);
     expect(c.extensionDibujo).toBeUndefined();
     // La colocación completa ya cabía en main. Se conservan entidades, posiciones y rótulos.
-    expect(createHash('sha256').update(JSON.stringify(c)).digest('hex')).toBe('9f2c6500aa0806d8aec03463a0fb56ded8353f5ffcaebaf70274691b26159026');
+    expect(createHash('sha256').update(JSON.stringify(c)).digest('hex')).toBe('4ebc97b24f9e92927e6b622326f36cba238dced20baaa8cd4ef403603fe98053');
   });
 });

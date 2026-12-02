@@ -2201,8 +2201,8 @@
     {
       "familia": "Puertas / Araujo",
       "ejemplo": "AR2605365",
-      "dxf": "efc166616fa98562a00ad1ee48ed0c60fe5f97026f12e03d2d4380ff214d4338",
-      "geometria": "9ba17affab076a16dbf06ec09e68a7d14fba0fdad006ab0950b752d05c708a68",
+      "dxf": "5f78e780665079e51ab30c454b9c4252035639b81688e7b8d0c5c5d85829d007",
+      "geometria": "333dd6db7bafba26febf431e74ca49e723cc448ebd83a3330e528bf7a3971bba",
       "textosFijos": "6cb5f2f858c3388f284b9a492770c95f6a4c0af2cd9b6b9b11530a4dce6c8e88",
       "textos": "ca6f839471b7673cff06cd8f70718c2c553debecbe5c110031e4f970e84b1f7f",
       "cotas": "cb6d5dfa968cf2149a6b027174f5cf13994f93aecf211abd24ffb8bd292dd0ac",
@@ -2271,8 +2271,8 @@
     {
       "familia": "Puertas / Araujo",
       "ejemplo": "AR2505733",
-      "dxf": "644eae912a9f7c2a77a596286213a0a89893d984357f1e2cf5dfa5b18b7fac22",
-      "geometria": "64db74d607e47bb5045da84828d06fb86120edacec7d86fdb933e80520df26d4",
+      "dxf": "d7015e86793b7641cce175eaa187d9c7f0adfd391b7af5e95654974794acfb55",
+      "geometria": "421875b8b0cb378916ea2f3c95424ba8b1a26c20ff2259401013da688d9bdab0",
       "textosFijos": "67566eee1869e1e1379e0397c16da80f006049dfc33de91f11b16af078d71076",
       "textos": "9e81aec4c7867b954e45e2a139abab853cbce22a61a247e9176e7a25461198fa",
       "cotas": "cf511c2ae7cbe31e707809b36f64afafd8a07dcc8d454249a4c1ebd5b64ee0d8",
@@ -2617,8 +2617,8 @@
     {
       "familia": "Puertas / Santa Pau",
       "ejemplo": "AR2604815",
-      "dxf": "e238b76d105b2efaf40ceb5e0b5a0c0e309025167ff44bedee9699ac512f6cbe",
-      "geometria": "5ca2476540df73d460ef81df50ddaaaf5569631e86007f63a3daaa4099284d2e",
+      "dxf": "358c04c65510ca96a5087c5bf108b3e8a731707be16b7a59da6fbf177ee461f3",
+      "geometria": "9c1a5110211b75e2b878d1c9e070dd7a4150bbc0fca5b5e3d42cfd059def745c",
       "textosFijos": "05ac021516a5c86a0512288adccd7286b232e955c1f29558f2c02bc955021125",
       "textos": "676f08c35ae5654ee9a9abd8e2f82d33fbd322a349524249a6bbc89904abc790",
       "cotas": "7cd63478884d8b9e1adb91151b3aaeb06ed8fa0d3a3c1966b1c46375d25bbc3d",

@@ -43,7 +43,9 @@ describe('Despiece de puertas contrastado con medidas del bot (cm)', () => {
     expect(r.piezas.filter(x=>x.clase==='entrada').every(x=>x.marcas.length===0)).toBe(true);
     expect(r.piezas.filter(x=>x.clase==='pano').every(x=>x.of===f.of)).toBe(true);
     const sacos = r.piezas.filter(x => x.clase === 'saco');
-    expect(sacos.map(x=>[x.ancho,x.alto])).toEqual(f.sacoPartido?[[241.25,26],[241.25,26]]:[[f.frente+6.5,26]]);
+    // Siempre el saco entero y, de alternativa, las dos mitades; la casilla «saco en dos piezas» ya no existe (02/12/2026).
+    expect(sacos.map(x=>[x.ancho,x.alto])).toEqual([[f.frente+6.5,26]]);
+    if(f.sacoPartido)expect(r.alternativasSaco?.partido.map(x=>x.ancho)).toEqual([241.25,241.25]);
     expect(sacos[0].contorno).toHaveLength(8);
     if(f.articuloRps)expect(r.avisos.map(a=>a.codigo)).toContain('ARTICULO_MODELO');
   });

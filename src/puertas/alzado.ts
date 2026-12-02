@@ -503,7 +503,6 @@ export function geometriaAlzado(p: Puerta, resultado: ResultadoPuerta, letra = '
       : [[0 - margen, y0], [wSaco + margen, y0], [wSaco + margen, y1], [0 - margen, y1]],
   });
   linea('puerta-cota', 0, y0 + hCorteSaco / 2, wSaco, y0 + hCorteSaco / 2, '5 3');
-  if (enr && p.enrollable.sacoPartido) linea('puerta-empate', wSaco / 2, y0, wSaco / 2, y1);
   if (pestanaSaco > 0) {
     cota({ x1: -pestanaSaco, y1: y0, x2: 0, y2: y0, linea: y0 - 6, valor: pestanaSaco, estilo: 'XERAL', marcas: 0, texto: { x: -pestanaSaco / 2, y: y0 - 9, ancla: 'middle' } });
   }

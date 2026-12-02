@@ -9,6 +9,7 @@ import { corteReadiness, motivoCorteManual, telaConCorte } from '../corteReadine
 import { opcionesCorte, PRESUPUESTO_TETRIS } from './colocacion.js';
 import { dibujo } from './dibujoCorte.js';
 import { escribirDxf2004 } from './dxfCorte.js';
+import { estirarAlBorde } from './estirarAlBorde.js';
 import { dibujarPlano } from './plano.js';
 import { escribirPlanoImpreso } from './planoImpreso.js';
 import { textoSeguro } from './texto.js';
@@ -123,6 +124,8 @@ export function generarCorteLona(order, { ajustes = {}, ofStockSacos } = {}) {
     c.of = [...new Set(grupo.toldos.map((t) => t.of))].join(' / ');
     const completar = (corte) => {
       const dib = dibujo(corte.colocadas, grupo.anchoRollo, { of: c.of, tela: grupo.material });
+      // A menos de 1 cm del borde del rollo la máquina corta mal: la pieza se estira hasta el borde (Iván, 02/12/2026).
+      estirarAlBorde(dib, grupo.anchoRollo);
       dib.textos.push(...(corte.textosExtra || []));
       if (corte.repeticiones > 1) dib.textos.push({ capa: 'texto', x: corte.largo / 2, y: grupo.anchoRollo + 700,
         h: 70, centrado: true, valor: `REPETIR CORTE X${corte.repeticiones} · ${(corte.largoMaterial / 1000).toLocaleString('es-ES')} M TOTALES` });

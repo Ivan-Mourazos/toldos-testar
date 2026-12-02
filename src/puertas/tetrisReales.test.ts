@@ -17,8 +17,12 @@ describe('Tetris contra todos los pedidos configurables de las fixtures', () => 
     expect(r.cortes.length - nuevos.length).toBe(previo.largos.length);
     r.cortes.forEach((c, i) => {
       if (i < previo.largos.length) {
-        expect(c.largo / 10).toBeLessThanOrEqual(previo.largos[i]);
-        expect(c.largo / 10).toBeLessThanOrEqual(rebasado.largos[i]);
+        // Con la casilla «saco en dos piezas» (quitada el 02/12/2026), antes solo salían las mitades: se comparan
+        // con la opción del saco en dos, que sigue saliendo.
+        const casilla = p.elementos.some(e => e.input.enrollable?.sacoPartido) && c.colocadas.every(t => t.pieza.clase === 'saco');
+        const comparable = casilla ? r.cortes.find(x => x.opcion === 'saco-partido' && x.material === c.material) ?? c : c;
+        expect(comparable.largo / 10).toBeLessThanOrEqual(previo.largos[i]);
+        expect(comparable.largo / 10).toBeLessThanOrEqual(rebasado.largos[i]);
       }
       const rects = c.colocadas.map(s => ({ x: s.x, y: s.y, w: 10 * (s.girada ? s.pieza.alto : s.pieza.ancho), h: 10 * (s.girada ? s.pieza.ancho : s.pieza.alto) }));
       rects.forEach((a, j) => {

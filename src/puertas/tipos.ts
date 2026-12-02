@@ -139,6 +139,7 @@ export interface Puerta {
   notaPlano?: string;
   entradas: Entrada[];
   ventanas: Ventana[];
+  // sacoPartido: casilla quitada el 02/12/2026; queda solo para leer pedidos guardados, el cálculo la ignora.
   enrollable: { T: number; D: number; margen: number; sacoPartido?:boolean;
     /** Huecos individuales sobre paño continuo, como las ventanas de las apilables. */
     ventanasPequenas?: boolean;

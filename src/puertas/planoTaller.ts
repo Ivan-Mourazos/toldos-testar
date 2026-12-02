@@ -1,4 +1,5 @@
 import { rotuloEnCajaAbrigo, rotulosAbrigo } from './rotulosAbrigo.ts';
+import { BORDE_MINIMO_MM } from '../domain/corteLona/estirarAlBorde.js';
 import { retocarPortanova } from './retoquesPortanova.js';
 import { dibujarVentanasPlano } from './ventanasPlano.ts';
 import { notaPlanoApilable, rotuloEntradaApilable, ventanalesApilable } from './ventanalesApilable.ts';
@@ -723,7 +724,9 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
     sumarEntidades(l,corteEnPlano(c,yc));
     // Iván, 23/10/2026 (AR2605035): la cota, hasta la altura máxima de las piezas, y sin rayas del rollo, que no
     // son corte; como en las enrollables (planos a mano 4638 y 5220).
-    const ocupado = Math.max(0, ...c.colocadas.filter(t => !t.aparte).map(t => t.y / 10 + (t.girada ? t.pieza.ancho : t.pieza.alto)));
+    const alto = Math.max(0, ...c.colocadas.filter(t => !t.aparte).map(t => t.y / 10 + (t.girada ? t.pieza.ancho : t.pieza.alto)));
+    // Lo que queda a menos de 1 cm del borde se estira hasta él (Iván, 02/12/2026): la cota llega al rollo.
+    const ocupado = c.anchoRollo / 10 - alto < BORDE_MINIMO_MM / 10 ? c.anchoRollo / 10 : alto;
     cota(l, 0, yc, c.largo / 10, yc, yc - 30, 'XERA 20'); cota(l, 0, yc, 0, yc + ocupado, -35, 'XERA 20');
     const restos = cajaRestos(c, yc);
     if (restos) { const r = cotasRestos(restos, 30, 35); l.cotas.push(...r.cotas); anchoMax = Math.max(anchoMax, r.hasta); }
