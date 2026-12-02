@@ -99,6 +99,26 @@ export function calcularFamilia(l, { nkValidado = false, terminadoMm, indiceCuer
     pieza: piezaDePlantilla([largo, ancho], cuerpo?.operaciones ?? []) };
 }
 
+// Iván, 02/12/2026: como en puertas, las rayas de rotulador no llegan al borde de la pieza; se quedan a 15 mm.
+// Solo las rayas rectas que tocan el contorno y miden más de 45 mm: las marcas cortas del borde se conservan.
+export const MARGEN_ROTULADOR = 15;
+export function separarRotuladorDelBorde(x1, y1, x2, y2, largo, ancho, margen = MARGEN_ROTULADOR) {
+  const longitud = Math.hypot(x2 - x1, y2 - y1);
+  if (longitud <= 3 * margen) return [x1, y1, x2, y2];
+  const enBorde = (x, y) => Math.abs(x) < .5 || Math.abs(x - largo) < .5 || Math.abs(y) < .5 || Math.abs(y - ancho) < .5;
+  const ux = (x2 - x1) / longitud * margen, uy = (y2 - y1) / longitud * margen;
+  const r = n => Math.round(n * 1000) / 1000;
+  return [
+    ...(enBorde(x1, y1) ? [r(x1 + ux), r(y1 + uy)] : [x1, y1]),
+    ...(enBorde(x2, y2) ? [r(x2 - ux), r(y2 - uy)] : [x2, y2]),
+  ];
+}
+const lineaSeparada = (l, largo, ancho) => {
+  if (l.capa !== 'ROTULADOR' || l.curva) return l;
+  const [x1, y1, x2, y2] = separarRotuladorDelBorde(l.x1, l.y1, l.x2, l.y2, largo, ancho);
+  return { ...l, x1, y1, x2, y2 };
+};
+
 export function piezaDePlantilla([largo, ancho], operaciones) {
   const entidades = entidadesVacias();
   entidades.lineas.push(
@@ -106,7 +126,7 @@ export function piezaDePlantilla([largo, ancho], operaciones) {
     { capa: 'DISCO1', x1: largo, y1: 0, x2: largo, y2: ancho },
     { capa: 'DISCO1', x1: 0, y1: ancho, x2: largo, y2: ancho });
   for (const p of operaciones) {
-    if (p.tipo === 'raya') entidades.lineas.push({ capa: p.capa, x1: p.a[0], y1: p.a[1], x2: p.b[0], y2: p.b[1], ...(p.curva ? { curva: p.curva } : {}) });
+    if (p.tipo === 'raya') entidades.lineas.push(lineaSeparada({ capa: p.capa, x1: p.a[0], y1: p.a[1], x2: p.b[0], y2: p.b[1], ...(p.curva ? { curva: p.curva } : {}) }, largo, ancho));
     else if (Math.abs((p.hasta - p.desde) % 360) < 1e-7) entidades.circulos.push({ capa: p.capa, x: p.punto[0], y: p.punto[1], r: p.r });
     else entidades.arcos.push({ capa: p.capa, x: p.punto[0], y: p.punto[1], r: p.r, desde: p.desde, hasta: p.hasta });
   }
@@ -149,7 +169,7 @@ function pareja(pieza) {
   const union = l => l.capa === 'DISCO1' && Math.abs(l.x1 - largo) < .01 && Math.abs(l.x2 - largo) < .01;
   const cortes = e.lineas.filter(union);
   e.lineas = e.lineas.filter(l => !union(l));
-  if (cortes.length) e.lineas.push({ ...cortes[0], capa: 'ROTULADOR' });
+  if (cortes.length) e.lineas.push(lineaSeparada({ ...cortes[0], capa: 'ROTULADOR' }, 2 * largo, pieza.medidasMm[1]));
   return { medidasMm: [2 * largo, pieza.medidasMm[1]], entidades: e };
 }
 

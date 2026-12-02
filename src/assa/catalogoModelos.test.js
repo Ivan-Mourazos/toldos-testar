@@ -131,3 +131,11 @@ it('identifica paño y canalón de la 0133 y los rotula y agrupa por separado de
   expect(maquetarLote(lote).primitivas.some(p => p.valor?.startsWith('P1 · 0K420150-0133 · PLASTEL roja'))).toBe(true);
   expect(prepararLote(fecha, [{ ...roja, descripcion: roja.descripcion + ' BLUE' }]).aMano).toBe(1);
 });
+
+it('separa 15 mm del borde las rayas de rotulador que lo tocan, como en puertas, y conserva las marcas cortas', async () => {
+  const { separarRotuladorDelBorde } = await import('./faseA.js');
+  expect(separarRotuladorDelBorde(0, 300, 2000, 300, 2000, 1000)).toEqual([15, 300, 1985, 300]);
+  expect(separarRotuladorDelBorde(500, 0, 500, 1000, 2000, 1000)).toEqual([500, 15, 500, 985]);
+  expect(separarRotuladorDelBorde(100, 300, 1900, 300, 2000, 1000)).toEqual([100, 300, 1900, 300]);
+  expect(separarRotuladorDelBorde(0, 300, 20, 300, 2000, 1000)).toEqual([0, 300, 20, 300]);
+});

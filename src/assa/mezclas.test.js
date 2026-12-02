@@ -80,7 +80,7 @@ it('conserva los unidos, rotula cada paño y cuadra con RPS en el papel del cort
   const p = cuerpos(lote).find(p => p.calles);
   expect(p).toMatchObject({ largoMm: 8020, anchoOcupadoMm: 1998, panos: 6, repeticiones: 1 });
   expect(p.entidades.lineas.filter(l => l.capa === 'ROTULADOR' && l.x1 === l.x2)).toEqual(
-    expect.arrayContaining([expect.objectContaining({ x1: 3610, y1: 666, y2: 1332 })]));
+    expect.arrayContaining([expect.objectContaining({ x1: 3610, y1: 666 + 15, y2: 1332 - 15 })]));
   expect(p.entidades.textos.filter(t => t.valor === a.CodArticle)).toHaveLength(4);
   expect(p.entidades.textos.filter(t => t.valor === c.CodArticle)).toHaveLength(2);
   expect(p.calles.flatMap(c => c.reparto).map(r => [r.pedido, r.linea, r.of, r.palet, r.cantidad])).toEqual([

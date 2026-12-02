@@ -325,7 +325,7 @@ it.each([
   const frente = lote.programas.find(p => p.material === 'Lona 3 mm');
   expect(frente.anchoOcupadoMm).toBe(anchoFrente * 2);
   const marcas = frente.entidades.lineas.filter(l => l.capa === 'ROTULADOR');
-  if (continua) expect(marcas.map(l => l.x2 - l.x1)).toEqual(Array(4).fill(largo - 50));
+  if (continua) expect(marcas.map(l => l.x2 - l.x1)).toEqual(Array(4).fill(largo - 50 - 2 * 15)); // rotulador a 15 mm del borde
   expect(frente.entidades.textos.filter(t => t.capa === 'ROTULADOR').map(t => t.valor))
     .toEqual(Array(2).fill(continua ? 'B' : 'A'));
 });

@@ -61,7 +61,7 @@ describe('cortinas de túnel de Combursa', () => {
         expect(p.entidades.circulos).toEqual([]);
         expect(p.entidades.lineas.filter(l => l.capa === 'ROTULADOR')).toEqual(
           Array.from({ length: p.filas }, (_, i) => ({
-            capa: 'ROTULADOR', x1: largo, x2: largo, y1: i * ancho, y2: (i + 1) * ancho,
+            capa: 'ROTULADOR', x1: largo, x2: largo, y1: i * ancho + 15, y2: (i + 1) * ancho - 15,
           })),
         );
         expect(p.entidades.lineas.filter(l => l.capa === 'DISCO1')).toHaveLength(4 * p.filas);

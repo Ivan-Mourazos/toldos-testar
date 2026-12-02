@@ -1,6 +1,6 @@
 import cuerpos from './cuerposCortinas410.json' with { type: 'json' };
 import panos from './panosCortinas410.json' with { type: 'json' };
-import { MATERIAL_COMBURSA, entidadesVacias, desplazarEntidades, unirEntidades } from './faseA.js';
+import { MATERIAL_COMBURSA, entidadesVacias, desplazarEntidades, unirEntidades, separarRotuladorDelBorde } from './faseA.js';
 
 const lona1 = { nombre: 'Lona 1 mm', anchoRolloMm: 1500 };
 const lona2 = { nombre: 'Lona 2 mm', anchoRolloMm: 2100 };
@@ -15,8 +15,11 @@ const rectangulo = (capa, largo, alto) => [
 const marcasLaterales = (x, fin, alturas = [300, 600]) => alturas.map(y => ['ROTULADOR', x, y, fin, y]);
 const agujerosDeCuerpo = (ancho, cantidad, y, margen = 400) =>
   Array.from({ length: cantidad }, (_, i) => ['CUTTER', margen + i * (ancho - 2 * margen) / (cantidad - 1), y, 20]);
+// Las rayas de rotulador se separan 15 mm del borde de la pieza, como en puertas (separarRotuladorDelBorde).
+const separarRotulador = ([largo, alto] = [], operaciones) => operaciones?.map(op => op[0] === 'ROTULADOR' && op.length === 5 ?
+  ['ROTULADOR', ...separarRotuladorDelBorde(op[1], op[2], op[3], op[4], largo, alto)] : op);
 const grupo = (material, nombre, piezasPorGrupo, porTirada, medidasMm, operaciones, gruposPorUnidad = 1) =>
-  ({ material, nombre, piezasPorGrupo, gruposPorUnidad, porTirada, medidasMm, operaciones });
+  ({ material, nombre, piezasPorGrupo, gruposPorUnidad, porTirada, medidasMm, operaciones: separarRotulador(medidasMm, operaciones) });
 
 function cuerpoReforzado(ancho, alto, agujeros, margen, { alturaAgujeros = 150, marcaInferior = 350 } = {}) {
   const alturas = [marcaInferior, alto - marcaInferior];
