@@ -1,40 +1,65 @@
-/**
- * El corte en la hoja, repartido en varias ventanas una debajo de otra (Iván, 05/11/2026, AR2605391: «hay que
- * aprovechar el hueco»). Un rollo largo (41 m) en una ventana casi cuadrada quedaba como una tira fina arriba; aquí se
- * parte en tramos por donde no hay pieza y cada tramo va en su ventana, todas a la misma escala. Solo cambia la hoja:
- * el corte del modelo, que es el que lee el flujo del DWG para el bot, no se toca.
- */
-type Zona = { x0: number; y0: number; x1: number; y1: number };
+import type { Punto } from './tipos.ts';
+
+export type Zona = { x0: number; y0: number; x1: number; y1: number };
+export type VentanaCorte = { z: Zona; centro: Punto; ancho: number; alto: number; giro: 0 | 90; escala: number; congelar?: string[] };
+
+const ancho = (z: Zona) => z.x1 - z.x0;
+const alto = (z: Zona) => z.y1 - z.y0;
+const suma = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+const ENTRE_VENTANAS = 4;
+const MARGEN = 2;
+
+export const escalaEnZona = (z: Zona, area: Zona) => Math.min(ancho(area) / ancho(z), alto(area) / alto(z));
+
+/** Encuadra cada zona entera. Todas las ventanas del corte comparten escala. */
+export function repartirVentanasCorte(zonas: Zona[], area: Zona, giro: 0 | 90, alinear: 'izquierda' | 'centro' | 'derecha' = 'centro') {
+  const anchos = zonas.map(giro ? alto : ancho), altos = zonas.map(giro ? ancho : alto);
+  const huecos = ENTRE_VENTANAS * (zonas.length - 1);
+  const w = ancho(area) - 2 * MARGEN, h = alto(area) - 2 * MARGEN;
+  const enFila = Math.min((w - huecos) / suma(anchos), h / Math.max(...altos));
+  const enColumna = Math.min(w / Math.max(...anchos), (h - huecos) / suma(altos));
+  const horizontal = enFila > enColumna, escala = Math.max(enFila, enColumna);
+  const ocupado = (horizontal ? suma(anchos) : Math.max(...anchos)) * escala + (horizontal ? huecos : 0);
+  const izquierda = alinear === 'izquierda' ? area.x0 : alinear === 'derecha' ? area.x1 - ocupado : (area.x0 + area.x1 - ocupado) / 2;
+  let x = izquierda, y = area.y1;
+  const ventanas = zonas.map((z, i): VentanaCorte => {
+    const ancho = anchos[i] * escala, alto = altos[i] * escala;
+    const xv = horizontal || alinear === 'izquierda' ? x : alinear === 'derecha' ? area.x1 - ancho : (area.x0 + area.x1 - ancho) / 2;
+    const centro: Punto = [xv + ancho / 2, y - alto / 2];
+    if (horizontal) x += ancho + ENTRE_VENTANAS;
+    else y -= alto + ENTRE_VENTANAS;
+    return { z, centro, ancho, alto, escala, giro };
+  });
+  return { escala, ventanas };
+}
+
+
 /** Una fila del corte en el modelo (cm): su alto, con rótulo y cotas, y lo que ocupan sus piezas a lo largo. */
 export type FilaCorte = { y0: number; y1: number; piezas: Array<[number, number]>; evitar?: number[];
   /** Muestras (sacos, cristal): se pueden recolocar en otro ancho, así que no deciden por dónde se parte la lona. */
   muestras?: boolean };
-export type TramoCorte = { zona: Zona; papel: Zona };
 
 /** Hueco entre ventanas, en mm de papel. */
-const ENTRE_TRAMOS = 4;
+const HUECO_HISTORICO = 4;
 /** Lo que se repite del final del tramo anterior, en cm, para que se vea que sigue. */
 const SOLAPE = 10;
 /** Medio texto de una cota del largo, en cm, con algo de aire. */
 const ANCHO_TEXTO_COTA = 45;
 
 /** Donde se puede partir sin cortar ninguna pieza de ninguna fila. */
-export function cortesLibres(filas: FilaCorte[]): number[] {
+function cortesLibres(filas: FilaCorte[]): number[] {
   const bordes = [...new Set(filas.flatMap(f => f.piezas.flat()))].sort((a, b) => a - b);
   return bordes.filter(x => filas.every(f => f.piezas.every(([a, b]) => !(a < x - 0.5 && x + 0.5 < b))));
 }
 
 /** Si al partir cae el texto de una cota (`evitar`, su centro), el tramo acaba antes y el siguiente lo enseña entero. */
-function finDeTramo(filas: FilaCorte[], c: number): number {
+function finHistorico(filas: FilaCorte[], c: number): number {
   const cerca = filas.flatMap(f => f.evitar ?? []).filter(e => Math.abs(e - c) < ANCHO_TEXTO_COTA);
   return Math.min(c, ...cerca.map(e => e - ANCHO_TEXTO_COTA));
 }
 
-/**
- * Tramos y su sitio en el papel. `ventana` es el sitio del corte en la hoja (mm) y `escala` pasa de cm de modelo a mm
- * de papel a escala 1. Devuelve un solo tramo si partir no lo enseña al menos un 15 % más grande.
- */
-export function repartirCorte(zona: Zona, filas: FilaCorte[], ventana: Zona): TramoCorte[] {
+// La distribución histórica de las muestras se conserva para el DWG editable.
+function ocupacionHistorica(zona: Zona, filas: FilaCorte[], ventana: Zona) {
   const libres = cortesLibres(filas), anchoV = ventana.x1 - ventana.x0, altoV = ventana.y1 - ventana.y0;
   const opciones = [1, 2, 3, 4].map(k => {
     const cortes: number[] = [];
@@ -45,27 +70,52 @@ export function repartirCorte(zona: Zona, filas: FilaCorte[], ventana: Zona): Tr
       if (c == null) return undefined;
       cortes.push(c);
     }
-    const tramos: Zona[] = [zona.x0, ...cortes].map((x0, j) => {
-      const x1 = cortes[j] == null ? zona.x1 : finDeTramo(filas, cortes[j]);
-      if (!j) return { x0, x1, y0: zona.y0, y1: zona.y1 };
-      // Del segundo en adelante, solo las filas que siguen más allá del corte.
-      const siguen = filas.filter(f => Math.max(...f.piezas.map(p => p[1])) > x0 + 0.5);
-      return { x0: Math.min(x0 - SOLAPE, finDeTramo(filas, x0)), x1, y0: Math.min(...siguen.map(f => f.y0)), y1: Math.max(...siguen.map(f => f.y1)) };
-    });
-    const ancho = Math.max(...tramos.map(t => t.x1 - t.x0)), alto = tramos.reduce((s, t) => s + t.y1 - t.y0, 0);
-    const escala = Math.min(anchoV / ancho, (altoV - ENTRE_TRAMOS * (k - 1)) / alto);
-    return { tramos, escala };
-  }).filter(o => o != null && o.tramos.every(t => Number.isFinite(t.y0)));
-  const una = opciones[0]!;
-  const mejor = opciones.reduce((m, o) => (o!.escala > m!.escala ? o : m), una)!;
-  const elegida = mejor.escala > una.escala * 1.15 ? mejor : una;
-  let arriba = ventana.y1;
-  return elegida.tramos.map(z => {
-    const w = (z.x1 - z.x0) * elegida.escala, h = (z.y1 - z.y0) * elegida.escala;
-    // Cada tramo, centrado a lo ancho en el sitio del corte (Iván, 06/11/2026).
-    const x0 = ventana.x0 + (anchoV - w) / 2;
-    const papel = { x0, x1: x0 + w, y1: arriba, y0: arriba - h };
-    arriba = papel.y0 - ENTRE_TRAMOS;
-    return { zona: z, papel };
-  });
+    const anchoInicial = (cortes.length ? finHistorico(filas, cortes[0]) : zona.x1) - zona.x0;
+    let ancho = anchoInicial, alto = zona.y1 - zona.y0;
+    for (const [j, x] of cortes.entries()) {
+      const siguen = filas.filter(f => f.piezas.some(p => p[1] > x + 0.5));
+      if (!siguen.length) return undefined;
+      const izquierda = Math.min(x - SOLAPE, finHistorico(filas, x));
+      const derecha = cortes[j + 1] == null ? zona.x1 : finHistorico(filas, cortes[j + 1]);
+      ancho = Math.max(ancho, derecha - izquierda);
+      alto += Math.max(...siguen.map(f => f.y1)) - Math.min(...siguen.map(f => f.y0));
+    }
+    const escala = Math.min(anchoV / ancho, (altoV - HUECO_HISTORICO * (k - 1)) / alto);
+    return { anchoInicial, escala, filas: k };
+  }).filter(o => o != null);
+  const una = opciones[0];
+  const mejor = opciones.reduce((m, o) => (o.escala > m.escala ? o : m), una);
+  return mejor.escala > una.escala * 1.15 ? mejor : una;
+}
+
+/** Recupera el ancho y la orientación de texto del modelo que ya lee el flujo DWG. */
+export function modeloCortePortanova<C extends { zona: Zona; filas: FilaCorte[] }>(dibujar: (ancho?: number) => C,
+  zonasPuertas: Zona[], lado: { corte: Zona; dibujo: Zona }, arriba: { corte: Zona; dibujo: Zona }, largo: number, sinGiro: boolean) {
+  const dibujos = new Map<number | undefined, C>();
+  const dibujo = (ancho?: number) => {
+    let c = dibujos.get(ancho);
+    if (!c) { c = dibujar(ancho); dibujos.set(ancho, c); }
+    return c;
+  };
+  const modeloEn = (ventana: Zona) => {
+    let c = dibujo(), e = ocupacionHistorica(c.zona, c.filas, ventana);
+    const ancho = e.filas > 1 ? e.anchoInicial - 40 : largo > 0 ? (() => {
+      const prueba = dibujo(Math.max(250, largo / 3)), q = ocupacionHistorica(prueba.zona, prueba.filas, ventana);
+      return q.filas > 1 ? q.anchoInicial - 40 : 0;
+    })() : 0;
+    if (ancho > 0) { c = dibujo(Math.max(250, ancho)); e = ocupacionHistorica(c.zona, c.filas, ventana); }
+    const lona = c.filas.filter(f => !f.muestras);
+    if (lona.length < c.filas.length) for (const borde of cortesLibres(lona)) {
+      if (borde - 50 < 250 || borde >= c.zona.x1 - 50) continue;
+      const prueba = dibujo(borde - 50), q = ocupacionHistorica(prueba.zona, prueba.filas, ventana);
+      if (q.escala > 1.02 * e.escala) { c = prueba; e = q; }
+    }
+    const derecha = escalaEnZona(c.zona, ventana);
+    const girada = Math.min((ventana.x1 - ventana.x0) / (c.zona.y1 - c.zona.y0), (ventana.y1 - ventana.y0) / (c.zona.x1 - c.zona.x0));
+    return { corte: c, escala: e.filas > 1 ? e.escala : Math.max(derecha, girada),
+      invertirTextos: !sinGiro && e.filas === 1 && girada > 1.02 * derecha };
+  };
+  const L = modeloEn(lado.corte), A = modeloEn(arriba.corte);
+  return zonasPuertas.every(z => escalaEnZona(z, arriba.dibujo) > 1.25 * escalaEnZona(z, lado.dibujo))
+    && A.escala >= .55 * L.escala ? A : L;
 }

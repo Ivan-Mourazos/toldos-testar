@@ -102,8 +102,8 @@ describe('Enrollable Portanova con ventanas pequeñas · AR2605470', () => {
   });
 });
 
-describe('Portanova conserva los archivos de main 1734a4d', () => {
-  it.each(Object.entries(huellas))('%s · plano y bot idénticos por SHA-256', (codigo, esperado) => {
+describe('Portanova conserva el bot de main 1734a4d y fija el plano de corte entero', () => {
+  it.each(Object.entries(huellas))('%s · huellas SHA-256 del plano y del bot', (codigo, esperado) => {
     const pedido = pedidoDe(codigo, puertaPlanoReal(codigo));
     const sha = (s: string) => createHash('sha256').update(s).digest('hex');
     expect(sha(escribirPlanoPuertas({ pedido, cabecera: { cliente: 'PORTANOVA', tecnico: 'IVÁN', revisor: '', fecha: '10/11/2026' } }))).toBe(esperado.plano);

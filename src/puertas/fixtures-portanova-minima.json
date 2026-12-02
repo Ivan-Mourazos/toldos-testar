@@ -5,6 +5,7 @@
     {
       "familia": "Puertas / Portanova Enrollable",
       "ejemplo": "AR2604638",
+      "extraccion": {"huella":"9f2abc3ae8dac90c344d0e85e9b97f5c136a09014ac781544382dcb29d0afff5","bot":"ee693258e56f3017282f249d65bcc348d3604fd6243a413c232327aa8e4a1417"},
       "ventanas": [
         [
           {
@@ -861,6 +862,7 @@
     {
       "familia": "Puertas / Portanova Plegable",
       "ejemplo": "AR2605036",
+      "extraccion": {"huella":"7e5a690f0f76fc5ca5fa52d1399b21ae30479f1cc5a84a71c6da39e787b7d4e3","bot":"01237ff783fa0c1ab256bbc1da7e5d6cde564e84129edb67b86e8e76e7ae76a6"},
       "ventanas": [
         [
           {
@@ -1867,6 +1869,7 @@
     {
       "familia": "Puertas / Portanova Apilable",
       "ejemplo": "AR2604906",
+      "extraccion": {"huella":"86dd12de923719f0bc857ab434337456f23561195069acf3dd068a45ef116435","bot":"9a4949ee61eaa9484e2cdb0e3ae79321869e2d612e509785e040b500111972eb"},
       "ventanas": [
         [
           {
@@ -2910,6 +2913,7 @@
     {
       "familia": "Puertas / Portanova Autorreparable",
       "ejemplo": "AR2604904",
+      "extraccion": {"huella":"5f9094e6cb94f475fcc41431184f10b10a653501423a65bb025fc82c744c6127","bot":"c0d05e0921a36aaf4890bbf3eb44184f5c5a6b62c35c793fbb98d353d2f15d6e"},
       "ventanas": [
         [
           {
@@ -3893,6 +3897,7 @@
     {
       "familia": "Puertas / Portanova compatibilidad",
       "ejemplo": "AR2605246",
+      "extraccion": {"huella":"f2051ab9fdb7ffb9de76e5d24037c5d8bbac079a943580d36ec244482b0477e8","bot":"88e82e5eeafaf24424418ba9b66f26504467b16982d814e6d0bd1ad9525810e2"},
       "ventanas": [
         [
           {
@@ -5702,6 +5707,7 @@
     {
       "familia": "Puertas / Portanova compatibilidad",
       "ejemplo": "AR2605220",
+      "extraccion": {"huella":"977133e1ccee50f90a03fb82d7e73d8700f5733bea9e0b76b7db7be385c040ff","bot":"da53ba456a67d61d382f3283d1e0306a21b2be256bf6fa8051284741c26c3195"},
       "ventanas": [
         [
           {
@@ -6948,6 +6954,7 @@
     {
       "familia": "Puertas / Portanova compatibilidad",
       "ejemplo": "AR2605035",
+      "extraccion": {"huella":"ead9f9fc890dd42262b6caa945a09e2f59069f601947de3eb3dfaacb56a9070c","bot":"f7ea5cd60482ae8c9959d383d17d8f74201d444966d83b5e2d7387910412cacc"},
       "ventanas": [
         [
           {

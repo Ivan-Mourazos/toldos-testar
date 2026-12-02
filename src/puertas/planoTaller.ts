@@ -1,5 +1,6 @@
 import { rotuloEnCajaAbrigo, rotulosAbrigo } from './rotulosAbrigo.ts';
 import { BORDE_MINIMO_MM } from '../domain/corteLona/estirarAlBorde.js';
+import { rotularCortePortanova } from './rotulosCortePortanova.js';
 import { retocarPortanova } from './retoquesPortanova.js';
 import { dibujarVentanasPlano } from './ventanasPlano.ts';
 import { notaPlanoApilable, rotuloEntradaApilable, ventanalesApilable } from './ventanalesApilable.ts';
@@ -15,14 +16,13 @@ import { fichaDePuerta } from './clientes.ts';
 import { bajoDobleSaco, desnivelSuelo, envoltorioDobleSaco, pestanaDerecha, rotuloSaco, sacoApilable, sacoPuerta, sacoUtil } from './saco.ts';
 import { cajaRestos, corteEnPlano, cotasRestos, entidadesDePieza, textosFuera } from './corteEnPlano.ts';
 import { bloqueFlechaEnrollable, dibujarAlzadoEnrollable, ENTRE_PUERTAS, hojasPuertas, lienzoAMetros, origenCorte, sumarLienzo, type LienzoEnrollable } from './planoEnrollable.ts';
-import { DISPOSICIONES_PORTANOVA, presentacionPortanova, type DisposicionPortanova } from './plantillaPortanova.ts';
+import { cabenNotasEnFranja, DISPOSICIONES_PORTANOVA, presentacionPortanova, type RepartoPortanova } from './plantillaPortanova.ts';
 import type { CortePuertas, EntidadesPuertas, Hueco, PedidoPuertas, PiezaPuerta, Puerta, Punto } from './tipos.ts';
 
 // Alzados de oficina, separados del SVG del configurador. Referencias locales:
 // AR2605036/4906 (apilables), AR2604904/4526 (autorreparables).
 type Lienzo = LienzoEnrollable;
-type Zona = { x0: number; y0: number; x1: number; y1: number };
-import { cortesLibres, repartirCorte, type FilaCorte, type TramoCorte } from './repartoCorte.ts';
+import { escalaEnZona, modeloCortePortanova, repartirVentanasCorte, type FilaCorte, type Zona } from './repartoCorte.ts';
 const vacio = (): Lienzo => ({ lineas: [], polilineas: [], textos: [], cotas: [], inserciones: [], sombreados: [], arcos: [], circulos: [] });
 const num = (v: number) => v.toLocaleString('es-ES', { maximumFractionDigits: 2 });
 const linea = (l: Lienzo, capa: string, x1: number, y1: number, x2: number, y2: number) => l.lineas.push({ capa, x1, y1, x2, y2 });
@@ -619,8 +619,14 @@ export function dibujarAlzadoTaller(p: Puerta, letra: string, identificar = fals
   return { lienzo: l, zona: { x0: izquierdaZona, x1: F + (desnivel ? 100 : 82), y0: abajo, y1: arriba + 50 } };
 }
 
-function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, anchoMuestras = Infinity): { lienzo: Lienzo; zona: Zona; filas: FilaCorte[] } {
+const esMuestra = (c: CortePuertas) => c.colocadas.every(t => ['saco', 'cristal'].includes(t.pieza.clase));
+
+function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, anchoMuestras = Infinity): { lienzo: Lienzo; zona: Zona; zonasVista: Zona[]; piezasVista: Zona[]; filas: FilaCorte[] } {
   const l = vacio(); let techo = 0, anchoMax = 250;
+  let anchoSinRestos = 250, fondoMuestras = 45, anchoMuestrasVisto = 0;
+  const zonasRollos: Zona[] = [];
+  const piezasVista: Zona[] = [];
+  const zonasRestos: Zona[] = [];
   const filas: FilaCorte[] = [];
   // El mismo corte para todas las puertas (Iván, 06/11/2026: «el criterio de colocación y los textos iguales en todas»):
   // primero el saco entero, luego el saco en dos, el cristal y, al final, la lona.
@@ -633,8 +639,6 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
     .find(t => t.pieza.clase === 'saco' && !t.pieza.id.startsWith('stock-') && puertaDe(t.pieza) === puerta)?.pieza.ancho;
   // Iván, 06/11/2026: las muestras (sacos, alternativas, cristal) una al lado de otra si caben en el largo del corte de
   // la lona: así ocupan menos alto. Si no caben, debajo, como antes.
-  const esMuestra = (c: CortePuertas) => c.colocadas.every(t => ['saco', 'cristal'].includes(t.pieza.clase));
-  // Con el corte en tramos, las muestras caben en el primero: si no, pasan a otra línea (AR2605035, 4 puertas).
   const limite = Math.min(anchoMuestras, Math.max(0, ...cortes.filter(c => !esMuestra(c)).map(c => c.largo / 10)) || Infinity);
   let banda: { x: number; techo: number; fondo: number } | null = null;
   for (const c of [...cortes].sort((a, b) => prioridad(a) - prioridad(b) || ordenOpcion(a) - ordenOpcion(b))) {
@@ -643,6 +647,9 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
       const d = dibujarOpcionesSacoArena(sacoArena.input, c), dy = techo-d.zona.y1;
       sumarLienzo(l,d.lienzo,0,dy);
       filas.push({y0:dy+d.zona.y0,y1:techo,piezas:[[d.zona.x0,d.zona.x1]]});
+      anchoSinRestos = Math.max(anchoSinRestos, d.zona.x1);
+      fondoMuestras = Math.min(fondoMuestras, dy + d.zona.y0);
+      anchoMuestrasVisto = Math.max(anchoMuestrasVisto, d.zona.x1);
       anchoMax=Math.max(anchoMax,d.zona.x1);techo=dy+d.zona.y0-95; banda=null;
       continue;
     }
@@ -667,7 +674,6 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
       if (!banda || banda.x + ancho > limite) banda = { x: 0, techo, fondo: techo };
       const t0 = banda.techo, x0 = banda.x;
       let xo = 0, fondo = t0, linea = t0, largoFila = 0;
-      // Lo que ocupa cada muestra a lo largo, para poder partir el corte en tramos entre ellas; el título, entero.
       const ocupa: Array<[number, number]> = [];
       for (const [k, g] of grupos.entries()) {
         const anchoGrupo = Math.max(...g.map(p => p.ancho));
@@ -684,6 +690,7 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
           // El cristal, en azul, como en el plano a mano de AR2605134 (el color no va al bot: solo cuenta la capa).
           if (p.clase === 'cristal') dentro.lineas = dentro.lineas.map(a => (a.capa === 'DISCO1' ? { ...a, color: 5 } : a));
           sumarEntidades(dibujo, dentro, 0, y);
+          piezasVista.push({ x0: x0 + xo, x1: x0 + xo + p.ancho, y0: y, y1: arriba });
           const anterior = g[i - 1], siguiente = g[i + 1];
           // Encima de la fila, grandes, los textos del bot que no son de ninguna pieza (el título del material, REVÉS…).
           if (!k && !i) rotuloFila(dibujo, textosFuera(c), t0 + 15);
@@ -713,6 +720,9 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
       if (c.opcion === 'saco-partido') fusionarCortesPuertas(l);
       // 40 cm más entre filas que antes (Iván, 26/10/2026: «no dejes tan agrupado el corte… sin pasarse»).
       anchoMax = Math.max(anchoMax, x0 + largoFila, x0 + anchoTitulo);
+      anchoSinRestos = Math.max(anchoSinRestos, x0 + largoFila, x0 + anchoTitulo);
+      anchoMuestrasVisto = Math.max(anchoMuestrasVisto, x0 + largoFila, x0 + anchoTitulo);
+      fondoMuestras = Math.min(fondoMuestras, fondo);
       ocupa[0] = [ocupa[0][0], Math.max(ocupa[0][1], x0 + anchoTitulo)];
       filas.push({ y0: fondo - 50, y1: t0 + 40, piezas: ocupa, muestras: true });
       banda.fondo = Math.min(banda.fondo, fondo); banda.x += Math.max(largoFila, anchoTitulo) + ENTRE_MUESTRAS * 2;
@@ -724,6 +734,15 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
     // mininúmeros y textos, también los de los sacos de stock. El plano no vuelve a anidar ni a rotular.
     // El negro de los contornos del abrigo es solo del dibujo; en el corte el CUTTER sigue en verde (Iván, 20/11/2026).
     sumarEntidades(l,corteEnPlano(c,yc));
+    for (const { pieza, girada, x, y } of c.colocadas) {
+      const px = x / 10, py = yc + y / 10;
+      piezasVista.push({ x0: px, x1: px + (girada ? pieza.alto : pieza.ancho), y0: py, y1: py + (girada ? pieza.ancho : pieza.alto) });
+      for (const e of pieza.entradasIncorporadas ?? []) {
+        const a = e.y - e.alto / 2, b = e.y + e.alto / 2;
+        piezasVista.push(girada ? { x0: px + pieza.alto - b, x1: px + pieza.alto - a, y0: py, y1: py + pieza.ancho }
+          : { x0: px, x1: px + pieza.ancho, y0: py + a, y1: py + b });
+      }
+    }
     // Iván, 23/10/2026 (AR2605035): la cota, hasta la altura máxima de las piezas, y sin rayas del rollo, que no
     // son corte; como en las enrollables (planos a mano 4638 y 5220).
     const alto = Math.max(0, ...c.colocadas.filter(t => !t.aparte).map(t => t.y / 10 + (t.girada ? t.pieza.ancho : t.pieza.alto)));
@@ -731,14 +750,59 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
     const ocupado = c.anchoRollo / 10 - alto < BORDE_MINIMO_MM / 10 ? c.anchoRollo / 10 : alto;
     cota(l, 0, yc, c.largo / 10, yc, yc - 30, 'XERA 20'); cota(l, 0, yc, 0, yc + ocupado, -35, 'XERA 20');
     const restos = cajaRestos(c, yc);
-    if (restos) { const r = cotasRestos(restos, 30, 35); l.cotas.push(...r.cotas); anchoMax = Math.max(anchoMax, r.hasta); }
+    if (restos) {
+      const r = cotasRestos(restos, 30, 35);
+      l.cotas.push(...r.cotas);
+      anchoMax = Math.max(anchoMax, r.hasta);
+      zonasRestos.push({ x0: restos.x0 - 20, x1: r.hasta + 25, y0: restos.y0 - 64, y1: restos.y1 + 65 });
+    }
+    anchoSinRestos = Math.max(anchoSinRestos, c.largo / 10);
+    zonasRollos.push({ x0: -70, x1: c.largo / 10 + 35, y0: yc - 66, y1: techo + 45 });
     anchoMax = Math.max(anchoMax, (c.extensionDibujo ?? c.largo) / 10);
-    // Sin partir por el texto de la cota del largo, que va en medio.
     filas.push({ y0: yc - 45, y1: techo + 40, evitar: [c.largo / 20],
       piezas: c.colocadas.map(t => [t.x / 10, t.x / 10 + (t.girada ? t.pieza.alto : t.pieza.ancho)] as [number, number]) });
     techo = yc - 100 - SEPARACION_EXTRA_FILAS;
   }
-  return { lienzo: l, zona: { x0: -70, x1: anchoMax + 35, y0: techo + 45, y1: 45 }, filas };
+  const zona = { x0: -70, x1: anchoMax + 35, y0: techo + 45, y1: 45 };
+  const principal = { ...zona, x1: anchoSinRestos + 35 };
+  // Si otro rollo llega más lejos, su caja conjunta incluiría los restos del rollo más corto.
+  // Se encuadra cada rollo completo por separado en ese caso.
+  const muestras = anchoMuestrasVisto ? [{ x0: -70, x1: anchoMuestrasVisto + 55, y0: fondoMuestras - 55, y1: zona.y1 }] : [];
+  const zonasVista = zonasRestos.some(r => r.x0 < principal.x1) ? [...zonasRollos, ...muestras] : [principal];
+  return { lienzo: l, zona, filas, piezasVista, zonasVista: [...zonasVista, ...zonasRestos] };
+}
+
+function repartirHojaPortanova(zonas: Zona[], puertas: Zona[], sinGiro: boolean, pedido: PedidoPuertas) {
+  const opciones: Array<RepartoPortanova & { escala: number }> = [];
+  for (const nombre of ['lado', 'arriba'] as const) {
+    const sitio = DISPOSICIONES_PORTANOVA[nombre];
+    for (const giro of (sinGiro ? [0] : [0, 90]) as (0 | 90)[]) {
+      opciones.push({ nombre, dibujo: sitio.dibujo, rayas: sitio.rayas,
+        ...repartirVentanasCorte(zonas, sitio.corte, giro, nombre === 'arriba' ? 'izquierda' : 'centro') });
+    }
+  }
+  if (!sinGiro) {
+    const y1 = 201.88;
+    const banda = repartirVentanasCorte(zonas, { x0: 9, x1: 288, y0: y1 - 68, y1 }, 0);
+    const y = Math.min(...banda.ventanas.map(v => v.centro[1] - v.alto / 2)) - 2;
+    opciones.push({ nombre: 'banda arriba', ...banda,
+      dibujo: { ...DISPOSICIONES_PORTANOVA.lado.dibujo, y1: y - 2 }, rayas: [[[16, y], [281, y]], [[160.5, 16], [160.5, y]]] });
+    if (cabenNotasEnFranja(pedido)) {
+      const y0 = 56;
+      const derecha = repartirVentanasCorte(zonas, { x0: 109, x1: 288, y0, y1 }, 90, 'derecha');
+      const x = Math.min(...derecha.ventanas.map(v => v.centro[0] - v.ancho / 2)) - 2;
+      if (x >= 111) opciones.push({ nombre: 'girado a la derecha', ...derecha,
+        dibujo: { x0: 9, x1: x - 2, y0, y1 }, rayas: [[[9, 54], [288, 54]], [[x, y0], [x, 195]]] });
+    }
+  }
+  const mejores = puertas.map(z => Math.max(...opciones.map(o => escalaEnZona(z, o.dibujo))));
+  const fraccion = (o: RepartoPortanova) => Math.min(...puertas.map((z, i) => escalaEnZona(z, o.dibujo) / mejores[i]));
+  const sumaDibujo = (o: RepartoPortanova) => puertas.reduce((s, z) => s + escalaEnZona(z, o.dibujo), 0);
+  return opciones.filter(o => o.escala > 0).sort((a, b) => {
+    const fa = fraccion(a), fb = fraccion(b);
+    const va = fa >= .8 - 1e-8, vb = fb >= .8 - 1e-8;
+    return Number(vb) - Number(va) || (va ? b.escala - a.escala || sumaDibujo(b) - sumaDibujo(a) : fb - fa || b.escala - a.escala);
+  });
 }
 
 export function escribirPlanoTaller(pedido: PedidoPuertas, cortes: CortePuertas[], cabecera: { cliente: string; tecnico: string; revisor: string; fecha: string }) {
@@ -771,77 +835,30 @@ export function escribirPlanoTaller(pedido: PedidoPuertas, cortes: CortePuertas[
   const zonaM = (z: Zona, x: number, y: number): Zona => ({ x0: x + z.x0 / 100, x1: x + z.x1 / 100, y0: y + z.y0 / 100, y1: y + z.y1 / 100 });
   const za = zonaM({ x0: izquierda, x1: cursor - ENTRE_PUERTAS, y0: abajo, y1: arriba }, 100, 100);
   const portanova = esClientePortanova(pedido, cabecera.cliente);
-  // El corte para una ventana de la hoja: si va en tramos, las muestras se recolocan dentro del primero para no impedir
-  // partir la lona (06/11/2026). Si las muestras son más anchas que la lona, se prueba con ellas dentro de su largo.
-  const corteEn = (ventana: Zona) => {
-    let c = dibujarCorteTaller(cortes, pedido), t = repartirCorte(c.zona, c.filas, ventana);
-    const largo = Math.max(0, ...cortes.filter(x => !x.colocadas.every(p => ['saco', 'cristal'].includes(p.pieza.clase))).map(x => x.largo / 10));
-    const ancho = t.length > 1 ? t[0].zona.x1 - t[0].zona.x0 - 40
-      : largo > 0 ? (() => { const p = dibujarCorteTaller(cortes, pedido, Math.max(250, largo / 3)), q = repartirCorte(p.zona, p.filas, ventana);
-        return q.length > 1 ? q[0].zona.x1 - q[0].zona.x0 - 40 : 0; })() : 0;
-    if (ancho > 0) { c = dibujarCorteTaller(cortes, pedido, Math.max(250, ancho)); t = repartirCorte(c.zona, c.filas, ventana); }
-    // Las muestras de arriba no deben decidir por dónde se parte la lona (Iván, 20/11/2026, AR2605639: los sacos negros y
-    // los cristales tapaban los bordes de las columnas y el gris se partía a 15,80 m, con la última puerta sola debajo).
-    // Se prueba cada borde libre de la lona con las muestras recolocadas a su izquierda y gana la que más agranda el corte.
-    const escalaDe = (x: TramoCorte[]) => (x[0].papel.x1 - x[0].papel.x0) / (x[0].zona.x1 - x[0].zona.x0);
-    let mejor = { corte: c, tramos: t }, mejorEscala = escalaDe(t);
-    const lona = c.filas.filter(f => !f.muestras);
-    if (lona.length < c.filas.length) for (const borde of cortesLibres(lona)) {
-      if (borde - 50 < 250 || borde >= c.zona.x1 - 50) continue;
-      // Cada muestra acaba como mucho 45 cm después de su sitio: así quedan a la izquierda del borde.
-      const p = dibujarCorteTaller(cortes, pedido, borde - 50), q = repartirCorte(p.zona, p.filas, ventana);
-      if (escalaDe(q) > 1.02 * mejorEscala) { mejor = { corte: p, tramos: q }; mejorEscala = escalaDe(q); }
-    }
-    return mejor;
-  };
-  const escala = (z: Zona, r: Zona) => Math.min((r.x1 - r.x0) / (z.x1 - z.x0), (r.y1 - r.y0) / (z.y1 - z.y0));
-  const escalaCorte = (o: ReturnType<typeof corteEn>, r: Zona) => o.tramos.length > 1
-    ? (o.tramos[0].papel.x1 - o.tramos[0].papel.x0) / (o.tramos[0].zona.x1 - o.tramos[0].zona.x0)
-    : Math.max(escala(o.corte.zona, r), escala({ x0: 0, x1: o.corte.zona.y1 - o.corte.zona.y0, y0: 0, y1: o.corte.zona.x1 - o.corte.zona.x0 }, r));
-  // Puerta muy ancha: el dibujo arriba a todo lo ancho y el corte abajo (Iván, 06/11/2026).
-  let disposicion: DisposicionPortanova = 'lado';
-  let elegido = portanova ? corteEn(DISPOSICIONES_PORTANOVA.lado.corte) : { corte: dibujarCorteTaller(cortes, pedido), tramos: [] };
-  if (portanova) {
-    const arriba = corteEn(DISPOSICIONES_PORTANOVA.arriba.corte);
-    const { lado: L, arriba: A } = DISPOSICIONES_PORTANOVA;
-    // Cada hoja enseña una puerta: se decide con la zona de cada una, no con todas juntas.
-    const zonasHoja = zonasPuertas.map(z => zonaM(z, 100, 100));
-    // El dibujo manda en el taller: arriba si crece al menos un 25 % y el corte conserva al menos el 55 % de su tamaño.
-    if (zonasHoja.every(z => escala(z, A.dibujo) > 1.25 * escala(z, L.dibujo)) && escalaCorte(arriba, A.corte) >= 0.55 * escalaCorte(elegido, L.corte)) {
-      disposicion = 'arriba'; elegido = arriba;
-    }
-  }
-  const corte = elegido.corte;
+  const zonasHoja = zonasPuertas.map(z => zonaM(z, 100, 100));
+  const sinGiro = conSacosArena || soloAbrigo;
+  const largo = Math.max(0, ...cortes.filter(c => !esMuestra(c)).map(c => c.largo / 10));
+  const modelo = portanova ? modeloCortePortanova(ancho => dibujarCorteTaller(cortes, pedido, ancho), zonasHoja,
+    DISPOSICIONES_PORTANOVA.lado, DISPOSICIONES_PORTANOVA.arriba, largo, sinGiro) : null;
+  const corte = modelo?.corte ?? dibujarCorteTaller(cortes, pedido);
+  if (modelo?.invertirTextos) for (const t of corte.lienzo.textos) if (t.giro === 90) t.giro = 270;
   const [ox, oy] = origenCorte(za, corte.zona);
-  let zc = zonaM(corte.zona, ox, oy), altoVista: number | undefined, tramosCorte: Array<{ zona: Zona; papel: Zona }> | undefined;
-  let ventanaCorte: Zona | undefined;
-  const corteReal = zc;
-  if (portanova && elegido.tramos.length <= 1) {
-    // Cada ventana a la medida de lo que enseña, para que no se cuele nada de al lado (Iván, 06/11/2026). El corte, pegado
-    // arriba: abajo a la izquierda en «arriba»; centrado a lo ancho en «lado». Girado si así se ve más grande.
-    const R = DISPOSICIONES_PORTANOVA[disposicion].corte, w = zc.x1 - zc.x0, h = zc.y1 - zc.y0;
-    const recto = escala(zc, R), girado = conSacosArena||soloAbrigo?0:Math.min((R.x1 - R.x0) / h, (R.y1 - R.y0) / w);
-    const [vw, vh] = girado > 1.02 * recto ? [h * girado, w * girado] : [w * recto, h * recto];
-    const x0 = disposicion === 'arriba' ? R.x0 : (R.x0 + R.x1 - vw) / 2;
-    ventanaCorte = { x0, x1: x0 + vw, y0: R.y1 - vh, y1: R.y1 };
-    altoVista = h;
-  } else if (portanova) {
-    const ventana = DISPOSICIONES_PORTANOVA[disposicion].corte;
-    const proporcion = (ventana.y1 - ventana.y0) / (ventana.x1 - ventana.x0);
-    altoVista = Math.max(zc.y1 - zc.y0, (zc.x1 - zc.x0) * proporcion);
-    const cx = (zc.x0 + zc.x1) / 2;
-    zc = { x0: cx - altoVista / proporcion / 2, x1: cx + altoVista / proporcion / 2, y0: zc.y1 - altoVista, y1: zc.y1 };
-    if (elegido.tramos.length > 1) tramosCorte = elegido.tramos.map(t => ({ zona: zonaM(t.zona, ox, oy), papel: t.papel }));
-  }
+  const zc = zonaM(corte.zona, ox, oy);
   const unicos = (xs: string[]) => [...new Set(xs.filter(Boolean))].join(' / '), ps = pedido.elementos.map(e => e.input);
   const escribir = (p: Parameters<typeof escribirDxfPlano>[0], c: Parameters<typeof escribirDxfPlano>[1]) => portanova
     ? retocarPortanova(p, c) : escribirDxfPlano(p, c);
   const dibujo=lienzoAMetros(l,100,100);
-  return escribir({ ...dibujo, corte: lienzoAMetros(corte.lienzo, ox, oy), zonas: { toldos: za, corte: zc, corteReal }, corteDerecho: true,
-    corteGirable: !conSacosArena && !soloAbrigo, hojas: soloAbrigo?[{nombre:'ABRIGO',zona:za,cajetin:{OF:'VARIAS',HOJA:'1/1',MATERIAL:'LONA 3 MM / PVC ALPHA 580'}}]:hojasPuertas(pedido, zonasPuertas.map(z => zonaM(z, 100, 100)), cortes),
+  const corteModelo = lienzoAMetros(corte.lienzo, ox, oy);
+  const repartos = portanova ? repartirHojaPortanova(corte.zonasVista.map(z => zonaM(z, ox, oy)), zonasHoja, sinGiro, pedido) : [];
+  const piezasVista = corte.piezasVista.map(z => zonaM(z, ox, oy));
+  const reparto = repartos[0];
+  const rotulos = reparto && !sinGiro ? rotularCortePortanova(corteModelo, reparto.ventanas, piezasVista) : null;
+  if (rotulos && reparto) for (const v of reparto.ventanas) v.congelar = ['texto'];
+  return escribir({ ...dibujo, corte: rotulos?.corte ?? corteModelo, zonas: { toldos: za, corte: zc, corteReal: zc }, corteDerecho: true,
+    corteGirable: !portanova && !sinGiro, hojas: soloAbrigo?[{nombre:'ABRIGO',zona:za,cajetin:{OF:'VARIAS',HOJA:'1/1',MATERIAL:'LONA 3 MM / PVC ALPHA 580'}}]:hojasPuertas(pedido, zonasHoja, cortes),
     ...(portanova ? { ajustarVentanaALaZona: true } : {}),
     bloques: [bloqueFlechaEnrollable], coloresModelo: { ejes: 23, borrar: 40, curv: 3, 'corte (vent)': 5 },
-    ...(portanova ? presentacionPortanova(pedido, cabecera, { toldos: za, corte: zc }, altoVista, tramosCorte, disposicion, ventanaCorte) : {}),
+    ...(reparto ? presentacionPortanova(pedido, cabecera, { toldos: za }, reparto, rotulos?.textosPapel ?? []) : {}),
   }, { pedido: pedido.orderCode, of: soloAbrigo?'VARIAS':unicos(ps.map(p => p.of)), cliente: textoSeguro(cabecera.cliente), tecnico: textoSeguro(cabecera.tecnico),
     revisor: textoSeguro(cabecera.revisor), fecha: cabecera.fecha.split('-').reverse().map((v, i) => i === 2 ? v.slice(2) : v).join('/'), pagina: '1/1',
     material: textoSeguro(unicos(ps.map(p => `${p.material} ${p.color}`))), subtitulo: soloAbrigo?'MEDIDAS EN CM · ABRIGO':ps.every(p=>p.modelo==='SACOARENA')?'MEDIDAS EN CM · SACO CONFECCIONADO':'MEDIDAS EN CM · PUERTA DE LONA' }).dxf;

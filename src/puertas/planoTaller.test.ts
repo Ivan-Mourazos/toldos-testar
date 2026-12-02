@@ -60,7 +60,7 @@ describe('Planos de apilables y autorreparables, según capas de oficina', () =>
   it.each(['AR2605036', 'AR2604904'])('%s: cantidad, REVÉS y OF una vez en A1; el corte conserva todos los mininúmeros', id => {
     const p = { ...puertaPlanoReal(id), cantidad: 3 }, pedido = pedidoDe(id, p);
     const rs = registrosDxf(escribirPlanoPuertas({ pedido, cabecera }));
-    const textos = rs.filter(r => r.tipo === 'MTEXT' && numero(r, 10) < 109 && numero(r, 20) > 90);
+    const textos = rs.filter(r => r.tipo === 'MTEXT' && valor(r, 67) !== '1' && numero(r, 10) < 109 && numero(r, 20) > 90);
     for (const t of ['X3', 'REVÉS', p.of, 'A1', 'A2']) expect(textos.filter(r => valor(r, 1) === t), t).toHaveLength(1);
     if (p.modelo === 'PUERTAPLE') expect(new Set(textos.filter(r => ['REVÉS', p.of, 'A1'].includes(valor(r, 1) ?? '')).map(r => numero(r, 20))).size).toBe(1);
     const corte = rs.filter(r => r.tipo === 'MTEXT' && numero(r, 10) >= 110 && valor(r, 8) === 'ROTULADOR');
@@ -157,11 +157,11 @@ describe('Planos de apilables y autorreparables, según capas de oficina', () =>
       entradas: [60, 131, 191].map(altura => ({ altura, diametro: 30 as const, largo: 212, alto: 8, huecos: [] })),
       enrollable: { T: 169, D: 60, margen: 6, empates: [] } };
     const entidades = registrosDxf(escribirPlanoPuertas({ pedido: pedidoDe('AR2605134', p), cabecera }))
-      .filter(r => r.tipo !== 'DIMENSION' && !(r.tipo === 'LINE' && valor(r, 8) === 'cotas')).map(r => ({ tipo: r.tipo,
+      .filter(r => valor(r, 67) !== '1' && r.tipo !== 'DIMENSION' && !(r.tipo === 'LINE' && valor(r, 8) === 'cotas')).map(r => ({ tipo: r.tipo,
         pares: (r.pares as Array<[number, string]>).filter(([k]) => ![5, 330].includes(k)) }));
     expect(createHash('sha256').update(JSON.stringify(entidades)).digest('hex'))
-      .toBe('1fd751f9224eb7879925912109cd313bad191090c1471120021378db8e421132');
+      .toBe('0398020e592777a0665627d941bd06f18cb3aa827a3a462a040f44a304af6606');
     expect(createHash('sha256').update(escribirPlanoPuertas({ pedido: pedidoDe('AR2605134', p), cabecera })).digest('hex'))
-      .toBe('dbcd678f3187210a7a892f51861e10ff27ef4ae227a6cb109a9a3cb0e104a3c6');
+      .toBe('fd6111081c457ef7a6a9fbc859e5abbc692d9e6c39c619b190e4293d160f6238');
   });
 });

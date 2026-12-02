@@ -1,0 +1,98 @@
+import { cajasRotulos, crucesRotulosLineas } from '../domain/corteLona/auditoriaRotulos.ts';
+import { geometriaCota } from '../domain/corteLona/presentacion.js';
+import { segmentos } from '../domain/corteLona/rotulosImpresion.js';
+
+const ALTURAS = [2, 1.92, 1.84, 1.76, 1.68, 1.6, 1.44, 1.28, 1.12, .96, .8, .64, .48, .32, .16, .08];
+const contiene = (z, x, y) => x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1;
+const dentro = (b, z, margen = 0) => contiene(z, b.x0 - margen, b.y0 - margen) && contiene(z, b.x1 + margen, b.y1 + margen);
+const interseca = (a, b, margen = 0) => Math.min(a.x1, b.x1) + margen > Math.max(a.x0, b.x0)
+  && Math.min(a.y1, b.y1) + margen > Math.max(a.y0, b.y0);
+const raya = (capa, a, b) => ({ tipo: 'raya', capa, a, b });
+const bordesCorte = new Set(['DISCO1', 'DISCO2', 'CUTTER']);
+const giroLegible = (giro, vista) => {
+  const angulo = ((giro + vista) % 360 + 360) % 360;
+  return angulo > 90 && angulo <= 270 ? giro - 180 : giro;
+};
+
+/** Ajusta la letra en su ancla original. La capa de texto del modelo sigue disponible para el flujo DWG. */
+export function rotularCortePortanova(modelo, ventanas, piezas) {
+  const textosPapel = [], cotas = new Map(), anotados = new Set();
+  const superficie = z => (z.x1 - z.x0) * (z.y1 - z.y0);
+  const piezasPorTamanio = piezas.toSorted((a, b) => superficie(a) - superficie(b));
+  const capas = l => bordesCorte.has(l.capa) ? 'DISCO1' : l.capa;
+  const segmentosModelo = [
+    ...modelo.lineas.map(l => raya(capas(l), [l.x1, l.y1], [l.x2, l.y2])),
+    ...modelo.polilineas.flatMap(p => p.puntos.flatMap((a, i) => {
+      const b = p.puntos[i + 1] ?? (p.cerrada ? p.puntos[0] : null);
+      return b ? segmentos({ ...raya(capas(p), a, b), curva: p.curvas?.[i] }, .0005) : [];
+    })),
+    ...[...modelo.arcos, ...modelo.circulos].flatMap(p =>
+      segmentos({ ...p, capa: capas(p), tipo: 'arco', punto: [p.x, p.y], desde: p.desde ?? 0, hasta: p.hasta ?? 360 }, .0005)),
+  ];
+  for (const v of ventanas) {
+    const { z, escala, giro, centro } = v;
+    const mx = (z.x0 + z.x1) / 2, my = (z.y0 + z.y1) / 2;
+    const T = ([x, y]) => giro ? [centro[0] - (y - my) * escala, centro[1] + (x - mx) * escala]
+      : [centro[0] + (x - mx) * escala, centro[1] + (y - my) * escala];
+    const papel = caja(T([z.x0, z.y0]), T([z.x1, z.y1]));
+    const segmento = (l, deCota) => ({ ...l, a: T(l.a), b: T(l.b), deCota });
+    const contornos = segmentosModelo.filter(l => interseca(caja(l.a, l.b), z, .00001)).map(l => segmento(l, false));
+    const textos = modelo.textos.filter(t => contiene(z, t.x, t.y) && !anotados.has(t));
+    const ocupadas = cajasRotulos(textos.filter(t => t.capa === 'ROTULADOR').map(t =>
+      ({ tipo: 'texto', valor: t.valor, punto: T([t.x, t.y]), giro: (t.giro ?? 0) + giro, h: t.h * escala, ancla: t.centrado ? 5 : 7 })));
+    const rayasCota = new Map();
+    for (const c of modelo.cotas) {
+      if (!contiene(z, (c.x1 + c.x2) / 2, (c.y1 + c.y2) / 2) || cotas.has(c)) continue;
+      const g = geometriaCota(c);
+      rayasCota.set(c, [...g.referencias, ...g.bases].map(([a, b]) => segmento(raya(c.capa, a, b), true)));
+    }
+    const encajar = (t, zona, enCota) => {
+      let menorQueCabe;
+      for (const h of ALTURAS) {
+        const [b] = cajasRotulos([{ ...t, h }]);
+        if (!b || !dentro(b, zona)) continue;
+        menorQueCabe = { h, b };
+        if (ocupadas.some(o => interseca(o, b, -.04))) continue;
+        const lineas = [...contornos, ...[...rayasCota].filter(([c]) => c !== enCota).flatMap(([, ls]) => ls)];
+        if (enCota) {
+          const g = geometriaCota({ ...enCota, posicionTexto: t.anclaModelo, alturaTexto: h / escala, huecoTexto: true });
+          lineas.push(...[...g.referencias, ...g.bases].map(([a, b]) => segmento(raya(enCota.capa, a, b), true)));
+        }
+        if (!crucesRotulosLineas(lineas.filter(l => interseca(caja(l.a, l.b), b, .001)), .06, [b]).length) {
+          ocupadas.push(b);
+          return h;
+        }
+      }
+      // Si dos elementos ya coinciden en el modelo, se conserva su ancla y se usa la menor letra que cabe.
+      if (menorQueCabe) ocupadas.push(menorQueCabe.b);
+      return menorQueCabe?.h ?? ALTURAS[ALTURAS.length - 1];
+    };
+    for (const c of rayasCota.keys()) {
+      const g = geometriaCota(c), anclaModelo = [g.tx, g.ty], giroTexto = giroLegible(g.giro, giro);
+      const h = encajar({ tipo: 'texto', valor: g.texto, punto: T(anclaModelo), giro: giroTexto + giro, ancla: 5, deCota: true,
+        anclaModelo }, papel, c);
+      const nueva = { ...c, posicionTexto: anclaModelo, giroTexto, alturaTexto: h / escala, huecoTexto: true };
+      cotas.set(c, nueva);
+      const final = geometriaCota(nueva);
+      rayasCota.set(c, [...final.referencias, ...final.bases].map(([a, b]) => segmento(raya(c.capa, a, b), true)));
+    }
+    for (const t of textos.filter(t => t.capa === 'texto')) {
+      anotados.add(t);
+      const ancla = t.ancla ?? (t.centrado ? 5 : 7), giroPapel = giroLegible(t.giro ?? 0, giro) + giro;
+      const punto = T([t.x, t.y]), [x, y] = punto;
+      const pieza = t.centrado && t.valor !== 'CORTAR DE RESTOS' ? piezasPorTamanio.find(p => contiene(p, t.x, t.y)) : null;
+      const espacio = pieza ? caja(T([pieza.x0, pieza.y0]), T([pieza.x1, pieza.y1])) : papel;
+      const zona = { x0: Math.max(espacio.x0, papel.x0), x1: Math.min(espacio.x1, papel.x1),
+        y0: Math.max(espacio.y0, papel.y0), y1: Math.min(espacio.y1, papel.y1) };
+      const ancho = (t.ancho ?? 0) * escala;
+      const h = encajar({ tipo: 'texto', valor: t.valor, punto, ancla, giro: giroPapel, ancho }, zona);
+      textosPapel.push({ x, y, h, ancho, ancla, giro: giroPapel, valor: t.valor });
+    }
+  }
+  return { textosPapel, corte: { ...modelo, cotas: modelo.cotas.map(c => cotas.get(c) ?? c) } };
+}
+
+function caja(a, b) {
+  return { x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), y0: Math.min(a[1], b[1]), y1: Math.max(a[1], b[1]) };
+}
+

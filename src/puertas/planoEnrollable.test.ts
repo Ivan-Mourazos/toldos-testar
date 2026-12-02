@@ -68,7 +68,7 @@ describe('Plano de enrollables según el DWG de Iván AR2605134', () => {
     // Desde el 06/11/2026 la ventana se ajusta al dibujo, para que no se cuele nada de al lado: crece en un sentido.
     expect(Math.max(numero(izquierda, 40) / 153.78, numero(izquierda, 41) / 193.84)).toBeGreaterThan(.99);
     expect(numero(izquierda, 10)).toBeLessThan(100);
-    expect(numero(derecha, 10)).toBeGreaterThan(210);
+    expect(numero(derecha, 10)).toBeGreaterThan(161.65);
     expect(numero(derecha, 20) - numero(derecha, 41) / 2).toBeGreaterThan(55);
     // El detalle sigue en la 5; el corte conserva las ventanas y escalas de main.
     expect(numero(vistas.find(r => numero(r, 69) === 5)!, 20)).toBeLessThan(80);

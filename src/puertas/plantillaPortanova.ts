@@ -3,9 +3,9 @@ import { ANCHO_CAJETIN } from '../domain/corteLona/cajetin.js';
 import { anchoArial, textoSeguro } from '../domain/corteLona/texto.js';
 import { calcularPuerta } from './calcular.ts';
 import { separarNumeroCotaDetalle } from './presentacionImpresion.js';
+import type { VentanaCorte, Zona } from './repartoCorte.ts';
 import type { PedidoPuertas, Punto } from './tipos.ts';
 
-type Zona = { x0: number; y0: number; x1: number; y1: number };
 let plantilla: string | undefined;
 const ESCALA_CAJETIN = 0.74;
 const unicos = (xs: string[]) => [...new Set(xs.filter(Boolean))];
@@ -13,13 +13,14 @@ const unicos = (xs: string[]) => [...new Set(xs.filter(Boolean))];
 export const VENTANA_CORTE_PORTANOVA = { centro: [225.3602038, 140.9411701] as Punto, ancho: 127.4184910, alto: 121.8823402 };
 const ventanaEnZona = (v: { centro: Punto; ancho: number; alto: number }): Zona =>
   ({ x0: v.centro[0] - v.ancho / 2, x1: v.centro[0] + v.ancho / 2, y0: v.centro[1] - v.alto / 2, y1: v.centro[1] + v.alto / 2 });
-export type DisposicionPortanova = 'lado' | 'arriba';
+export type DisposicionPortanova = 'lado' | 'arriba' | 'banda arriba' | 'girado a la derecha';
+export type RepartoPortanova = { nombre: DisposicionPortanova; dibujo: Zona; ventanas: VentanaCorte[]; rayas: Punto[][] };
 /**
  * Dónde van el dibujo y el corte en la hoja (mm de papel). «lado»: el dibujo a la izquierda y el corte arriba a la
  * derecha, como la plantilla. «arriba»: para puertas muy anchas, el dibujo centrado arriba a todo lo ancho y el corte
  * abajo a la izquierda; las notas, MATERIALES y el cajetín siguen abajo a la derecha (Iván, 06/11/2026).
  */
-export const DISPOSICIONES_PORTANOVA: Record<DisposicionPortanova, { dibujo: Zona; corte: Zona; rayas: Punto[][] }> = {
+export const DISPOSICIONES_PORTANOVA: Record<'lado' | 'arriba', { dibujo: Zona; corte: Zona; rayas: Punto[][] }> = {
   lado: { dibujo: ventanaEnZona({ centro: [84.8917052, 104.9631513], ancho: 153.7829813, alto: 193.8383777 }),
     corte: ventanaEnZona(VENTANA_CORTE_PORTANOVA), rayas: [[[160.5, 16], [160.5, 194]]] },
   arriba: { dibujo: { x0: 9, x1: 288, y0: 86, y1: 201.88 }, corte: { x0: 9, x1: 157, y0: 9, y1: 80 },
@@ -81,7 +82,7 @@ const NOTAS_PORTANOVA = [
   'NUNCA PONER LAS ETIQUETAS EN LA LONA.',
 ];
 const AVISO_ET_PORTANOVA = 'E.T. INTERIORES DE LAS ENROLLABLES: DE 5 CM (NUNCA MENOS) A 5,5 CM COMO MÁXIMO. SOLDAR CON ELECTRODO DE 2 CM.';
-type TextoPapel = { x: number; y: number; h: number; ancho: number; valor: string; capa?: string };
+type TextoPapel = { x: number; y: number; h: number; ancho: number; valor: string; capa?: string; giro?: number; ancla?: number };
 /** Salto de línea dentro de un texto de la hoja (la presentación lo pasa a \P del MTEXT). */
 const SALTO = String.fromCharCode(10);
 /** Cuántas líneas ocupa un texto con ese ancho y esa letra (Arial). */
@@ -132,27 +133,48 @@ export function bloqueNotasPortanova(materiales: string[]) {
       'UTILIZAR EN TODO EL', 'BOLSILLO CORTADO', 'NO PONER NUNCA LAS ETIQUETAS', 'LAS E.T DE'], quitarVentanas: [3] };
 }
 
+function notasEnFranja(materiales: string[]) {
+  const x = 9, y = 52, ancho = 116, h = 2;
+  const lista = `MATERIALES: ${materiales.join('  ·  ')}`;
+  const titulo = y - lineasDe(lista, h, ancho * .92) * h * 1.4 - 2;
+  const textos: TextoPapel[] = [
+    { x, y, h, ancho, valor: lista },
+    { x, y: titulo, h: 2.4, ancho, valor: 'NOTAS DE CONFECCIÓN' },
+    { x, y: titulo - 4.5, h, ancho, valor: NOTAS_PORTANOVA.map(v => `· ${v}`).join(SALTO) },
+    { x: 217, y: 52, h: 2.6, ancho: 70, valor: 'IMPORTANTE', capa: 'referencias' },
+    { x: 217, y: 47.5, h: 2.1, ancho: 70, valor: AVISO_ET_PORTANOVA, capa: 'referencias' },
+  ];
+  const lineas: Punto[][] = [[[9, titulo + 1], [125, titulo + 1]], [[215.1, 28], [215.1, 52]]];
+  const detalle = { x0: 128, x1: 165, y0: 9, y1: 52 };
+  const originales = bloqueNotasPortanova(materiales);
+  const fondo = titulo - 4.5 - NOTAS_PORTANOVA.reduce((n, v) => n + lineasDe(`· ${v}`, h, ancho * .92), 0) * h * 1.4;
+  return fondo >= 9 ? { ...originales, textos, lineas, detalle } : null;
+}
+
+function materialesPortanova(pedido: PedidoPuertas) {
+  return unicos(pedido.elementos.flatMap(({ input: p }) => p.abrigo ? calcularPuerta(p).piezas.map(x => x.material) : [
+    ...(calcularPuerta(p).piezas.some(x => x.clase === 'cristal') ? [p.materialCristal] : []),
+    `${p.material} ${p.color}`,
+    ...(p.modelo === 'SACOARENA' ? [] : [p.sacoDiagonalesAmarillas ? p.materialSaco.replace(/(NEGRO|AMARILLO)\s*$/i, 'AMARILLO/NEGRO') : p.materialSaco]),
+  ])).map(v => textoSeguro(v).replace(/LAC\s*900/g, 'LAC 900'));
+}
+
+export function cabenNotasEnFranja(pedido: PedidoPuertas) {
+  return notasEnFranja(materialesPortanova(pedido)) !== null;
+}
+
 export function presentacionPortanova(pedido: PedidoPuertas,
   cabecera: { cliente: string; tecnico: string; revisor: string; fecha: string },
-  zonas: { toldos: Zona; corte: Zona }, altoVistaCorte?: number, tramosCorte?: Array<{ zona: Zona; papel: Zona }>,
-  disposicion: DisposicionPortanova = 'lado', ventanaCorte?: Zona) {
-  const sitio = { ...DISPOSICIONES_PORTANOVA[disposicion], ...(ventanaCorte ? { corte: ventanaCorte } : {}) };
+  zonas: { toldos: Zona }, sitio: RepartoPortanova, rotulos: TextoPapel[]) {
   const centro = (z: Zona): Punto => [(z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2];
   plantilla ??= readFileSync(new URL('./plantillas/portanova.dxf', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   const puertas = pedido.elementos.map(e => e.input);
-  // Como los planos de la oficina (AR2604904): el cristal solo si la puerta lo lleva, y el saco que va a impresión
-  // digital como AMARILLO/NEGRO (Iván, 22/10/2026).
-  const materiales = unicos(puertas.flatMap(p => p.abrigo?calcularPuerta(p).piezas.map(x=>x.material):[
-    ...(calcularPuerta(p).piezas.some(x => x.clase === 'cristal') ? [p.materialCristal] : []),
-    `${p.material} ${p.color}`,
-    ...(p.modelo==='SACOARENA'?[]:[p.sacoDiagonalesAmarillas ? p.materialSaco.replace(/(NEGRO|AMARILLO)\s*$/i, 'AMARILLO/NEGRO') : p.materialSaco]),
-  ]))
-    .map(v => textoSeguro(v).replace(/LAC\s*900/g, 'LAC 900'));
+  const materiales = materialesPortanova(pedido);
   const ventana = (z: Zona, centro: Punto, ancho: number, alto: number) => ({ z, centro, ancho, alto });
   // El detalle, 3 m por debajo de las puertas y alineado a su izquierda; el recuadro DIBUJO lo encierra también.
   const [dx, dy] = [zonas.toldos.x0 - CAJA_DETALLE.x0, zonas.toldos.y0 - 3 - CAJA_DETALLE.y1];
   const detalleModelo = { x0: CAJA_DETALLE.x0 + dx, x1: CAJA_DETALLE.x1 + dx, y0: CAJA_DETALLE.y0 + dy, y1: CAJA_DETALLE.y1 + dy };
-  const bloque = bloqueNotasPortanova(materiales);
+  const bloque = (sitio.nombre === 'girado a la derecha' ? notasEnFranja(materiales) : null) ?? bloqueNotasPortanova(materiales);
   const soloSacos = puertas.length>0&&puertas.every(p=>p.modelo==='SACOARENA');
   if(puertas.length && puertas.every(p=>p.modelo==='ABRIGO')){
     // Sin la nota del ollao: ya sale en el dibujo de cada lateral (Iván, 23/11/2026).
@@ -183,11 +205,7 @@ export function presentacionPortanova(pedido: PedidoPuertas,
     cajetin: { sitio: [289.1 - ANCHO_CAJETIN * ESCALA_CAJETIN, 8] as Punto, escala: ESCALA_CAJETIN },
     presentacion: { ventanas: {
       2: ventana(zonas.toldos, centro(sitio.dibujo), sitio.dibujo.x1 - sitio.dibujo.x0, sitio.dibujo.y1 - sitio.dibujo.y0),
-      4: { ...ventana(zonas.corte, centro(sitio.corte), sitio.corte.x1 - sitio.corte.x0, sitio.corte.y1 - sitio.corte.y0), altoVista: altoVistaCorte },
-      // El corte repartido en tramos, uno debajo de otro (Iván, 05/11/2026): la 4 enseña el primero; la 7, la 8… el resto.
-      ...Object.fromEntries((tramosCorte ?? []).map((t, i) => [i ? 6 + i : 4, {
-        ...ventana(t.zona, [(t.papel.x0 + t.papel.x1) / 2, (t.papel.y0 + t.papel.y1) / 2] as Punto,
-          t.papel.x1 - t.papel.x0, t.papel.y1 - t.papel.y0), altoVista: t.zona.y1 - t.zona.y0 }])),
+      ...Object.fromEntries(sitio.ventanas.map((v, i) => [i ? 5 + i : 4, v])),
       // El detalle del saco, en el hueco que le deja el bloque de notas (Iván, 06/11/2026).
       5: (() => {
         // A la medida del detalle (sin las notas viejas de debajo) y centrado en su hueco.
@@ -195,7 +213,7 @@ export function presentacionPortanova(pedido: PedidoPuertas,
         const k = Math.min((R.x1 - R.x0) / (z.x1 - z.x0), (R.y1 - R.y0) / (z.y1 - z.y0));
         return ventana(z, centro(R), (z.x1 - z.x0) * k, (z.y1 - z.y0) * k);
       })(),
-    }, textos: bloque.textos, quitarTextos: bloque.quitarTextos, quitarVentanas: bloque.quitarVentanas,
+    }, textos: [...bloque.textos, ...rotulos], quitarTextos: bloque.quitarTextos, quitarVentanas: bloque.quitarVentanas,
     // La raya entre el dibujo (ventana 2) y el corte, como en las demás hojas, sin llegar al marco (Iván, 06/11/2026).
     lineas: [...sitio.rayas, ...bloque.lineas] },
   };

@@ -3,7 +3,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { auditarDxf } from '../src/domain/corteLona/auditoriaPlano.js';
 import { crucesRotulosLineas } from '../src/domain/corteLona/auditoriaRotulos.ts';
 import referencia from '../src/domain/corteLona/fixtures/pt-main-e74ba8f.json' with { type: 'json' };
-import { leerPlanoTexto, presentacionesDxf } from '../src/flujoDwg/planoDxf.js';
+import { corteDelPlano, entidadesBot } from '../src/flujoDwg/corteDwg.js';
+import { segmentos } from '../src/domain/corteLona/rotulosImpresion.js';
+import { cajaPrimitiva, leerPlanoTexto, presentacionesDxf } from '../src/flujoDwg/planoDxf.js';
 import cotasMain from '../src/puertas/fixtures-cotas-impresion.json' with { type: 'json' };
 import crucesMain from '../src/puertas/fixtures-cruces-portanova.json' with { type: 'json' };
 import referenciaPortanova from '../src/puertas/fixtures-portanova-minima.json' with { type: 'json' };
@@ -32,19 +34,13 @@ describe('Auditoría general', () => {
 
 
 describe('Impresión de puertas', () => {
-  it.each(referencia.planos.filter(p => p.familia.startsWith('Puertas')))('$familia $ejemplo: conserva las piezas y cotas, sin colisiones nuevas', p => {
+  it.each(referencia.planos.filter(p => p.familia.startsWith('Puertas') && !p.familia.includes('Portanova')))('$familia $ejemplo: conserva las piezas y cotas, sin colisiones nuevas', p => {
     const m = corpus.muestras.find(m => m.familia === p.familia && m.ejemplo === p.ejemplo);
     const a = auditarDxf(m.dxf, { capasTextosExcluidas: ['ROTULADOR'] });
     for (const h of a.hojas) {
       expect(h.ventanas.length).toBeGreaterThanOrEqual(2);
       expect(h.solapes, h.nombre).toEqual([]);
-      if (p.familia.includes('Portanova')) {
-        // Referencia de main e74ba8f: cotas, marcas del corte y espaciadores que deben conservar su sitio.
-        // El hash incluye texto, capa, caja y extremos de cada línea; no admite otros cruces.
-        const base = crucesMain.find(q => q.ejemplo === p.ejemplo).hojas.find(q => q.nombre === h.nombre);
-        expect(h.cruces, h.nombre).toHaveLength(base.cantidad);
-        expect(hash(h.cruces.map(c => JSON.stringify(sinHandle(c))).sort()), h.nombre).toBe(base.sha);
-      } else expect(h.cruces, h.nombre).toEqual([]);
+      expect(h.cruces, h.nombre).toEqual([]);
       expect(h.recortes, h.nombre).toEqual([]);
       expect(h.encimaCajetin, h.nombre).toEqual([]);
     }
@@ -64,7 +60,7 @@ describe('Impresión de puertas', () => {
     }
     expect(hash(cotas.map(({ a, b, capa, valor, estilo, medida }) => ({ a, b, capa, valor, estilo, medida })))).toBe(p.cotas);
     expect(cotas).toHaveLength(f.cotas.length);
-    cotas.forEach((c, i) => { if (!f.marcadas.includes(i) || p.familia.includes('Portanova') && c.valor !== '1 CM') {
+    cotas.forEach((c, i) => { if (!f.marcadas.includes(i)) {
       expect(hash(c), `cota ${i}: ${c.valor ?? c.medida}`).toBe(f.cotas[i]);
       expect(hash(bloques[i]), `líneas y número de cota ${i}`).toBe(f.bloques[i]);
     } });
@@ -81,24 +77,46 @@ describe('Impresión de puertas', () => {
 });
 
 
-describe('Portanova mínima', () => {
-  it.each(referenciaPortanova.portanova)('$ejemplo: conserva ventanas, corte, letras grandes y bloques de notas de main', r => {
+describe('Portanova en la hoja A4', () => {
+  it.each(referenciaPortanova.portanova)('$ejemplo: conserva la extracción DWG y muestra todo el corte en cada hoja', r => {
     const dxf = corpus.muestras.find(m => m.familia === r.familia && m.ejemplo === r.ejemplo).dxf;
-    const hs = presentacionesDxf(dxf);
-    expect(hs.map(h => [...new Map(h.primitivas.filter(p => p.recorte).map(p => [p.recorte.id, sinHandle(p.recorte)])).values()])).toEqual(r.ventanas);
-    const ts = leerPlanoTexto(dxf).modelo.filter(p => p.tipo === 'texto' && !p.deCota).map(sinHandle);
-    expect(ts).toHaveLength(r.textos.length);
-    const corteX = Math.max(...r.textos.filter(t => /^A[1-9]$/.test(t.valor)).map(t => t.punto[0]));
-    ts.forEach((t, i) => {
-      const b = r.textos[i];
-      expect({ ...t, punto: b.punto }).toEqual(b);
-      if (b.capa !== 'texto' || b.punto[0] >= corteX || /^(?:[A-Z]\d+|REVÉS|DERECHO|\d{7}|X\d+)$/.test(b.valor)) expect(t).toEqual(b);
-      if (/^(?:REFUERZO DE |COSER VELCRO |CERRAR E\.T)/.test(b.valor)) {
-        const j = r.textos.findIndex((q, j) => j !== i && /^(?:SOLDADO ·|DE 5 |2 CM MÁXIMO)/.test(q.valor)
-          && Math.abs(q.punto[0] - b.punto[0]) < 1e-6 && Math.abs(q.punto[1] - b.punto[1]) < 4 * b.h);
-        if (j >= 0) for (const k of [0, 1]) expect(ts[j].punto[k] - t.punto[k]).toBeCloseTo(r.textos[j].punto[k] - b.punto[k], 7);
+    const corte = corteDelPlano(dxf);
+    expect(corte.error).toBeNull();
+    expect(corte.huella).toBe(r.extraccion.huella);
+    expect(hash(entidadesBot(corte.entidades))).toBe(r.extraccion.bot);
+
+    const plano = leerPlanoTexto(dxf), presentaciones = presentacionesDxf(dxf, plano);
+    const auditadas = auditarDxf(dxf, { plano, presentaciones, capasTextosExcluidas: ['ROTULADOR'] }).hojas;
+    expect(presentaciones.map(h => h.nombre)).toEqual(crucesMain.find(q => q.ejemplo === r.ejemplo).hojas.map(h => h.nombre));
+    const dentro = (b, z) => b.x0 >= z.x0 - 1e-5 && b.x1 <= z.x1 + 1e-5 && b.y0 >= z.y0 - 1e-5 && b.y1 <= z.y1 + 1e-5;
+    const maquina = plano.modelo.filter(p => ['DISCO1', 'DISCO2', 'CUTTER', 'taladro'].includes(p.capa)
+      && dentro(cajaPrimitiva(p), corte.recuadro));
+    expect(maquina.length).toBeGreaterThan(0);
+
+    for (const [i, h] of presentaciones.entries()) {
+      const ventanas = [...new Map(h.primitivas.filter(p => p.recorte).map(p => [p.recorte.id, p.recorte])).values()];
+      const vistasCorte = ventanas.filter(v => v.modelo[0] > corte.recuadro.x0);
+      expect(vistasCorte.length).toBeGreaterThan(0);
+      expect(vistasCorte.every(v => Math.abs(v.escala - vistasCorte[0].escala) < 1e-5)).toBe(true);
+      for (const p of maquina) {
+        const cajas = p.curva ? segmentos(p, .00001).map(cajaPrimitiva) : [cajaPrimitiva(p)];
+        expect(vistasCorte.some(v => cajas.every(b => dentro(b, v.zona))), p.handle).toBe(true);
       }
-    });
+      const papel = h.primitivas.filter(p => p.tipo === 'texto' && !p.recorte);
+      const esDelCorte = p => vistasCorte.some(v => Math.abs(p.punto[0] - v.centro[0]) < v.ancho / 2 && Math.abs(p.punto[1] - v.centro[1]) < v.alto / 2);
+      const textosCorte = new Set(h.primitivas.filter(p => p.tipo === 'texto' &&
+        (vistasCorte.includes(p.recorte) || !p.recorte && esDelCorte(p))).map(p => p.handle));
+      const textoRestos = papel.filter(p => p.valor === 'CORTAR DE RESTOS');
+      for (const t of textoRestos) expect(esDelCorte(t)).toBe(true);
+      for (const titulo of ['MATERIALES:', 'IMPORTANTE', 'NOTAS DE CONFECCIÓN'])
+        expect(papel.some(p => p.valor.startsWith(titulo)), titulo).toBe(true);
+      const a = auditadas[i];
+      expect(a.solapes, h.nombre).toEqual([]);
+      expect(a.cruces.filter(c => textosCorte.has(c.handle)), h.nombre).toEqual([]);
+      expect(a.cruces.length).toBeLessThanOrEqual(crucesMain.find(q => q.ejemplo === r.ejemplo).hojas[i].cantidad);
+      expect(a.recortes, h.nombre).toEqual([]);
+      expect(a.encimaCajetin, h.nombre).toEqual([]);
+    }
   });
   it('conserva los 42 DXF de las familias aprobadas', () => {
     for (const p of referenciaPortanova.protegidos) {

@@ -212,7 +212,14 @@ export function escribirDxfPlano(plano, cabecera) {
     textos: plano.corte.textos.map((t) => (t.giro === 90 ? { ...t, giro: 270 } : t)),
     cotas: (plano.corte.cotas ?? []).map((c) => (c.giro === 90 ? { ...c, textoGirado: true } : c)),
   };
+  const capas = new Map([...src.matchAll(/^ {2}0\nLAYER\n([\s\S]*?)(?=^ {2}0\n)/gm)]
+    .map(([, r]) => [/\n {2}2\n([^\n]+)/.exec(r)?.[1], /(?:^|\n) {2}5\n([^\n]+)/.exec(r)?.[1]]));
   const encuadrar = (t, v) => {
+    if (v.congelar?.length) {
+      const existentes = new Set([...t.matchAll(/\n341\n([^\n]+)/g)].map(([, h]) => h.trim()));
+      const nuevas = v.congelar.map(c => capas.get(c)).filter(h => h && !existentes.has(h));
+      t = t.replace(/(\n 90\n[^\n]+\n)/, '$1' + nuevas.map(h => `341\n${h}\n`).join(''));
+    }
     const z = v.z;
     if (v.giro != null) {
       let r = poner(t, '10', n(v.centro[0]));
@@ -296,7 +303,7 @@ export function escribirDxfPlano(plano, cabecera) {
   // En el papel: título del corte y una raya fina entre el corte y el toldo.
   const papel = (tipo, color, sub, cuerpo, capa = 'texto') => `  0\n${tipo}\n  5\n${nuevo()}\n330\n${PAPEL}\n100\nAcDbEntity\n 67\n     1\n  8\n${capa}\n 62\n${String(color).padStart(6)}\n100\n${sub}\n${cuerpo}`;
   const textosPapel = (caj, { reparto: r, rc }, hoja) => plano.presentacion ? caj + (hoja?.textos ?? plano.presentacion.textos).map(t =>
-    papel('MTEXT', 256, 'AcDbMText', ` 10\n${n(t.x)}\n 20\n${n(t.y)}\n 30\n0.0\n 40\n${n(t.h)}\n 41\n${n(t.ancho)}\n 71\n     1\n 72\n     1\n  1\n${t.valor.replaceAll('\n', '\\P')}\n  7\narial\n 73\n     1\n 44\n1.0\n`, t.capa ?? 'texto')).join('')
+    papel('MTEXT', 256, 'AcDbMText', ` 10\n${n(t.x)}\n 20\n${n(t.y)}\n 30\n0.0\n 40\n${n(t.h)}\n 41\n${n(t.ancho)}\n 71\n     ${t.ancla ?? 1}\n 72\n     1\n  1\n${t.valor.replaceAll('\n', '\\P')}\n  7\narial\n${t.giro == null ? '' : ` 50\n${n(t.giro * Math.PI / 180)}\n 11\n${n(Math.cos(t.giro * Math.PI / 180))}\n 21\n${n(Math.sin(t.giro * Math.PI / 180))}\n 31\n0.0\n`} 73\n     1\n 44\n1.0\n`, t.capa ?? 'texto')).join('')
     // Las hojas con plantilla propia también llevan su raya entre el dibujo y el corte (Iván, 06/11/2026).
     + (plano.presentacion.lineas ?? []).map(puntos => papel('LWPOLYLINE', 8, 'AcDbPolyline', ` 90\n     ${puntos.length}\n 70\n     0\n 43\n0.0\n${puntos.map(([x, y]) => ` 10\n${n(x)}\n 20\n${n(y)}\n`).join('')}`)).join('') : caj
     + papel('LWPOLYLINE', 8, 'AcDbPolyline', ` 90\n     2\n 70\n     0\n 43\n0.0\n${r.raya.map(([x, y]) => ` 10\n${n(x)}\n 20\n${n(y)}\n`).join('')}`)
@@ -447,10 +454,9 @@ const comaCota = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
  * suelo inclinado; Iván, 23/10/2026); su línea va a `desvio` metros, a la izquierda de 1 → 2.
  * `posicionTexto` permite sacar el número de una cota corta sin reducir su letra ni cambiar la medida.
  */
-function cotaDxf(c, numero, nuevo, ent) {
+export function geometriaCota(c) {
   const base = ESTILOS_COTA[c.estilo] ?? ESTILOS_COTA.XERAL;
   const e = c.alturaTexto == null ? base : { ...base, texto: c.alturaTexto };
-  const n = (v) => Number(v).toFixed(6);
   const v = c.giro === 90;
   const largo = Math.hypot(c.x2 - c.x1, c.y2 - c.y1), ux = (c.x2 - c.x1) / largo, uy = (c.y2 - c.y1) / largo;
   // Todo se calcula como si fuera horizontal: a lo largo (s) y a lo ancho (t); `xy` lo devuelve al plano.
@@ -459,25 +465,7 @@ function cotaDxf(c, numero, nuevo, ent) {
   if (c.alineada) c = { ...c, d: c.desvio };
   const mide = Math.abs(s2 - s1) * 100;
   const texto = c.rotulo ?? (c.valor == null || Math.abs(mide - c.valor) < 0.05 ? comaCota(mide) : comaCota(c.valor));
-  const registro = nuevo();
-  const nombre = `*D${numero}`;
-  const dentro = (tipo, sub, cuerpo) => `  0\n${tipo}\n  5\n${nuevo()}\n330\n${registro}\n100\nAcDbEntity\n  8\n0\n 62\n     0\n100\n${sub}\n${cuerpo}`;
-  const linea = (a, b) => dentro('LINE', 'AcDbLine', ` 10\n${n(a[0])}\n 20\n${n(a[1])}\n 30\n0.0\n 11\n${n(b[0])}\n 21\n${n(b[1])}\n 31\n0.0\n`);
-  let cuerpo = '';
-  // Líneas de referencia desde lo acotado (con el hueco DIMEXO del estilo) hasta pasar un poco la línea de cota.
-  // Antes eran de largo fijo y, con la línea de cota lejos, quedaban en el aire (Iván, 22/10/2026).
-  for (const [s, t] of [[s1, t1], [s2, t2]]) {
-    const hasta = Math.abs(c.d - t);
-    if (hasta <= SEPARA_COTA) continue;
-    const signo = Math.sign(c.d - t);
-    cuerpo += linea(xy(s, c.d + signo * e.prolonga), xy(s, t + signo * SEPARA_COTA));
-  }
   const [a, b] = [Math.min(s1, s2), Math.max(s1, s2)];
-  for (const [punta, sentido] of [[a, 1], [b, -1]]) {
-    const base = punta + sentido * e.flecha;
-    const [p1, p2, p3] = [xy(base, c.d + e.flecha / 6), xy(base, c.d - e.flecha / 6), xy(punta, c.d)];
-    cuerpo += dentro('SOLID', 'AcDbTrace', ` 10\n${n(p1[0])}\n 20\n${n(p1[1])}\n 30\n0.0\n 11\n${n(p2[0])}\n 21\n${n(p2[1])}\n 31\n0.0\n 12\n${n(p3[0])}\n 22\n${n(p3[1])}\n 32\n0.0\n 13\n${n(p3[0])}\n 23\n${n(p3[1])}\n 33\n0.0\n`);
-  }
   // Línea de cota cortada por el texto si cabe; si no, entera y el texto encima.
   const medio = (a + b) / 2, ancho = anchoArial(texto, e.texto) + 2 * e.hueco + (c.huecoTexto ? e.texto * 1.2 : 0);
   const posicionS = !c.posicionTexto ? medio : c.alineada ? (c.posicionTexto[0] - c.x1) * ux + (c.posicionTexto[1] - c.y1) * uy : c.posicionTexto[v ? 1 : 0];
@@ -485,19 +473,47 @@ function cotaDxf(c, numero, nuevo, ent) {
   const cabe = c.huecoTexto
     ? Math.abs(posicionT - c.d) < 1e-5 && posicionS - ancho / 2 > a + e.flecha && posicionS + ancho / 2 < b - e.flecha
     : !c.posicionTexto && ancho < b - a - 2 * e.flecha;
-  if (cabe) cuerpo += linea(xy(a + e.flecha, c.d), xy(posicionS - ancho / 2, c.d)) + linea(xy(posicionS + ancho / 2, c.d), xy(b - e.flecha, c.d));
-  else cuerpo += linea(xy(a + e.flecha, c.d), xy(b - e.flecha, c.d));
   const tt = cabe ? c.d : c.d + (v ? -1 : 1) * e.texto * 0.8;
   const [tx, ty] = c.posicionTexto ?? xy(medio, tt);
+  const referencias = [[s1, t1], [s2, t2]].flatMap(([s, t]) => {
+    if (Math.abs(c.d - t) <= SEPARA_COTA) return [];
+    const signo = Math.sign(c.d - t);
+    return [[xy(s, c.d + signo * e.prolonga), xy(s, t + signo * SEPARA_COTA)]];
+  });
+  const bases = cabe
+    ? [[xy(a + e.flecha, c.d), xy(posicionS - ancho / 2, c.d)], [xy(posicionS + ancho / 2, c.d), xy(b - e.flecha, c.d)]]
+    : [[xy(a + e.flecha, c.d), xy(b - e.flecha, c.d)]];
+  const giro = c.giroTexto ?? (c.textoHorizontal ? 0 : c.alineada ? Math.atan2(uy, ux) * 180 / Math.PI
+    : v ? (c.textoGirado ? -90 : 90) : 0);
+  return { c, e, v, ux, uy, xy, s2, mide, texto, a, b, tx, ty, giro, referencias, bases };
+}
+
+function cotaDxf(c, numero, nuevo, ent) {
+  const geo = geometriaCota(c);
+  c = geo.c;
+  const { e, v, ux, uy, xy, s2, mide, texto, a, b, tx, ty, referencias, bases } = geo;
+  const n = (v) => Number(v).toFixed(6);
+  const registro = nuevo();
+  const nombre = `*D${numero}`;
+  const dentro = (tipo, sub, cuerpo) => `  0\n${tipo}\n  5\n${nuevo()}\n330\n${registro}\n100\nAcDbEntity\n  8\n0\n 62\n     0\n100\n${sub}\n${cuerpo}`;
+  const linea = (a, b) => dentro('LINE', 'AcDbLine', ` 10\n${n(a[0])}\n 20\n${n(a[1])}\n 30\n0.0\n 11\n${n(b[0])}\n 21\n${n(b[1])}\n 31\n0.0\n`);
+  let cuerpo = referencias.map(([a, b]) => linea(a, b)).join('');
+  for (const [punta, sentido] of [[a, 1], [b, -1]]) {
+    const base = punta + sentido * e.flecha;
+    const [p1, p2, p3] = [xy(base, c.d + e.flecha / 6), xy(base, c.d - e.flecha / 6), xy(punta, c.d)];
+    cuerpo += dentro('SOLID', 'AcDbTrace', ` 10\n${n(p1[0])}\n 20\n${n(p1[1])}\n 30\n0.0\n 11\n${n(p2[0])}\n 21\n${n(p2[1])}\n 31\n0.0\n 12\n${n(p3[0])}\n 22\n${n(p3[1])}\n 32\n0.0\n 13\n${n(p3[0])}\n 23\n${n(p3[1])}\n 33\n0.0\n`);
+  }
+  cuerpo += bases.map(([a, b]) => linea(a, b)).join('');
+  const giroTexto = c.giroTexto == null ? null : c.giroTexto * Math.PI / 180;
   if (c.enlaceTexto) {
     if (Array.isArray(c.enlaceTexto)) cuerpo += linea(c.enlaceTexto[0], c.enlaceTexto[1]);
   }
-  cuerpo += dentro('MTEXT', 'AcDbMText', ` 10\n${n(tx)}\n 20\n${n(ty)}\n 30\n0.0\n 40\n${n(e.texto)}\n 41\n0.0\n 71\n     5\n 72\n     1\n  1\n${texto}\n  7\nXERAL\n 11\n${c.textoHorizontal ? '1.0' : c.alineada ? n(ux) : v ? '0.0' : '1.0'}\n 21\n${c.textoHorizontal ? '0.0' : c.alineada ? n(uy) : v ? (c.textoGirado ? '-1.0' : '1.0') : '0.0'}\n 31\n0.0\n 73\n     1\n 44\n1.0\n`);
+  cuerpo += dentro('MTEXT', 'AcDbMText', ` 10\n${n(tx)}\n 20\n${n(ty)}\n 30\n0.0\n 40\n${n(e.texto)}\n 41\n0.0\n 71\n     5\n 72\n     1\n  1\n${texto}\n  7\nXERAL\n 11\n${giroTexto != null ? n(Math.cos(giroTexto)) : c.textoHorizontal ? '1.0' : c.alineada ? n(ux) : v ? '0.0' : '1.0'}\n 21\n${giroTexto != null ? n(Math.sin(giroTexto)) : c.textoHorizontal ? '0.0' : c.alineada ? n(uy) : v ? (c.textoGirado ? '-1.0' : '1.0') : '0.0'}\n 31\n0.0\n 73\n     1\n 44\n1.0\n`);
   const bloque = `  0\nBLOCK\n  5\n${nuevo()}\n330\n${registro}\n100\nAcDbEntity\n  8\n0\n100\nAcDbBlockBegin\n  2\n${nombre}\n 70\n     1\n 10\n0.0\n 20\n0.0\n 30\n0.0\n  3\n${nombre}\n  1\n\n`
     + cuerpo + `  0\nENDBLK\n  5\n${nuevo()}\n330\n${registro}\n100\nAcDbEntity\n  8\n0\n100\nAcDbBlockEnd\n`;
   const [dx, dy] = xy(s2, c.d);
   const override = c.rotulo == null && texto === comaCota(mide) ? '' : `  1\n${texto}\n`;
-  const entidad = ent('DIMENSION', c.capa, 'AcDbDimension', `280\n     0\n  2\n${nombre}\n 10\n${n(dx)}\n 20\n${n(dy)}\n 30\n0.0\n 11\n${n(tx)}\n 21\n${n(ty)}\n 31\n0.0\n 70\n    ${(c.alineada ? 33 : 32) + (c.posicionTexto ? 128 : 0)}\n 71\n     5\n 42\n${n(mide)}\n${override}${c.textoHorizontal ? ' 53\n270.0\n' : c.textoGirado ? ' 53\n180.0\n' : ''}  3\n${c.estilo ?? 'XERAL'}\n100\nAcDbAlignedDimension\n 13\n${n(c.x1)}\n 23\n${n(c.y1)}\n 33\n0.0\n 14\n${n(c.x2)}\n 24\n${n(c.y2)}\n 34\n0.0\n${c.alineada ? '' : `${v ? ' 50\n90.0\n' : ''}100\nAcDbRotatedDimension\n`}`);
+  const entidad = ent('DIMENSION', c.capa, 'AcDbDimension', `280\n     0\n  2\n${nombre}\n 10\n${n(dx)}\n 20\n${n(dy)}\n 30\n0.0\n 11\n${n(tx)}\n 21\n${n(ty)}\n 31\n0.0\n 70\n    ${(c.alineada ? 33 : 32) + (c.posicionTexto ? 128 : 0)}\n 71\n     5\n 42\n${n(mide)}\n${override}${c.giroTexto != null ? ` 53\n${n((c.giroTexto - (v ? 90 : 0) + 360) % 360)}\n` : c.textoHorizontal ? ' 53\n270.0\n' : c.textoGirado ? ' 53\n180.0\n' : ''}  3\n${c.estilo ?? 'XERAL'}\n100\nAcDbAlignedDimension\n 13\n${n(c.x1)}\n 23\n${n(c.y1)}\n 33\n0.0\n 14\n${n(c.x2)}\n 24\n${n(c.y2)}\n 34\n0.0\n${c.alineada ? '' : `${v ? ' 50\n90.0\n' : ''}100\nAcDbRotatedDimension\n`}`);
   const registroTabla = `  0\nBLOCK_RECORD\n  5\n${registro}\n330\n1\n100\nAcDbSymbolTableRecord\n100\nAcDbBlockTableRecord\n  2\n${nombre}\n340\n0\n 70\n     0\n280\n     1\n281\n     0\n`;
   // DIMTXT por entidad: el CAD conserva la altura al regenerar la cota, sin alterar su estilo compartido.
   const altura = c.alturaTexto == null ? '' : `1001\nACAD\n1000\nDSTYLE\n1002\n{\n1070\n140\n1040\n${n(c.alturaTexto)}\n1002\n}\n`;
