@@ -12,7 +12,7 @@ import { calcularPuertasLuz } from './puertasluz.ts';
 import { calcularSantaPau } from './santapau.ts';
 import { abajoRejillaTgm, aumentoArribaTgm, calcularTgm, envoltorioTgm, rayasSoldaduraEtTgm } from './tgm.ts';
 import { fichaDePuerta, puertaHabilitada, usaCotasCliente } from './clientes.ts';
-import { anchoCristalVentanal, esRejilla, EXTRA_CACHO_VENTANAL, panoContinuoEnrollable, rejillaEnteraEnrollable, ROLLO_REJILLA, semianchoEtVentanal, SOLAPE_VENTANAL, trozosRejilla, ventanalesEnrollable } from './ventanalesEnrollable.ts';
+import { anchoCristalVentanal, esRejilla, EXTRA_CACHO_VENTANAL, panoContinuoEnrollable, rejillaEnteraEnrollable, ROLLO_REJILLA, semianchoEtVentanal, SOLAPE_VENTANAL, tramosRejilla, ventanalesEnrollable } from './ventanalesEnrollable.ts';
 import { ventanalesApilable } from './ventanalesApilable.ts';
 import { flechaEmpate } from './marcasEmpate.ts';
 import { ensancharPieza, huecosSinEscuadrado, llevaEscuadrado } from './escuadrado.ts';
@@ -176,6 +176,26 @@ export function calcularPuertaDerivada(p: Puerta): ResultadoPuerta {
       }
     }
   }
+  // Mosquitera (Iván, 02/12/2026, AR2605828): la rejilla va entera como un paño; si no cabe en el rollo, se empata donde
+  // se acaban los 3 m con 2 cm de solape, como los paños de siempre (raya y flecha en la de arriba, mininúmeros en las
+  // dos). Cada E.T. que la cruza lleva su raya de rotulador con flecha en el borde de abajo, para saber dónde va.
+  // `desde` y `hasta`, de abajo arriba; `ets`, las E.T. que la cruzan (con su origen en el alzado).
+  function rejillaEmpatada(nombre: string, desde: number, hasta: number, x0: number, w: number, ets: PiezaPuerta[]) {
+    const plan = tramosRejilla(desde, hasta, w, p.rolloCristal);
+    if (plan.error) aviso('EMPATE', `Rejilla: ${plan.error}`);
+    const numeros = plan.uniones.map(() => ++numeroUnion);
+    for (const [i, t] of plan.tramos.entries()) {
+      const x = agregar(pieza(`${nombre}${plan.tramos.length > 1 ? ` · ${i + 1}` : ''}`, 'cristal', w, t.hasta - t.desde, p.materialCristal, p.rolloCristal));
+      x.origenAlzado = [x0, n(t.desde)];
+      if (t.unionInferior !== undefined) {
+        const u = plan.uniones[t.unionInferior];
+        marca(x, u.solape); x.marcas.push(...flechaEmpate(x.ancho / 2, u.solape, -1));
+        numerarBorde(x, numeros[t.unionInferior], 'abajo');
+      }
+      if (t.unionSuperior !== undefined) numerarBorde(x, numeros[t.unionSuperior], 'arriba');
+      for (const et of ets) if (et.origenAlzado) marca(x, et.origenAlzado[1] - t.desde, 1);
+    }
+  }
   // La E.T. de TGM se corta al ancho del pedido y se suelda 2-3 cm arriba y abajo, con el tubo en el centro (Q-TGM03).
   const corteEt = p.modelo === 'PUERTAENR' ? p.enrollable.anchoEt ?? REGLAS_ENROLLABLE.corteEntrada : 0;
   function piezaEntrada(nombre: string, eje: number, largo: number, alto: number, material: string, huecos: Hueco[] = []) {
@@ -316,11 +336,7 @@ export function calcularPuertaDerivada(p: Puerta): ResultadoPuerta {
       if(rejillaEnteraEnrollable(p,ventanales)) {
         const v=ventanales[0], ultimoV=ventanales.at(-1)!, alto=n(ultimoV.corteHasta-v.corteDesde);
         const etiqueta=`ventanales 1 a ${ventanales.length}`;
-        // Si no cabe en el rollo, el empate va en una E.T. (Iván, 02/12/2026).
-        for(const trozo of trozosRejilla(ventanales,p.rolloCristal)) {
-          const desde=ventanales.indexOf(trozo[0])+1, hasta=ventanales.indexOf(trozo.at(-1)!)+1;
-          agregar(pieza(desde===hasta?`Rejilla del ventanal ${desde}`:`Rejilla de los ventanales ${desde} a ${hasta}`,'cristal',anchoCristalVentanal(p.frente,v.margen),n(trozo.at(-1)!.corteHasta-trozo[0].corteDesde),p.materialCristal,p.rolloCristal));
-        }
+        rejillaEmpatada(`Rejilla de los ${etiqueta}`,n(p.alto-ultimoV.corteHasta),n(p.alto-v.corteDesde),v.margen-SOLAPE_VENTANAL,anchoCristalVentanal(p.frente,v.margen),separaciones);
         if(v.margen>0) for(const [lado,nombre] of ['izquierdo','derecho'].entries()) {
           const cacho=agregar(pieza(`Cacho ${nombre} · ${etiqueta}`,'cacho',v.margen+EXTRA_CACHO_VENTANAL,alto));
           cacho.origenAlzado=[lado===0?-1:p.frente-v.margen,n(p.alto-ultimoV.corteHasta)];
@@ -485,15 +501,15 @@ export function calcularPuertaDerivada(p: Puerta): ResultadoPuerta {
       const unico = bloque.length === 1;
       const etiqueta = nombreTramos(bloque);
       const altoCorte = ultimoV.corteHasta - v.corteDesde;
-      for (const trozo of unico ? [bloque] : trozosRejilla(bloque, p.rolloCristal)) {
-        const desdeTrozo = trozo[0].corteDesde;
-        const cristal = agregar(pieza(unico ? `Cristal del ${etiqueta}` : `Rejilla de los ${nombreTramos(trozo)}`, 'cristal', anchoCristalVentanal(p.frente,v.margen), trozo.at(-1)!.corteHasta - desdeTrozo, p.materialCristal, p.rolloCristal));
-        cristal.origenAlzado = [v.margen - SOLAPE_VENTANAL, desdeTrozo];
+      // Las E.T. de en medio del bloque cruzan la rejilla y el cacho entero: también llevan su mininúmero.
+      const medio = bloque.slice(1).flatMap(x => entradasSueltas.get(x.tramo) ?? []);
+      if (rejillaCorrida) rejillaEmpatada(`Rejilla ${unico ? 'del' : 'de los'} ${etiqueta}`, v.corteDesde, ultimoV.corteHasta, v.margen - SOLAPE_VENTANAL, anchoCristalVentanal(p.frente,v.margen), medio);
+      else {
+        const cristal = agregar(pieza(`Cristal del ${etiqueta}`, 'cristal', anchoCristalVentanal(p.frente,v.margen), altoCorte, p.materialCristal, p.rolloCristal));
+        cristal.origenAlzado = [v.margen - SOLAPE_VENTANAL, v.corteDesde];
       }
       const arriba = paneles.find(t => t.desde === ultimoV.visibleHasta)?.pieza ?? entradasSueltas.get(ultimoV.tramo + 1);
       const abajo = paneles.find(t => t.hasta === v.visibleDesde)?.pieza ?? entradasSueltas.get(v.tramo);
-      // Las E.T. de en medio del bloque cruzan el cacho entero: también llevan su mininúmero.
-      const medio = bloque.slice(1).flatMap(x => entradasSueltas.get(x.tramo) ?? []);
       for (const [lado, nombre] of ['izquierdo', 'derecho'].entries()) {
         const cacho = agregar(pieza(`Cacho ${nombre} · ${etiqueta}`, 'cacho', v.margen + EXTRA_CACHO_VENTANAL, altoCorte));
         cacho.origenAlzado = [lado === 0 ? -EXTRA_CACHO_VENTANAL : p.frente - v.margen, v.corteDesde];

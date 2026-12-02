@@ -3,6 +3,7 @@ import { apilableVentanal } from './__fixtures__/apilableVentanal.ts';
 import { pedidoDe } from './__fixtures__/ejemplos.ts';
 import { alturasTubos, calcularPuerta, huecosEntrada, nuevaPuerta } from './calcular.ts';
 import type { Puerta } from './tipos.ts';
+const n = (x: number) => Math.round(x * 1000) / 1000;
 import { puertaPlanoReal } from './__fixtures__/planosReales.ts';
 import { escribirPlanoPuertas } from './plano.ts';
 import { generarCortePuertas } from './corte.ts';
@@ -59,7 +60,7 @@ describe('Ventanas de mosquitera', () => {
     return p;
   }
 
-  it('apilable: rejilla de arriba abajo, empatada en una E.T. porque no cabe en el rollo de 300, y cachos enteros', () => {
+  it('apilable: rejilla entera como un paño, empatada a los 3 m con 2 cm, con raya y flecha en cada E.T., y cachos enteros', () => {
     const r = calcularPuerta(apilable5828('REJ. 3ª AZUL 5015'));
     expect(r.avisos.map(a => a.codigo)).not.toContain('ROLLO_REJILLA');
     const rejilla = r.piezas.filter(x => x.clase === 'cristal');
@@ -67,13 +68,25 @@ describe('Ventanas de mosquitera', () => {
     const separados = calcularPuerta(apilable5828('TRANSP. 1000MI')).piezas.filter(x => x.clase === 'cristal');
     expect(separados).toHaveLength(7);
     const desde = separados[0].origenAlzado![1], hasta = separados[6].origenAlzado![1] + separados[6].alto;
-    // Entera serían 371,5: no cabe en 300. Del 1 al 5 (263,5) y del 6 al 7 (98,5), empatadas en la E.T. del tubo 6.
+    // Entera serían 371,5: no cabe en 300. Iván, 02/12/2026: se empata donde se acaban los 3 m, con 2 cm, como los
+    // paños: 300 abajo y 73,5 arriba (371,5 + 2 de solape).
     expect(hasta - desde).toBe(371.5);
     expect(rejilla.map(x => [x.nombre, x.ancho, x.alto])).toEqual([
-      ['Rejilla de los ventanales 1 a 5', 530, 263.5], ['Rejilla de los ventanales 6 a 7', 530, 98.5]]);
+      ['Rejilla de los ventanales 1 a 7 · 1', 530, 300], ['Rejilla de los ventanales 1 a 7 · 2', 530, 73.5]]);
     expect(rejilla[0].origenAlzado).toEqual(separados[0].origenAlzado);
-    expect(rejilla[0].origenAlzado![1] + rejilla[0].alto).toBe(separados[4].origenAlzado![1] + separados[4].alto);
-    expect(rejilla[1].origenAlzado).toEqual(separados[5].origenAlzado);
+    expect(rejilla[1].origenAlzado![1]).toBe(desde + 298);
+    expect(rejilla[1].origenAlzado![1] + rejilla[1].alto).toBe(hasta);
+    // El empate como en los paños: raya a 2 cm y flecha en la de arriba; mininúmeros en las dos.
+    expect(rejilla[1].marcas).toContainEqual([1.5, 2, 528.5, 2]);
+    expect(rejilla[0].unionesCorte?.map(u => u.y)).toEqual([299, 299]);
+    expect(rejilla[1].unionesCorte?.map(u => u.y)).toEqual([1, 1]);
+    // Una raya de rotulador con flecha en el borde de abajo de cada una de las 6 E.T. de en medio.
+    const ets = r.piezas.filter(x => x.nombre.startsWith('Entrada entre ventanales') && x.nombre.endsWith('delantera'));
+    expect(ets).toHaveLength(6);
+    const rayas = rejilla.flatMap(x => x.marcas.filter(m => m[1] === m[3] && m[2] - m[0] > 500).map(m => n(x.origenAlzado![1] + m[1])));
+    for (const et of ets) expect(rayas).toContain(n(et.origenAlzado![1]));
+    const flechas = rejilla.flatMap(x => x.marcas.filter(m => m[0] === m[2] && m[0] === x.ancho / 2 && m[3] > m[1]));
+    expect(flechas.length).toBeGreaterThanOrEqual(6);
     // Los cachos, enteros de arriba abajo.
     expect(cachos.map(x => [x.nombre, x.ancho, x.alto])).toEqual([
       ['Cacho izquierdo · ventanales 1 a 7', 16, 371.5], ['Cacho derecho · ventanales 1 a 7', 16, 371.5]]);
@@ -101,6 +114,11 @@ describe('Ventanas de mosquitera', () => {
     expect(b.filter(x => x.clase === 'cristal')).toMatchObject([{ ancho: cristales[0].ancho, alto: 127.5 }]);
     expect(b.filter(x => x.clase === 'cacho').map(x => x.alto)).toEqual([127.5, 127.5]);
     expect(b.filter(x => x.nombre.startsWith('Entrada entre')).map(x => x.nombre)).toEqual(a.filter(x => x.nombre.startsWith('Entrada entre')).map(x => x.nombre));
+    // Raya de rotulador con flecha en el borde de abajo de la E.T. del medio (Iván, 02/12/2026).
+    const pieza = b.find(x => x.clase === 'cristal')!, et = b.find(x => x.nombre.startsWith('Entrada entre') && x.nombre.endsWith('delantera'))!;
+    const y = n(et.origenAlzado![1] - pieza.origenAlzado![1]);
+    expect(pieza.marcas.some(m => n(m[1]) === y && n(m[3]) === y && m[2] - m[0] > pieza.ancho / 2)).toBe(true);
+    expect(pieza.marcas.some(m => m[0] === pieza.ancho / 2 && n(m[1]) === y && m[3] > m[1])).toBe(true);
     expect(() => escribirPlanoPuertas({ pedido: pedidoDe('MUESTRA', rejilla), cabecera: { cliente: 'PORTANOVA', tecnico: 'IVÁN', revisor: '', fecha: '02/12/2026' } })).not.toThrow();
   });
 });
@@ -110,5 +128,22 @@ describe('Nombres de rejilla', () => {
     const { esRejilla } = await import('./ventanalesEnrollable.ts');
     for (const m of ['REJ. 3ª AZUL 5015', 'SEDOCROM 3ª', 'Seedocrom 3ª calidad', 'REJILLA SEDOCROM 1000 320 (3ª) :AZUL 5015 :300 AN', 'SEDOCRAZ15P300']) expect(esRejilla(m)).toBe(true);
     for (const m of ['TRANSP. 1000MI', 'LAC900 NEGRO', 'CRISTAL 0,8']) expect(esRejilla(m)).toBe(false);
+  });
+});
+
+describe('Corte y plano con Sedocrom', () => {
+  it('rotula «REJILLA» aunque el material sea solo el código de la Sedocrom', () => {
+    const p = { ...apilableVentanal(), observaciones: TEXTO, materialCristal: 'SEDOCRAZ15P300', rolloCristal: 300 };
+    const corte = generarCortePuertas(pedidoDe('MUESTRA', p)).cortes.find(c => c.material === 'SEDOCRAZ15P300');
+    expect(corte).toBeDefined();
+    expect(JSON.stringify(corte)).toContain('REJILLA');
+    expect(JSON.stringify(corte)).not.toContain('CRISTAL');
+  });
+
+  it('la nota de los cachos habla de la rejilla y no del cristal', () => {
+    const p = { ...apilableVentanal(), observaciones: TEXTO, materialCristal: 'REJILLA SEDOCROM 1000 320 (3ª) :AZUL 5015 :300 AN', rolloCristal: 300 };
+    const plano = JSON.stringify(escribirPlanoPuertas({ pedido: pedidoDe('MUESTRA', p), cabecera: { cliente: 'PORTANOVA', tecnico: 'IVÁN', revisor: '', fecha: '02/12/2026' } }));
+    expect(plano).toContain('DE LA REJILLA');
+    expect(plano).not.toMatch(/DEL CRISTAL/);
   });
 });

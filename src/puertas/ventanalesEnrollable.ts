@@ -1,4 +1,5 @@
 import type { Puerta } from './tipos.ts';
+import { repartirPanos, type RepartoPanos } from './empates.ts';
 
 export const SOLAPE_VENTANAL = 2;
 export const EXTRA_CACHO_VENTANAL = 1;
@@ -16,10 +17,13 @@ export function bordesVentanal(desde: number, hasta: number, semibandaInicial: n
 export const semianchoEtVentanal = (p: Puerta) => p.tgm?.ventanal ? p.tgm.anchoEt / 2 : 3.75;
 
 export const NOTA_CACHOS_CRISTAL = 'LOS CACHOS DE LOS LATERALES DEL CRISTAL VAN 1 CM MÁS GRANDE PARA DESPUÉS ESCUADRARLO';
+export const NOTA_CACHOS_REJILLA = 'LOS CACHOS DE LOS LATERALES DE LA REJILLA VAN 1 CM MÁS GRANDE PARA DESPUÉS ESCUADRARLO';
+/** Con mosquitera la nota habla de la rejilla, no del cristal (Iván, 02/12/2026). */
+export const notaCachos = (p: Puerta): string => esRejilla(p.materialCristal) ? NOTA_CACHOS_REJILLA : NOTA_CACHOS_CRISTAL;
 /** La nota del plano de una enrollable: la que escriba el técnico; si no ha escrito nada, la de los cachos, de serie
  * con ventanal (Iván, 06/11/2026). Borrarla en el formulario la quita del plano. */
 export const notaPlanoEnrollable = (p: Puerta): string =>
-  p.notaPlano !== undefined ? p.notaPlano.trim() : panoContinuoEnrollable(p) || ventanalesEnrollable(p).every(v => v.margen === 0) ? '' : NOTA_CACHOS_CRISTAL;
+  p.notaPlano !== undefined ? p.notaPlano.trim() : panoContinuoEnrollable(p) || ventanalesEnrollable(p).every(v => v.margen === 0) ? '' : notaCachos(p);
 
 /** Tanto la ciega como la de ventanas pequeñas conservan la lona entre las E.T. */
 export const panoContinuoEnrollable = (p: Puerta): boolean => Boolean(p.enrollable.sinVentanal || p.enrollable.ventanasPequenas);
@@ -56,14 +60,7 @@ export const ROLLO_REJILLA = 300;
 export const rejillaEnteraEnrollable = (p: Puerta, ventanales = ventanalesEnrollable(p)): boolean =>
   ventanales.length > 1 && esRejilla(p.materialCristal) && ventanales.every(v => v.margen === ventanales[0].margen);
 
-/** Si la rejilla entera no cabe en el rollo, el empate va en una E.T. (Iván, 02/12/2026): cada trozo llega hasta la
- * última E.T. con la que aún cabe, y así sigue. Un ventanal que solo ya no cabe va solo, como hasta ahora. */
-export function trozosRejilla<T extends { corteDesde: number; corteHasta: number }>(ventanales: T[], rollo: number): T[][] {
-  const trozos: T[][] = [];
-  for (const v of ventanales) {
-    const actual = trozos.at(-1);
-    if (actual && Math.max(v.corteHasta, actual[0].corteHasta) - Math.min(v.corteDesde, actual[0].corteDesde) <= rollo + 1e-9) actual.push(v);
-    else trozos.push([v]);
-  }
-  return trozos;
-}
+/** La rejilla va entera como un paño (Iván, 02/12/2026, AR2605828): si no cabe en el rollo, se empata donde se acaban
+ * los 3 m, con 2 cm de solape, como los paños de siempre. `desde` y `hasta`, de abajo arriba. */
+export const tramosRejilla = (desde: number, hasta: number, ancho: number, rollo: number): RepartoPanos =>
+  repartirPanos({ desde, hasta, frente: ancho, rollo, normal: true });

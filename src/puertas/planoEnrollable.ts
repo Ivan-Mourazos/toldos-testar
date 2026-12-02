@@ -4,7 +4,7 @@ import { calcularPuerta, calcularPuertaDerivada, solapeEntradaEnrollable } from 
 import { abajoRejillaTgm, aumentoArribaTgm, derivarPuertaTgm, envoltorioTgm, rayasSoldaduraEtTgm, rotuloCierreTgm, soldaduraEtTgm } from './tgm.ts';
 import { anchoSoldaduraSacoEnrollable, rotuloSaco, sacoIntegradoEnrollable, sacoPuerta, sacoSoldadoEnEtTgm, sacoUtil, soldaduraSacoEnrollable } from './saco.ts';
 import { anclarCotas } from './cotasPuertas.ts';
-import { anchoCristalVentanal, notaPlanoEnrollable, panoContinuoEnrollable, rejillaEnteraEnrollable, semianchoEtVentanal, trozosRejilla, ventanalesEnrollable } from './ventanalesEnrollable.ts';
+import { anchoCristalVentanal, notaPlanoEnrollable, panoContinuoEnrollable, rejillaEnteraEnrollable, semianchoEtVentanal, tramosRejilla, ventanalesEnrollable } from './ventanalesEnrollable.ts';
 import { dibujarVentanasPlano } from './ventanasPlano.ts';
 import { flechaEmpate } from './marcasEmpate.ts';
 import { SEPARACION_EXTRA_FILAS, TITULO_MATERIAL_MM } from './corte.ts';
@@ -140,12 +140,10 @@ export function dibujarAlzadoEnrollable(puerta: Puerta, letra: string, identific
     if (!rejillaEntera || i === 0) {
       if (m > 0) rectangulo(l, 'DISCO1', -1 - bastilla, -ultimo.corteHasta, m + 1 + bastilla, alto);
       if (m > 0) rectangulo(l, 'DISCO1', F - m, -ultimo.corteHasta, m + 1 + bastilla, alto);
-      // La rejilla, en los trozos que caben en el rollo (empate en una E.T.).
+      // La rejilla, en los tramos que caben en el rollo (empate de 2 cm donde se acaban los 3 m, como en calcular).
       if (!rejillaEntera) rectangulo(l, 'DISCO1', desdeCristal, -v.corteHasta, anchoCristal, alto, 5);
-      else for (const trozo of trozosRejilla(ventanales, p.rolloCristal)) {
-        const fin = trozo.at(-1)!;
-        rectangulo(l, 'DISCO1', desdeCristal, -fin.corteHasta, anchoCristal, fin.corteHasta - trozo[0].corteDesde, 5);
-      }
+      else for (const t of tramosRejilla(p.alto - ultimo.corteHasta, p.alto - v.corteDesde, anchoCristal, p.rolloCristal).tramos)
+        rectangulo(l, 'DISCO1', desdeCristal, t.desde - p.alto, anchoCristal, t.hasta - t.desde, 5);
     }
     if (m > 0) {
       cota(l, 0, -t - 12.57, m, -t - 12.57, -t + 11.67);

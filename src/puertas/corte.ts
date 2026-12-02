@@ -14,6 +14,7 @@ import { colocacionSantaPau } from './colocacionSantaPau.ts';
 import { rotulosSantaPau } from './rotulosSantaPau.ts';
 import { cajaLinea, componerRotulo } from './rotulosAraujo.ts';
 import { recortar } from './corteEnPlano.ts';
+import { esRejilla } from './ventanalesEnrollable.ts';
 import { buscarColocacion, huecosLibres, huecosMaximos, PRESUPUESTO_TETRIS, type PresupuestoCorte, type RectanguloCorte } from '../domain/corteLona/colocacionTetris.ts';
 import type { CortePuertas, EntidadesPuertas, Hueco, PedidoPuertas, PiezaPuerta, Punto, VistaPuertas } from './tipos.ts';
 
@@ -103,7 +104,7 @@ function etiquetaClasePieza(pieza: PiezaPuerta, codigoPano?: string): string {
     return pieza.sacoDiagonalesAmarillas ? `${nombre} AMARILLO/NEGRO` : nombre;
   }
   // Ventanas de mosquitera: misma pieza que el transparente, cortada en rejilla.
-  if (/rej|malla|mosquit/i.test(pieza.material)) return 'REJILLA';
+  if (esRejilla(pieza.material)) return 'REJILLA';
   return 'CRISTAL';
 }
 

@@ -1,8 +1,8 @@
 import type { AvisoPuerta, Puerta, VentanalApilable } from './tipos.ts';
-import { bordesVentanal, NOTA_CACHOS_CRISTAL } from './ventanalesEnrollable.ts';
+import { bordesVentanal, notaCachos } from './ventanalesEnrollable.ts';
 
 export const notaPlanoApilable = (p: Puerta): string =>
-  p.notaPlano?.trim() ?? (p.apilable.ventanales?.length ? NOTA_CACHOS_CRISTAL : '');
+  p.notaPlano?.trim() ?? (p.apilable.ventanales?.length ? notaCachos(p) : '');
 
 export const rotuloEntradaApilable = (diametro: number, doble: boolean): string =>
   doble ? `2 E.T. Ø${diametro} mm · DELANTERA Y TRASERA` : `E.T Ø${diametro} mm`;

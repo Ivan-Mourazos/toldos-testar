@@ -7,7 +7,7 @@ import { alzadoSantaPau } from './alzadoSantaPau.ts';
 import { colocarTextosPuerta } from './textosPlano.ts';
 import { bajoDobleSaco, desnivelSuelo, envoltorioDobleSaco, pestanaDerecha, rotuloSaco, sacoIntegradoEnrollable, sacoPuerta, anchoSoldaduraSacoEnrollable } from './saco.ts';
 import { medidaSystemDock, REGLAS_SYSTEM_DOCK } from './systemDock.ts';
-import { anchoCristalVentanal, NOTA_CACHOS_CRISTAL, notaPlanoEnrollable, panoContinuoEnrollable, ventanalesEnrollable } from './ventanalesEnrollable.ts';
+import { anchoCristalVentanal, NOTA_CACHOS_CRISTAL, NOTA_CACHOS_REJILLA, notaPlanoEnrollable, panoContinuoEnrollable, ventanalesEnrollable } from './ventanalesEnrollable.ts';
 import { flechaEmpate } from './marcasEmpate.ts';
 import { notaPlanoApilable, ventanalesApilable } from './ventanalesApilable.ts';
 import type { Hueco, Puerta, Punto, ResultadoPuerta } from './tipos.ts';
@@ -485,7 +485,8 @@ export function geometriaAlzado(p: Puerta, resultado: ResultadoPuerta, letra = '
   const dibujarNotaPlano = (y: number) => {
     if (!notaPlano) return;
     formas.push({ tipo: 'texto', x: F / 2, y, tamano: 7.5, ancla: 'middle',
-      lineas: notaPlano === NOTA_CACHOS_CRISTAL ? ['LOS CACHOS DE LOS LATERALES DEL CRISTAL', 'VAN 1CM MÁS GRANDE PARA DESPUÉS ESCUADRARLO'] : [notaPlano], taller: { guia: null } });
+      lineas: notaPlano === NOTA_CACHOS_CRISTAL ? ['LOS CACHOS DE LOS LATERALES DEL CRISTAL', 'VAN 1CM MÁS GRANDE PARA DESPUÉS ESCUADRARLO']
+        : notaPlano === NOTA_CACHOS_REJILLA ? ['LOS CACHOS DE LOS LATERALES DE LA REJILLA', 'VAN 1CM MÁS GRANDE PARA DESPUÉS ESCUADRARLO'] : [notaPlano], taller: { guia: null } });
   };
 
   // Pieza desplegada del saco con su pestaña debajo del alzado
