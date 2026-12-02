@@ -104,3 +104,11 @@ describe('Ventanas de mosquitera', () => {
     expect(() => escribirPlanoPuertas({ pedido: pedidoDe('MUESTRA', rejilla), cabecera: { cliente: 'PORTANOVA', tecnico: 'IVÁN', revisor: '', fecha: '02/12/2026' } })).not.toThrow();
   });
 });
+
+describe('Nombres de rejilla', () => {
+  it('reconoce la Sedocrom aunque se escriba «Seedocrom»', async () => {
+    const { esRejilla } = await import('./ventanalesEnrollable.ts');
+    for (const m of ['REJ. 3ª AZUL 5015', 'SEDOCROM 3ª', 'Seedocrom 3ª calidad', 'REJILLA SEDOCROM 1000 320 (3ª) :AZUL 5015 :300 AN', 'SEDOCRAZ15P300']) expect(esRejilla(m)).toBe(true);
+    for (const m of ['TRANSP. 1000MI', 'LAC900 NEGRO', 'CRISTAL 0,8']) expect(esRejilla(m)).toBe(false);
+  });
+});

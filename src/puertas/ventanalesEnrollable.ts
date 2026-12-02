@@ -49,7 +49,8 @@ export function ventanalesEnrollable(p: Puerta) {
 
 /** Mosquitera (Iván, 02/12/2026, AR2605828): con rejilla, los ventanales seguidos van en una sola pieza de rejilla
  * y con los cachos laterales enteros; las E.T. de en medio siguen igual (delantera y trasera). */
-export const esRejilla = (material: string): boolean => /rej|malla|mosquit/i.test(material);
+// También la «Sedocrom» (o «Seedocrom») de 3ª calidad (Iván, 02/12/2026).
+export const esRejilla = (material: string): boolean => /rej|malla|mosquit|se+docr/i.test(material);
 /** Ancho del rollo de REJ. 3ª (Iván, 02/12/2026). */
 export const ROLLO_REJILLA = 300;
 export const rejillaEnteraEnrollable = (p: Puerta, ventanales = ventanalesEnrollable(p)): boolean =>
