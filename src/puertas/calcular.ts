@@ -12,7 +12,7 @@ import { calcularPuertasLuz } from './puertasluz.ts';
 import { calcularSantaPau } from './santapau.ts';
 import { abajoRejillaTgm, aumentoArribaTgm, calcularTgm, envoltorioTgm, rayasSoldaduraEtTgm } from './tgm.ts';
 import { fichaDePuerta, puertaHabilitada, usaCotasCliente } from './clientes.ts';
-import { anchoCristalVentanal, EXTRA_CACHO_VENTANAL, panoContinuoEnrollable, semianchoEtVentanal, SOLAPE_VENTANAL, ventanalesEnrollable } from './ventanalesEnrollable.ts';
+import { anchoCristalVentanal, esRejilla, EXTRA_CACHO_VENTANAL, panoContinuoEnrollable, rejillaEnteraEnrollable, ROLLO_REJILLA, semianchoEtVentanal, SOLAPE_VENTANAL, trozosRejilla, ventanalesEnrollable } from './ventanalesEnrollable.ts';
 import { ventanalesApilable } from './ventanalesApilable.ts';
 import { flechaEmpate } from './marcasEmpate.ts';
 import { ensancharPieza, huecosSinEscuadrado, llevaEscuadrado } from './escuadrado.ts';
@@ -93,7 +93,8 @@ export function calcularPuertaDerivada(p: Puerta): ResultadoPuerta {
   const franjaApilable = p.modelo === 'PUERTAPLE' && Boolean(p.apilable.ventanales?.length);
   // Mosquitera (AR2605828, AR2602026): ventanas de rejilla hechas como el transparente; solo cambia el material (Iván, 01/12/2026).
   const mosquitera = /mosquitera/i.test(p.observaciones);
-  if (mosquitera && !/rej|malla|mosquit/i.test(p.materialCristal)) aviso('MOSQUITERA', 'El pedido lleva mosquitera: pon la rejilla en «Material transparente» (por ejemplo, REJ. 3ª AZUL 5015).', 'aviso');
+  if (esRejilla(p.materialCristal) && p.rolloCristal !== ROLLO_REJILLA) aviso('ROLLO_REJILLA', `El rollo de la rejilla es de ${ROLLO_REJILLA * 10} mm: ponlo en «Rollo transparente».`, 'aviso');
+  if (mosquitera && !esRejilla(p.materialCristal)) aviso('MOSQUITERA', 'El pedido lleva mosquitera: pon la rejilla en «Material transparente» (por ejemplo, REJ. 3ª AZUL 5015).', 'aviso');
   if ((!rejilla && !mosquitera && /rejilla/i.test(p.observaciones)) || (!franjaApilable && /franja corrida/i.test(p.observaciones))
     || /anti\s*vand[aá]lica|recambio/i.test(p.observaciones)) aviso('FUERA_FASE', 'El texto del pedido pide algo que la web todavía no despieza (rejilla, antivandálica, recambio…): hazlo a mano.');
   if (avisos.some(a => ['MEDIDAS', 'CANTIDAD'].includes(a.codigo))) return r;
@@ -310,7 +311,26 @@ export function calcularPuertaDerivada(p: Puerta): ResultadoPuerta {
       }
       const superior=paneles.find(t=>t.desde<=bordeSuperior+.001&&t.hasta>bordeSuperior)!;
       const inferior=paneles.find(t=>t.desde<bordeInferior&&t.hasta>=bordeInferior-.001)!;
-      for(const [i,v] of ventanales.entries()) {
+      // Mosquitera (Iván, 02/12/2026, AR2605828): rejilla entera de arriba abajo y cachos de una pieza; las E.T. de
+      // en medio, igual (delantera y trasera). Solo si todos los ventanales tienen el mismo margen.
+      if(rejillaEnteraEnrollable(p,ventanales)) {
+        const v=ventanales[0], ultimoV=ventanales.at(-1)!, alto=n(ultimoV.corteHasta-v.corteDesde);
+        const etiqueta=`ventanales 1 a ${ventanales.length}`;
+        // Si no cabe en el rollo, el empate va en una E.T. (Iván, 02/12/2026).
+        for(const trozo of trozosRejilla(ventanales,p.rolloCristal)) {
+          const desde=ventanales.indexOf(trozo[0])+1, hasta=ventanales.indexOf(trozo.at(-1)!)+1;
+          agregar(pieza(desde===hasta?`Rejilla del ventanal ${desde}`:`Rejilla de los ventanales ${desde} a ${hasta}`,'cristal',anchoCristalVentanal(p.frente,v.margen),n(trozo.at(-1)!.corteHasta-trozo[0].corteDesde),p.materialCristal,p.rolloCristal));
+        }
+        if(v.margen>0) for(const [lado,nombre] of ['izquierdo','derecho'].entries()) {
+          const cacho=agregar(pieza(`Cacho ${nombre} · ${etiqueta}`,'cacho',v.margen+EXTRA_CACHO_VENTANAL,alto));
+          cacho.origenAlzado=[lado===0?-1:p.frente-v.margen,n(p.alto-ultimoV.corteHasta)];
+          const xPuerta=lado===0?4:p.frente-4;
+          for(const otra of [superior?.pieza,...separaciones,inferior?.pieza]) {
+            if(otra) numerarCacho(cacho,otra,xPuerta);
+            else numeroUnion++;
+          }
+        }
+      } else for(const [i,v] of ventanales.entries()) {
         agregar(pieza(`Cristal del ventanal ${i+1}`,'cristal',anchoCristalVentanal(p.frente,v.margen),v.altoCorte,p.materialCristal,p.rolloCristal));
         if(v.margen===0) continue;
         for(const [lado,nombre] of ['izquierdo','derecho'].entries()) {
@@ -447,17 +467,40 @@ export function calcularPuertaDerivada(p: Puerta): ResultadoPuerta {
         if (ventana.y < v.visibleHasta && ventana.y + ventana.alto > v.visibleDesde)
           aviso('VENTANAL_VENTANA', `La ventana individual ${i+1} invade el ventanal del tramo ${v.tramo}. Cambia una de tramo o quítala.`);
       });
-      const altoCorte = v.corteHasta - v.corteDesde;
-      const cristal = agregar(pieza(`Cristal del ventanal ${v.tramo}`, 'cristal', anchoCristalVentanal(p.frente,v.margen), altoCorte, p.materialCristal, p.rolloCristal));
-      cristal.origenAlzado = [v.margen - SOLAPE_VENTANAL, v.corteDesde];
-      const arriba = paneles.find(t => t.desde === v.visibleHasta)?.pieza ?? entradasSueltas.get(v.tramo + 1);
+    }
+    // Mosquitera (Iván, 02/12/2026, AR2605828): la rejilla va entera de donde empieza el primer ventanal hasta donde
+    // acaba el último, sin partirse en las E.T., y los cachos laterales también de una pieza. Las E.T. de entre
+    // ventanales siguen igual: una delante y otra detrás. Si no cabe en el rollo (300), se empata en una E.T.
+    // Con transparente, cada tramo lleva su cristal y sus cachos.
+    const rejillaCorrida = esRejilla(p.materialCristal);
+    const bloques: Array<typeof ventanales> = [];
+    for (const v of ventanales) {
+      const ultimoBloque = bloques.at(-1);
+      if (rejillaCorrida && ultimoBloque && tubosCompartidos.has(v.tramo) && ultimoBloque[0].margen === v.margen) ultimoBloque.push(v);
+      else bloques.push([v]);
+    }
+    const nombreTramos = (b: typeof ventanales) => b.length === 1 ? `ventanal ${b[0].tramo}` : `ventanales ${b[0].tramo} a ${b.at(-1)!.tramo}`;
+    for (const bloque of bloques) {
+      const v = bloque[0], ultimoV = bloque.at(-1)!;
+      const unico = bloque.length === 1;
+      const etiqueta = nombreTramos(bloque);
+      const altoCorte = ultimoV.corteHasta - v.corteDesde;
+      for (const trozo of unico ? [bloque] : trozosRejilla(bloque, p.rolloCristal)) {
+        const desdeTrozo = trozo[0].corteDesde;
+        const cristal = agregar(pieza(unico ? `Cristal del ${etiqueta}` : `Rejilla de los ${nombreTramos(trozo)}`, 'cristal', anchoCristalVentanal(p.frente,v.margen), trozo.at(-1)!.corteHasta - desdeTrozo, p.materialCristal, p.rolloCristal));
+        cristal.origenAlzado = [v.margen - SOLAPE_VENTANAL, desdeTrozo];
+      }
+      const arriba = paneles.find(t => t.desde === ultimoV.visibleHasta)?.pieza ?? entradasSueltas.get(ultimoV.tramo + 1);
       const abajo = paneles.find(t => t.hasta === v.visibleDesde)?.pieza ?? entradasSueltas.get(v.tramo);
+      // Las E.T. de en medio del bloque cruzan el cacho entero: también llevan su mininúmero.
+      const medio = bloque.slice(1).flatMap(x => entradasSueltas.get(x.tramo) ?? []);
       for (const [lado, nombre] of ['izquierdo', 'derecho'].entries()) {
-        const cacho = agregar(pieza(`Cacho ${nombre} · ventanal ${v.tramo}`, 'cacho', v.margen + EXTRA_CACHO_VENTANAL, altoCorte));
+        const cacho = agregar(pieza(`Cacho ${nombre} · ${etiqueta}`, 'cacho', v.margen + EXTRA_CACHO_VENTANAL, altoCorte));
         cacho.origenAlzado = [lado === 0 ? -EXTRA_CACHO_VENTANAL : p.frente - v.margen, v.corteDesde];
         const distancia = Math.min(4, v.margen / 2);
         const x = lado === 0 ? distancia : p.frente - distancia;
         if (arriba) numerarCacho(cacho, arriba, x);
+        for (const et of medio.slice().reverse()) numerarCacho(cacho, et, x);
         if (abajo) numerarCacho(cacho, abajo, x);
       }
     }

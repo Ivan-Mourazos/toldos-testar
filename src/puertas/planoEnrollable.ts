@@ -4,7 +4,7 @@ import { calcularPuerta, calcularPuertaDerivada, solapeEntradaEnrollable } from 
 import { abajoRejillaTgm, aumentoArribaTgm, derivarPuertaTgm, envoltorioTgm, rayasSoldaduraEtTgm, rotuloCierreTgm, soldaduraEtTgm } from './tgm.ts';
 import { anchoSoldaduraSacoEnrollable, rotuloSaco, sacoIntegradoEnrollable, sacoPuerta, sacoSoldadoEnEtTgm, sacoUtil, soldaduraSacoEnrollable } from './saco.ts';
 import { anclarCotas } from './cotasPuertas.ts';
-import { anchoCristalVentanal, notaPlanoEnrollable, panoContinuoEnrollable, semianchoEtVentanal, ventanalesEnrollable } from './ventanalesEnrollable.ts';
+import { anchoCristalVentanal, notaPlanoEnrollable, panoContinuoEnrollable, rejillaEnteraEnrollable, semianchoEtVentanal, trozosRejilla, ventanalesEnrollable } from './ventanalesEnrollable.ts';
 import { dibujarVentanasPlano } from './ventanasPlano.ts';
 import { flechaEmpate } from './marcasEmpate.ts';
 import { SEPARACION_EXTRA_FILAS, TITULO_MATERIAL_MM } from './corte.ts';
@@ -128,14 +128,25 @@ export function dibujarAlzadoEnrollable(puerta: Puerta, letra: string, identific
   texto(l, bastillaArriba ? `BASTILLA NORMAL (${numeroEs(aumentoArriba)} CM)`
     : varilla === 'BLANCA' ? 'VARILLA BLANCA (5,5)' : 'VARILLA NEGRA (4,5)', F / 2, 13.5486 - 3.5, 7, { centrado: true });
   if (p.enrollable.ventanasPequenas) dibujarVentanasPlano(l, p, letra, identificarSaco);
+  // Mosquitera (AR2605828): la rejilla y los cachos van enteros de arriba abajo; se dibujan una sola vez.
+  const rejillaEntera = rejillaEnteraEnrollable(p, ventanales);
   for (const [i, v] of ventanales.entries()) {
-    const t = ejes[i], m = v.margen, alto = v.altoCorte;
-    // El cristal y los cachos son su corte completo: solapan 2 arriba y 2 abajo.
-    if (m > 0) rectangulo(l, 'DISCO1', -1 - bastilla, -v.corteHasta, m + 1 + bastilla, alto);
-    if (m > 0) rectangulo(l, 'DISCO1', F - m, -v.corteHasta, m + 1 + bastilla, alto);
+    const t = ejes[i], m = v.margen;
+    const ultimo = rejillaEntera ? ventanales.at(-1)! : v;
+    const alto = rejillaEntera ? ultimo.corteHasta - v.corteDesde : v.altoCorte;
     const desdeCristal = m === 0 ? 0 - bastilla : m - 2;
     const anchoCristal = anchoCristalVentanal(F, m) + (m === 0 ? 2 * bastilla : 0);
-    rectangulo(l, 'DISCO1', desdeCristal, -v.corteHasta, anchoCristal, alto, 5);
+    // El cristal y los cachos son su corte completo: solapan 2 arriba y 2 abajo.
+    if (!rejillaEntera || i === 0) {
+      if (m > 0) rectangulo(l, 'DISCO1', -1 - bastilla, -ultimo.corteHasta, m + 1 + bastilla, alto);
+      if (m > 0) rectangulo(l, 'DISCO1', F - m, -ultimo.corteHasta, m + 1 + bastilla, alto);
+      // La rejilla, en los trozos que caben en el rollo (empate en una E.T.).
+      if (!rejillaEntera) rectangulo(l, 'DISCO1', desdeCristal, -v.corteHasta, anchoCristal, alto, 5);
+      else for (const trozo of trozosRejilla(ventanales, p.rolloCristal)) {
+        const fin = trozo.at(-1)!;
+        rectangulo(l, 'DISCO1', desdeCristal, -fin.corteHasta, anchoCristal, fin.corteHasta - trozo[0].corteDesde, 5);
+      }
+    }
     if (m > 0) {
       cota(l, 0, -t - 12.57, m, -t - 12.57, -t + 11.67);
       cota(l, F - m, -t - 5.89, F, -t - 5.89, -t + 13.22);

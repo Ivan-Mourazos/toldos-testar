@@ -46,3 +46,23 @@ export function ventanalesEnrollable(p: Puerta) {
     return ventana;
   });
 }
+
+/** Mosquitera (Iván, 02/12/2026, AR2605828): con rejilla, los ventanales seguidos van en una sola pieza de rejilla
+ * y con los cachos laterales enteros; las E.T. de en medio siguen igual (delantera y trasera). */
+export const esRejilla = (material: string): boolean => /rej|malla|mosquit/i.test(material);
+/** Ancho del rollo de REJ. 3ª (Iván, 02/12/2026). */
+export const ROLLO_REJILLA = 300;
+export const rejillaEnteraEnrollable = (p: Puerta, ventanales = ventanalesEnrollable(p)): boolean =>
+  ventanales.length > 1 && esRejilla(p.materialCristal) && ventanales.every(v => v.margen === ventanales[0].margen);
+
+/** Si la rejilla entera no cabe en el rollo, el empate va en una E.T. (Iván, 02/12/2026): cada trozo llega hasta la
+ * última E.T. con la que aún cabe, y así sigue. Un ventanal que solo ya no cabe va solo, como hasta ahora. */
+export function trozosRejilla<T extends { corteDesde: number; corteHasta: number }>(ventanales: T[], rollo: number): T[][] {
+  const trozos: T[][] = [];
+  for (const v of ventanales) {
+    const actual = trozos.at(-1);
+    if (actual && Math.max(v.corteHasta, actual[0].corteHasta) - Math.min(v.corteDesde, actual[0].corteDesde) <= rollo + 1e-9) actual.push(v);
+    else trozos.push([v]);
+  }
+  return trozos;
+}

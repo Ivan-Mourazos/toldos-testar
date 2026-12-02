@@ -9,7 +9,7 @@ import type { PedidoPuertasGuardado } from '../../puertas/flujo/tipos.ts';
 import { REGLAS_SYSTEM_DOCK } from '../../puertas/systemDock.ts';
 import { ConfigurarAbrigo } from './Abrigo';
 import { ConfigurarSacoArena } from './SacoArena';
-import { notaPlanoEnrollable, panoContinuoEnrollable } from '../../puertas/ventanalesEnrollable.ts';
+import { esRejilla, notaPlanoEnrollable, panoContinuoEnrollable, ROLLO_REJILLA } from '../../puertas/ventanalesEnrollable.ts';
 import { notaPlanoApilable } from '../../puertas/ventanalesApilable.ts';
 import { esPedidoMixto, productoDeElementos } from '../../puertas/producto.ts';
 import { bajoDobleSaco, envoltorioDobleSaco, MATERIAL_SACO_AMARILLO, medidasSaco, sacoApilable, sacoPuerta, sacoUtil } from '../../puertas/saco.ts';
@@ -201,7 +201,9 @@ function Configurar({p,cambiar,corte,derecha='alzado',letra='A',vistas}:{p:Puert
           <Numero titulo="Rollo de lona (mm)" valor={p.rollo||null} cambiar={v=>set('rollo',v??0)}/>
           {!sd&&<Numero titulo="Rollo transparente (mm)" valor={p.rolloCristal||null} cambiar={v=>set('rolloCristal',v??0)}/>}
         </div>{!sd&&<div className="puerta-campos">
-          <label className="puerta-campo"><span>Transparente</span><input aria-label="Material transparente" value={p.materialCristal} onChange={e=>set('materialCristal',e.target.value)}/></label>
+          <label className="puerta-campo"><span>Transparente</span><input aria-label="Material transparente" value={p.materialCristal} onChange={e=>{const materialCristal=e.target.value;
+            // La rejilla viene en rollo de 300 (Iván, 02/12/2026, AR2605828): al cambiar a rejilla, se pone su rollo.
+            cambiar({...p,materialCristal,...(esRejilla(materialCristal)&&!esRejilla(p.materialCristal)?{rolloCristal:ROLLO_REJILLA}:{})});}}/></label>
           <label className="puerta-campo"><span>Material de saco</span><input aria-label="Material de saco" value={p.materialSaco} onChange={e=>set('materialSaco',e.target.value)}/></label>
           <Numero titulo="Rollo de saco (mm)" valor={p.rolloSaco||null} cambiar={v=>set('rolloSaco',v??0)}/>
           <Numero titulo="Margen de las marcas al borde (mm)" valor={p.margenMarcas} cambiar={v=>set('margenMarcas',v??0)}/>
