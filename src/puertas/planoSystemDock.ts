@@ -1,11 +1,11 @@
 import { escribirPlanoImpreso } from '../domain/corteLona/planoImpreso.js';
 import { anchoArial, textoSeguro } from '../domain/corteLona/texto.js';
 import { hojasPuertas, lienzoAMetros, origenCorte, sumarLienzo, type LienzoEnrollable } from './planoEnrollable.ts';
-import { medidaSystemDock, REGLAS_SYSTEM_DOCK } from './systemDock.ts';
+import { anchoAnadidoSystemDock, medidaSystemDock, REGLAS_SYSTEM_DOCK, varillaSystemDock } from './systemDock.ts';
 import type { CortePuertas, PedidoPuertas, Puerta } from './tipos.ts';
 
 // Planteamiento de SYSTEM DOCK como los de la oficina (AR.26.04615; Iván, 23/10/2026): un alzado por medida, con el
-// corte (DISCO1) y la lona terminada en rosa (referencias), sin rotulador; «VARILLA NEGRA 4,5 mm» arriba y abajo,
+// corte (DISCO1) y la lona terminada en rosa (referencias), sin rotulador; la varilla («VARILLA NEGRA 4,5 mm» o «MACARRÓN DE 8 mm») arriba y abajo,
 // «AL CORTE» en los extremos, la medida, cuántas y la OF; debajo, el corte del rollo con sus cotas.
 type Lienzo = LienzoEnrollable;
 type Zona = { x0: number; y0: number; x1: number; y1: number };
@@ -18,14 +18,14 @@ const cota = (l: Lienzo, x1: number, y1: number, x2: number, y2: number, d: numb
   l.cotas.push({ capa: 'cotas', estilo, x1, y1, x2, y2, d, giro: x1 === x2 ? 90 : 0, valor: Math.hypot(x2 - x1, y2 - y1) });
 
 function dibujarAlzado(l: Lienzo, p: Puerta, y: number) {
-  const L = p.frente, A = p.alto, R = REGLAS_SYSTEM_DOCK;
-  const w = L + R.largo, h = A + R.ancho, dx = R.largo / 2, dy = R.ancho / 2;
+  const L = p.frente, A = p.alto, R = REGLAS_SYSTEM_DOCK, varilla = varillaSystemDock(p);
+  const w = L + R.largo, h = A + anchoAnadidoSystemDock(p), dx = R.largo / 2, dy = varilla.porLado;
   rect(l, 'DISCO1', 0, y, w, h);
   rect(l, 'referencias', dx, y + dy, L, A);
   cota(l, dx, y + h, dx + L, y + h, y + h + 32);
   cota(l, w, y + dy, w, y + dy + A, w + 22);
-  texto(l, 'VARILLA NEGRA 4,5 mm', w / 2, y + h + 7, 9);
-  texto(l, 'VARILLA NEGRA 4,5 mm', w / 2, y - 8, 9);
+  texto(l, varilla.rotulo, w / 2, y + h + 7, 9);
+  texto(l, varilla.rotulo, w / 2, y - 8, 9);
   for (const x of [-7, w + 7]) texto(l, 'AL CORTE', x, y + h / 2, 8, 90);
   const lineas = [medidaSystemDock(p), ...(p.cantidad > 1 ? [`x${p.cantidad}`] : []), p.of.trim() || 'SIN OF'];
   const alto = Math.min(14, A * .35, ...lineas.map(v => (w / lineas.length) * .7 / anchoArial(v, 1)));
@@ -52,7 +52,7 @@ export function escribirPlanoSystemDock(pedido: PedidoPuertas, cortes: CortePuer
   const l = vacio(); let y = 0, ancho = 0;
   const zonasPuertas: Zona[] = [];
   for (const e of pedido.elementos) {
-    const h = dibujarAlzado(l, e.input, y - (e.input.alto + REGLAS_SYSTEM_DOCK.ancho));
+    const h = dibujarAlzado(l, e.input, y - (e.input.alto + anchoAnadidoSystemDock(e.input)));
     zonasPuertas.push({ x0: -40, x1: e.input.frente + REGLAS_SYSTEM_DOCK.largo + 45, y0: y - h - 30, y1: y + (zonasPuertas.length ? 40 : 75) });
     y -= h + 70; ancho = Math.max(ancho, e.input.frente + REGLAS_SYSTEM_DOCK.largo);
   }

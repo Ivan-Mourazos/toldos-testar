@@ -82,6 +82,8 @@ export interface Puerta {
     aumentoBajo: number; altoFaldon: number; ladoCerrado: 'izquierda'|'derecha'|'sin confirmar'; refuerzos: boolean; anchoRefuerzo?: number };
   belts?: ConfiguracionBelts;
   puertasluz?: ConfiguracionPuertasLuz;
+  /** SYSTEM DOCK: varilla de las vainas. Sin valor, la negra de 4,5 de siempre (ver systemDock.ts). */
+  varillaDock?: 'negra45' | 'macarron8';
   tgm?: {
     altoHueco: number; // cm
     altoTotal: number | null; // cm; si falta, se suma el añadido al alto del hueco

@@ -122,6 +122,8 @@ function lonaSystemDock(l: LineaPuertaRps, clienteCodigo: string): Puerta | null
     frente: m ? cm(m[1]) : 0,
     alto: m ? cm(m[3]) : 0,
     material: REGLAS_SYSTEM_DOCK.material, color: REGLAS_SYSTEM_DOCK.color, rollo: REGLAS_SYSTEM_DOCK.rollo,
+    // Macarrón (o varilla) de 8 en vez de la negra de 4,5 (pedido de 03/12/2026); sin decirlo, la de siempre.
+    ...(/MACARR[OÓ]N|VARILLA\s+(?:DE\s+)?8\s*MM/i.test(texto) ? { varillaDock: 'macarron8' as const } : {}),
     ventanasConfirmadas: true,
     cantidad,
     of: l.of.trim(),

@@ -13,6 +13,8 @@ describe('formulario propio de System Dock', () => {
     for (const texto of ['Modelo de puerta', 'Artículo indicado en RPS', 'Texto del pedido', 'Nota en el plano', 'Partes de la puerta', 'Rollo transparente', 'Añadir puerta']) expect(html).not.toContain(texto);
     expect(html).toContain(`value="${REGLAS_SYSTEM_DOCK.rollo*10}"`);
     expect(html).toContain('Añadir lona');
+    // Varilla negra de 4,5 o macarrón de 8 (pedido de 03/12/2026).
+    for (const texto of ['Varilla', 'Negra 4,5', 'Macarrón 8']) expect(html).toContain(texto);
   });
   it('Puertas sigue ofreciendo su selector de modelo', () => {
     expect(pintar('puertas')).toContain('Modelo de puerta');

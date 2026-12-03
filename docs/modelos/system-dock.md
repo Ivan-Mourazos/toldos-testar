@@ -277,6 +277,7 @@ Modelo «System Dock» dentro de Puertas, con las respuestas de Iván a Q-SD01, 
 - **Buscar pedido / Traer de RPS**: las líneas «LONA PERIMETRAL …» del cliente 032286 salen como lonas System Dock. El largo y el ancho se toman del texto de la línea, en mm, o en cm si lo dice; el código del artículo no vale para esto. La cantidad y la OF también vienen de la línea, con PVC G650 negro en rollo de 250. Los PORTES no se toman.
 - **Pantalla**: largo y ancho de la lona, OF, cantidad (hasta 500), material, color y rollo. No hay apartados de cristal, saco, tubos ni ventanas.
 - **Cálculo** (`src/puertas/systemDock.ts`): una pieza por lona, de (largo + 1) × (ancho + 6,6).
+- **Macarrón de 8** (03/12/2026): llegó un pedido con macarrón de 8 en vez de varilla de 4,5. En la pantalla, «Varilla»: Negra 4,5 (la de siempre) o Macarrón 8. Iván: «si con 4,5 son 3,3, con 8 calcúlalo». La vaina da la vuelta a la varilla (π × diámetro) y luego va la soldadura: 3,3 − π·0,45 ≈ 1,89; con 8, π·0,8 + 1,89 ≈ **4,4 por lado, ancho + 8,8**. El plano rotula «MACARRÓN DE 8 mm» arriba y abajo. Desde RPS se marca solo si la línea dice «MACARRÓN» o «VARILLA DE 8 MM». Las lonas guardadas antes siguen con la de 4,5.
 - **Corte del bot**:
   - Las lonas van **por tandas** a lo ancho del rollo, de la más larga a la más corta. Las tandas iguales seguidas se dibujan **una vez con «TANDA ×N · CORTAR N VECES»**: 41 iguales dan una tanda de 4 ×10 y una suelta (Iván: «ponérselo fácil al técnico de corte»).
   - Arriba van **«UNIDADES TOTALES»** y los metros en total.

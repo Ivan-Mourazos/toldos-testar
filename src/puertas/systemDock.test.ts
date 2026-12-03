@@ -84,3 +84,42 @@ describe('SYSTEM DOCK · lona perimetral', () => {
     expect(puertasDesdeRps([{ articulo: 'X', cantidad: 1, descripcion: 'LONA PERIMETRAL 10400X550', comentario: '', of: '1' }], { clienteCodigo: '001336' }).puertas).toEqual([]);
   });
 });
+
+// Pedido de 03/12/2026 con macarrón de 8 en vez de varilla de 4,5 (Iván). La vaina da la vuelta a la varilla
+// (π × diámetro) y luego va la soldadura: con 4,5 son 3,3 por lado, así que la soldadura es 3,3 − π·0,45 ≈ 1,89 y
+// con 8 queda π·0,8 + 1,89 ≈ 4,4 por lado (+8,8 al ancho).
+describe('SYSTEM DOCK · macarrón de 8', () => {
+  const macarron = (largo: number, ancho: number, cantidad: number, of: string): Puerta => ({ ...lona(largo, ancho, cantidad, of), varillaDock: 'macarron8' });
+
+  it('ancho + 8,8 (4,4 por lado); el largo sigue + 1', () => {
+    expect(calcularSystemDock(macarron(1040, 55, 2, '0240001')).piezas.map(p => [p.ancho, p.alto])).toEqual([[1041, 63.8]]);
+    // Sin el campo, como siempre: varilla negra de 4,5.
+    expect(calcularSystemDock(lona(1040, 55, 1, '0240001')).piezas.map(p => p.alto)).toEqual([61.6]);
+  });
+
+  it('el corte usa el ancho del macarrón: tres por tanda en el rollo de 250 y sin mezclarse con las de 4,5', () => {
+    const [c] = generarCortePuertas(pedido('AR2600008', macarron(1040, 55, 3, '0240001'), lona(1040, 55, 1, '0240002'))).cortes;
+    const altos = c.colocadas.map(k => [k.pieza.of, k.pieza.alto]);
+    expect(altos.filter(([of]) => of === '0240001').map(([, a]) => a)).toEqual([63.8, 63.8, 63.8]);
+    expect(altos.filter(([of]) => of === '0240002').map(([, a]) => a)).toEqual([61.6]);
+    const tandas = tandasSystemDock(calcularSystemDock(macarron(1040, 55, 8, '0240001')).piezas.map(pieza => ({ pieza, medida: '' })), 250);
+    expect(tandas.map(t => [t.lonas.length, t.veces])).toEqual([[3, 2], [2, 1]]);
+  });
+
+  it('el plano rotula «MACARRÓN DE 8 MM» en vez de la varilla de 4,5', async () => {
+    const { escribirPlanoSystemDock } = await import('./planoSystemDock.ts');
+    const p = pedido('AR2600008', macarron(1040, 55, 1, '0240001'));
+    const dxf = escribirPlanoSystemDock(p, generarCortePuertas(p).cortes, { cliente: 'SYSTEM DOCK', tecnico: 'IVÁN', revisor: '', fecha: '2026-12-03' });
+    expect(dxf).toMatch(/MACARR(Ó|\\U\+00D3)N DE 8 MM/);
+    expect(dxf).not.toContain('VARILLA NEGRA 4,5');
+  });
+
+  it('desde RPS: si la línea habla de macarrón de 8, la lona sale con macarrón', () => {
+    const { puertas } = puertasDesdeRps([
+      { articulo: 'A110210400550', cantidad: 2, descripcion: 'LONA PERIMETRAL 10400X550', comentario: 'CON MACARRON DE 8MM', of: '0240001' },
+      { articulo: 'A110210400550', cantidad: 1, descripcion: 'LONA PERIMETRAL 10400X550', comentario: 'VARILLA DE 8 MM', of: '0240002' },
+      { articulo: 'A110210400550', cantidad: 1, descripcion: 'LONA PERIMETRAL 10400X550 (ESTANDAR)', comentario: '', of: '0240003' },
+    ], { clienteCodigo: '032286' });
+    expect(puertas.map(p => p.varillaDock ?? 'negra45')).toEqual(['macarron8', 'macarron8', 'negra45']);
+  });
+});

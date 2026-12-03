@@ -6,7 +6,7 @@ import { Eye, FolderOpen, Plus, Save, Trash2, X } from 'lucide-react';
 import { alturasTubos, calcularPuerta, huecosEntrada, MODELOS_PUERTAS, nuevaPuerta, yEnTramo } from '../../puertas/calcular.ts';
 import { awningLetter } from '../../domain/awningCompleteness.js';
 import type { PedidoPuertasGuardado } from '../../puertas/flujo/tipos.ts';
-import { REGLAS_SYSTEM_DOCK } from '../../puertas/systemDock.ts';
+import { anchoAnadidoSystemDock, REGLAS_SYSTEM_DOCK, VARILLAS_SYSTEM_DOCK, varillaSystemDock, type VarillaSystemDock } from '../../puertas/systemDock.ts';
 import { ConfigurarAbrigo } from './Abrigo';
 import { ConfigurarSacoArena } from './SacoArena';
 import { esRejilla, notaPlanoEnrollable, panoContinuoEnrollable, ROLLO_REJILLA } from '../../puertas/ventanalesEnrollable.ts';
@@ -132,7 +132,12 @@ function Configurar({p,cambiar,corte,derecha='alzado',letra='A',vistas}:{p:Puert
             <Numero titulo="Alto del lado derecho (mm)" valor={p.apilable.sueloInclinado.altoDerecho||null} cambiar={v=>cadena({sueloInclinado:{...p.apilable.sueloInclinado!,altoDerecho:v??0}})}/>
           </div><p className="puerta-ayuda">Mirando por el revés, como el alzado y la hoja de pedido de Portanova. Pie y cadena desde el bajo izquierdo; los tubos y la cabecera siguen horizontales. Solo se inclinan el bajo del primer paño y el saco.</p></>}
         </>}
-        {sd&&<p className="puerta-ayuda">{p.frente>0&&p.alto>0?`Lona perimetral: corte de ${num(p.frente+REGLAS_SYSTEM_DOCK.largo)} × ${num(p.alto+REGLAS_SYSTEM_DOCK.ancho)} mm.`:'Completa el largo y el ancho para ver el dibujo y el corte.'} +10 mm de largo, al corte, y +66 mm de ancho, con varilla negra de 4,5 mm a los dos lados. Sin rotulador.</p>}
+        {sd&&<>
+          {/* Varilla negra de 4,5 (la de siempre) o macarrón de 8, que pide más vaina (pedido de 03/12/2026). */}
+          <div className="puerta-campos"><SegmentedField label="Varilla" value={varillaSystemDock(p).nombre} options={Object.values(VARILLAS_SYSTEM_DOCK).map(v=>v.nombre)}
+            onChange={v=>set('varillaDock',(Object.keys(VARILLAS_SYSTEM_DOCK) as VarillaSystemDock[]).find(k=>VARILLAS_SYSTEM_DOCK[k].nombre===v)??'negra45')}/></div>
+          <p className="puerta-ayuda">{p.frente>0&&p.alto>0?`Lona perimetral: corte de ${num(p.frente+REGLAS_SYSTEM_DOCK.largo)} × ${num(p.alto+anchoAnadidoSystemDock(p))} mm.`:'Completa el largo y el ancho para ver el dibujo y el corte.'} +10 mm de largo, al corte, y +{num(anchoAnadidoSystemDock(p))} mm de ancho, con {varillaSystemDock(p).ayuda} a los dos lados. Sin rotulador.</p>
+        </>}
         </>}
         {ver('et')&&<>
         {ple&&<fieldset><legend>Tubos</legend>

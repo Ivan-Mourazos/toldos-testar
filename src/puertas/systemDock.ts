@@ -8,6 +8,18 @@ import type { AvisoPuerta, CortePuertas, EntidadesPuertas, PiezaPuerta, Puerta, 
 // con «×N»; el técnico de la máquina la repite.
 export const REGLAS_SYSTEM_DOCK = { largo: 1, ancho: 6.6, material: 'PVC G650', color: 'NEGRO', rollo: 250, maxUnidades: 500 } as const;
 
+// Varilla de las vainas. La de siempre, negra de 4,5: 3,3 por lado. Macarrón de 8 (pedido de 03/12/2026; Iván:
+// «si con 4,5 son 3,3, con 8 calcúlalo»): la vaina da la vuelta a la varilla (π × diámetro) y luego va la
+// soldadura, 3,3 − π·0,45 ≈ 1,89; con 8, π·0,8 + 1,89 ≈ 4,4 por lado.
+export const VARILLAS_SYSTEM_DOCK = {
+  negra45: { porLado: 3.3, rotulo: 'VARILLA NEGRA 4,5 mm', nombre: 'Negra 4,5', ayuda: 'varilla negra de 4,5 mm' },
+  macarron8: { porLado: 4.4, rotulo: 'MACARRÓN DE 8 mm', nombre: 'Macarrón 8', ayuda: 'macarrón de 8 mm' },
+} as const;
+export type VarillaSystemDock = keyof typeof VARILLAS_SYSTEM_DOCK;
+export const varillaSystemDock = (p: Pick<Puerta, 'varillaDock'>) => VARILLAS_SYSTEM_DOCK[p.varillaDock ?? 'negra45'] ?? VARILLAS_SYSTEM_DOCK.negra45;
+/** Lo que se suma al ancho de la lona: las dos vainas. */
+export const anchoAnadidoSystemDock = (p: Pick<Puerta, 'varillaDock'>) => n(2 * varillaSystemDock(p).porLado);
+
 const n = (x: number) => Math.round(x * 10000) / 10000;
 const mm = (x: number) => Math.round(x * 10000) / 1000;
 const numero = (x: number) => x.toLocaleString('es-ES', { maximumFractionDigits: 2 });
@@ -28,7 +40,7 @@ export function calcularSystemDock(p: Puerta): ResultadoPuerta {
   if (!p.material.trim() || !p.color.trim()) aviso('MATERIAL', 'Faltan el material o el color de la lona.');
   if (!p.of.trim() || p.of.trim().toUpperCase() === 'SIN OF') aviso('SIN_OF', 'Sin OF: se puede ver y revisar, pero no se guardan archivos hasta poner la OF.', 'aviso');
   if (avisos.some(a => ['MEDIDAS', 'CANTIDAD'].includes(a.codigo))) return r;
-  const largo = n(p.frente + REGLAS_SYSTEM_DOCK.largo), ancho = n(p.alto + REGLAS_SYSTEM_DOCK.ancho);
+  const largo = n(p.frente + REGLAS_SYSTEM_DOCK.largo), ancho = n(p.alto + anchoAnadidoSystemDock(p));
   if (positivo(p.rollo) && ancho > p.rollo) aviso('NO_CABE', `La lona de ${numero(ancho)} cm de ancho de corte no cabe en el rollo de ${numero(p.rollo)} cm.`);
   piezas.push({ id: 'pano-0-Lona perimetral', nombre: 'Lona perimetral', clase: 'pano', ancho: largo, alto: ancho, cantidad: p.cantidad,
     material: `${p.material.trim()} ${p.color.trim()}`.trim(), rollo: p.rollo, of: p.of.trim() || 'SIN OF', radio: 0,

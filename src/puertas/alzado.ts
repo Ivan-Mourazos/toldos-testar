@@ -6,7 +6,7 @@ import { alzadoBelts, alzadoPuertasLuz } from './alzadoBeltsLuz.ts';
 import { alzadoSantaPau } from './alzadoSantaPau.ts';
 import { colocarTextosPuerta } from './textosPlano.ts';
 import { bajoDobleSaco, desnivelSuelo, envoltorioDobleSaco, pestanaDerecha, rotuloSaco, sacoIntegradoEnrollable, sacoPuerta, anchoSoldaduraSacoEnrollable } from './saco.ts';
-import { medidaSystemDock, REGLAS_SYSTEM_DOCK } from './systemDock.ts';
+import { anchoAnadidoSystemDock, medidaSystemDock, REGLAS_SYSTEM_DOCK, varillaSystemDock } from './systemDock.ts';
 import { anchoCristalVentanal, NOTA_CACHOS_CRISTAL, NOTA_CACHOS_REJILLA, notaPlanoEnrollable, panoContinuoEnrollable, ventanalesEnrollable } from './ventanalesEnrollable.ts';
 import { flechaEmpate } from './marcasEmpate.ts';
 import { notaPlanoApilable, ventanalesApilable } from './ventanalesApilable.ts';
@@ -568,10 +568,11 @@ export function geometriaAlzado(p: Puerta, resultado: ResultadoPuerta, letra = '
   return { formas, vista: { xMin, yMin, ancho: anchoVista, alto: altoVista }, letraBase, F, H };
 }
 
-/** SYSTEM DOCK: la lona terminada, su corte (+1 de largo, +6,6 de ancho), las varillas y la medida, cuántas y la OF. */
+/** SYSTEM DOCK: la lona terminada, su corte (+1 de largo, +6,6 o +8,8 de ancho según la varilla), las varillas y la medida, cuántas y la OF. */
 function alzadoSystemDock(p: Puerta): GeometriaAlzado {
   const F = p.frente > 0 ? p.frente : 1040, H = p.alto > 0 ? p.alto : 55;
-  const w = F + REGLAS_SYSTEM_DOCK.largo, h = H + REGLAS_SYSTEM_DOCK.ancho, dx = REGLAS_SYSTEM_DOCK.largo / 2, dy = REGLAS_SYSTEM_DOCK.ancho / 2;
+  const varilla = varillaSystemDock(p), rotulo = varilla.rotulo.toUpperCase();
+  const w = F + REGLAS_SYSTEM_DOCK.largo, h = H + anchoAnadidoSystemDock(p), dx = REGLAS_SYSTEM_DOCK.largo / 2, dy = varilla.porLado;
   const letraBase = Math.min(14, Math.max(8, w / 70));
   const formas: FormaAlzado[] = [
     { tipo: 'rect', clase: 'puerta-lona', x: dx, y: dy, ancho: F, alto: H },
@@ -579,8 +580,8 @@ function alzadoSystemDock(p: Puerta): GeometriaAlzado {
       ({ tipo: 'linea' as const, clase: 'puerta-cota', x1, y1, x2, y2, trazos: '5 3' })),
     { tipo: 'linea', clase: 'puerta-varilla', x1: dx, y1: dy, x2: dx + F, y2: dy },
     { tipo: 'linea', clase: 'puerta-varilla', x1: dx, y1: dy + H, x2: dx + F, y2: dy + H },
-    { tipo: 'texto', x: w / 2, y: -8, lineas: ['VARILLA NEGRA 4,5 MM'], ancla: 'middle' },
-    { tipo: 'texto', x: w / 2, y: h + letraBase * 1.6, lineas: ['VARILLA NEGRA 4,5 MM'], ancla: 'middle' },
+    { tipo: 'texto', x: w / 2, y: -8, lineas: [rotulo], ancla: 'middle' },
+    { tipo: 'texto', x: w / 2, y: h + letraBase * 1.6, lineas: [rotulo], ancla: 'middle' },
     { tipo: 'texto', x: -6, y: h / 2, lineas: ['AL CORTE'], ancla: 'middle', giro: -90 },
     { tipo: 'texto', x: w + 6, y: h / 2, lineas: ['AL CORTE'], ancla: 'middle', giro: -90 },
     { tipo: 'texto', x: w / 2, y: h / 2 + letraBase / 3, ancla: 'middle',
