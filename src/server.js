@@ -5,7 +5,7 @@ import { entregaStockLona, esLonaAcrilica, lineasLonaToldos, necesidadesLona } f
 import { fueraDeReservas, ofsEnReservas } from './domain/stockSinComprobar.js';
 import { pasarAProduccionConStock } from './stockLonaProduccion.js';
 import { catalogoEntregas, numerarEntrega, aplicarDestino, necesitaPrepararDestino } from './entregasRps.js';
-import { avisoEntradaEntrega, codigoCorteEditable, abrirEntrega, codigoAnual, codigoEntrega, ofsEntrega, pedidoEntrega, entregaSinCambios, ofsSinGenerar, conservarOfsGeneradas } from './entregas.js';
+import { avisoEntradaEntrega, codigoCorteEditable, abrirEntrega, codigoAnual, codigoEntrega, numeroEntrega, ofsEntrega, pedidoEntrega, entregaSinCambios, ofsSinGenerar, conservarOfsGeneradas } from './entregas.js';
 import { materialesReserva } from './materialesEntrega.js';
 import { adjuntarPedido } from './adjuntosPedido.js';
 import { medirFaseGenerar, tiemposGenerar } from './tiemposGenerar.js';
@@ -31,6 +31,7 @@ import { registrarRutasCadPaginas } from './cadPaginas/rutas.ts';
 import { listarBorradoresCad } from './cadPaginas/servicioCadPaginas.ts';
 import {
   MENSAJE_CAMBIOS_A_MANO,
+  MENSAJE_PLANO_AUSENTE,
   borrarEscritosBorrador,
   detectarCambiosManualesDwg,
   guardarEscritosBorrador,
@@ -42,9 +43,10 @@ import { generarCorteLona } from './domain/corteLona/index.js';
 import { TERMINADO_SIN_GENERAR } from './reviewRules.js';
 import { aprobacionToldos, autoriaToldos, decisionRegenerar, generarToldosPermitido } from './toldosEditable.js';
 import { aprobacionDeTodas, crearFlujoDwg, huellaDatos, planosDe } from './flujoDwg/flujo.ts';
+import { carpetasPlanosToldos } from './flujoDwg/planosToldos.ts';
 import { comprobarCorteNoRegenerado } from './flujoDwg/salidaEditable.ts';
 import { conConversionesDwg, convertirDwgUnaVez } from './flujoDwg/conversionesPeticion.js';
-import { conRevisor, htmlPresentaciones, sinDibujarEnPdf } from './flujoDwg/planoDxf.js';
+import { conRevisor, htmlPresentaciones, presentacionesDxf, sinDibujarEnPdf } from './flujoDwg/planoDxf.js';
 import { SUBCARPETA_PUERTAS, TIPO_PEDIDO_PUERTAS } from './puertas/flujo/tipos.ts';
 import { crearOfStockSacos, OF_STOCK_POR_DEFECTO } from './ofStockSacos.js';
 import { registrarRutasCmtHerramienta } from './cmtHerramientaRoutes.js';
@@ -61,6 +63,7 @@ import { createCoordinaClient } from './coordinaStatus.js';
 import { letraToldo } from './domain/awningCompleteness.js';
 import { getCatalog } from './domain/catalog.js';
 import { searchStaticFabrics } from './domain/fabricCatalog.js';
+import { registrarEstructuraToldos } from './estructuraToldos.js';
 import { buildFabricDiagramPreviewPdf, buildOrderPlanteamientoPdf } from './domain/planteamientoPdf.js';
 import { exampleAwning, webDrawingVariants } from './domain/drawingCatalog.js';
 import { buildOrderReviewPdf } from './domain/reviewPdf.js';
@@ -381,6 +384,7 @@ const confirmacionesToldos = crearAlmacenConfirmaciones({ carpeta: async () => {
 // para abrirlo en ZWCAD, «Confirmar corte», al guardar para revisión pasa a la carpeta del año y el bot sale del DWG revisado.
 const flujoToldos = crearFlujoDwg({
   editable: true,
+  toldos: true,
   async leerContenido(fichero) {
     if (!fichero.filename.toLowerCase().endsWith('.dwg')) return Buffer.from(fichero.contenido).toString('utf8');
     if (!oda.disponible) throw new Error('ODA no está disponible: no se puede leer el DWG del corte.');
@@ -483,13 +487,14 @@ app.post('/api/corte-lona/borrador', async (req, res, next) => {
       const manuales = await detectarCambiosManualesDwg({
         corteConfirmado: existente?.corteConfirmado,
         borradores: borradoresExistentes.map(b => ({ filename: b.filename, ruta: b.ruta })),
-        escritosBorrador
+        escritosBorrador, contarAusentes: true
       });
       if (manuales.modificadoAMano) {
         return res.status(409).json({
           needsManualDwgConfirmation: true,
-          archivosModificados: manuales.archivosModificados,
-          error: MENSAJE_CAMBIOS_A_MANO
+          archivosModificados: manuales.archivosAusentes ?? manuales.archivosModificados,
+          planoAusente: Boolean(manuales.archivosAusentes?.length),
+          error: manuales.archivosAusentes?.length ? MENSAJE_PLANO_AUSENTE : MENSAJE_CAMBIOS_A_MANO
         });
       }
     }
@@ -521,10 +526,15 @@ app.get('/api/corte-lona/borrador/estado', async (req, res, next) => {
     let review = null;
     if (codigo) try { review = await workflowStore.getReview(sanitizeOrderCode(codigo)); }
     catch (error) { if (error.code !== 'ENOENT') throw error; }
-    const estado = codigo ? await flujoToldos.estado(codigoCorteEditable(review, sanitizeOrderCode(codigo))) : { activo: false };
     const revisado = Boolean(review?.corteConfirmado);
+    const estado = codigo ? await flujoToldos.estado(codigoCorteEditable(review, sanitizeOrderCode(codigo))).catch(error => {
+      if (!revisado) throw error;
+      console.error('No se pudo consultar el borrador del corte de ' + codigo + ':', error);
+      return { activo: true };
+    }) : { activo: false };
     const corteSimulado = review?.status !== 'PRODUCED' && review?.corteSimulado === true;
-    res.set('Cache-Control', 'no-store').json({ ...estado, revisado, corteSimulado });
+    const planos = review?.corteConfirmado ? await flujoToldos.estadoRevisado(review.corteConfirmado) : {};
+    res.set('Cache-Control', 'no-store').json({ ...estado, revisado, corteSimulado, ...planos });
   } catch (error) {
     next(error);
   }
@@ -539,6 +549,43 @@ app.get('/api/reviews/:orderCode/corte-dwg', async (req, res, next) => {
     if (error.code === 'ENOENT') return next(httpError(404, 'No se encontró el pedido de revisión.'));
     next(error);
   }
+});
+
+app.get('/api/reviews/:orderCode/planos-candidatos', async (req, res, next) => {
+  try {
+    const codigo = sanitizeOrderCode(req.params.orderCode);
+    const review = await workflowStore.getReview(codigo);
+    if (!review.corteConfirmado) throw httpError(409, 'El pedido todavía no tiene un plano de corte guardado.');
+    res.set('Cache-Control', 'no-store').json(await flujoToldos.buscarCandidatos(codigoCorteEditable(review, codigo),
+      review.order.technician, review.corteConfirmado, String(req.query.plano ?? ''), typeof req.query.vista === 'string' ? req.query.vista : undefined));
+  } catch (error) { next(error); }
+});
+
+app.post('/api/reviews/:orderCode/planos-candidatos', async (req, res, next) => {
+  const codigo = sanitizeOrderCode(req.params.orderCode);
+  const soltar = bloquearRegistroToldos(codigo);
+  try {
+    const { usuario, plano, id, sha256 } = req.body ?? {};
+    if (!formOptions.tecnicos.includes(usuario)) throw httpError(400, 'Elige quién eres en «Soy» antes de guardar el plano.');
+    const review = await workflowStore.getReview(codigo);
+    exigirToldosAbierto(review);
+    if (!review.corteConfirmado) throw httpError(409, 'El pedido todavía no tiene un plano de corte guardado.');
+    const settings = await workflowStore.getSettings();
+    if (!settings.productionEnabled) throw httpError(403, 'La escritura del corte no está activada.');
+    const pdf = await leerPdfParaActualizarDatos(review, settings);
+    if (!pdf) throw httpError(409, 'No se encontró el PDF editable del pedido. Avisa a informática.');
+    const ofs = uniqueOfs(pedidoEntrega(review).order.awnings);
+    const aprobadoEn = aprobacionDeTodas(await coordina.statusOf(ofs, { fresh: true }), ofs);
+    const resultado = await flujoToldos.usarCandidato(codigoCorteEditable(review, codigo), review.order.technician,
+      review.corteConfirmado, plano, id, sha256, usuario, async (corteConfirmado, nota) => {
+        const fecha = corteConfirmado.fecha;
+        const actualizado = { ...review, corteConfirmado, updatedAt: fecha, updatedBy: usuario,
+          ediciones: [...(review.ediciones ?? []), { usuario, fecha, nota }] };
+        await workflowStore.saveReview(actualizado, await adjuntarPedido(pdf, actualizado, 'toldos'));
+      }, aprobadoEn);
+    res.json({ ok: true, requiereRevision: resultado.requiereRevision, faltanPlanos: resultado.faltanPlanos, planos: await flujoToldos.estadoRevisado(resultado.corteConfirmado) });
+  } catch (error) { next(error); }
+  finally { soltar(); }
 });
 
 // Fase 2: el corte de los borradores, tal como quedaron en ZWCAD, confirmado para poder guardar para revisión.
@@ -575,6 +622,7 @@ const enviarCorteToldos = registrarRutasEnviosCorte(app, {
     settings: await workflowStore.getSettings(), tipo: 'bot', soloContenido: true })).files,
   // Flujo del DWG, fase 3: con el corte confirmado, el DXF sale del DWG revisado; si cambió después, se pregunta.
   desdeDwg: async (review, cuerpo, usuario) => {
+    const confirmado = review.corteConfirmado;
     const salida = await comprobarCorteNoRegenerado(flujoToldos, review, cuerpo, usuario);
     if ('respuesta' in salida) return salida;
     Object.assign(review, salida.pedido);
@@ -582,9 +630,11 @@ const enviarCorteToldos = registrarRutasEnviosCorte(app, {
     // Pasado a revisión en CoordinaOT y aprobado otra vez después del cambio: sale sin preguntar.
     const ofs = uniqueOfs(pedidoEntrega(review).order.awnings.map((a) => ({ of: String(a?.of || '') })));
     const aprobadoEn = aprobacionDeTodas(await medirFaseGenerar('coordina', () => coordina.statusOf(ofs, { fresh: true })), ofs);
-    const comprobado = await flujoToldos.antesDeMandar(review.corteConfirmado, cuerpo.aceptarCambioCorte === true, usuario, aprobadoEn);
-    if ('respuesta' in comprobado) return comprobado;
-    return { nota: [salida.nota, comprobado.nota].filter(Boolean).join(' '), archivos: [{ type: 'corte-lona', filename: `${codigoEntrega(review)}.dxf`, savedPath: '', contents: Buffer.from(comprobado.dwg.dxf, 'latin1') }] };
+    const comprobado = await flujoToldos.antesDeMandar(confirmado, cuerpo.mandarCorteIgual, usuario, aprobadoEn);
+    if ('respuesta' in comprobado) return { respuesta: { ...comprobado.respuesta, cuerpo: {
+      ...comprobado.respuesta.cuerpo, coordinaUrl: /^https?:\/\//i.test(config.coordinaUrl) ? config.coordinaUrl : null
+    } } };
+    return { nota: [salida.nota, comprobado.nota].filter(Boolean).join(' '), excepcionCorte: comprobado.excepcion, avisos: comprobado.avisos, archivos: [{ type: 'corte-lona', filename: `${codigoEntrega(review)}.dxf`, savedPath: '', contents: Buffer.from(comprobado.dwg.dxf, 'latin1') }] };
   },
   guardar: async (review) => {
     const anterior = await leerPdfParaActualizarDatos(review, await workflowStore.getSettings());
@@ -1566,13 +1616,14 @@ app.post(['/api/reviews', '/api/reviews/:orderCode/guardar-registro'], async (re
         const manuales = await detectarCambiosManualesDwg({
           corteConfirmado: existing?.corteConfirmado,
           borradores: borradoresExistentes.map(b => ({ filename: b.filename, ruta: b.ruta })),
-          escritosBorrador
+          escritosBorrador, contarAusentes: true
         });
         if (manuales.modificadoAMano) {
           return res.status(409).json({
             needsManualDwgConfirmation: true,
-            archivosModificados: manuales.archivosModificados,
-            error: MENSAJE_CAMBIOS_A_MANO
+            archivosModificados: manuales.archivosAusentes ?? manuales.archivosModificados,
+            planoAusente: Boolean(manuales.archivosAusentes?.length),
+            error: manuales.archivosAusentes?.length ? MENSAJE_PLANO_AUSENTE : MENSAJE_CAMBIOS_A_MANO
           });
         }
       }
@@ -1767,7 +1818,10 @@ async function generarArchivosToldos(orderCode, cuerpo, prepararSolo = false) {
     if (review.status === 'PRODUCED' && !cuerpo.soloPdf) return res.json({ ok: true, review, unchanged: true, saved: review.production?.files || [] });
     const destino = review.status === 'PRODUCED' ? { pedido: review } : await medirFaseGenerar('carpetasRed', () => aplicarDestino(review, settings, req.body));
     if (destino.respuesta) return res.status(destino.respuesta.status).json(destino.respuesta.cuerpo);
-    if (necesitaPrepararDestino(review, destino.pedido)) return res.status(409).json({ needsPrepararEntrega: true });
+    if (necesitaPrepararDestino(review, destino.pedido)) return res.status(409).json({
+      needsPrepararEntrega: true, entregaCorte: review.entregaPorPreparar || !review.corteConfirmado ? null : numeroEntrega(review),
+      entregaElegida: numeroEntrega(destino.pedido)
+    });
     review = destino.pedido;
     const decision = generateFilesDecision(review.status);
     if (decision.action === 'unchanged' && !cuerpo.soloPdf) {
@@ -1787,14 +1841,16 @@ async function generarArchivosToldos(orderCode, cuerpo, prepararSolo = false) {
     const approval = await medirFaseGenerar('coordina', () => coordina.statusOf(uniqueOfs(approvalAwnings), { fresh: true }));
     const approvalBlock = generarToldosPermitido(approvalAwnings, approval);
     if (approvalBlock) throw httpError(approval.disponible ? 409 : 503, approvalBlock);
+    const confirmadoAntesDeGenerar = review.corteConfirmado;
     const salida = await medirFaseGenerar('comprobarDwg', () => comprobarCorteNoRegenerado(flujoToldos, review, req.body ?? {}, req.body?.savedBy || review.updatedBy || review.createdBy));
     if ('respuesta' in salida) return res.status(salida.respuesta.status).json(salida.respuesta.cuerpo);
     Object.assign(review, salida.pedido);
-    if (review.corteConfirmado) {
+    if (review.corteConfirmado && !prepararSolo) {
       const aceptacion = await medirFaseGenerar('comprobarDwg', () => flujoToldos.aceptarActual(review.corteConfirmado, req.body?.aceptarHuellaCorte,
         req.body?.savedBy || review.updatedBy || review.createdBy, review.corteNoRegenerado === true));
       if ('respuesta' in aceptacion) return res.status(409).json(aceptacion.respuesta.cuerpo);
-      review.corteConfirmado = aceptacion.corteConfirmado;
+      const huellaAprobada = confirmadoAntesDeGenerar.huellaAprobada ?? confirmadoAntesDeGenerar.huella;
+      review.corteConfirmado = { ...aceptacion.corteConfirmado, huellaAprobada };
       review.corteNoRegenerado = false;
     }
     const reviewer = approvalReviewers(approvalAwnings, aprobacionToldos(approval), formOptions.tecnicos);
@@ -1878,21 +1934,22 @@ async function generarArchivosToldos(orderCode, cuerpo, prepararSolo = false) {
     // Flujo del DWG, fase 4 (Iván, 25/10/2026): con el corte confirmado, el -1.pdf lleva delante las presentaciones de los DWG
     // revisados, con el revisor en el cajetín, y del planteamiento solo lo que se imprime: los toldos que van en el CAD (PVC con
     // corte, no los de corte a mano) sin su hoja de telas, que ya son los CAD; su estructura sí (A5, en la OT). Si las
-    // presentaciones fallan, el planteamiento sale entero, como siempre, y se avisa.
+    // presentaciones fallan, no se publican el PDF ni las reservas.
     const avisos = [];
-    let cad = [];
+    const cad = [];
     if (review.corteConfirmado) {
       try {
         for (const plano of await medirFaseGenerar('comprobarDwg', () => flujoToldos.planosDelDwg(review.corteConfirmado))) {
-          cad.push(await medirFaseGenerar('presentacionesChromium', () => presentacionesPdf(htmlPresentaciones(conRevisor(plano, reviewer || ''), cleanOrder))));
+          const paraImprimir = conRevisor(plano, reviewer || '');
+          if (!presentacionesDxf(paraImprimir).length) throw new Error('El plano no contiene presentaciones.');
+          cad.push(await medirFaseGenerar('presentacionesChromium', () => presentacionesPdf(htmlPresentaciones(paraImprimir, cleanOrder))));
           // Si el DWG lleva algo que el PDF no sabe dibujar, se avisa (Iván, 26/10/2026).
           const faltan = Object.entries(sinDibujarEnPdf(plano)).map(([tipo, cuantas]) => `${cuantas} ${tipo}`);
           if (faltan.length) avisos.push(`El PDF de las presentaciones no lleva algunas cosas del DWG (${faltan.join(', ')}): revísalo con el DWG.`);
         }
       } catch (error) {
-        cad = [];
         console.error(`Pedido ${cleanOrder}: no se pudieron sacar las presentaciones del CAD:`, error);
-        avisos.push(`${cleanOrder}-1.pdf se ha guardado sin las presentaciones del CAD (con la hoja de telas de la web): ${error.message}`);
+        throw httpError(409, 'No se ha podido sacar el plano del CAD en el PDF. Avisa a informática.');
       }
     }
     const enElCad = new Set((review.corteLona?.toldos ?? []).filter((t) => !t.manual).map((t) => t.letra));
@@ -1971,7 +2028,7 @@ app.post('/api/reviews/:orderCode/produccion', tiemposGenerar('produccion', sani
       { nombre: 'PDF y reservas de RPS', preparar: () => pdf },
       ...(conCorte ? [
         { nombre: 'Plano', preparar: () => prepararPlanoProduccion({ confirmado: pedido.corteConfirmado, confirmOverwrite: entrada.confirmPlanoOverwrite === true,
-          preparar: async () => { const p = await prepararArchivosCorte({ order: pedidoEntrega(pedido).order, corteLona: pedido.corteLona, settings, oda, tipo: 'plano', codigoSalida: codigoAnual(pedido) }); return { ficheros: p.files, avisos: p.avisos }; },
+          preparar: async () => { const p = await prepararArchivosCorte({ order: pedidoEntrega(pedido).order, corteLona: pedido.corteLona, settings, oda, tipo: 'plano', codigoSalida: codigoAnual(pedido), carpeta: carpetasPlanosToldos(settings.corteLonaPlanoDirectory, codigoAnual(pedido), pedido.order.technician).toldos }); return { ficheros: p.files, avisos: p.avisos }; },
           escribir: async files => { for (const f of files) { await fs.mkdir(path.dirname(f.savedPath), { recursive: true }); await writeFileAtomic(f.savedPath, f.contents, { conservarAnterior: true }); } } }) },
         { nombre: settings.corteDirectoEnabled ? 'DXF y CMT a la máquina' : 'DXF al bot', preparar: () => enviarCorteToldos(codigo, { ...entrada, usuario: entrada.savedBy, destino: 'bot', confirmOverwrite: entrada.confirmDxfOverwrite === true }, true) },
       ] : []),
@@ -1987,6 +2044,9 @@ app.post('/api/reviews/:orderCode/produccion', tiemposGenerar('produccion', sani
   } catch (error) { next(error); }
   finally { generationLocks.delete(codigo); }
 });
+registrarEstructuraToldos(app, { obtener: codigo => workflowStore.getReview(codigo), ajustes: () => workflowStore.getSettings(),
+  calcular: calculateConfiguredOrder, opcionesPdf: opcionesHojaTelas, enviarPdf, locks: generationLocks });
+
 app.post('/api/reviews/:orderCode/plano', async (req, res, next) => {
   const codigo = sanitizeOrderCode(req.params.orderCode);
   if (generationLocks.has(codigo)) return res.status(409).json({ error: 'Este pedido está ocupado.' });
@@ -1999,7 +2059,7 @@ app.post('/api/reviews/:orderCode/plano', async (req, res, next) => {
     const { order } = pedidoEntrega(pedido);
     if (letrasCorteCambiadas(order, pedido.corteLona)) throw httpError(409, 'Han cambiado las letras de los toldos. Regenera el corte antes de guardar el plano.');
     const plan = await prepararPlanoProduccion({ confirmado: pedido.corteConfirmado, confirmOverwrite: req.body?.confirmOverwrite === true,
-      preparar: async () => { const p = await prepararArchivosCorte({ order: pedidoEntrega(pedido).order, corteLona: pedido.corteLona, settings, oda, tipo: 'plano', codigoSalida: codigoAnual(pedido) }); return { ficheros: p.files, avisos: p.avisos }; },
+      preparar: async () => { const p = await prepararArchivosCorte({ order: pedidoEntrega(pedido).order, corteLona: pedido.corteLona, settings, oda, tipo: 'plano', codigoSalida: codigoAnual(pedido), carpeta: carpetasPlanosToldos(settings.corteLonaPlanoDirectory, codigoAnual(pedido), pedido.order.technician).toldos }); return { ficheros: p.files, avisos: p.avisos }; },
       escribir: async files => { for (const f of files) { await fs.mkdir(path.dirname(f.savedPath), { recursive: true }); await writeFileAtomic(f.savedPath, f.contents, { conservarAnterior: true }); } } });
     const r = plan.status === 200 && plan.ejecutar ? await plan.ejecutar() : plan;
     res.status(r.status).json(r.cuerpo);

@@ -29,6 +29,8 @@ export type ConfirmOptions = {
   alternativeTone?: 'danger' | 'neutral';
   tone?: DialogTone;
   details?: string[];
+  motivoAlternativo?: (motivo: string) => void;
+  confirmHref?: string;
 };
 
 export type Notify = (message: string, options?: NotifyOptions) => void;
@@ -241,6 +243,7 @@ function ConfirmationDialog({ dialog, onResolve }: { dialog: ActiveDialog; onRes
   const hostRef = useRef<HTMLDialogElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const [motivo, setMotivo] = useState('');
 
   // Mientras está abierto; el evento «close» nativo que llega después de desmontarlo no
   // debe resolver otra confirmación encadenada.
@@ -280,7 +283,7 @@ function ConfirmationDialog({ dialog, onResolve }: { dialog: ActiveDialog; onRes
         return;
       }
       if (event.key !== 'Tab') return;
-      const focusable = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled)') || []);
+      const focusable = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), textarea, a[href]') || []);
       const first = focusable[0];
       const last = focusable.at(-1);
       if (!first || !last) return;
@@ -337,12 +340,20 @@ function ConfirmationDialog({ dialog, onResolve }: { dialog: ActiveDialog; onRes
             {dialog.details.map((detail, index) => <li key={`${detail}-${index}`}>{detail}</li>)}
           </ul>
         )}
+        {dialog.motivoAlternativo && <label className="motivo-mandar-corte">
+          Motivo para mandar igual
+          <textarea value={motivo} maxLength={1000} rows={2} onChange={event => setMotivo(event.target.value)} />
+        </label>}
         <div className="confirmation-actions">
           <button ref={cancelRef} className="ghost-button" type="button" onClick={() => onResolve('cancel')}>{dialog.cancelLabel || 'Cancelar'}</button>
           {dialog.alternativeLabel && (
-            <button className={dialog.alternativeTone === 'neutral' ? 'ghost-button boton-3d' : 'danger-button boton-3d'} type="button" onClick={() => onResolve('alternative')}>{dialog.alternativeLabel}</button>
+            <button className={dialog.alternativeTone === 'neutral' ? 'ghost-button boton-3d' : 'danger-button boton-3d'} type="button" disabled={Boolean(dialog.motivoAlternativo && !motivo.trim())}
+              onClick={() => { dialog.motivoAlternativo?.(motivo.trim()); onResolve('alternative'); }}>{dialog.alternativeLabel}</button>
           )}
-          <button className={tone === 'danger' ? 'danger-button boton-3d' : 'primary-button boton-3d'} type="button" onClick={() => onResolve('confirm')}>{dialog.confirmLabel || 'Continuar'}</button>
+          <button className={tone === 'danger' ? 'danger-button boton-3d' : 'primary-button boton-3d'} type="button" onClick={() => {
+            if (dialog.confirmHref) window.open(dialog.confirmHref, '_blank', 'noopener,noreferrer');
+            onResolve('confirm');
+          }}>{dialog.confirmLabel || 'Continuar'}</button>
         </div>
       </section>
     </div>

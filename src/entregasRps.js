@@ -41,7 +41,9 @@ export async function catalogoEntregas(pedido, ajustes) {
       const entrega = datos && entregasPedido(datos).find(e => e.numero === numero);
       const esPvc = datos ? inicioSerie(datos) === 10 : numero >= 10;
       if (esPvc !== (inicioSerie(pedido) === 10)) continue;
-      conocidos.set(numero, { ...entrega, numero, fecha: entrega?.fecha ?? (await fs.stat(fichero)).mtime.toISOString(), ofs: entrega?.ofs ?? [],
+      const fecha = entrega?.fecha ?? (await fs.stat(fichero)).mtime.toISOString();
+      const pdfManualReciente = pedido.kind === 'toldos-testar-review' && !datos && Date.parse(fecha) > Date.parse(pedido.createdAt);
+      conocidos.set(numero, { ...entrega, numero, fecha, ...(pdfManualReciente ? { pdfManualReciente } : {}), ofs: entrega?.ofs ?? [],
         modelos: modelos(entrega?.instantanea ?? datos), origen: datos ? 'Web' : 'Excel antiguo',
         archivos: [{ filename: nombre, savedPath: fichero }] });
     }
@@ -54,7 +56,7 @@ export async function catalogoEntregas(pedido, ajustes) {
     (pedido.presentacionesPdf?.numero === numeroEnCurso || pedido.production?.files?.some(f => f.type === 'pdf' && f.filename.endsWith('-' + numeroEnCurso + '.pdf')));
   const pasos = pasosEntrega({ ...pedido, siguienteEntrega: pdfEnCurso ? numeroEnCurso : siguiente });
   const recomendado = (pdfEnCurso ? { numero: numeroEnCurso, modo: 'sustituir' } : pedido.destinoEntrega ?? pasos[0]) ?? { numero: pedido.entregaActual ?? siguiente, modo: 'nuevo', ofs: [] };
-  return { existentes, siguiente, recomendado, pasos };
+  return { existentes, siguiente, recomendado, pasos, ...(pedido.kind === 'toldos-testar-review' ? { entregaCorte: numeroEntrega(pedido) } : {}) };
 }
 
 function modelos(p) {

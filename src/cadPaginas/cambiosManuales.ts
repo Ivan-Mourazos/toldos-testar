@@ -23,6 +23,7 @@ export interface AlmacenEscritos {
   borrar(clave: string): Promise<void>;
 }
 
+export const MENSAJE_PLANO_AUSENTE = 'Falta el DWG guardado. Un corte nuevo no recupera los retoques de ZWCAD.';
 export const MENSAJE_CAMBIOS_A_MANO = 'El DWG tiene cambios hechos a mano; si regeneras se pierden';
 
 const claveEscritosBorrador = (orderCode: string) => `${orderCode}-escritos`;
@@ -121,9 +122,27 @@ async function archivoModificadoAMano(ruta: string, esperado: RegistroArchivoEsc
   return Number.isFinite(fechaGuardadoMs) && info.mtimeMs > fechaGuardadoMs + 5_000;
 }
 
+export type EstadoPlanoRevisado = 'ok' | 'falta' | 'cambiado' | 'inaccesible';
+
+export async function estadoArchivoRevisado(ruta: string, esperado: RegistroArchivoEscrito | undefined, fecha: string,
+  existe: (ruta: string) => Promise<boolean>): Promise<EstadoPlanoRevisado> {
+  try {
+    if (!await existe(ruta)) return (await fs.stat(path.dirname(ruta))).isDirectory() ? 'falta' : 'inaccesible';
+    const actual = await huellaArchivoEnDisco(ruta);
+    if (!actual) return 'falta';
+    const cambiado = esperado
+      ? actual.size !== esperado.size || actual.mtimeMs !== esperado.mtimeMs || actual.sha256 !== esperado.sha256
+      : actual.mtimeMs > Date.parse(fecha) + 5000;
+    return cambiado ? 'cambiado' : 'ok';
+  } catch {
+    return 'inaccesible';
+  }
+}
+
 export interface ResultadoCambiosManuales {
   modificadoAMano: boolean;
   archivosModificados: string[];
+  archivosAusentes?: string[];
 }
 
 /**
@@ -133,15 +152,18 @@ export interface ResultadoCambiosManuales {
 export async function detectarCambiosManualesDwg({
   corteConfirmado,
   borradores = [],
-  escritosBorrador = []
+  escritosBorrador = [],
+  contarAusentes = false
 }: {
   corteConfirmado?: CorteConfirmadoConEscritos | null;
   borradores?: Array<{ filename: string; ruta: string }>;
   escritosBorrador?: RegistroArchivoEscrito[];
+  contarAusentes?: boolean;
 }): Promise<ResultadoCambiosManuales> {
   const archivosModificados: string[] = [];
 
   if (corteConfirmado) {
+    const archivosAusentes: string[] = [];
     const planos = planosDe(corteConfirmado);
     const porRuta = new Map<string, RegistroArchivoEscrito>();
     const porNombre = new Map<string, RegistroArchivoEscrito>();
@@ -152,11 +174,19 @@ export async function detectarCambiosManualesDwg({
     const fechaMs = corteConfirmado.fecha ? Date.parse(corteConfirmado.fecha) : NaN;
     for (const p of planos) {
       const esperado = porRuta.get(rutaNormal(p.plano)) ?? porNombre.get(p.filename.toLowerCase());
+      if (contarAusentes && !await fs.stat(p.plano).then(s => s.isFile(), error => {
+        if (error.code === 'ENOENT') return false;
+        throw error;
+      })) {
+        archivosAusentes.push(p.filename);
+        continue;
+      }
       if (await archivoModificadoAMano(p.plano, esperado, fechaMs)) {
         archivosModificados.push(p.filename);
       }
     }
-    if (archivosModificados.length) return { modificadoAMano: true, archivosModificados };
+    if (archivosModificados.length || archivosAusentes.length) return { modificadoAMano: true, archivosModificados,
+      ...(archivosAusentes.length ? { archivosAusentes } : {}) };
   }
 
   if (borradores.length) {

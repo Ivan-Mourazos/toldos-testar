@@ -220,7 +220,7 @@ function CalculatedReviewPreview({ review, order, parameters, onClose }: {
   );
 }
 
-function PreviewShell({ title, refreshing, retry = false, onRefresh, onClose, children }: {
+export function PreviewShell({ title, refreshing, retry = false, onRefresh, onClose, children }: {
   title: string;
   refreshing: boolean;
   retry?: boolean;

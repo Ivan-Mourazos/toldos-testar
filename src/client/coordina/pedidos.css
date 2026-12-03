@@ -773,3 +773,19 @@ button.orders-code:focus-visible { outline: 2px solid var(--color-brand-400); ou
    Sobre la píldora verde o ámbar del cálculo llega a 5:1; ✓ y • se quedan del color de la
    píldora, porque el cian de «aprobada» (cian-700) no llega a 4,5:1 sobre el verde. */
 .orders-chip-coordina.is-returned { color: var(--error-texto); }
+
+.review-reader-title .familia-tag {
+  background: transparent;
+  padding-inline: 0;
+  color: var(--text-muted);
+}
+
+.review-readonly-order .awning-header-status {
+  border-radius: 4px;
+}
+
+.review-readonly-order .awning-header-status.badge-ok {
+  background: transparent;
+  border-color: transparent;
+  padding-inline: 0;
+}

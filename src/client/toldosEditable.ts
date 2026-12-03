@@ -23,8 +23,8 @@ export async function decidirCortePendiente(datos: CortePendiente, preguntar: As
 }
 
 /** La misma decisión en las fichas de toldos, puertas y remolques, antes de guardar o escribir. */
-export async function regenerarCortePedido(preguntar: AskForConfirmation, guardar: () => void | Promise<void>) {
-  if (await preguntar({ title: 'Regenerar corte', message: 'Se perderán los retoques de ZWCAD. El corte nuevo se guardará con el pedido.',
+export async function regenerarCortePedido(preguntar: AskForConfirmation, guardar: () => void | Promise<void>, faltaPlano = false) {
+  if (await preguntar({ title: 'Regenerar corte', message: faltaPlano ? 'Falta el DWG guardado. Un corte nuevo no recupera los retoques de ZWCAD.' : 'Se perderán los retoques de ZWCAD. El corte nuevo se guardará con el pedido.',
     confirmLabel: 'Sí, regenerar', cancelLabel: 'Cancelar', tone: 'warning' }) === 'confirm') await guardar();
 }
 
@@ -70,9 +70,9 @@ export async function abrirCorteGuardado(ruta: string, cuerpo?: Record<string, u
 /** El servidor no ha guardado nada (pedido generado sin cambios): no se dice «Guardado» (Iván, 23/11/2026, AR2605256). */
 export const AVISO_SIN_CAMBIOS = 'Este pedido ya está generado y no ha cambiado: no se ha guardado nada. Para rehacer el corte con lo que ves, usa «Regenerar corte».';
 
-export function confirmarRegeneracionDwg(preguntar: AskForConfirmation, datos: { error?: string; archivosModificados?: string[] }) {
+export function confirmarRegeneracionDwg(preguntar: AskForConfirmation, datos: { error?: string; archivosModificados?: string[]; planoAusente?: boolean }) {
   return preguntar({
-    title: 'El DWG tiene cambios hechos a mano',
+    title: datos.planoAusente ? 'Falta el DWG guardado' : 'El DWG tiene cambios hechos a mano',
     message: datos.error || 'Si regeneras el corte, se perderán los cambios de ZWCAD.',
     details: datos.archivosModificados,
     confirmLabel: 'Regenerar igual', cancelLabel: 'Cancelar', tone: 'warning',

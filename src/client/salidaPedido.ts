@@ -1,7 +1,7 @@
 import { textoAvisoStock } from '../stockLonaAviso.js';
 import type { DestinoEntrega } from '../entregasTipos';
 import type { AskForConfirmation, Notify } from './components/NotificationCenter';
-import { decidirCortePendiente } from './toldosEditable';
+import { decidirCortePendiente, guardarToldosEditable } from './toldosEditable';
 
 export interface LonaAprobada { codigo: string; ml: number; ofs?: string[] }
 export interface PropuestaStockLona {
@@ -42,7 +42,16 @@ export async function ejecutarSalidaPedido({ ruta, usuario, preguntar, notify, c
         entrada.confirmBot = true; continue;
       }
       if (respuesta.status === 409 && datos.needsPrepararEntrega) {
-        notify('Esta entrega necesita preparar su corte. Regenera el corte, revísalo y vuelve a pasar el pedido a producción.', { tone: 'warning' });
+        const mensaje = avisoPrepararEntrega(datos);
+        notify(mensaje, { tone: 'warning' });
+        if (guardado && destinoEntrega && await preguntar({ title: 'Preparar la entrega ' + destinoEntrega.numero,
+          message: mensaje + ' Si regeneras ahora, revisa el nuevo plano antes de continuar.',
+          confirmLabel: 'Regenerar corte', cancelLabel: 'Cancelar', tone: 'warning' }) === 'confirm') {
+          const preparado = await guardarToldosEditable({ ...guardado.cuerpo, savedBy: guardado.usuario, destinoEntrega,
+            confirmarEntrega: true, confirmarEntradaEntrega: true, confirmOverwrite: true, decisionCorte: 'regenerar' },
+          preguntar, async () => {}, guardado.ruta);
+          if (preparado) { actualizado?.(); notify('Corte regenerado. Revísalo antes de continuar.', { tone: 'info' }); }
+        }
         return;
       }
       if (respuesta.status === 409 && datos.corteNoRegenerado && guardado) {
@@ -50,6 +59,21 @@ export async function ejecutarSalidaPedido({ ruta, usuario, preguntar, notify, c
         if (permiso === null) return;
         if (!permiso) { notify('Corte regenerado. Revísalo antes de continuar con la entrega.', { tone: 'info' }); return; }
         entrada.aceptarCorteNoRegenerado = permiso;
+        continue;
+      }
+      if (respuesta.status === 409 && datos.cambioCorte && datos.requiereMotivo) {
+        let motivo = '';
+        const decision = await preguntar({ title: 'El corte cambió tras aprobar', message: datos.error,
+          confirmLabel: 'Volver a revisión', alternativeLabel: 'Mandar igual', cancelLabel: 'Cancelar', tone: 'warning',
+          motivoAlternativo: texto => { motivo = texto; } });
+        if (decision === 'confirm') {
+          const abrir = typeof datos.coordinaUrl === 'string' && /^https?:\/\//i.test(datos.coordinaUrl);
+          await preguntar({ title: 'Volver a revisión', message: 'Envío cancelado. Devuelve las OF a revisión en CoordinaOT. Cuando se aprueben otra vez, podrás mandar el corte.',
+            confirmLabel: abrir ? 'Abrir CoordinaOT' : 'Entendido', confirmHref: abrir ? datos.coordinaUrl : undefined, cancelLabel: 'Cerrar' });
+          return;
+        }
+        if (decision !== 'alternative' || !motivo) return;
+        entrada.mandarCorteIgual = { huella: datos.huella, motivo };
         continue;
       }
       if (respuesta.status === 409 && datos.cambioCorte) {
@@ -105,4 +129,11 @@ export async function ejecutarSalidaPedido({ ruta, usuario, preguntar, notify, c
       return;
     }
   } catch (error) { notify(error instanceof Error ? error.message : 'No se pudo completar la salida del pedido.', { tone: 'error' }); }
+}
+
+export function avisoPrepararEntrega({ entregaCorte, entregaElegida }: { entregaCorte?: number | null; entregaElegida?: number }) {
+  if (!entregaElegida) return 'Esta entrega necesita preparar su corte. Regenera el corte, revísalo y vuelve a pasar el pedido a producción.';
+  if (!entregaCorte) return 'La entrega ' + entregaElegida + ' todavía no tiene el corte preparado. Regenera el corte y revísalo.';
+  if (entregaCorte === entregaElegida) return 'El corte preparado es de la entrega ' + entregaCorte + ', pero ha cambiado la selección de OF. Regenera el corte y revísalo.';
+  return 'El corte está preparado para la entrega ' + entregaCorte + '. Has elegido la entrega ' + entregaElegida + ': regenera el corte para esa entrega y revísalo.';
 }

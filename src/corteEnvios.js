@@ -16,7 +16,7 @@ const fallo = (codigo, mensaje) => Object.assign(new Error(mensaje), { statusCod
 
 /** Destinos y registro comunes a cualquier producto. Los adaptadores solo calculan el DXF y guardan el pedido. */
 export async function enviarCorte({ pedido, order, settings, usuario, destino, confirmBot = false, confirmOverwrite = false,
-  elementos, coordina, comprobarCorte, preparar, guardarRegistro, obtenerActual = async () => pedido, tecnicoDestino, prepararSolo = false, ahora = () => new Date(), nombres = AWNING_NOUNS, nota = '', pilotoCmt = pilotoCmtConfigurado, convertir = dxfACmt }) {
+  elementos, coordina, comprobarCorte, preparar, guardarRegistro, obtenerActual = async () => pedido, tecnicoDestino, prepararSolo = false, ahora = () => new Date(), nombres = AWNING_NOUNS, nota = '', excepcionCorte = undefined, avisos = [], pilotoCmt = pilotoCmtConfigurado, convertir = dxfACmt }) {
   if (!settings.productionEnabled) throw fallo(403, 'Modo simulación: no se ha escrito ni enviado el corte.');
   if (!usuario) throw fallo(400, 'Elige quién eres en «Soy» antes de mandar o guardar el corte.');
   const desdeHistorial = destino === 'maquina';
@@ -69,14 +69,14 @@ export async function enviarCorte({ pedido, order, settings, usuario, destino, c
     const fecha = ahora().toISOString();
     // `nota`: lo que hay que recordar del envío, p. ej. que el corte del DWG cambió después de revisarlo.
     const numero = (pedido.enviosCorte ?? []).filter(e => e.destino === destino).length + 1;
-    const envio = { id: randomUUID(), numero, entrega: numeroEntrega(pedido), fecha, usuario, destino, carpeta, ...(parcial ? { parcial: true } : {}), ...(nota ? { nota } : {}),
+    const envio = { id: randomUUID(), numero, entrega: numeroEntrega(pedido), fecha, usuario, destino, carpeta, ...(parcial ? { parcial: true } : {}), ...(nota ? { nota } : {}), ...(excepcionCorte ? { excepcionCorte } : {}),
       archivos: escritos.map(({ filename, savedPath, contents }) => ({ filename, savedPath, ...(/\.dxf$/i.test(filename) ? { dxfBase64: Buffer.from(contents).toString('base64') } : {}) })) };
     const actualizado = { ...pedido, updatedAt: fecha, enviosCorte: [...(pedido.enviosCorte || []), envio] };
     try { await guardarRegistro(actualizado); }
     catch (error) {
       throw fallo(500, `El corte ya se ha escrito en «${carpeta}», pero no se pudo registrar el envío. Avisa a informática antes de repetirlo. ${error.message}`);
     }
-    return { status: 200, cuerpo: { ok: true, ...(destino === 'maquina' ? { mensaje: 'DXF y CMT mandados a la máquina de corte.' } : {}), envio, enviosCorte: actualizado.enviosCorte } };
+    return { status: 200, cuerpo: { ok: true, ...(destino === 'maquina' ? { mensaje: 'DXF y CMT mandados a la máquina de corte.' } : {}), envio, enviosCorte: actualizado.enviosCorte, ...(avisos.length ? { avisos } : {}) } };
   }
   const publicacion = await publicarArchivosCorte({ files, carpeta, confirmOverwrite, crearCarpetas: destino !== 'bot',
     registrar: async (publicados, parcial) => { escritos = publicados; return registrarSalida(parcial); } });

@@ -61,3 +61,123 @@
 .lonas-entrega-elegir > p { margin: 0 0 4px; }
 .lonas-entrega-elegir ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
 .lonas-entrega-elegir li { display: flex; flex-direction: column; align-items: start; gap: 4px; }
+
+.planos-corte-toldos {
+  display: grid;
+  gap: .35rem;
+  margin-block: .5rem;
+}
+
+.ruta-plano-toldos {
+  overflow-wrap: anywhere;
+}
+
+.accion-plano-texto,
+.buscar-plano-boton {
+  appearance: none;
+  background: transparent;
+  font: inherit;
+  white-space: nowrap;
+}
+
+.accion-plano-texto {
+  border: 0;
+  padding: 4px 0;
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: .15em;
+  cursor: pointer;
+}
+
+.accion-plano-texto:disabled,
+.accion-plano-no-disponible {
+  color: var(--text-muted);
+  cursor: default;
+  text-decoration: none;
+}
+
+.buscar-plano-boton {
+  padding: 4px 9px;
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.buscar-plano-boton:hover {
+  background: var(--surface-2);
+}
+
+.motivo-mandar-corte {
+  display: grid;
+  gap: .35rem;
+  margin-block: .75rem;
+}
+
+.buscar-plano-toldos td:nth-child(2) {
+  max-width: 24rem;
+  overflow-wrap: anywhere;
+}
+
+.buscar-plano-toldos[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.buscar-plano-contenido {
+  min-height: 0;
+  overflow: auto;
+  padding-inline: 1px;
+}
+
+.buscar-plano-contenido > button {
+  margin-block: .75rem;
+}
+
+.buscar-plano-toldos > footer {
+  padding-top: .75rem;
+}
+
+.buscar-plano-toldos .cortes-del-plano .cmt-vista-corte svg {
+  height: clamp(170px, 30vh, 300px);
+  min-height: 0;
+}
+
+.buscar-plano-tabla tbody tr {
+  position: relative;
+}
+
+.buscar-plano-toldos .buscar-plano-tabla label {
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+
+.buscar-plano-tabla td:first-child {
+  min-width: 13rem;
+}
+
+.buscar-plano-tabla label:has(input:enabled)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+
+.buscar-plano-tabla input {
+  flex: none;
+}
+
+.buscar-plano-tabla tbody tr:hover:not(:has(input:disabled)),
+.buscar-plano-tabla tr:has(input:checked) {
+  background: var(--surface-2);
+}
+
+.buscar-plano-tabla tr:has(input:checked) > td:first-child {
+  box-shadow: inset 3px 0 var(--control-active-border);
+}
+
+.buscar-plano-tabla tr:has(input:focus-visible) {
+  outline: 2px solid var(--control-active-border);
+  outline-offset: -2px;
+}

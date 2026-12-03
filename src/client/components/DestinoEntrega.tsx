@@ -5,9 +5,10 @@ import { aprobarLonas, LonasEntrega, type LonaEditable } from './LonasEntrega';
 
 export interface CatalogoEntregas {
   siguiente: number;
+  entregaCorte?: number;
   recomendado: Destino;
   pasos: { numero: number; modo: string; ofs: string[] }[];
-  existentes: { numero: number; fecha?: string; ofs: string[]; modelos?: string[]; origen: string; archivos: { filename: string }[] }[];
+  existentes: { numero: number; fecha?: string; ofs: string[]; modelos?: string[]; origen: string; pdfManualReciente?: boolean; archivos: { filename: string }[] }[];
 }
 
 export function OpcionesEntrega({ datos, destino, elegir }: { datos: CatalogoEntregas; destino: Destino; elegir: (d: Destino) => void }) {
@@ -16,7 +17,7 @@ export function OpcionesEntrega({ datos, destino, elegir }: { datos: CatalogoEnt
     <p>Planteamientos que ya hay en RPS y en la web para este pedido:</p>
     {datos.existentes.length ? <table><thead><tr><th>Número</th><th>Fecha</th><th>OF y modelos</th></tr></thead><tbody>
       {datos.existentes.map(e => <tr key={e.numero}><td>-{e.numero}</td><td>{e.fecha ? new Date(e.fecha).toLocaleString('es-ES') : 'Sin fecha'}</td>
-        <td>{e.origen === 'Excel antiguo' ? 'Excel antiguo' : [e.ofs.join(', '), e.modelos?.join(', ')].filter(Boolean).join(' · ') || 'Web · sin datos de OF'}</td></tr>)}
+        <td>{e.pdfManualReciente ? 'PDF guardado a mano hoy: ¿es este mismo pedido?' : e.origen === 'Excel antiguo' ? (datos.entregaCorte === undefined ? e.origen : 'PDF anterior sin datos del pedido') : [e.ofs.join(', '), e.modelos?.join(', ')].filter(Boolean).join(' · ') || 'Web · sin datos de OF'}</td></tr>)}
     </tbody></table> : <p>No hay planteamientos anteriores.</p>}
     {datos.pasos.length > 1 && <p className="aviso-flujo-editable">Hay varias entregas pendientes. Se generan en pasos separados: {datos.pasos.map(p => `-${p.numero} (OF ${p.ofs.join(', ')})`).join('; ')}. Después de este paso, el pedido seguirá pendiente.</p>}
     {correccion && <p>Corregir OF ya generadas conserva el mismo número: sustituye -{correccion.numero}. Solo las OF nuevas pueden abrir otra entrega.</p>}
@@ -79,7 +80,13 @@ export function ElegirDestinoEntrega({ ruta, rutaStock, codigo, preguntar, cance
       const existente = datos.existentes.find(e => e.numero === destino.numero);
       const nombre = /^AR(\d{2})(\d{5})/.exec(codigo);
       const pdf = nombre ? `AR.${nombre[1]}.${nombre[2]}-${destino.numero}.pdf` : `${codigo}-${destino.numero}.pdf`;
-      const eleccion = await preguntar({ title: `Sustituir la entrega ${destino.numero}`, message: `Se sustituirá ${pdf} y sus archivos de corte. Las reservas de las OF de esta entrega se volverán a subir y RPS sustituirá las suyas.`,
+      const otroCorte = datos.entregaCorte && datos.entregaCorte !== destino.numero;
+      const mensaje = existente?.pdfManualReciente
+        ? 'Se sustituirá ' + pdf + '. ' + (otroCorte
+          ? 'El corte está preparado para la entrega ' + datos.entregaCorte + '. Antes de sustituir este PDF tendrás que regenerar y revisar el corte de la entrega ' + destino.numero + '.'
+          : 'El corte preparado ya corresponde a esta entrega.')
+        : `Se sustituirá ${pdf} y sus archivos de corte. Las reservas de las OF de esta entrega se volverán a subir y RPS sustituirá las suyas.`;
+      const eleccion = await preguntar({ title: `Sustituir la entrega ${destino.numero}`, message: mensaje,
         details: [...new Set([pdf, `${codigo}-${destino.numero}.dwg / .dxf`, ...(existente?.archivos.map(a => a.filename) ?? [])])], confirmLabel: 'Sí, sustituir archivos', cancelLabel: 'Cancelar', tone: 'danger' });
       if (eleccion !== 'confirm') { cancelar(); return; }
     }

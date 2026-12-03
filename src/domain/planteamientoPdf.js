@@ -89,7 +89,7 @@ const fonts = hasEmbeddedFonts
 export async function buildOrderPlanteamientoPdf(opciones) {
   // Los llamadores antiguos de exportación también deben dejar un pedido recuperable dentro.
   let review = opciones.review;
-  if (!review) {
+  if (!review && opciones.adjuntarRevision !== false) {
     const codigo = String(opciones.order.orderCode ?? '').replace(/[^A-Z0-9_-]+/gi, '') || 'SIN-PEDIDO';
     review = createReviewPackage({ order: { ...opciones.order, orderCode: codigo },
       calculation: { ofs: opciones.calculation?.ofs ?? [], diagnostics: opciones.calculation?.diagnostics ?? [] } });
