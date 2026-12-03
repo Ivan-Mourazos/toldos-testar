@@ -654,6 +654,8 @@ function calcularDerivadaSinEt7038(p: Puerta): ResultadoPuerta {
     if (!destino) aviso('VENTANA_EMPATE',`Ventana ${i+1}: cruza un empate o un remate del paño.`);
     else destino.pieza.huecos.push({ ...v,x:v.x+lateral,y:n(v.y-destino.desde) });
     const cristal = agregar(pieza(`Cristal ${i+1}`,'cristal',v.ancho+4,v.alto+4,p.materialCristal,p.rolloCristal));
+    // El cristal de una ventana se corta en horizontal, como va en la puerta (Iván, 03/12/2026, AR2605862).
+    if (cristal.alto <= cristal.rollo) cristal.sinGiro = true;
     cristal.radio=v.radioCristal;
   }
   if (p.modelo === 'PUERTAENR' && p.enrollable.ventanasPequenas && !p.ventanas.length) aviso('VENTANAS', 'Añade las ventanas pequeñas del dibujo o elige puerta ciega.');

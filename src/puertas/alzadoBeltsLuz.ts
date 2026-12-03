@@ -21,6 +21,24 @@ function cotaV(x: number, y1: number, y2: number, linea: number, estilo: CotaAlz
   };
 }
 
+/** Rayas como en Portanova (Iván, 03/12/2026, AR2605862): rosa solo en los bordes de arriba y abajo y en los sacos
+ * sueltos; con pestaña de 3 cm, su contorno a la izquierda del bajo. */
+function bordesComoPortanova(formas: FormaAlzado[], F: number, H: number, altoPestana: number) {
+  formas.push({ tipo: 'linea', clase: 'puerta-referencia', x1: 0, y1: 0, x2: F, y2: 0 });
+  formas.push({ tipo: 'linea', clase: 'puerta-referencia', x1: altoPestana ? -3 : 0, y1: H, x2: F, y2: H });
+  if (altoPestana) formas.push({ tipo: 'polilinea', clase: 'puerta-referencia', puntos: [[0, H - altoPestana], [-3, H - altoPestana], [-3, H]] });
+}
+/** Cada E.T. como en Portanova: el borde en «borrar», el eje del tubo, la soldadura en rojo y la flecha FLECHA2 hacia
+ * el eje (Iván, 03/12/2026). */
+function etComoPortanova(formas: FormaAlzado[], F: number, y: number, altoE: number, margen: number) {
+  const ym = y + altoE / 2;
+  formas.push({ tipo: 'linea', clase: 'puerta-borrar', x1: 0, y1: y - altoE / 2, x2: F, y2: y - altoE / 2 });
+  formas.push({ tipo: 'linea', clase: 'puerta-eje', x1: 0, y1: y, x2: F, y2: y });
+  formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: margen, y1: ym, x2: F - margen, y2: ym });
+  formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: F / 2, y1: ym, x2: F / 2, y2: ym - 1 });
+  formas.push({ tipo: 'poligono', clase: 'puerta-marca', puntos: [[F / 2 + .8, ym - 1], [F / 2, ym - 2.53], [F / 2 - .8, ym - 1]] });
+}
+
 /** Alzado en cm (y hacia abajo, compatible con SVG y con escribirPlanoAraujo para DWG/DXF) de Belts Vigo. */
 export function alzadoBelts(p: Puerta, r: ResultadoPuerta, letra = 'A'): GeometriaAlzado {
   const F = p.frente > 0 ? p.frente : 300;
@@ -33,9 +51,9 @@ export function alzadoBelts(p: Puerta, r: ResultadoPuerta, letra = 'A'): Geometr
 
   // Contorno del cuerpo
   formas.push({ tipo: 'rect', clase: 'puerta-lona', x: 0, y: 0, ancho: F, alto: H });
+  bordesComoPortanova(formas, F, H, b.bajoEt > 0 && b.pestana3 ? b.bajoEt : 0);
   // Pestaña 3 cm y E.T. inferior integrada
   if (b.bajoEt > 0) {
-    formas.push({ tipo: 'rect', clase: 'puerta-referencia', x: b.pestana3 ? -3 : 0, y: H - b.bajoEt, ancho: F + (b.pestana3 ? 3 : 0), alto: b.bajoEt });
     formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: 0, y1: H - b.bajoEt, x2: F, y2: H - b.bajoEt });
     formas.push({ tipo: 'texto', x: F / 2, y: H - b.bajoEt / 2 + 2, lineas: [b.etiquetaEtInferior || 'E.T. INFERIOR'], ancla: 'middle', tamano: Math.min(5.5, b.bajoEt * 0.45) });
     if (b.pestana3) {
@@ -47,14 +65,13 @@ export function alzadoBelts(p: Puerta, r: ResultadoPuerta, letra = 'A'): Geometr
   // Cabecera
   if (enr) {
     if (b.cabecera === 'varilla') {
-      formas.push({ tipo: 'linea', clase: 'puerta-referencia', x1: 0, y1: 0, x2: F, y2: 0 });
       formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: p.margenMarcas, y1: 3.5, x2: F - p.margenMarcas, y2: 3.5 });
       formas.push({ tipo: 'texto', x: F / 2, y: -7, lineas: ['VARILLA NEGRA (4,5)'], ancla: 'middle', tamano: 6.5 });
     } else {
       formas.push({ tipo: 'texto', x: F / 2, y: -7, lineas: ['AL CORTE'], ancla: 'middle', tamano: 6.5 });
     }
   } else {
-    formas.push({ tipo: 'rect', clase: 'puerta-referencia', x: 0, y: 0, ancho: F, alto: p.apilable.bolsillo });
+    formas.push({ tipo: 'linea', clase: 'puerta-borrar', x1: 0, y1: p.apilable.bolsillo, x2: F, y2: p.apilable.bolsillo });
     formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: p.margenMarcas, y1: p.apilable.bolsillo / 2, x2: F - p.margenMarcas, y2: p.apilable.bolsillo / 2 });
     formas.push({ tipo: 'texto', x: F / 2, y: -7, lineas: [b.etiquetaEt || 'E.T Ø40 mm'], ancla: 'middle', tamano: 6.5 });
   }
@@ -77,9 +94,7 @@ export function alzadoBelts(p: Puerta, r: ResultadoPuerta, letra = 'A'): Geometr
     const eje = tubos[i] ?? e.altura;
     const altoE = e.alto || b.anchoEt;
     const y = H - eje;
-    formas.push({ tipo: 'rect', clase: 'puerta-referencia', x: 0, y: y - altoE / 2, ancho: F, alto: altoE });
-    formas.push({ tipo: 'linea', clase: 'puerta-eje', x1: 0, y1: y, x2: F, y2: y, trazos: '4 3' });
-    formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: p.margenMarcas, y1: y + altoE / 2, x2: F - p.margenMarcas, y2: y + altoE / 2 });
+    etComoPortanova(formas, F, y, altoE, p.margenMarcas);
     if (!tocaVentana(y, altoE) && !e.huecos.length) {
       formas.push({ tipo: 'texto', x: F / 2, y: y + altoE / 2 + 7, lineas: [b.etiquetaEt || `E.T ${altoE} CM`], ancla: 'middle', tamano: Math.min(5.5, altoE * 0.5) });
       if (enr && b.cierreVelcro && !etiquetaVelcroPuesta) {
@@ -188,14 +203,14 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
   } else {
     const ple = pl.variante === 'apilable';
     formas.push({ tipo: 'rect', clase: 'puerta-lona', x: 0, y: 0, ancho: F, alto: H });
-    formas.push({ tipo: 'rect', clase: 'puerta-referencia', x: pl.pestana3 ? -3 : 0, y: H - pl.altoFaldon, ancho: F + (pl.pestana3 ? 3 : 0), alto: pl.altoFaldon });
+    bordesComoPortanova(formas, F, H, pl.pestana3 ? pl.altoFaldon : 0);
     formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: 0, y1: H - pl.altoFaldon, x2: F, y2: H - pl.altoFaldon });
     formas.push({ tipo: 'texto', x: F / 2, y: H - pl.altoFaldon - 4, lineas: ['SOLDAR SACO 2CM'], ancla: 'middle', tamano: 5.5 });
     formas.push({ tipo: 'texto', x: -4, y: H + 12, lineas: ['DEJAR 3 CM MÁS PARA CERRAR DESPUÉS E.T'], ancla: 'start', tamano: 5 });
     formas.push({ tipo: 'texto', x: F + 4, y: H + 12, lineas: ['CERRAR E.T · 2 CM MÁXIMO'], ancla: 'end', tamano: 5 });
 
     if (ple) {
-      formas.push({ tipo: 'rect', clase: 'puerta-referencia', x: 0, y: 0, ancho: F, alto: p.apilable.bolsillo });
+      formas.push({ tipo: 'linea', clase: 'puerta-borrar', x1: 0, y1: p.apilable.bolsillo, x2: F, y2: p.apilable.bolsillo });
       formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: p.margenMarcas, y1: p.apilable.bolsillo / 2, x2: F - p.margenMarcas, y2: p.apilable.bolsillo / 2 });
       formas.push({ tipo: 'texto', x: F / 2, y: -7, lineas: ['E.T Ø40 mm'], ancla: 'middle', tamano: 6.5 });
     } else {
@@ -213,9 +228,7 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
       const eje = tubos[i] ?? e.altura;
       const altoE = e.alto || pl.anchoEt;
       const y = H - eje;
-      formas.push({ tipo: 'rect', clase: 'puerta-referencia', x: 0, y: y - altoE / 2, ancho: F, alto: altoE });
-      formas.push({ tipo: 'linea', clase: 'puerta-eje', x1: 0, y1: y, x2: F, y2: y, trazos: '4 3' });
-      formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: p.margenMarcas, y1: y + altoE / 2, x2: F - p.margenMarcas, y2: y + altoE / 2 });
+      etComoPortanova(formas, F, y, altoE, p.margenMarcas);
       if (!tocaVentana(y, altoE) && !e.huecos.length && rotulosEt < 2) {
         formas.push({ tipo: 'texto', x: F / 2, y: y + altoE / 2 + 7, lineas: [ple ? 'E.T Ø40 mm' : '3 CM (HUECOS)'], ancla: 'middle', tamano: Math.min(5.5, altoE * 0.45) });
         rotulosEt++;

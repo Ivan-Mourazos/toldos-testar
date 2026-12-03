@@ -10,7 +10,7 @@ import { bloqueFlechaEnrollable, dibujarCorte, hojasPuertas, lienzoAMetros, orig
 import type { CortePuertas, PedidoPuertas, Punto } from './tipos.ts';
 
 const vacio=():LienzoEnrollable=>({lineas:[],polilineas:[],textos:[],cotas:[],inserciones:[],sombreados:[],arcos:[],circulos:[]});
-const capa=(clase:string)=>clase.includes('marca')?'ROTULADOR':clase.includes('referencia')?'referencias':clase.includes('eje')?'ejes':clase.includes('cristal')?'corte (vent)':clase.includes('ventana')?'curv':'DISCO1';
+const capa=(clase:string)=>clase.includes('marca')?'ROTULADOR':clase.includes('referencia')?'referencias':clase.includes('eje')?'ejes':clase.includes('borrar')?'borrar':clase.includes('cristal')?'corte (vent)':clase.includes('ventana')?'curv':'DISCO1';
 function rect(l:LienzoEnrollable,c:string,x:number,y:number,w:number,h:number,r=0){
   if(!r){l.polilineas.push({capa:c,puntos:[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],cerrada:true});return;}
   const b=Math.tan(Math.PI/8);
@@ -89,11 +89,14 @@ export function escribirPlanoAraujo(pedido:PedidoPuertas,cortes:CortePuertas[],c
     lc.textos.push({capa:'texto',valor:titulo,x:c.largo/20,y:yc+ocupado+30,h:hTitulo,centrado:true});
     if(!impresa)lc.cotas.push({capa:'cotas',estilo:'XERA 20',x1:0,y1:yc,x2:c.largo/10,y2:yc,d:yc-45,giro:0,valor:c.largo/10,posicionTexto:[c.largo/20,yc-65]},
       {capa:'cotas',estilo:'XERA 20',x1:0,y1:yc,x2:0,y2:yc+ocupado,d:-35,giro:90,valor:ocupado});
-    zonasCorte.push({x0:Math.min(impresa?Math.min(-100,...lc.cotas.filter(q=>q.giro===90).map(q=>q.d-15)):-75,c.largo/20-anchoArial(titulo,hTitulo)/2-5),y0:yc-80,
-      x1:Math.max((c.extensionDibujo??c.largo)/10+40,(cajaRestos(c,yc)?.x1??-Infinity)+85,c.largo/20+anchoArial(titulo,hTitulo)/2+5),y1:yc+ocupado+50});
     const restos=impresa?null:cajaRestos(c,yc);
+    // «CORTAR DE RESTOS» en su propia ventana, como en Portanova: dentro de la del rollo la ensanchaba y todo el corte
+    // salía pequeño (Iván, 03/12/2026, AR2605862).
+    zonasCorte.push({x0:Math.min(impresa?Math.min(-100,...lc.cotas.filter(q=>q.giro===90).map(q=>q.d-15)):-75,c.largo/20-anchoArial(titulo,hTitulo)/2-5),y0:yc-80,
+      x1:Math.max((restos?c.largo:c.extensionDibujo??c.largo)/10+40,restos?-Infinity:(cajaRestos(c,yc)?.x1??-Infinity)+85,c.largo/20+anchoArial(titulo,hTitulo)/2+5),y1:yc+ocupado+50});
     const cotasR=restos?cotasRestos(restos,45,35):null;
     if(cotasR)lc.cotas.push(...cotasR.cotas);
+    if(restos&&cotasR)zonasCorte.push({x0:restos.x0-20,x1:cotasR.hasta+25,y0:restos.y0-64,y1:restos.y1+65});
     wc=Math.max(wc,(c.extensionDibujo??c.largo)/10,cotasR?cotasR.hasta:0);yc-=140;
   }
   const santaPau=pedido.elementos.every(e=>e.input.santapau),corteSanta=santaPau?dibujarCorte(cortes,pedido):null;

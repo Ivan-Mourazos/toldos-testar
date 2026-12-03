@@ -24,8 +24,12 @@ describe('Tetris contra todos los pedidos configurables de las fixtures', () => 
         // con la opción del saco en dos, que sigue saliendo.
         const casilla = p.elementos.some(e => e.input.enrollable?.sacoPartido) && c.colocadas.every(t => t.pieza.clase === 'saco');
         const comparable = casilla ? r.cortes.find(x => x.opcion === 'saco-partido' && x.material === c.material) ?? c : c;
-        expect(comparable.largo / 10).toBeLessThanOrEqual(previo.largos[i]);
-        expect(comparable.largo / 10).toBeLessThanOrEqual(rebasado.largos[i]);
+        // Desde el 03/12/2026 el cristal de las ventanas va en horizontal, como en la puerta y en el plano a mano de
+        // AR2604906 (120 × 39, X6): su rollo crece a propósito.
+        if (!c.colocadas.every(t => t.pieza.clase === 'cristal')) {
+          expect(comparable.largo / 10).toBeLessThanOrEqual(previo.largos[i]);
+          expect(comparable.largo / 10).toBeLessThanOrEqual(rebasado.largos[i]);
+        }
       }
       const rects = c.colocadas.map(s => ({ x: s.x, y: s.y, w: 10 * (s.girada ? s.pieza.alto : s.pieza.ancho), h: 10 * (s.girada ? s.pieza.ancho : s.pieza.alto) }));
       rects.forEach((a, j) => {

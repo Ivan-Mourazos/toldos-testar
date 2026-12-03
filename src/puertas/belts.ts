@@ -308,6 +308,8 @@ export function calcularBelts(p: Puerta): ResultadoPuerta {
     else destino.pieza.huecos.push({ ...v, y: n(v.y - destino.desde) });
     const cristal = agregar(pieza(`Cristal ${i + 1}`, 'cristal', v.ancho + 4, v.alto + 4, p.materialCristal, p.rolloCristal));
     cristal.radio = v.radioCristal;
+    // En horizontal, como va en la puerta (Iván, 03/12/2026, AR2605862).
+    if (cristal.alto <= cristal.rollo) cristal.sinGiro = true;
   }
 
   // Pestaña lateral de 3 cm en el paño más bajo (el que contiene el bajo terminado)
