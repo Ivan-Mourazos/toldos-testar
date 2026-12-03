@@ -99,15 +99,17 @@ it('corta la 430127-0068 con el cuerpo y el canalón que guardó la oficina el 3
   expect(prepararLote(fecha, [linea]).lineas[0].estado).toBe('validado');
 });
 
-it('usa el cuerpo y el canalón de la 0005 para la 0010 con las cotas confirmadas', () => {
-  const base = { ...techo, CodArticle: 'HOK430172-0005', descripcion: 'NT900 NB3250 NH3200' };
-  const alias = { ...base, IDOrderLine: 'b', CodArticle: 'HOK430172-0010' };
-  const lote = prepararLote(fecha, [base, alias]);
-  expect(lote.lineas[1]).toMatchObject({ estado: 'validado', codigo: '430172-0010',
-    corteMm: lote.lineas[0].corteMm, canalon: lote.lineas[0].canalon, fuentePlantilla: { referencia: '430172-0005' } });
-  expect(calcularDesdePlantilla(alias).pieza).toEqual(calcularDesdePlantilla(base).pieza);
-  expect(lote.programas.find(p => p.tipo === 'canalon').referencias).toEqual([base.CodArticle, alias.CodArticle]);
-  expect(prepararLote(fecha, [{ ...alias, descripcion: 'NT900 NB3250 NH3300' }]).lineas[0].estado).toBe('a-mano');
+// 03/12/2026: RPS corrigió la 0010 a NB=3450 (antes NB=3250, igual que la 0005); la plantilla ya la dibujaba así.
+it('corta la 0010 con su propio cuerpo y canalón de la plantilla (NB 3450), no como la 0005', () => {
+  const base = { ...techo, CodArticle: 'HOK430172-0005', descripcion: 'ABDECKPLANE MIT REGENRINNE NT=900 NB=3250 NH=3200' };
+  const nueva = { ...base, IDOrderLine: 'b', CodArticle: 'H0K430172-0010',
+    descripcion: 'ABDECKPLANE MIT REGENRINNE NT=900 NB=3450 NH=3200' };
+  const lote = prepararLote(fecha, [base, nueva]);
+  expect(lote.lineas[1]).toMatchObject({ estado: 'validado', codigo: '430172-0010', corteMm: [9860, 966] });
+  expect(lote.lineas[0].corteMm).toEqual([9660, 966]);
+  expect(calcularDesdePlantilla(nueva).fuentePlantilla.referencia).toBeUndefined();
+  expect(lote.lineas[1].canalon).not.toEqual(lote.lineas[0].canalon);
+  expect(prepararLote(fecha, [{ ...nueva, descripcion: 'NT=900 NB=3250 NH=3200' }]).lineas[0].estado).toBe('a-mano');
 });
 
 it('identifica paño y canalón de la 0133 y los rotula y agrupa por separado de la lona negra', () => {

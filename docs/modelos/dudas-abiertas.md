@@ -67,8 +67,8 @@ Respuestas de Jaime y comprobaciones en el
   NB=2900», igual que la plantilla (corte 2.953 × 691 mm, canalón de
   3.063 mm) y el Excel de medidas (2.903 × 625 mm). La web la corta con
   NT 600 y NB 2.900 y avisa de que RPS dice otra cosa.
-- **Q-ASC05.** La `430172-0010` usa el dibujo y canalón de la
-  `430172-0005` cuando RPS indica NT 900, NB 3.250 y NH 3.200 mm.
+- **Q-ASC05.** Desde el 03/12/2026 RPS dice NT 900, NB 3.450 y NH 3.200 mm
+  para la `430172-0010`: se corta con su propio dibujo y canalón de la plantilla.
 - **Q-ASC07 y Q-ASC10.** Reconocidos los rótulos de tres cifras
   `-049`, `-059` y `-105`, y las equivalencias de nombres `H7A` con
   `7A` y `D00…-001` con `P…`. Se habilitan la `420102-0049` y la
@@ -259,7 +259,7 @@ Q-GAN05–09 permanecen contestadas; estas preguntas no reabren sus respuestas.
 ## COMBURSA · catálogo de plantillas (24/11/2026)
 
 - **430127-0023.** Resuelta en Q-ASC04 (27/11/2026): NT 600 y NB 2.900 según el pedido del cliente.
-- **430172-0010.** El maestro dibuja 9.860 × 966 mm y un canalón de 3.660 mm. Con NB 3.250 y NH 3.200 mm, la línea necesita otro juego. Falta confirmar si la referencia del pedido corresponde al dibujo.
+- **430172-0010.** El maestro dibuja 9.860 × 966 mm y un canalón de 3.660 mm. Con NB 3.250 y NH 3.200 mm, la línea necesita otro juego. Resuelta el 03/12/2026: RPS pasó a NB 3.450, como el dibujo.
 - **420148-0115.** Resuelta en Q-ASC06: está en la plantilla desde el 30/11/2026 (9.815 × 661 mm).
 - **Cortinas 410129-0117, 410130-0175, 410170-0001 y 410171-0001.** Resuelta
   la preparación por materiales el 27/11/2026. Véase el

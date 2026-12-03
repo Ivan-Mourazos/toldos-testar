@@ -167,7 +167,7 @@ for (const [codigo, ref] of Object.entries(referencias)) {
 }
 
 // Decisiones de taller por referencia, documentadas en el expediente del catálogo.
-referencia('430172-0010').corteComo = { codigo: '430172-0005', medidas: { NT: 900, NB: 3250, NH: 3200 } };
+// La 430172-0010 ya no se corta como la 0005: el 03/12/2026 RPS pasó a NB=3450, que es lo que dibuja la plantilla.
 // La descripción de RPS (NT600NB3450NH3600) está mal; el pedido del cliente y la plantilla dicen NT600 NB2900.
 referencia('430127-0023').medidasPedidoCliente = { descripcion: 'NT600 NB2900',
   fuente: 'pedido de cliente CRW3 022074 (AR.25.01183, línea 17)' };

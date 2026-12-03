@@ -21,7 +21,7 @@ Jaime, 26/11/2026. Las dudas pendientes se recogen en
 | Q-ASC02 | Las cortinas multimaterial pasan siempre por máquina. La fase de cortinas deberá preparar cada material por separado en el mismo DXF del lote. |
 | Q-ASC03 | La `420150-0133` usa PLASTEL roja en rollo de 2.040 mm. Tiene el mismo paño de 10.412 × 666 mm que la `420150-0090` y conserva los recorridos y el canalón de su dibujo vigente. La `410130-0172` usa PLASTEL negra en rollo de 2.040 mm, PVC 900 g negro y lona de 3 mm. Sigue a mano en esta fase. |
 | Q-ASC04 | Según Jaime, la `430127-0023` debería venir sin NH. Los cinco pedidos localizados traen `NT600NB3450NH3600`. Resuelta el 27/11/2026: el pedido del cliente CRW3 022074 dice NT600 NB=2900, sin NH, como la plantilla. Se corta con esas medidas y se avisa del error de RPS. |
-| Q-ASC05 | Jaime confirma que la `430172-0010` se fabrica como la `430172-0005`. Las 21 líneas históricas de la primera y las 87 de la segunda llevan NT 900, NB 3.250 y NH 3.200 mm. Solo con esas cotas se toma el cuerpo y el canalón de la `0005`. En pedidos, rótulos y papel se conserva la referencia de RPS. |
+| Q-ASC05 | Jaime confirma que la `430172-0010` se fabrica como la `430172-0005`. Las 21 líneas históricas de la primera y las 87 de la segunda llevan NT 900, NB 3.250 y NH 3.200 mm. Solo con esas cotas se toma el cuerpo y el canalón de la `0005`. En pedidos, rótulos y papel se conserva la referencia de RPS. Cambiada el 03/12/2026: Jaime corrigió RPS a NT=900 NB=3450 NH=3200 (la 0010 y la 0005 tenían las mismas medidas). Desde entonces la 0010 se corta con su propio cuerpo de 9.860 × 966 mm y su canalón de 3.660 mm de la plantilla. |
 | Q-ASC06 | Resuelta el 27/11/2026: la `420148-0115` no estaba en las plantillas; la oficina la guardó en CRAWFORD el 30/11/2026 a 9.815 × 661 mm, como el LOTE 23-05. |
 | Q-ASC07 | `HOK420102-049` y `HOK420102-059` del maestro corresponden a `420102-0049` y `420102-0059`. `OK410129-105` de `OK410129.dwg` corresponde a `H0K410129-0105` en RPS. La `420102-0102` figura en la hoja de medidas y sigue sin pedidos localizados ni cuerpo en los maestros. La `410122-0006` se hizo en `AR.21.02474` (56 uds.) y `AR.25.01976` (18 uds.). Queda en la fase de cortinas, pendiente de localizar un dibujo atribuible. `MUESTRALONA` son muestras sueltas y siempre se prepara a mano. |
 | Q-ASC08 | Resuelta el 27/11/2026: la `420148-0118` es NT900 y se corta a 10.615 × 961; la plantilla la dibujaba a NT600 por error y la oficina la corrigió el 30/11/2026. |
@@ -51,7 +51,7 @@ referencias**. El catálogo actualizado habilita **1.654 de 106**.
 | `420102-0049` | 0 → 3 | Paño de 3.910 × 666 mm. |
 | `420102-0059` | 0 → 1 | Paño de 3.060 × 966 mm. |
 | `420150-0133` | 0 → 1 | Paño y canalón en PLASTEL roja. |
-| `430172-0010` | 0 → 7 | Paño y canalón de la `430172-0005`. |
+| `430172-0010` | 0 → 7 | Paño y canalón propios de la plantilla (NB 3.450 desde el 03/12/2026). |
 
 En el contraste repetido del 31/10, 21/11 y 28/11 de 2026 coinciden todas las
 filas con el resultado previo. Son 49 líneas habilitadas de 50, con 49 paños
