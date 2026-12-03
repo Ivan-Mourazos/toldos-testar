@@ -31,13 +31,18 @@ export function PlanoCorteToldos({ planos, notify, buscar }: { planos: PlanoRevi
     } catch { notify('No se pudo copiar. Selecciona la ruta y cópiala.', { tone: 'warning' }); }
   }
   return <section className="planos-corte-toldos" aria-label="Planos del corte">
-    {planos.map(p => <div className="entregas-linea" key={p.ruta}>
-      <span className="ruta-plano-toldos"><strong>Plano del corte:</strong> {p.ruta} · <strong>{etiquetas[p.estado]}</strong></span>
-      <button type="button" className="ghost-button boton-3d" title={motivoPlanoRevisado(p.estado) || undefined}
-        disabled={!p.url || Boolean(motivoPlanoRevisado(p.estado))} onClick={() => p.url && window.location.assign(p.url)}>Abrir en ZWCAD</button>
-      <button type="button" className="ghost-button boton-3d" onClick={() => void copiar(p.ruta)}>Copiar ruta</button>
-      {buscar && <button type="button" className="ghost-button boton-3d" onClick={() => buscar(p)}>Buscar plano</button>}
-    </div>)}
+    {planos.map(p => {
+      const motivo = motivoPlanoRevisado(p.estado);
+      return <div className="entregas-linea" key={p.ruta}>
+        <span className="ruta-plano-toldos"><strong>Plano del corte:</strong> {p.ruta} · <strong>{etiquetas[p.estado]}</strong></span>
+        {p.url && !motivo
+          ? <a className="accion-plano-texto" href={p.url}>Abrir en ZWCAD</a>
+          : <span className="accion-plano-no-disponible" title={motivo || 'No está disponible la ruta de red.'}>Abrir en ZWCAD</span>}
+        <button type="button" className="accion-plano-texto" onClick={() => void copiar(p.ruta)}>Copiar ruta</button>
+        {buscar && <button type="button" className={p.estado === 'ok' ? 'accion-plano-texto' : 'buscar-plano-boton'}
+          onClick={() => buscar(p)}>Buscar plano</button>}
+      </div>;
+    })}
   </section>;
 }
 

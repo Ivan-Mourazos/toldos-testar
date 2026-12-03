@@ -165,19 +165,22 @@ export function ReviewOrderDetail({
           regenerar={autorDelCorte && conCorteLona ? () => void regenerarCorte() : undefined}
           codigo={review.orderCode} rutaDestinos={`/api/reviews/${encodeURIComponent(review.orderCode)}/destinos-entrega`} generar={onGenerate} generarPermitido={canGenerate} motivoGenerar={generateNote}
           envios={<>
-            <EstructuraToldos key={review.orderCode} ruta={'/api/reviews/' + encodeURIComponent(review.orderCode) + '/estructura'} notify={notify} />
             {onGestion && (pendiente || terminado) && <button type="button" className="ghost-button boton-3d"
               disabled={disabled || generandoCorte || !currentUser} onClick={() => setGestion(terminado ? 'reabrir' : 'terminar')}>
               {terminado ? 'Volver a pendiente' : 'Marcar como terminado'}
             </button>}
             {accionesRegistro}
           </>}
-          produccion={!terminado && <ProduccionPedido ruta={`/api/reviews/${encodeURIComponent(review.orderCode)}`} rutaPdf={`/api/reviews/${encodeURIComponent(review.orderCode)}/generate-files`}
-            rutaPlano={`/api/reviews/${encodeURIComponent(review.orderCode)}/plano`} rutaCorte={conCorteLona ? `/api/reviews/${encodeURIComponent(review.orderCode)}/corte-lona` : undefined}
-            tecnico={order.technician || ''} codigo={review.orderCode} generado={isProduced} permitido={puedeEnviar && (isProduced ? cortePermitido.allowed : canGenerate)} motivo={generateNote} motivoPlano={motivoPlano}
-            ocupado={disabled || generandoCorte} usuario={currentUser} notify={notify} preguntar={onConfirm} onChanged={onChanged} onVolver={onBack}
-            guardado={{ ruta: '/api/reviews', cuerpo: { order: review.order, corteLona: review.corteLona }, usuario: currentUser }}
-            mas={produced ? <button type="button" role="menuitem" className="menu-mas-item" disabled={disabled} onClick={onReuse}><CopyPlus size={16} aria-hidden="true" />Reutilizar datos</button> : null} />} />} />
+          produccion={<EstructuraToldos key={review.orderCode} ruta={'/api/reviews/' + encodeURIComponent(review.orderCode) + '/estructura'} notify={notify}>
+            {estructura => terminado
+              ? <MenuMas etiqueta="Hacer por separado">{estructura}</MenuMas>
+              : <ProduccionPedido ruta={`/api/reviews/${encodeURIComponent(review.orderCode)}`} rutaPdf={`/api/reviews/${encodeURIComponent(review.orderCode)}/generate-files`}
+                rutaPlano={`/api/reviews/${encodeURIComponent(review.orderCode)}/plano`} rutaCorte={conCorteLona ? `/api/reviews/${encodeURIComponent(review.orderCode)}/corte-lona` : undefined}
+                tecnico={order.technician || ''} codigo={review.orderCode} generado={isProduced} permitido={puedeEnviar && (isProduced ? cortePermitido.allowed : canGenerate)} motivo={generateNote} motivoPlano={motivoPlano}
+                ocupado={disabled || generandoCorte} usuario={currentUser} notify={notify} preguntar={onConfirm} onChanged={onChanged} onVolver={onBack}
+                guardado={{ ruta: '/api/reviews', cuerpo: { order: review.order, corteLona: review.corteLona }, usuario: currentUser }}
+                mas={<>{estructura}{produced && <button type="button" role="menuitem" className="menu-mas-item" disabled={disabled} onClick={onReuse}><CopyPlus size={16} aria-hidden="true" />Reutilizar datos</button>}</>} />}
+          </EstructuraToldos>} />} />
 
       {Boolean(flujoCorte.estado?.planosRevisados?.length) && <PlanoCorteToldos planos={flujoCorte.estado?.planosRevisados ?? []} notify={notify}
         buscar={terminado ? undefined : plano => setBusqueda(plano.filename)} />}

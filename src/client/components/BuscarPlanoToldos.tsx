@@ -22,6 +22,27 @@ interface ResultadoBusqueda {
   escrituraActivada: boolean;
 }
 
+export function TablaCandidatos({ candidatos, elegido, guardando, elegir }: {
+  candidatos: Candidato[];
+  elegido?: string;
+  guardando: boolean;
+  elegir: (candidato: Candidato) => void;
+}) {
+  const grupo = useId();
+  return <table className="buscar-plano-tabla">
+    <thead><tr><th>Archivo</th><th>Carpeta</th><th>Fecha</th><th>¿Sirve para el corte?</th></tr></thead>
+    <tbody>{candidatos.map(c => {
+      const carpeta = grupo + '-carpeta-' + c.id;
+      return <tr key={c.id}>
+        <td><label><input type="radio" name={grupo} checked={elegido === c.id} aria-describedby={carpeta} disabled={guardando}
+          onChange={() => elegir(c)} />{c.nombre}</label></td>
+        <td id={carpeta}>{c.carpeta}</td><td>{new Date(c.fecha).toLocaleString('es-ES')}</td>
+        <td>{c.valido ? c.coincide ? 'Sí · mismo corte' : 'Sí' : 'No'}</td>
+      </tr>;
+    })}</tbody>
+  </table>;
+}
+
 export function BuscarPlanoToldos({ ruta, filename, usuario, notify, cerrar, actualizado }: {
   ruta: string; filename: string; usuario: string; notify: Notify; cerrar: () => void; actualizado: () => void;
 }) {
@@ -59,6 +80,10 @@ export function BuscarPlanoToldos({ ruta, filename, usuario, notify, cerrar, act
   }, [consulta, id]);
 
   const seleccionado = vista?.id === id ? vista : null;
+  function elegir(candidato: Candidato) {
+    setError('');
+    setElegido(candidato);
+  }
   async function usar() {
     if (!seleccionado?.usable || guardando || !usuario || !lista?.escrituraActivada) return;
     setGuardando(true);
@@ -84,17 +109,11 @@ export function BuscarPlanoToldos({ ruta, filename, usuario, notify, cerrar, act
       {error && <p role="alert">{error}</p>}
       {lista ? <>
         {lista.carpetasInaccesibles.length > 0 && <p role="status">No se han podido consultar todas las carpetas.</p>}
-        {lista.candidatos.length > 0 ? <table>
-          <thead><tr><th>Archivo</th><th>Carpeta</th><th>Fecha</th><th>¿Sirve para el corte?</th></tr></thead>
-          <tbody>{lista.candidatos.map(c => <tr key={c.id}>
-            <td><button type="button" className="ghost-button boton-3d" aria-pressed={elegido?.id === c.id} disabled={guardando}
-              onClick={() => { setError(''); setElegido(c); }}>{c.nombre}</button></td>
-            <td>{c.carpeta}</td><td>{new Date(c.fecha).toLocaleString('es-ES')}</td>
-            <td>{c.valido ? c.coincide ? 'Sí · mismo corte' : 'Sí' : 'No'}</td>
-          </tr>)}</tbody>
-        </table> : <p>No se han encontrado planos para este pedido.</p>}
-        {lista.ultimaCopia && <button type="button" className="ghost-button boton-3d" disabled={guardando}
-          aria-pressed={elegido?.id === lista.ultimaCopia.id} onClick={() => { setError(''); setElegido(lista.ultimaCopia); }}>Recuperar la última copia</button>}
+        {lista.candidatos.length > 0
+          ? <TablaCandidatos candidatos={lista.candidatos} elegido={id} guardando={guardando} elegir={elegir} />
+          : <p>No se han encontrado planos para este pedido.</p>}
+        {lista.ultimaCopia && <button type="button" className="accion-plano-texto" disabled={guardando}
+          onClick={() => lista.ultimaCopia && elegir(lista.ultimaCopia)}>Recuperar la última copia</button>}
         {elegido && <section aria-label="Vista previa del corte">
           <h3>{elegido.nombre}</h3>
           {seleccionado ? <>
@@ -105,7 +124,7 @@ export function BuscarPlanoToldos({ ruta, filename, usuario, notify, cerrar, act
       </> : !error && <p role="status">Buscando en las carpetas del pedido…</p>}
     </div>
     <footer>
-      <button type="button" className="ghost-button boton-3d" disabled={guardando} onClick={cerrar}>Cerrar</button>
+      <button type="button" className="accion-plano-texto" disabled={guardando} onClick={cerrar}>Cerrar</button>
       {elegido && <button type="button" className="primary-button boton-3d" onClick={() => void usar()}
         disabled={guardando || !usuario || !lista?.escrituraActivada || !seleccionado?.usable}
         title={seleccionado?.motivo || (!usuario ? 'Elige quién eres en «Soy».' : !lista?.escrituraActivada ? 'La escritura del corte no está activada.' : undefined)}>

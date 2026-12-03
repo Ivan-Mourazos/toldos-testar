@@ -445,6 +445,13 @@
 .rem-paso { border-bottom: 1px solid var(--border); padding-bottom: 0.375rem; }
 .rem-paso:last-child { border-bottom: 0; padding-bottom: 0; }
 .rem-paso-titulo { align-items: center; display: flex; gap: 0.375rem; margin-bottom: 0.25rem; }
+.rem-lectura .rem-paso-numero {
+  background: transparent;
+  border: 0;
+  color: var(--text-muted);
+  width: auto;
+  height: auto;
+}
 /* O.F. y cantidad dejan sitio al título, en vez de abrir un apartado de dos filas. */
 .rem-paso:first-child:not(:has(.rem-paso-numero)) { align-items: end; display: flex; gap: 0.75rem; }
 .rem-paso:first-child:not(:has(.rem-paso-numero)) > .rem-paso-titulo { margin: 0 0 0.5rem; }

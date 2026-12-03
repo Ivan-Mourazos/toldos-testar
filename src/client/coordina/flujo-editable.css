@@ -72,6 +72,42 @@
   overflow-wrap: anywhere;
 }
 
+.accion-plano-texto,
+.buscar-plano-boton {
+  appearance: none;
+  background: transparent;
+  font: inherit;
+  white-space: nowrap;
+}
+
+.accion-plano-texto {
+  border: 0;
+  padding: 4px 0;
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: .15em;
+  cursor: pointer;
+}
+
+.accion-plano-texto:disabled,
+.accion-plano-no-disponible {
+  color: var(--text-muted);
+  cursor: default;
+  text-decoration: none;
+}
+
+.buscar-plano-boton {
+  padding: 4px 9px;
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.buscar-plano-boton:hover {
+  background: var(--surface-2);
+}
+
 .motivo-mandar-corte {
   display: grid;
   gap: .35rem;
@@ -108,6 +144,40 @@
   min-height: 0;
 }
 
-.buscar-plano-toldos button[aria-pressed="true"] {
-  outline: 1px solid var(--control-active-border);
+.buscar-plano-tabla tbody tr {
+  position: relative;
+}
+
+.buscar-plano-toldos .buscar-plano-tabla label {
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+
+.buscar-plano-tabla td:first-child {
+  min-width: 13rem;
+}
+
+.buscar-plano-tabla label:has(input:enabled)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+
+.buscar-plano-tabla input {
+  flex: none;
+}
+
+.buscar-plano-tabla tbody tr:hover:not(:has(input:disabled)),
+.buscar-plano-tabla tr:has(input:checked) {
+  background: var(--surface-2);
+}
+
+.buscar-plano-tabla tr:has(input:checked) > td:first-child {
+  box-shadow: inset 3px 0 var(--control-active-border);
+}
+
+.buscar-plano-tabla tr:has(input:focus-visible) {
+  outline: 2px solid var(--control-active-border);
+  outline-offset: -2px;
 }

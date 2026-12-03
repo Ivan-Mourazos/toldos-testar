@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PdfPreviewViewer } from './PdfPreviewViewer';
 import { PreviewShell } from './ReviewPlanteamientoPreview';
 import type { Notify } from './NotificationCenter';
 
-export function EstructuraToldos({ ruta, notify }: { ruta: string; notify: Notify }) {
+export function EstructuraToldos({ ruta, notify, children }: {
+  ruta: string; notify: Notify; children: (acciones: ReactNode) => ReactNode;
+}) {
   const [ocupado, setOcupado] = useState(false);
   const [url, setUrl] = useState('');
   const pendiente = useRef<AbortController | null>(null);
@@ -32,8 +34,10 @@ export function EstructuraToldos({ ruta, notify }: { ruta: string; notify: Notif
   }
 
   return <>
-    <button className="ghost-button boton-3d" type="button" disabled={ocupado} onClick={() => void preparar(false)}>Ver / imprimir estructura</button>
-    <button className="ghost-button boton-3d" type="button" disabled={ocupado} onClick={() => void preparar(true)}>Guardar PDF de estructura</button>
+    {children(<>
+      <button className="menu-mas-item" type="button" role="menuitem" disabled={ocupado} onClick={() => void preparar(false)}>Ver / imprimir estructura</button>
+    <button className="menu-mas-item" type="button" role="menuitem" disabled={ocupado} onClick={() => void preparar(true)}>Guardar PDF de estructura</button>
+    </>)}
     {url && <PreviewShell title="PDF de estructura" refreshing={false} onClose={() => setUrl('')}>
       {({ heading, actions }) => <PdfPreviewViewer url={url} heading={heading} actions={actions} ariaLabel="Vista previa de la estructura" />}
     </PreviewShell>}

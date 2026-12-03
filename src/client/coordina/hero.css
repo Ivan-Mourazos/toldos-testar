@@ -392,16 +392,13 @@ html[data-estilo="hero"]:root #root .inicio-pendientes-numero {
   padding-inline: 7px;
 }
 
-/* Apartados de los paneles de Pedidos (Iván, 26/10/2026: «en claro, los apartados en los paneles de pedidos no se
-   distinguen bien»): cada grupo de la ficha («Medidas», «Estructura»…) abre con una banda gris, y la fila desplegada
-   de un pedido lleva fondo gris con sus elementos en blanco. */
+/* Los apartados de la ficha se distinguen con una raya de color y un separador fino. */
 html[data-estilo="hero"]:root #root .read-group-title {
-  background: var(--hero-zona);
-  border-radius: 8px;
+  border-bottom: 1px solid var(--border);
   color: var(--text);
   grid-column: 1 / -1;
   margin: 10px 0 4px;
-  padding: 6px 10px;
+  padding: 2px 0 4px;
 }
 html[data-estilo="hero"]:root #root .orders-detail { background: var(--hero-zona); border-radius: 0 0 14px 14px; }
 html[data-estilo="hero"]:root #root .orders-detail-list li { background: var(--hero-superficie); border: 0; border-radius: 10px; box-shadow: var(--hero-sombra-campo); }
@@ -411,12 +408,12 @@ html[data-estilo="hero"]:root #root .orders-detail-list li { background: var(--h
 html[data-estilo="hero"]:root {
   --neon-1: #3b82f6; --neon-2: #f59e0b; --neon-3: #06b6d4; --neon-4: #8b5cf6; --neon-5: #10b981; --neon-6: #ec4899;
 }
-html[data-estilo="hero"]:root #root :is(.read-group-title, fieldset > legend) {
+html[data-estilo="hero"]:root #root :is(.read-group-title, .rem-lectura .rem-paso-titulo, fieldset > legend) {
   align-items: center;
   display: flex;
   gap: 8px;
 }
-html[data-estilo="hero"]:root #root :is(.read-group-title, fieldset > legend)::before {
+html[data-estilo="hero"]:root #root :is(.read-group-title, .rem-lectura .rem-paso-titulo, fieldset > legend)::before {
   background: var(--neon, var(--neon-1));
   border-radius: 2px;
   content: "";
