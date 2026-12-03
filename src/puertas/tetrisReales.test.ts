@@ -12,9 +12,12 @@ describe('Tetris contra todos los pedidos configurables de las fixtures', () => 
     const previo = antes.pedidos.find(f => f.pedido === p.orderCode)!;
     const rebasado = revision.pedidos.find(f => f.pedido === p.orderCode)!;
     // Desde el 06/11/2026 las enrollables añaden al final la alternativa del saco en dos (Iván, AR2605429).
-    const nuevos = r.cortes.slice(previo.largos.length);
+    // Desde el 03/12/2026 las E.T. de las puertas plata salen aparte, en gris 7038 (AR2604524).
+    const etPlata = (c: typeof r.cortes[number]) => c.material.endsWith('GRIS 7038') && c.colocadas.every(t => t.pieza.clase === 'entrada')
+      && p.elementos.some(e => /9006|PLATA/i.test(e.input.color ?? ''));
+    const nuevos = r.cortes.slice(previo.largos.length).filter(c => !etPlata(c));
     expect(nuevos.every(c => c.opcion === 'saco-partido')).toBe(true);
-    expect(r.cortes.length - nuevos.length).toBe(previo.largos.length);
+    expect(r.cortes.filter(c => !etPlata(c)).length - nuevos.length).toBe(previo.largos.length);
     r.cortes.forEach((c, i) => {
       if (i < previo.largos.length) {
         // Con la casilla «saco en dos piezas» (quitada el 02/12/2026), antes solo salían las mitades: se comparan

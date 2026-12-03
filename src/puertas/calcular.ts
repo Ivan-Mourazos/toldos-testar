@@ -59,7 +59,24 @@ export function huecosEntrada(largo: number, diametro: 30 | 42, cintas: number[]
 }
 const seCruzan = (a: Hueco, b: Hueco) => a.x < b.x + b.ancho - 0.001 && b.x < a.x + a.ancho - 0.001 && a.y < b.y + b.alto - 0.001 && b.y < a.y + a.alto - 0.001;
 
+// En las puertas de gris 9006 (plata en el stock) las E.T. se cortan en gris 7038 (Iván, 03/12/2026).
+const COLOR_PLATA = /(?:GRIS\s+)?PLATA(?:\s+9006)?|GRIS\s+9006|\b9006\b/i;
+function etPlataEnGris7038(r: ResultadoPuerta): ResultadoPuerta {
+  let cambiadas = 0;
+  for (const x of r.piezas) {
+    if (x.clase !== 'entrada' || /^saco/i.test(x.nombre) || /\/\s*NEGRO/i.test(x.material) || !COLOR_PLATA.test(x.material)) continue;
+    x.material = x.material.replace(COLOR_PLATA, 'GRIS 7038'); cambiadas++;
+  }
+  if (cambiadas && !r.avisos.some(a => a.codigo === 'ET_7038'))
+    r.avisos.push({ codigo: 'ET_7038', nivel: 'aviso', texto: 'Puerta plata: las E.T. se cortan en gris 7038.' });
+  return r;
+}
+
 export function calcularPuerta(p: Puerta): ResultadoPuerta {
+  return etPlataEnGris7038(calcularPuertaSinEt7038(p));
+}
+
+function calcularPuertaSinEt7038(p: Puerta): ResultadoPuerta {
   if (p.modelo === 'ABRIGO') return calcularAbrigo(p);
   if (p.modelo === 'SACOARENA') return calcularSacoArena(p);
   if(p.clientePuertas&&!puertaHabilitada(p))return {version:1,piezas:[],alternativasSaco:null,empates:[],uniones:[],bolsillo:null,avisos:[{codigo:'CLIENTE_SIN_REGLAS',nivel:'error',texto:fichaDePuerta(p).aviso??'Falta contrastar las reglas de este cliente.'}]};
@@ -74,6 +91,10 @@ export function calcularPuerta(p: Puerta): ResultadoPuerta {
 
 /** Calcula las piezas de una puerta con sus cotas y entradas ya resueltas. */
 export function calcularPuertaDerivada(p: Puerta): ResultadoPuerta {
+  return etPlataEnGris7038(calcularDerivadaSinEt7038(p));
+}
+
+function calcularDerivadaSinEt7038(p: Puerta): ResultadoPuerta {
   const piezas: PiezaPuerta[] = [], avisos: AvisoPuerta[] = [];
   const aviso = (codigo: string, texto: string, nivel: 'error' | 'aviso' = 'error') => { if (!avisos.some(a => a.codigo === codigo && a.texto === texto)) avisos.push({ codigo, texto, nivel }); };
   const r: ResultadoPuerta = { version: 1, piezas, alternativasSaco: null, empates: [], uniones:[], bolsillo:null, avisos };
