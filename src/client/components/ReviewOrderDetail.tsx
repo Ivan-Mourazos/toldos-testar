@@ -12,7 +12,7 @@ import { OrderView } from '../views/OrderView';
 import { toldosConCorte } from './CorteLona';
 import { CadPaginas } from './CadPaginas';
 import { DocumentosPedido } from './DocumentosPedido';
-import { BotonAbrirCorteRevisado, BotonesFlujoCorte, useFlujoCorteDwg } from '../flujoCorteDwg';
+import { BotonesFlujoCorte, motivoPlanoRevisado, PlanoCorteToldos, useFlujoCorteDwg } from '../flujoCorteDwg';
 import { PlanteamientoPedido } from './PlanteamientoPedido';
 import { controlLabel } from './controlLabels';
 import { generateState, puedeEditarToldos } from '../generatePermission';
@@ -86,7 +86,13 @@ export function ReviewOrderDetail({
   const flujoCorte = useFlujoCorteDwg({ base: '/api/corte-lona/borrador', codigo: review?.orderCode ?? '',
     entrada: JSON.stringify({ order: review?.order ?? null, corteLona: estadoCorte }),
     cuerpo: () => ({ order: review?.order, corteLona: estadoCorte }), aplica: conFlujoCorte, falta: faltaCorte, usuario: currentUser,
-    notify, askForConfirmation: onConfirm, activo: conFlujoCorte, editable: true });
+    notify, askForConfirmation: onConfirm, activo: conFlujoCorte || Boolean(review?.corteConfirmado), editable: true });
+
+  const estadoPlano = flujoCorte.estado?.planoRevisado;
+  const motivoPlano = motivoPlanoRevisado(estadoPlano, review?.orderCode);
+  useEffect(() => {
+    if (motivoPlano) notify(motivoPlano, { tone: 'warning' });
+  }, [motivoPlano, notify]);
 
   useEffect(() => {
     if (!order) return undefined;
@@ -135,7 +141,7 @@ export function ReviewOrderDetail({
 
   async function regenerarCorte() {
     setGenerandoCorte(true);
-    try { await onGuardarCorte?.(estadoCorte); }
+    try { await onGuardarCorte?.(estadoCorte); await flujoCorte.refrescar(); }
     finally { setGenerandoCorte(false); }
   }
 
@@ -151,9 +157,8 @@ export function ReviewOrderDetail({
           ].filter(Boolean).join(' · ')} corteNoRegenerado={review.corteNoRegenerado} corteSimulado={review.corteSimulado}
         acciones={<AccionesPedido generado={isProduced || terminado} ocupado={disabled || generandoCorte} enviando={generating} editandoPermitido={editable} etiquetaEditar="Editar"
           onEditar={onEdit} elementos={order.awnings.map(a => ({ of: String(a.of || '') }))} coordina={coordinaStatus} preguntar={onConfirm}
-          abrir={!terminado && review.corteConfirmado && !conFlujoCorte
-            ? <BotonAbrirCorteRevisado ruta={`/api/reviews/${encodeURIComponent(review.orderCode)}/corte-dwg`} notify={notify} />
-            : conFlujoCorte ? <BotonesFlujoCorte flujo={flujoCorte} ocupado={disabled || generandoCorte} /> : null}
+          abrir={conFlujoCorte ? <BotonesFlujoCorte flujo={flujoCorte} ocupado={disabled || generandoCorte} /> : null}
+          faltaPlano={estadoPlano === 'falta'}
           regenerar={autorDelCorte && conCorteLona ? () => void regenerarCorte() : undefined}
           codigo={review.orderCode} rutaDestinos={`/api/reviews/${encodeURIComponent(review.orderCode)}/destinos-entrega`} generar={onGenerate} generarPermitido={canGenerate} motivoGenerar={generateNote}
           envios={<>
@@ -165,10 +170,12 @@ export function ReviewOrderDetail({
           </>}
           produccion={!terminado && <ProduccionPedido ruta={`/api/reviews/${encodeURIComponent(review.orderCode)}`} rutaPdf={`/api/reviews/${encodeURIComponent(review.orderCode)}/generate-files`}
             rutaPlano={`/api/reviews/${encodeURIComponent(review.orderCode)}/plano`} rutaCorte={conCorteLona ? `/api/reviews/${encodeURIComponent(review.orderCode)}/corte-lona` : undefined}
-            tecnico={order.technician || ''} codigo={review.orderCode} generado={isProduced} permitido={puedeEnviar && (isProduced ? cortePermitido.allowed : canGenerate)} motivo={generateNote}
+            tecnico={order.technician || ''} codigo={review.orderCode} generado={isProduced} permitido={puedeEnviar && (isProduced ? cortePermitido.allowed : canGenerate)} motivo={generateNote} motivoPlano={motivoPlano}
             ocupado={disabled || generandoCorte} usuario={currentUser} notify={notify} preguntar={onConfirm} onChanged={onChanged} onVolver={onBack}
             guardado={{ ruta: '/api/reviews', cuerpo: { order: review.order, corteLona: review.corteLona }, usuario: currentUser }}
             mas={produced ? <button type="button" role="menuitem" className="menu-mas-item" disabled={disabled} onClick={onReuse}><CopyPlus size={16} aria-hidden="true" />Reutilizar datos</button> : null} />} />} />
+
+      {Boolean(flujoCorte.estado?.planosRevisados?.length) && <PlanoCorteToldos planos={flujoCorte.estado?.planosRevisados ?? []} notify={notify} />}
 
       {gestion && onGestion && <ConfirmarGestionRegistro accion={gestion} codigo={review.orderCode} onClose={() => setGestion(null)}
         onConfirmar={texto => { setGestion(null); onGestion(gestion, texto); }} />}

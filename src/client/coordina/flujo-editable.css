@@ -61,3 +61,19 @@
 .lonas-entrega-elegir > p { margin: 0 0 4px; }
 .lonas-entrega-elegir ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
 .lonas-entrega-elegir li { display: flex; flex-direction: column; align-items: start; gap: 4px; }
+
+.planos-corte-toldos {
+  display: grid;
+  gap: .35rem;
+  margin-block: .5rem;
+}
+
+.ruta-plano-toldos {
+  overflow-wrap: anywhere;
+}
+
+.motivo-mandar-corte {
+  display: grid;
+  gap: .35rem;
+  margin-block: .75rem;
+}

@@ -48,8 +48,8 @@ export function SelectorDestinoDxf({ destino, elegir, tecnico, elegirTecnico, te
 }
 
 /** El destino y la carpeta se eligen antes de pedir permiso para cortar. */
-export function EnviosCorte({ tecnicoPedido, descarga, enviar, cancelar }: {
-  tecnicoPedido: string; descarga: string; enviar: (destino: 'bot' | 'dxfs', tecnico?: string) => void; cancelar: () => void;
+export function EnviosCorte({ tecnicoPedido, descarga, enviar, cancelar, motivoPlano }: {
+  motivoPlano?: string; tecnicoPedido: string; descarga: string; enviar: (destino: 'bot' | 'dxfs', tecnico?: string) => void; cancelar: () => void;
 }) {
   const { settings } = useContext(CorteMaquinaContexto);
   const dialogo = useRef<HTMLDialogElement>(null);
@@ -61,7 +61,7 @@ export function EnviosCorte({ tecnicoPedido, descarga, enviar, cancelar }: {
     <SelectorDestinoDxf destino={destino} elegir={elegir} tecnico={tecnico} elegirTecnico={elegirTecnico} tecnicoPedido={authorNames(tecnicoPedido).at(-1) || tecnicoPedido} />
     <footer><button type="button" className="ghost-button boton-3d" onClick={cancelar}>Cancelar</button>
       {destino === 'descarga' ? <a className="primary-button boton-3d" href={descarga} download onClick={cancelar}>Descargar en mi PC</a>
-        : <button type="button" className="primary-button boton-3d" onClick={() => enviar(destino, tecnico || undefined)}>{destino === 'bot' ? settings?.corteDirectoEnabled ? 'Mandar corte a la máquina' : 'Mandar corte al bot' : 'Guardar DXF'}</button>}
+        : <button type="button" className="primary-button boton-3d" disabled={Boolean(motivoPlano)} title={motivoPlano || undefined} onClick={() => enviar(destino, tecnico || undefined)}>{destino === 'bot' ? settings?.corteDirectoEnabled ? 'Mandar corte a la máquina' : 'Mandar corte al bot' : 'Guardar DXF'}</button>}
     </footer>
   </dialog>;
 }

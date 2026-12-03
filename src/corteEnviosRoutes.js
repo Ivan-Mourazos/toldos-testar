@@ -15,7 +15,7 @@ export function registrarRutasEnviosCorte(app, { ruta, obtener, ajustes, context
     const original = cuerpo.destino === 'maquina' && ultimoEnvioCorte(pedido);
     const dwg = original ? { nota: 'Reenvío del DXF original del último envío registrado.' } : desdeDwg ? await desdeDwg(pedido, cuerpo, usuario) : null;
     if (dwg?.respuesta) return dwg.respuesta;
-    return enviarCorte({ pedido, ...datos, usuario, settings: await ajustes(), nota: dwg?.nota ?? '',
+    return enviarCorte({ pedido, ...datos, usuario, settings: await ajustes(), nota: dwg?.nota ?? '', excepcionCorte: dwg?.excepcionCorte, avisos: dwg?.avisos,
       destino: cuerpo.destino, tecnicoDestino: cuerpo.tecnicoDestino, prepararSolo, confirmBot: cuerpo.confirmBot === true, confirmOverwrite: cuerpo.confirmOverwrite === true,
       coordina, nombres, convertir, obtenerActual: () => obtener(clave), preparar: () => dwg?.archivos ?? preparar(pedido), guardarRegistro: guardar });
   }

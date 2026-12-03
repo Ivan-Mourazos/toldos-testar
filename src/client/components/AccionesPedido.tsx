@@ -12,11 +12,11 @@ import { ElegirDestinoEntrega } from './DestinoEntrega';
 
 /** El mismo orden y la misma barra para las tres familias de pedidos. */
 export function AccionesPedido({ generado, ocupado, editandoPermitido, onEditar, elementos, coordina, preguntar, abrir,
-  regenerar, generar, enviando, generarPermitido, motivoGenerar, envios, reutilizar, rutaDestinos, codigo, produccion, etiquetaEditar = 'Corregir' }: {
+  regenerar, generar, enviando, generarPermitido, motivoGenerar, envios, reutilizar, rutaDestinos, codigo, produccion, faltaPlano = false, etiquetaEditar = 'Corregir' }: {
   produccion?: React.ReactNode;
   generado: boolean; ocupado: boolean; editandoPermitido: boolean; onEditar: () => void; etiquetaEditar?: string;
   elementos: { of: string }[]; coordina: CoordinaStatus | null; preguntar: AskForConfirmation;
-  abrir?: React.ReactNode; regenerar?: () => void; generar: (destino?: DestinoEntrega) => void; enviando?: boolean;
+  abrir?: React.ReactNode; regenerar?: () => void; faltaPlano?: boolean; generar: (destino?: DestinoEntrega) => void; enviando?: boolean;
   rutaDestinos?: string; codigo?: string;
   generarPermitido: boolean; motivoGenerar: string; envios?: React.ReactNode; reutilizar?: React.ReactNode;
 }) {
@@ -36,7 +36,7 @@ export function AccionesPedido({ generado, ocupado, editandoPermitido, onEditar,
       <PencilLine aria-hidden="true" />{etiquetaEditar}
     </button>}
     {abrir}
-    {!generado && regenerar && <button className="ghost-button boton-3d" type="button" disabled={ocupado} onClick={() => void regenerarCortePedido(preguntar, regenerar)}>
+    {!generado && regenerar && <button className="ghost-button boton-3d" type="button" disabled={ocupado} onClick={() => void regenerarCortePedido(preguntar, regenerar, faltaPlano)}>
       <RefreshCw aria-hidden="true" />Regenerar corte
     </button>}
     {!produccion && !generado && <button className="primary-button boton-3d review-generate-button" type="button" disabled={ocupado || !generarPermitido}

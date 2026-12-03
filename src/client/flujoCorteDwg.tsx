@@ -12,10 +12,40 @@ import type { EstadoCorte } from './corteLona';
 // 2 «Confirmar corte» con el borrador abierto y los datos sin cambiar; 3 «Guardar para revisión» con el corte confirmado y
 // sin tocar después. Sin la carpeta de borradores en Configuración, o si el pedido no lleva corte de lona, como antes.
 
+export type EstadoPlano = 'ok' | 'falta' | 'cambiado' | 'inaccesible';
+export interface PlanoRevisado { filename: string; ruta: string; url: string | null; estado: EstadoPlano }
+
+export function motivoPlanoRevisado(estado: EstadoPlano | undefined, codigo = '') {
+  const pedido = codigo ? ' de ' + codigo : '';
+  if (estado === 'falta') return 'Falta el plano del corte' + pedido + '. Búscalo o regenéralo.';
+  if (estado === 'inaccesible') return 'No se puede acceder a la carpeta del plano' + pedido + '.';
+  return '';
+}
+
+export function PlanoCorteToldos({ planos, notify }: { planos: PlanoRevisado[]; notify: Notify }) {
+  const etiquetas = { ok: 'Disponible', falta: 'Falta', cambiado: 'Modificado', inaccesible: 'Carpeta inaccesible' };
+  async function copiar(ruta: string) {
+    try {
+      await navigator.clipboard.writeText(ruta);
+      notify('Ruta del plano copiada.', { tone: 'success' });
+    } catch { notify('No se pudo copiar. Selecciona la ruta y cópiala.', { tone: 'warning' }); }
+  }
+  return <section className="planos-corte-toldos" aria-label="Planos del corte">
+    {planos.map(p => <div className="entregas-linea" key={p.ruta}>
+      <span className="ruta-plano-toldos"><strong>Plano del corte:</strong> {p.ruta} · <strong>{etiquetas[p.estado]}</strong></span>
+      <button type="button" className="ghost-button boton-3d" title={motivoPlanoRevisado(p.estado) || undefined}
+        disabled={!p.url || Boolean(motivoPlanoRevisado(p.estado))} onClick={() => p.url && window.location.assign(p.url)}>Abrir en ZWCAD</button>
+      <button type="button" className="ghost-button boton-3d" onClick={() => void copiar(p.ruta)}>Copiar ruta</button>
+    </div>)}
+  </section>;
+}
+
 export interface EstadoCorteServidor {
   activo: boolean;
   borrador?: boolean;
   revisado?: boolean;
+  planoRevisado?: EstadoPlano;
+  planosRevisados?: PlanoRevisado[];
   simulacion?: boolean;
   corteSimulado?: boolean;
   sinCarpetaBorradores?: boolean;
@@ -52,6 +82,8 @@ export function pasoCorte(estado: EstadoCorteServidor | null, falta: string | nu
 export function pasoCorteEditable(estado: EstadoCorteServidor | null, falta: string | null): Paso {
   if (!estado?.activo) return { paso: 'sin-flujo' };
   if (falta) return { paso: 'incompleto', motivo: falta };
+  const motivoPlano = motivoPlanoRevisado(estado.planoRevisado);
+  if (motivoPlano) return { paso: 'incompleto', motivo: motivoPlano };
   if (estado.corteSimulado) return { paso: 'incompleto', motivo: 'Modo simulación: no hay DWG del corte. Regenerar calcula y guarda el pedido sin escribir el plano.' };
   if (!estado.borrador && !estado.revisado) {
     if (falta) return { paso: 'incompleto', motivo: falta };
@@ -147,7 +179,7 @@ export function useFlujoCorteDwg({ base, codigo: codigoBruto, entrada, cuerpo, a
     try { await confirmarCorteDwg({ ruta: `${base}/confirmar`, orderCode: codigoBruto, usuario, notify }); }
     finally { setOcupado(false); await refrescar(); }
   }
-  return { paso, ocupado, abrir, confirmar, refrescar, editable, falta, usuario, preguntar: askForConfirmation, hayPlano: Boolean(estado?.borrador || estado?.revisado) };
+  return { paso, estado, ocupado, abrir, confirmar, refrescar, editable, falta, usuario, preguntar: askForConfirmation, hayPlano: Boolean(estado?.borrador || estado?.revisado) };
 }
 
 export type FlujoCorteDwg = ReturnType<typeof useFlujoCorteDwg>;

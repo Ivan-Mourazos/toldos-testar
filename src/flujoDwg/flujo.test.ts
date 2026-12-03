@@ -1,3 +1,4 @@
+import { registrarArchivosEscritos } from '../cadPaginas/cambiosManuales.ts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -35,6 +36,7 @@ beforeEach(async () => {
   });
   editable = crearFlujoDwg({
     editable: true,
+    toldos: true,
     ajustes: async () => ({ productionEnabled: produccion, corteBorradoresDirectory: path.join(raiz, 'borradores'),
       corteBorradoresRed: String.raw`\\toldosgomez.local\DFS_POL\oftecnica\BORRADORES CORTE`, corteLonaPlanoDirectory: path.join(raiz, '{YYYY}') }),
     leer: ruta => fs.readFile(ruta, 'utf8'),
@@ -270,5 +272,46 @@ describe('aprobación después del último cambio', () => {
   it('si alguna OF no está aprobada, no hay aprobación de todas', () => {
     expect(aprobacionDeTodas({ ofs: { A: aprobada('2026-10-30T12:00:00Z'), B: { estado: 'en_revision', actualizado: '2026-10-30T13:00:00Z' } } }, ['A', 'B'])).toBeNull();
     expect(aprobacionDeTodas({ ofs: {} }, [])).toBeNull();
+  });
+});
+
+it('distingue el plano ausente, su carpeta caída y un plano cambiado sin leer CAD', async () => {
+  const carpeta = path.join(raiz, '2026');
+  const plano = path.join(carpeta, nombres[0]);
+  const confirmado = { plano, filename: nombres[0], huella: '', por: 'ANA', fecha: new Date().toISOString() };
+  expect((await editable.estadoRevisado(confirmado)).planoRevisado).toBe('inaccesible');
+  await fs.mkdir(carpeta);
+  expect((await editable.estadoRevisado(confirmado)).planoRevisado).toBe('falta');
+  await fs.writeFile(plano, 'plano');
+  const archivosEscritos = await registrarArchivosEscritos([confirmado]);
+  expect((await editable.estadoRevisado({ ...confirmado, archivosEscritos })).planoRevisado).toBe('ok');
+  await fs.writeFile(plano, 'nuevo');
+  expect((await editable.estadoRevisado({ ...confirmado, archivosEscritos })).planoRevisado).toBe('cambiado');
+});
+
+it('solo manda un corte cambiado con el motivo ligado a la huella leída', async () => {
+  const guardado = await editable.prepararRegeneracion({ orderCode: pedido.orderCode, technician: 'ANA', usuario: 'IVÁN', preparar });
+  await guardado.escribir();
+  const conOtraHuella = { ...guardado.corteConfirmado, huella: 'aprobada' };
+  const preguntar = await editable.antesDeMandar(conOtraHuella, undefined, 'ANA');
+  if (!('respuesta' in preguntar)) throw new Error('Debe preguntar');
+  const { huella } = preguntar.respuesta.cuerpo as { huella: string };
+  expect(preguntar.respuesta.cuerpo).toMatchObject({ cambioCorte: true, requiereMotivo: true });
+  for (const permiso of [{ huella: 'anterior', motivo: 'Urgente' }, { huella, motivo: ' ' }]) {
+    expect(await editable.antesDeMandar(conOtraHuella, permiso, 'ANA')).toHaveProperty('respuesta');
+  }
+  expect(await editable.antesDeMandar(conOtraHuella, { huella, motivo: ' Urgente ' }, 'ANA'))
+    .toMatchObject({ nota: expect.stringContaining('Urgente'), excepcion: { huella, motivo: 'Urgente', usuario: 'ANA', fecha: expect.any(String) } });
+  expect(await editable.antesDeMandar(conOtraHuella, undefined, 'ANA', new Date(Date.now() + 10_000).toISOString()))
+    .toMatchObject({ nota: expect.stringContaining('aprobado de nuevo') });
+});
+
+it('avisa cuando cambian los bytes pero sigue igual la huella del corte', async () => {
+  const guardado = await editable.prepararRegeneracion({ orderCode: pedido.orderCode, technician: 'ANA', usuario: 'IVÁN', preparar });
+  await guardado.escribir();
+  const confirmado = { ...guardado.corteConfirmado, archivosEscritos: await registrarArchivosEscritos(planosDe(guardado.corteConfirmado)) };
+  await fs.appendFile(confirmado.plano, '\r\n');
+  expect(await editable.antesDeMandar(confirmado, undefined, 'ANA')).toMatchObject({
+    dwg: { huella: confirmado.huella }, avisos: [expect.stringContaining('Genera de nuevo el PDF')],
   });
 });

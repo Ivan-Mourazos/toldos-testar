@@ -5,7 +5,7 @@ import { entregaStockLona, esLonaAcrilica, lineasLonaToldos, necesidadesLona } f
 import { fueraDeReservas, ofsEnReservas } from './domain/stockSinComprobar.js';
 import { pasarAProduccionConStock } from './stockLonaProduccion.js';
 import { catalogoEntregas, numerarEntrega, aplicarDestino, necesitaPrepararDestino } from './entregasRps.js';
-import { avisoEntradaEntrega, codigoCorteEditable, abrirEntrega, codigoAnual, codigoEntrega, ofsEntrega, pedidoEntrega, entregaSinCambios, ofsSinGenerar, conservarOfsGeneradas } from './entregas.js';
+import { avisoEntradaEntrega, codigoCorteEditable, abrirEntrega, codigoAnual, codigoEntrega, numeroEntrega, ofsEntrega, pedidoEntrega, entregaSinCambios, ofsSinGenerar, conservarOfsGeneradas } from './entregas.js';
 import { materialesReserva } from './materialesEntrega.js';
 import { adjuntarPedido } from './adjuntosPedido.js';
 import { medirFaseGenerar, tiemposGenerar } from './tiemposGenerar.js';
@@ -31,6 +31,7 @@ import { registrarRutasCadPaginas } from './cadPaginas/rutas.ts';
 import { listarBorradoresCad } from './cadPaginas/servicioCadPaginas.ts';
 import {
   MENSAJE_CAMBIOS_A_MANO,
+  MENSAJE_PLANO_AUSENTE,
   borrarEscritosBorrador,
   detectarCambiosManualesDwg,
   guardarEscritosBorrador,
@@ -44,7 +45,7 @@ import { aprobacionToldos, autoriaToldos, decisionRegenerar, generarToldosPermit
 import { aprobacionDeTodas, crearFlujoDwg, huellaDatos, planosDe } from './flujoDwg/flujo.ts';
 import { comprobarCorteNoRegenerado } from './flujoDwg/salidaEditable.ts';
 import { conConversionesDwg, convertirDwgUnaVez } from './flujoDwg/conversionesPeticion.js';
-import { conRevisor, htmlPresentaciones, sinDibujarEnPdf } from './flujoDwg/planoDxf.js';
+import { conRevisor, htmlPresentaciones, presentacionesDxf, sinDibujarEnPdf } from './flujoDwg/planoDxf.js';
 import { SUBCARPETA_PUERTAS, TIPO_PEDIDO_PUERTAS } from './puertas/flujo/tipos.ts';
 import { crearOfStockSacos, OF_STOCK_POR_DEFECTO } from './ofStockSacos.js';
 import { registrarRutasCmtHerramienta } from './cmtHerramientaRoutes.js';
@@ -381,6 +382,7 @@ const confirmacionesToldos = crearAlmacenConfirmaciones({ carpeta: async () => {
 // para abrirlo en ZWCAD, «Confirmar corte», al guardar para revisión pasa a la carpeta del año y el bot sale del DWG revisado.
 const flujoToldos = crearFlujoDwg({
   editable: true,
+  toldos: true,
   async leerContenido(fichero) {
     if (!fichero.filename.toLowerCase().endsWith('.dwg')) return Buffer.from(fichero.contenido).toString('utf8');
     if (!oda.disponible) throw new Error('ODA no está disponible: no se puede leer el DWG del corte.');
@@ -483,13 +485,14 @@ app.post('/api/corte-lona/borrador', async (req, res, next) => {
       const manuales = await detectarCambiosManualesDwg({
         corteConfirmado: existente?.corteConfirmado,
         borradores: borradoresExistentes.map(b => ({ filename: b.filename, ruta: b.ruta })),
-        escritosBorrador
+        escritosBorrador, contarAusentes: true
       });
       if (manuales.modificadoAMano) {
         return res.status(409).json({
           needsManualDwgConfirmation: true,
-          archivosModificados: manuales.archivosModificados,
-          error: MENSAJE_CAMBIOS_A_MANO
+          archivosModificados: manuales.archivosAusentes ?? manuales.archivosModificados,
+          planoAusente: Boolean(manuales.archivosAusentes?.length),
+          error: manuales.archivosAusentes?.length ? MENSAJE_PLANO_AUSENTE : MENSAJE_CAMBIOS_A_MANO
         });
       }
     }
@@ -524,7 +527,8 @@ app.get('/api/corte-lona/borrador/estado', async (req, res, next) => {
     const estado = codigo ? await flujoToldos.estado(codigoCorteEditable(review, sanitizeOrderCode(codigo))) : { activo: false };
     const revisado = Boolean(review?.corteConfirmado);
     const corteSimulado = review?.status !== 'PRODUCED' && review?.corteSimulado === true;
-    res.set('Cache-Control', 'no-store').json({ ...estado, revisado, corteSimulado });
+    const planos = review?.corteConfirmado ? await flujoToldos.estadoRevisado(review.corteConfirmado) : {};
+    res.set('Cache-Control', 'no-store').json({ ...estado, revisado, corteSimulado, ...planos });
   } catch (error) {
     next(error);
   }
@@ -575,6 +579,7 @@ const enviarCorteToldos = registrarRutasEnviosCorte(app, {
     settings: await workflowStore.getSettings(), tipo: 'bot', soloContenido: true })).files,
   // Flujo del DWG, fase 3: con el corte confirmado, el DXF sale del DWG revisado; si cambió después, se pregunta.
   desdeDwg: async (review, cuerpo, usuario) => {
+    const confirmado = review.corteConfirmado;
     const salida = await comprobarCorteNoRegenerado(flujoToldos, review, cuerpo, usuario);
     if ('respuesta' in salida) return salida;
     Object.assign(review, salida.pedido);
@@ -582,9 +587,11 @@ const enviarCorteToldos = registrarRutasEnviosCorte(app, {
     // Pasado a revisión en CoordinaOT y aprobado otra vez después del cambio: sale sin preguntar.
     const ofs = uniqueOfs(pedidoEntrega(review).order.awnings.map((a) => ({ of: String(a?.of || '') })));
     const aprobadoEn = aprobacionDeTodas(await medirFaseGenerar('coordina', () => coordina.statusOf(ofs, { fresh: true })), ofs);
-    const comprobado = await flujoToldos.antesDeMandar(review.corteConfirmado, cuerpo.aceptarCambioCorte === true, usuario, aprobadoEn);
-    if ('respuesta' in comprobado) return comprobado;
-    return { nota: [salida.nota, comprobado.nota].filter(Boolean).join(' '), archivos: [{ type: 'corte-lona', filename: `${codigoEntrega(review)}.dxf`, savedPath: '', contents: Buffer.from(comprobado.dwg.dxf, 'latin1') }] };
+    const comprobado = await flujoToldos.antesDeMandar(confirmado, cuerpo.mandarCorteIgual, usuario, aprobadoEn);
+    if ('respuesta' in comprobado) return { respuesta: { ...comprobado.respuesta, cuerpo: {
+      ...comprobado.respuesta.cuerpo, coordinaUrl: /^https?:\/\//i.test(config.coordinaUrl) ? config.coordinaUrl : null
+    } } };
+    return { nota: [salida.nota, comprobado.nota].filter(Boolean).join(' '), excepcionCorte: comprobado.excepcion, avisos: comprobado.avisos, archivos: [{ type: 'corte-lona', filename: `${codigoEntrega(review)}.dxf`, savedPath: '', contents: Buffer.from(comprobado.dwg.dxf, 'latin1') }] };
   },
   guardar: async (review) => {
     const anterior = await leerPdfParaActualizarDatos(review, await workflowStore.getSettings());
@@ -1566,13 +1573,14 @@ app.post(['/api/reviews', '/api/reviews/:orderCode/guardar-registro'], async (re
         const manuales = await detectarCambiosManualesDwg({
           corteConfirmado: existing?.corteConfirmado,
           borradores: borradoresExistentes.map(b => ({ filename: b.filename, ruta: b.ruta })),
-          escritosBorrador
+          escritosBorrador, contarAusentes: true
         });
         if (manuales.modificadoAMano) {
           return res.status(409).json({
             needsManualDwgConfirmation: true,
-            archivosModificados: manuales.archivosModificados,
-            error: MENSAJE_CAMBIOS_A_MANO
+            archivosModificados: manuales.archivosAusentes ?? manuales.archivosModificados,
+            planoAusente: Boolean(manuales.archivosAusentes?.length),
+            error: manuales.archivosAusentes?.length ? MENSAJE_PLANO_AUSENTE : MENSAJE_CAMBIOS_A_MANO
           });
         }
       }
@@ -1767,7 +1775,10 @@ async function generarArchivosToldos(orderCode, cuerpo, prepararSolo = false) {
     if (review.status === 'PRODUCED' && !cuerpo.soloPdf) return res.json({ ok: true, review, unchanged: true, saved: review.production?.files || [] });
     const destino = review.status === 'PRODUCED' ? { pedido: review } : await medirFaseGenerar('carpetasRed', () => aplicarDestino(review, settings, req.body));
     if (destino.respuesta) return res.status(destino.respuesta.status).json(destino.respuesta.cuerpo);
-    if (necesitaPrepararDestino(review, destino.pedido)) return res.status(409).json({ needsPrepararEntrega: true });
+    if (necesitaPrepararDestino(review, destino.pedido)) return res.status(409).json({
+      needsPrepararEntrega: true, entregaCorte: review.entregaPorPreparar || !review.corteConfirmado ? null : numeroEntrega(review),
+      entregaElegida: numeroEntrega(destino.pedido)
+    });
     review = destino.pedido;
     const decision = generateFilesDecision(review.status);
     if (decision.action === 'unchanged' && !cuerpo.soloPdf) {
@@ -1787,14 +1798,16 @@ async function generarArchivosToldos(orderCode, cuerpo, prepararSolo = false) {
     const approval = await medirFaseGenerar('coordina', () => coordina.statusOf(uniqueOfs(approvalAwnings), { fresh: true }));
     const approvalBlock = generarToldosPermitido(approvalAwnings, approval);
     if (approvalBlock) throw httpError(approval.disponible ? 409 : 503, approvalBlock);
+    const confirmadoAntesDeGenerar = review.corteConfirmado;
     const salida = await medirFaseGenerar('comprobarDwg', () => comprobarCorteNoRegenerado(flujoToldos, review, req.body ?? {}, req.body?.savedBy || review.updatedBy || review.createdBy));
     if ('respuesta' in salida) return res.status(salida.respuesta.status).json(salida.respuesta.cuerpo);
     Object.assign(review, salida.pedido);
-    if (review.corteConfirmado) {
+    if (review.corteConfirmado && !prepararSolo) {
       const aceptacion = await medirFaseGenerar('comprobarDwg', () => flujoToldos.aceptarActual(review.corteConfirmado, req.body?.aceptarHuellaCorte,
         req.body?.savedBy || review.updatedBy || review.createdBy, review.corteNoRegenerado === true));
       if ('respuesta' in aceptacion) return res.status(409).json(aceptacion.respuesta.cuerpo);
-      review.corteConfirmado = aceptacion.corteConfirmado;
+      const huellaAprobada = confirmadoAntesDeGenerar.huellaAprobada ?? confirmadoAntesDeGenerar.huella;
+      review.corteConfirmado = { ...aceptacion.corteConfirmado, huellaAprobada };
       review.corteNoRegenerado = false;
     }
     const reviewer = approvalReviewers(approvalAwnings, aprobacionToldos(approval), formOptions.tecnicos);
@@ -1878,21 +1891,22 @@ async function generarArchivosToldos(orderCode, cuerpo, prepararSolo = false) {
     // Flujo del DWG, fase 4 (Iván, 25/10/2026): con el corte confirmado, el -1.pdf lleva delante las presentaciones de los DWG
     // revisados, con el revisor en el cajetín, y del planteamiento solo lo que se imprime: los toldos que van en el CAD (PVC con
     // corte, no los de corte a mano) sin su hoja de telas, que ya son los CAD; su estructura sí (A5, en la OT). Si las
-    // presentaciones fallan, el planteamiento sale entero, como siempre, y se avisa.
+    // presentaciones fallan, no se publican el PDF ni las reservas.
     const avisos = [];
-    let cad = [];
+    const cad = [];
     if (review.corteConfirmado) {
       try {
         for (const plano of await medirFaseGenerar('comprobarDwg', () => flujoToldos.planosDelDwg(review.corteConfirmado))) {
-          cad.push(await medirFaseGenerar('presentacionesChromium', () => presentacionesPdf(htmlPresentaciones(conRevisor(plano, reviewer || ''), cleanOrder))));
+          const paraImprimir = conRevisor(plano, reviewer || '');
+          if (!presentacionesDxf(paraImprimir).length) throw new Error('El plano no contiene presentaciones.');
+          cad.push(await medirFaseGenerar('presentacionesChromium', () => presentacionesPdf(htmlPresentaciones(paraImprimir, cleanOrder))));
           // Si el DWG lleva algo que el PDF no sabe dibujar, se avisa (Iván, 26/10/2026).
           const faltan = Object.entries(sinDibujarEnPdf(plano)).map(([tipo, cuantas]) => `${cuantas} ${tipo}`);
           if (faltan.length) avisos.push(`El PDF de las presentaciones no lleva algunas cosas del DWG (${faltan.join(', ')}): revísalo con el DWG.`);
         }
       } catch (error) {
-        cad = [];
         console.error(`Pedido ${cleanOrder}: no se pudieron sacar las presentaciones del CAD:`, error);
-        avisos.push(`${cleanOrder}-1.pdf se ha guardado sin las presentaciones del CAD (con la hoja de telas de la web): ${error.message}`);
+        throw httpError(409, 'No se ha podido sacar el plano del CAD en el PDF. Avisa a informática.');
       }
     }
     const enElCad = new Set((review.corteLona?.toldos ?? []).filter((t) => !t.manual).map((t) => t.letra));

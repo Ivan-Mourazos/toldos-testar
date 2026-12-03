@@ -10,5 +10,6 @@ export interface EnvioCorte {
   parcial?: boolean;
   /** Lo que hay que recordar del envío (p. ej. que el corte del DWG cambió después de revisarlo). */
   nota?: string;
+  excepcionCorte?: { huella: string; motivo: string; usuario: string; fecha: string };
   archivos: { filename: string; savedPath: string; dxfBase64?: string }[];
 }

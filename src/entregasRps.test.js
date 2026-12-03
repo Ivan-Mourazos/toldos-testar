@@ -79,3 +79,12 @@ it.each(['toldos-testar-review', 'remolques', 'puertas'])('el PDF separado de %s
   expect(destino.pedido.entregaActual).toBe(numero);
   expect(destino.pedido.ofsSeleccionadas).toEqual(['0230001']);
 });
+
+it('marca un PDF manual posterior al alta de toldos y conserva la numeración', async () => {
+  await fs.mkdir(raiz, { recursive: true });
+  await fs.writeFile(path.join(raiz, 'AR.26.03626-1.pdf'), 'PDF manual');
+  const ajustes = { rpsPlanteamientosDirectory: raiz };
+  const pedido = { orderCode: 'AR2603626', kind: 'toldos-testar-review', createdAt: '2020-01-01', entregaActual: 2, order: { awnings: [] } };
+  expect(await catalogoEntregas(pedido, ajustes)).toMatchObject({ siguiente: 2, existentes: [{ numero: 1, pdfManualReciente: true }] });
+  expect((await catalogoEntregas({ ...pedido, createdAt: '2099-01-01' }, ajustes)).existentes[0]).not.toHaveProperty('pdfManualReciente');
+});

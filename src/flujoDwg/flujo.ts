@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readdir, readFile, rm, stat } from "node:fs/promises";
 import path from "node:path";
+import { estadoArchivoRevisado, type CorteConfirmadoConEscritos } from "../cadPaginas/cambiosManuales.ts";
 import { carpetaCorte } from "../corteLonaArchivos.js";
 import { escribirDxf2004 } from "../domain/corteLona/dxfCorte.js";
 import { corteDelPlano, entidadesBot } from "./corteDwg.js";
@@ -36,6 +37,8 @@ export interface CorteConfirmado {
   planos?: Array<{ filename: string; plano: string }>;
   /** La huella de los datos del pedido con que salió este corte. Falta en los guardados antes del 30/10/2026. */
   datos?: string;
+  /** Huella anterior cuando se guarda un corte distinto sin que lo haya aprobado CoordinaOT. */
+  huellaAprobada?: string;
   aceptadoSinRegenerar?: { por: string; fecha: string; pedidoActualizadoEn: string };
 }
 
@@ -58,6 +61,7 @@ export interface AjustesFlujoDwg {
 export interface DependenciasFlujoDwg {
   /** Fase 1 del plan editable: solo toldos; los demás conservan su flujo. */
   editable?: boolean;
+  toldos?: boolean;
   ajustes: () => Promise<AjustesFlujoDwg>;
   /** El plano de una carpeta en DXF (el DWG pasado por ODA). Sin él, el flujo no está en marcha. */
   leer?: (ruta: string) => Promise<string>;
@@ -559,6 +563,19 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
    * «Abrir corte» en la revisión (Iván, 26/10/2026: «faltan los botones de abrir corte en las revisiones»): el enlace
    * tgm-pedidos: de cada DWG revisado, en la carpeta del año. La ruta de red sale del mismo montaje que los borradores.
    */
+  async function estadoRevisado(confirmado: CorteConfirmadoConEscritos) {
+    const ajustes = await deps.ajustes();
+    const planosRevisados = await Promise.all(planosDe(confirmado).map(async p => {
+      const escrito = confirmado.archivosEscritos?.find(r => rutaComparable(r.plano) === rutaComparable(p.plano));
+      const estado = await estadoArchivoRevisado(p.plano, escrito, confirmado.fecha, existeFichero);
+      const red = rutaDeRed(p.plano, ajustes.corteBorradoresDirectory, ajustes.corteBorradoresRed);
+      return { filename: p.filename, estado, ruta: red || p.plano,
+        url: red ? 'tgm-pedidos://open?kind=cad&path=' + encodeURIComponent(red) : null };
+    }));
+    const planoRevisado = (['inaccesible', 'falta', 'cambiado', 'ok'] as const).find(e => planosRevisados.some(p => p.estado === e)) ?? 'ok';
+    return { planoRevisado, planosRevisados };
+  }
+
   async function enlacesRevisado(confirmado: CorteConfirmado) {
     const ajustes = await deps.ajustes();
     const ficheros = [];
@@ -587,15 +604,32 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
    * Si hay que revisarlo, se pasa a revisión en CoordinaOT (Iván, 25/10/2026): aprobado otra vez después del último cambio
    * del DWG (`aprobadoEn`, la última aprobación de sus OF), sale sin preguntar.
    */
-  async function antesDeMandar(confirmado: CorteConfirmado, aceptarCambio: boolean, usuario: string, aprobadoEn?: string | null):
-    Promise<{ respuesta: Respuesta } | { dwg: Awaited<ReturnType<typeof corteDelDwg>>; nota: string }> {
+  async function antesDeMandar(confirmado: CorteConfirmadoConEscritos, aceptarCambio: boolean | { huella?: unknown; motivo?: unknown } | undefined,
+    usuario: string, aprobadoEn?: string | null):
+    Promise<{ respuesta: Respuesta } | { dwg: Awaited<ReturnType<typeof corteDelDwg>>; nota: string; avisos?: string[];
+      excepcion?: { huella: string; motivo: string; usuario: string; fecha: string } }> {
     const dwg = await corteDelDwg(confirmado);
-    if (dwg.huella === confirmado.huella) return { dwg, nota: "" };
+    const mismaHuella = dwg.huella === (deps.toldos ? confirmado.huellaAprobada ?? confirmado.huella : confirmado.huella);
+    const permiso = typeof aceptarCambio === 'object' && aceptarCambio ? aceptarCambio : undefined;
+    const permisoDesfasado = permiso?.huella && permiso.huella !== dwg.huella;
+    if (mismaHuella && !permisoDesfasado) {
+      const cambiado = deps.toldos && (await estadoRevisado(confirmado)).planoRevisado === 'cambiado';
+      return { dwg, nota: "", ...(cambiado ? { avisos: ['El corte sigue igual. Genera de nuevo el PDF para recoger los cambios del plano.'] } : {}) };
+    }
     const aprobado = aprobadoEn ? Date.parse(aprobadoEn) : NaN;
-    if (Number.isFinite(aprobado) && aprobado > await ultimoCambio(confirmado)) {
+    if (!permisoDesfasado && Number.isFinite(aprobado) && aprobado > await ultimoCambio(confirmado)) {
       return { dwg, nota: "Corte cambiado en el DWG y aprobado de nuevo en CoordinaOT." };
     }
-    if (!aceptarCambio) {
+    if (deps.toldos) {
+      const motivo = typeof permiso?.motivo === 'string' ? permiso.motivo.trim() : '';
+      if (permiso?.huella === dwg.huella && motivo && motivo.length <= 1000) {
+        return { dwg, excepcion: { huella: dwg.huella, motivo, usuario, fecha: ahora() },
+          nota: 'Corte cambiado tras aprobar. ' + usuario + ' decidió mandarlo igual. Motivo: ' + motivo };
+      }
+      return { respuesta: { status: 409, cuerpo: { cambioCorte: true, requiereMotivo: true, huella: dwg.huella,
+        error: 'El corte del DWG ha cambiado desde que se revisó. Devuelve las OF a revisión en CoordinaOT o indica por qué hay que mandarlo igual.' } } };
+    }
+    if (aceptarCambio !== true) {
       return { respuesta: { status: 409, cuerpo: { cambioCorte: true,
         error: "El corte del DWG ha cambiado desde que se confirmó y se revisó. Si lo mandas, irá con esos cambios y quedará apuntado. Si hay que revisarlo, pásalo a revisión en CoordinaOT: cuando lo aprueben otra vez, saldrá sin preguntar." } } };
     }
@@ -623,7 +657,7 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
       confirmado: confirmacion ? { por: confirmacion.por, fecha: confirmacion.fecha } : null, cambiadoTrasConfirmar };
   }
 
-  return { activo, borrador, confirmar, estado, alGuardar, prepararRegeneracion, corteDelDwg, planosDelDwg, enlacesRevisado, antesDeMandar, aceptarActual };
+  return { activo, borrador, confirmar, estado, alGuardar, prepararRegeneracion, corteDelDwg, planosDelDwg, enlacesRevisado, estadoRevisado, antesDeMandar, aceptarActual };
 }
 
 type Linea = { capa: string; x1: number; y1: number; x2: number; y2: number };
