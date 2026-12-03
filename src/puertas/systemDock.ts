@@ -8,12 +8,11 @@ import type { AvisoPuerta, CortePuertas, EntidadesPuertas, PiezaPuerta, Puerta, 
 // con «×N»; el técnico de la máquina la repite.
 export const REGLAS_SYSTEM_DOCK = { largo: 1, ancho: 6.6, material: 'PVC G650', color: 'NEGRO', rollo: 250, maxUnidades: 500 } as const;
 
-// Varilla de las vainas. La de siempre, negra de 4,5: 3,3 por lado. Macarrón de 8 (pedido de 03/12/2026; Iván:
-// «si con 4,5 son 3,3, con 8 calcúlalo»): la vaina da la vuelta a la varilla (π × diámetro) y luego va la
-// soldadura, 3,3 − π·0,45 ≈ 1,89; con 8, π·0,8 + 1,89 ≈ 4,4 por lado.
+// Varilla de las vainas. La de siempre, negra de 4,5: 3,3 por lado. Macarrón de 8 (pedido de 03/12/2026):
+// comprobado en fábrica, llega con 3,5 por lado (Iván, 03/12/2026).
 export const VARILLAS_SYSTEM_DOCK = {
   negra45: { porLado: 3.3, rotulo: 'VARILLA NEGRA 4,5 mm', nombre: 'Negra 4,5', ayuda: 'varilla negra de 4,5 mm' },
-  macarron8: { porLado: 4.4, rotulo: 'MACARRÓN DE 8 mm', nombre: 'Macarrón 8', ayuda: 'macarrón de 8 mm' },
+  macarron8: { porLado: 3.5, rotulo: 'MACARRÓN DE 8 mm', nombre: 'Macarrón 8', ayuda: 'macarrón de 8 mm' },
 } as const;
 export type VarillaSystemDock = keyof typeof VARILLAS_SYSTEM_DOCK;
 export const varillaSystemDock = (p: Pick<Puerta, 'varillaDock'>) => VARILLAS_SYSTEM_DOCK[p.varillaDock ?? 'negra45'] ?? VARILLAS_SYSTEM_DOCK.negra45;

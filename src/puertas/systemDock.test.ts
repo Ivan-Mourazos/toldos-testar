@@ -85,25 +85,24 @@ describe('SYSTEM DOCK · lona perimetral', () => {
   });
 });
 
-// Pedido de 03/12/2026 con macarrón de 8 en vez de varilla de 4,5 (Iván). La vaina da la vuelta a la varilla
-// (π × diámetro) y luego va la soldadura: con 4,5 son 3,3 por lado, así que la soldadura es 3,3 − π·0,45 ≈ 1,89 y
-// con 8 queda π·0,8 + 1,89 ≈ 4,4 por lado (+8,8 al ancho).
+// Pedido de 03/12/2026 con macarrón de 8 en vez de varilla de 4,5. Comprobado en fábrica (Iván, 03/12/2026): con
+// el macarrón de 8 llega con 3,5 por lado (+7 al ancho); la de 4,5 se queda en 3,3.
 describe('SYSTEM DOCK · macarrón de 8', () => {
   const macarron = (largo: number, ancho: number, cantidad: number, of: string): Puerta => ({ ...lona(largo, ancho, cantidad, of), varillaDock: 'macarron8' });
 
-  it('ancho + 8,8 (4,4 por lado); el largo sigue + 1', () => {
-    expect(calcularSystemDock(macarron(1040, 55, 2, '0240001')).piezas.map(p => [p.ancho, p.alto])).toEqual([[1041, 63.8]]);
+  it('ancho + 7 (3,5 por lado, comprobado en fábrica); el largo sigue + 1', () => {
+    expect(calcularSystemDock(macarron(1040, 55, 2, '0240001')).piezas.map(p => [p.ancho, p.alto])).toEqual([[1041, 62]]);
     // Sin el campo, como siempre: varilla negra de 4,5.
     expect(calcularSystemDock(lona(1040, 55, 1, '0240001')).piezas.map(p => p.alto)).toEqual([61.6]);
   });
 
-  it('el corte usa el ancho del macarrón: tres por tanda en el rollo de 250 y sin mezclarse con las de 4,5', () => {
+  it('el corte usa el ancho del macarrón: cuatro de 62 por tanda (248) en el rollo de 250, cada una con su ancho', () => {
     const [c] = generarCortePuertas(pedido('AR2600008', macarron(1040, 55, 3, '0240001'), lona(1040, 55, 1, '0240002'))).cortes;
     const altos = c.colocadas.map(k => [k.pieza.of, k.pieza.alto]);
-    expect(altos.filter(([of]) => of === '0240001').map(([, a]) => a)).toEqual([63.8, 63.8, 63.8]);
+    expect(altos.filter(([of]) => of === '0240001').map(([, a]) => a)).toEqual([62, 62, 62]);
     expect(altos.filter(([of]) => of === '0240002').map(([, a]) => a)).toEqual([61.6]);
-    const tandas = tandasSystemDock(calcularSystemDock(macarron(1040, 55, 8, '0240001')).piezas.map(pieza => ({ pieza, medida: '' })), 250);
-    expect(tandas.map(t => [t.lonas.length, t.veces])).toEqual([[3, 2], [2, 1]]);
+    const tandas = tandasSystemDock(calcularSystemDock(macarron(1040, 55, 9, '0240001')).piezas.map(pieza => ({ pieza, medida: '' })), 250);
+    expect(tandas.map(t => [t.lonas.length, t.veces])).toEqual([[4, 2], [1, 1]]);
   });
 
   it('el plano rotula «MACARRÓN DE 8 MM» en vez de la varilla de 4,5', async () => {

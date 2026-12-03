@@ -568,7 +568,7 @@ export function geometriaAlzado(p: Puerta, resultado: ResultadoPuerta, letra = '
   return { formas, vista: { xMin, yMin, ancho: anchoVista, alto: altoVista }, letraBase, F, H };
 }
 
-/** SYSTEM DOCK: la lona terminada, su corte (+1 de largo, +6,6 o +8,8 de ancho según la varilla), las varillas y la medida, cuántas y la OF. */
+/** SYSTEM DOCK: la lona terminada, su corte (+1 de largo, +6,6 o +7 de ancho según la varilla), las varillas y la medida, cuántas y la OF. */
 function alzadoSystemDock(p: Puerta): GeometriaAlzado {
   const F = p.frente > 0 ? p.frente : 1040, H = p.alto > 0 ? p.alto : 55;
   const varilla = varillaSystemDock(p), rotulo = varilla.rotulo.toUpperCase();
