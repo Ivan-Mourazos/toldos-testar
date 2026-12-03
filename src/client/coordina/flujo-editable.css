@@ -108,12 +108,6 @@
   background: var(--surface-2);
 }
 
-.motivo-mandar-corte {
-  display: grid;
-  gap: .35rem;
-  margin-block: .75rem;
-}
-
 .buscar-plano-toldos td:nth-child(2) {
   max-width: 24rem;
   overflow-wrap: anywhere;

@@ -67,14 +67,15 @@ it('cancelar la confirmación de máquina no envía el fichero', async () => {
   expect(pedir).not.toHaveBeenCalled();
 });
 
-it('mandar igual envía el motivo con la huella y no reaprovecha el motivo al cambiar', async () => {
-  const fetch = vi.fn().mockResolvedValueOnce(respuesta(409, { cambioCorte: true, requiereMotivo: true, huella: 'primera' }))
-    .mockResolvedValueOnce(respuesta(409, { cambioCorte: true, requiereMotivo: true, huella: 'segunda', coordinaUrl: 'https://coordina.example.com' }));
+it('mandar igual envía la huella leída, sin motivo, y vuelve a preguntar si el corte cambia otra vez', async () => {
+  const fetch = vi.fn().mockResolvedValueOnce(respuesta(409, { cambioCorte: true, mandarIgual: true, huella: 'primera' }))
+    .mockResolvedValueOnce(respuesta(409, { cambioCorte: true, mandarIgual: true, huella: 'segunda', coordinaUrl: 'https://coordina.example.com' }));
   vi.stubGlobal('fetch', fetch);
-  const preguntar = vi.fn().mockImplementationOnce(opciones => { opciones.motivoAlternativo('Urgente'); return 'alternative'; })
+  const preguntar = vi.fn().mockResolvedValueOnce('alternative')
     .mockResolvedValueOnce('confirm').mockResolvedValueOnce('confirm');
   await ejecutarSalidaPedido({ ruta: '/produccion', usuario: 'ANA', preguntar, notify: vi.fn(), terminado: vi.fn() });
   expect(fetch).toHaveBeenCalledTimes(2);
-  expect(JSON.parse(fetch.mock.calls[1][1].body)).toMatchObject({ mandarCorteIgual: { huella: 'primera', motivo: 'Urgente' } });
+  expect(preguntar.mock.calls[0][0]).not.toHaveProperty('motivoAlternativo');
+  expect(JSON.parse(fetch.mock.calls[1][1].body).mandarCorteIgual).toEqual({ huella: 'primera' });
   expect(preguntar.mock.calls[2][0]).toMatchObject({ confirmLabel: 'Abrir CoordinaOT', confirmHref: 'https://coordina.example.com' });
 });

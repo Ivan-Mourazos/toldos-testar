@@ -61,19 +61,17 @@ export async function ejecutarSalidaPedido({ ruta, usuario, preguntar, notify, c
         entrada.aceptarCorteNoRegenerado = permiso;
         continue;
       }
-      if (respuesta.status === 409 && datos.cambioCorte && datos.requiereMotivo) {
-        let motivo = '';
+      if (respuesta.status === 409 && datos.cambioCorte && datos.mandarIgual) {
         const decision = await preguntar({ title: 'El corte cambió tras aprobar', message: datos.error,
-          confirmLabel: 'Volver a revisión', alternativeLabel: 'Mandar igual', cancelLabel: 'Cancelar', tone: 'warning',
-          motivoAlternativo: texto => { motivo = texto; } });
+          confirmLabel: 'Volver a revisión', alternativeLabel: 'Mandar igual', cancelLabel: 'Cancelar', tone: 'warning' });
         if (decision === 'confirm') {
           const abrir = typeof datos.coordinaUrl === 'string' && /^https?:\/\//i.test(datos.coordinaUrl);
           await preguntar({ title: 'Volver a revisión', message: 'Envío cancelado. Devuelve las OF a revisión en CoordinaOT. Cuando se aprueben otra vez, podrás mandar el corte.',
             confirmLabel: abrir ? 'Abrir CoordinaOT' : 'Entendido', confirmHref: abrir ? datos.coordinaUrl : undefined, cancelLabel: 'Cerrar' });
           return;
         }
-        if (decision !== 'alternative' || !motivo) return;
-        entrada.mandarCorteIgual = { huella: datos.huella, motivo };
+        if (decision !== 'alternative') return;
+        entrada.mandarCorteIgual = { huella: datos.huella };
         continue;
       }
       if (respuesta.status === 409 && datos.cambioCorte) {

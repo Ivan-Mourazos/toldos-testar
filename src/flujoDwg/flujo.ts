@@ -773,10 +773,10 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
    * Si hay que revisarlo, se pasa a revisión en CoordinaOT (Iván, 25/10/2026): aprobado otra vez después del último cambio
    * del DWG (`aprobadoEn`, la última aprobación de sus OF), sale sin preguntar.
    */
-  async function antesDeMandar(confirmado: CorteConfirmadoConEscritos, aceptarCambio: boolean | { huella?: unknown; motivo?: unknown } | undefined,
+  async function antesDeMandar(confirmado: CorteConfirmadoConEscritos, aceptarCambio: boolean | { huella?: unknown } | undefined,
     usuario: string, aprobadoEn?: string | null):
     Promise<{ respuesta: Respuesta } | { dwg: Awaited<ReturnType<typeof corteDelDwg>>; nota: string; avisos?: string[];
-      excepcion?: { huella: string; motivo: string; usuario: string; fecha: string } }> {
+      excepcion?: { huella: string; usuario: string; fecha: string } }> {
     const dwg = await corteDelDwg(confirmado);
     const mismaHuella = dwg.huella === (deps.toldos ? confirmado.huellaAprobada ?? confirmado.huella : confirmado.huella);
     const permiso = typeof aceptarCambio === 'object' && aceptarCambio ? aceptarCambio : undefined;
@@ -790,13 +790,13 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
       return { dwg, nota: "Corte cambiado en el DWG y aprobado de nuevo en CoordinaOT." };
     }
     if (deps.toldos) {
-      const motivo = typeof permiso?.motivo === 'string' ? permiso.motivo.trim() : '';
-      if (permiso?.huella === dwg.huella && motivo && motivo.length <= 1000) {
-        return { dwg, excepcion: { huella: dwg.huella, motivo, usuario, fecha: ahora() },
-          nota: 'Corte cambiado tras aprobar. ' + usuario + ' decidió mandarlo igual. Motivo: ' + motivo };
+      // Iván, 03/12/2026: «Mandar igual» sin motivo; queda quién, cuándo y la huella del corte que se mandó.
+      if (permiso?.huella === dwg.huella) {
+        return { dwg, excepcion: { huella: dwg.huella, usuario, fecha: ahora() },
+          nota: 'Corte cambiado tras aprobar. ' + usuario + ' decidió mandarlo igual.' };
       }
-      return { respuesta: { status: 409, cuerpo: { cambioCorte: true, requiereMotivo: true, huella: dwg.huella,
-        error: 'El corte del DWG ha cambiado desde que se revisó. Devuelve las OF a revisión en CoordinaOT o indica por qué hay que mandarlo igual.' } } };
+      return { respuesta: { status: 409, cuerpo: { cambioCorte: true, mandarIgual: true, huella: dwg.huella,
+        error: 'El corte del DWG ha cambiado desde que se revisó. Devuelve las OF a revisión en CoordinaOT o mándalo igual.' } } };
     }
     if (aceptarCambio !== true) {
       return { respuesta: { status: 409, cuerpo: { cambioCorte: true,

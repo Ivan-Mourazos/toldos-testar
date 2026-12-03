@@ -289,19 +289,17 @@ it('distingue el plano ausente, su carpeta caída y un plano cambiado sin leer C
   expect((await editable.estadoRevisado({ ...confirmado, archivosEscritos })).planoRevisado).toBe('cambiado');
 });
 
-it('solo manda un corte cambiado con el motivo ligado a la huella leída', async () => {
+it('solo manda un corte cambiado con permiso ligado a la huella leída, sin pedir motivo', async () => {
   const guardado = await editable.prepararRegeneracion({ orderCode: pedido.orderCode, technician: 'ANA', usuario: 'IVÁN', preparar });
   await guardado.escribir();
   const conOtraHuella = { ...guardado.corteConfirmado, huella: 'aprobada' };
   const preguntar = await editable.antesDeMandar(conOtraHuella, undefined, 'ANA');
   if (!('respuesta' in preguntar)) throw new Error('Debe preguntar');
   const { huella } = preguntar.respuesta.cuerpo as { huella: string };
-  expect(preguntar.respuesta.cuerpo).toMatchObject({ cambioCorte: true, requiereMotivo: true });
-  for (const permiso of [{ huella: 'anterior', motivo: 'Urgente' }, { huella, motivo: ' ' }]) {
-    expect(await editable.antesDeMandar(conOtraHuella, permiso, 'ANA')).toHaveProperty('respuesta');
-  }
-  expect(await editable.antesDeMandar(conOtraHuella, { huella, motivo: ' Urgente ' }, 'ANA'))
-    .toMatchObject({ nota: expect.stringContaining('Urgente'), excepcion: { huella, motivo: 'Urgente', usuario: 'ANA', fecha: expect.any(String) } });
+  expect(preguntar.respuesta.cuerpo).toMatchObject({ cambioCorte: true, mandarIgual: true });
+  expect(await editable.antesDeMandar(conOtraHuella, { huella: 'anterior' }, 'ANA')).toHaveProperty('respuesta');
+  expect(await editable.antesDeMandar(conOtraHuella, { huella }, 'ANA'))
+    .toMatchObject({ nota: expect.stringContaining('decidió mandarlo igual'), excepcion: { huella, usuario: 'ANA', fecha: expect.any(String) } });
   expect(await editable.antesDeMandar(conOtraHuella, undefined, 'ANA', new Date(Date.now() + 10_000).toISOString()))
     .toMatchObject({ nota: expect.stringContaining('aprobado de nuevo') });
 });
