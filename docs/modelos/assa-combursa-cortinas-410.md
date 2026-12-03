@@ -8,9 +8,8 @@ con el despiece por unidad y la cantidad de RPS.
 
 ## Estado final de las 116 referencias
 
-La web corta **97** referencias. Quedan **4** a mano por las marcas
-laterales de Q-A410-06 y **15** a mano sin corte de taller completo
-para contrastar. Las **116** están clasificadas.
+La web corta **101** referencias. Quedan **15** a mano sin corte de
+taller completo para contrastar. Las **116** están clasificadas.
 
 En la tabla se leen las referencias uniendo la familia y la terminación.
 Por ejemplo, 410121 y 0004 forman 410121-0004.
@@ -23,7 +22,7 @@ columna se aplica el aviso «Sin corte de taller para contrastar».
 | 410122 | `0007`, `0008` | — | `0006` |
 | 410123 | `0004`, `0005` | — | — |
 | 410124 | `0003` | — | — |
-| 410129 | `0003`, `0005`, `0010`, `0013`, `0015`, `0052`, `0053`, `0056`, `0091`, `0105`, `0112`, `0115`, `0117`, `0209`, `0211`, `0212` | `0002` (Q-A410-06), `0051` (Q-A410-06), `0205` (Q-A410-06), `0206` (Q-A410-06) | `0116`, `0200`, `0210`, `0213` |
+| 410129 | `0002`, `0003`, `0005`, `0010`, `0013`, `0015`, `0051`, `0052`, `0053`, `0056`, `0091`, `0105`, `0112`, `0115`, `0117`, `0205`, `0206`, `0209`, `0211`, `0212` | — | `0116`, `0200`, `0210`, `0213` |
 | 410130 | `0003`, `0004`, `0006`, `0015`, `0017`, `0018`, `0098`, `0165`, `0166`, `0167`, `0169`, `0170`, `0171`, `0172`, `0173`, `0175` | — | `0088`, `0176`, `0177` |
 | 410134 | `0002` | — | — |
 | 410135 | `0106`, `0108`, `0109` | — | — |
@@ -62,7 +61,7 @@ para comprobar las operaciones y el despiece.
 | Q-A410-04 y 09 | `410241-0011`, `410242-0004`, `410241-0017`, `410242-0008`, `410122-0007`, `410245-0001`, `410252-0003`, `410122-0008`, `410245-0005` | ROTULADOR escribe letra y número de 10 mm en cada paño de PVC, como el lote 26-09-2026. Las `410122` llevan además su refuerzo rectangular de 3 mm. |
 | Q-A410-05 | `410170-0002`, `410171-0002`, `410170-0003`, `410171-0003`, `410172-0105`, `410173-0105`, `410174-0025`, `410174-0060`, `410174-0063` | Sueltas de 350 mm de largo, con ancho 300 o 400 según maestro, y 4 solapas por tira con sus separaciones a rotulador. Por cortina se cortan 7 lisas en las `170/171-0002`, 9 en las `170/171-0003`, 10 en las `172/173-0105`, 8 en la `174-0025`, 10 en la `174-0060` y 9 en la `174-0063`. |
 | Q-A410-05 | `410172-0104`, `410173-0104`, `410173-0106` | Todas en tiras con separación a rotulador. Las `0104` llevan 12 solapas de 350 × 400 por cortina. La `0106` lleva 13 de 350 × 200. |
-| Q-A410-06 | `410129-0002`, `410129-0051`, `410129-0205`, `410129-0206` | A mano. Hay que enseñar a Jaime las cuatro marcas de 20 mm. |
+| Q-A410-06 | `410129-0002`, `410129-0051`, `410129-0205`, `410129-0206` | Resuelta el 03/12/2026. Jaime confirma que las cuatro marcas laterales de 20 mm del maestro se hacen en el corte con ROTULADOR. Iván indica un retranqueo de 15 mm conservando el largo de cada marca. |
 | Q-A410-07 | `410129-0005`, `410129-0211` | `0005`: cuerpo de 3.000 × 1.000 (tres anchos de 300 y dos márgenes de 50). `0211`: frente de 2.200 × 300. Jaime corrigió los 3.100 mm del frente histórico. |
 | Q-A410-08 | `410143-0003` | CUTTER en los siete agujeros Ø40 del cuerpo de 2 mm. ROTULADOR en los dos círculos Ø8 del frente de 3 mm. |
 | Q-A410-10 | `410123-0005`, `410241-0007`, `410242-0003`, `410245-0002`, `410251-0002`, `410252-0002` | PVC negro de 580 g. Las cuatro referencias del 16-04-2025 corresponden al pedido `AR.25.01505`, OF `0215166` a `0215169`. |
@@ -587,6 +586,39 @@ con desviación menor de 0,001 mm. Se verificaron las copias por SHA-256.
 ~~~text
 \\192.168.0.128\Oftecnica\Oficina Tecnica\DXF PRUEBAS WEB\COMBURSA\Cortinas 410 - LOTE 23-08 - 20261127-094912
 ~~~
+
+## Marcas laterales de las cuatro 410129 (Q-A410-06)
+
+El 03/12/2026 Jaime confirmó que «las marcas de las referencias 410129
+(pregunta 6) sí se marcan en el corte». Se sigue `OK410129.dwg` para el
+despiece y se toma la descripción de la línea de pedido en RPS.
+El cuerpo y las dos tapas son de PLASTEL TE62 negro. El frente es de
+lona de 3 mm. Los cuatro trazos por cuerpo miden 20 mm en el maestro.
+La web los hace con ROTULADOR, de 15 a 35 mm hacia dentro desde cada
+lateral, siguiendo la indicación de Iván.
+
+| Referencia y rótulo del maestro | Descripción exacta en RPS | Cuerpo y agujeros Ø40 | Dos tapas y un frente en mm | Marcas por cuerpo |
+| --- | --- | --- | --- | --- |
+| `410129-0002` · `14A04` | PLANE TWP OBEN 300X300X2400 | 2.400 × 1.000, 5 a y = 850, paso 400 | Tapas 370 × 340 sueltas, frente 2.400 × 300 | y = 350 y 650 (`180D8`, `180D9`, `180FC`, `180FD`) |
+| `410129-0051` · `17BC9` | TOP CURTAIN TWP 300x300X3100 BLACK | 3.100 × 1.000, 8 a y = 850, paso 2.300 / 7 | Tapas 340 × 370 junto al cuerpo, frente 3.100 × 300 | y = 350 y 650 (`180F6`, `180F7`, `1811A`, `1811B`) |
+| `410129-0205` · `1792E` | PLANE TWP OBEN WB300xWT250x2000 | 2.000 × 900, 4 a y = 800, paso 400 | Tapas 320 × 340 junto al cuerpo, frente 2.000 × 300 | y = 300 y 600 (`180F2`, `180F3`, `18116`, `18117`) |
+| `410129-0206` · `17A8C` | PLANE TWP OBEN WB300xWT250x2200 | 2.200 × 900, 5 a y = 800, paso 350 | Tapas 320 × 340 junto al cuerpo, frente 2.200 × 300 | y = 300 y 600 (`180F4`, `180F5`, `18118`, `18119`) |
+
+Las alturas se miden desde el borde inferior del cuerpo. El primero y
+el último de los agujeros quedan a 400 mm de su lateral. Las entidades
+del frente son `14CC7`–`14CC8` y `14D19`–`14D1B` para la 0002,
+`17BCE`–`17BCF` y `17BD1`–`17BD2` para la 0051,
+`17966`–`17968` para la 0205 y `17B49`–`17B4B` para la 0206.
+Los SELECT de `STKArticle` y `FACOrderLineSL` (sin filtro de fecha)
+confirman las descripciones. Las 0205 y 0206 figuran en `AR.23.02868`,
+líneas 1 y 3, con entrega el 14/07/2023 y OF `0192924` y `0192926`.
+Se cotejaron los cuerpos con los cortes históricos citados en
+«Observaciones de máquina». Aquellos cortes omitían las marcas.
+
+Iván extendió el retranqueo a Combursa el mismo día. Las rayas rectas de
+hasta 45 mm que tocan el borde se desplazan 15 mm hacia dentro
+conservando su longitud. Las rayas largas conservan el recorte de 15 mm
+en cada extremo que toca el borde.
 
 ## Quinta tanda de superiores con abertura 410143
 

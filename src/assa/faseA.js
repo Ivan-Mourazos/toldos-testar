@@ -99,23 +99,46 @@ export function calcularFamilia(l, { nkValidado = false, terminadoMm, indiceCuer
     pieza: piezaDePlantilla([largo, ancho], cuerpo?.operaciones ?? []) };
 }
 
-// Iván, 02/12/2026: como en puertas, las rayas de rotulador no llegan al borde de la pieza; se quedan a 15 mm.
-// Solo las rayas rectas que tocan el contorno y miden más de 45 mm: las marcas cortas del borde se conservan.
+// Iván, 03/12/2026: las rayas largas se recortan y las cortas se desplazan enteras.
 export const MARGEN_ROTULADOR = 15;
-export function separarRotuladorDelBorde(x1, y1, x2, y2, largo, ancho, margen = MARGEN_ROTULADOR) {
+const juntoA = (valor, borde) => Math.abs(valor - borde) < .5;
+
+function sobreCorte(x, y, [ax, ay, bx, by]) {
+  const dx = bx - ax, dy = by - ay;
+  const longitud2 = dx * dx + dy * dy;
+  if (!longitud2) return false;
+  const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / longitud2));
+  return Math.hypot(x - ax - t * dx, y - ay - t * dy) < .01;
+}
+
+export function separarRotuladorDelBorde(x1, y1, x2, y2, largo, ancho, margen = MARGEN_ROTULADOR, cortes = []) {
   const longitud = Math.hypot(x2 - x1, y2 - y1);
-  if (longitud <= 3 * margen) return [x1, y1, x2, y2];
-  const enBorde = (x, y) => Math.abs(x) < .5 || Math.abs(x - largo) < .5 || Math.abs(y) < .5 || Math.abs(y - ancho) < .5;
+  if (!longitud) return [x1, y1, x2, y2];
+  const enBorde = (x, y) => juntoA(x, 0) || juntoA(x, largo) || juntoA(y, 0) || juntoA(y, ancho);
   const ux = (x2 - x1) / longitud * margen, uy = (y2 - y1) / longitud * margen;
+  if (longitud <= 3 * margen) {
+    // Si solo toca un extremo, se avanza a lo largo de la marca hacia el extremo libre.
+    const toca = (x, y) => enBorde(x, y) || cortes.some(corte => sobreCorte(x, y, corte));
+    const inicio = toca(x1, y1), fin = toca(x2, y2);
+    if (inicio !== fin) {
+      const sentido = inicio ? 1 : -1;
+      return [x1 + sentido * ux, y1 + sentido * uy, x2 + sentido * ux, y2 + sentido * uy];
+    }
+    // Una marca paralela sobre un mismo canto se desplaza perpendicularmente a él.
+    const interior = (a, b, limite) =>
+      (juntoA(a, 0) && juntoA(b, 0) ? margen : 0) - (juntoA(a, limite) && juntoA(b, limite) ? margen : 0);
+    const dx = interior(x1, x2, largo), dy = interior(y1, y2, ancho);
+    return [x1 + dx, y1 + dy, x2 + dx, y2 + dy];
+  }
   const r = n => Math.round(n * 1000) / 1000;
   return [
     ...(enBorde(x1, y1) ? [r(x1 + ux), r(y1 + uy)] : [x1, y1]),
     ...(enBorde(x2, y2) ? [r(x2 - ux), r(y2 - uy)] : [x2, y2]),
   ];
 }
-const lineaSeparada = (l, largo, ancho) => {
+const lineaSeparada = (l, largo, ancho, cortes) => {
   if (l.capa !== 'ROTULADOR' || l.curva) return l;
-  const [x1, y1, x2, y2] = separarRotuladorDelBorde(l.x1, l.y1, l.x2, l.y2, largo, ancho);
+  const [x1, y1, x2, y2] = separarRotuladorDelBorde(l.x1, l.y1, l.x2, l.y2, largo, ancho, MARGEN_ROTULADOR, cortes);
   return { ...l, x1, y1, x2, y2 };
 };
 
@@ -125,8 +148,10 @@ export function piezaDePlantilla([largo, ancho], operaciones) {
     { capa: 'DISCO1', x1: 0, y1: 0, x2: 0, y2: ancho },
     { capa: 'DISCO1', x1: largo, y1: 0, x2: largo, y2: ancho },
     { capa: 'DISCO1', x1: 0, y1: ancho, x2: largo, y2: ancho });
+  const cortes = operaciones.filter(p => p.tipo === 'raya' && !p.curva && /^(DISCO[12]|CUTTER)$/.test(p.capa))
+    .map(p => [...p.a, ...p.b]);
   for (const p of operaciones) {
-    if (p.tipo === 'raya') entidades.lineas.push(lineaSeparada({ capa: p.capa, x1: p.a[0], y1: p.a[1], x2: p.b[0], y2: p.b[1], ...(p.curva ? { curva: p.curva } : {}) }, largo, ancho));
+    if (p.tipo === 'raya') entidades.lineas.push(lineaSeparada({ capa: p.capa, x1: p.a[0], y1: p.a[1], x2: p.b[0], y2: p.b[1], ...(p.curva ? { curva: p.curva } : {}) }, largo, ancho, cortes));
     else if (Math.abs((p.hasta - p.desde) % 360) < 1e-7) entidades.circulos.push({ capa: p.capa, x: p.punto[0], y: p.punto[1], r: p.r });
     else entidades.arcos.push({ capa: p.capa, x: p.punto[0], y: p.punto[1], r: p.r, desde: p.desde, hasta: p.hasta });
   }

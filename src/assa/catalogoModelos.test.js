@@ -134,10 +134,14 @@ it('identifica paño y canalón de la 0133 y los rotula y agrupa por separado de
   expect(prepararLote(fecha, [{ ...roja, descripcion: roja.descripcion + ' BLUE' }]).aMano).toBe(1);
 });
 
-it('separa 15 mm del borde las rayas de rotulador que lo tocan, como en puertas, y conserva las marcas cortas', async () => {
+it('separa 15 mm del borde las rayas de rotulador que lo tocan, como en puertas, sin acortar las marcas cortas', async () => {
   const { separarRotuladorDelBorde } = await import('./faseA.js');
   expect(separarRotuladorDelBorde(0, 300, 2000, 300, 2000, 1000)).toEqual([15, 300, 1985, 300]);
   expect(separarRotuladorDelBorde(500, 0, 500, 1000, 2000, 1000)).toEqual([500, 15, 500, 985]);
   expect(separarRotuladorDelBorde(100, 300, 1900, 300, 2000, 1000)).toEqual([100, 300, 1900, 300]);
-  expect(separarRotuladorDelBorde(0, 300, 20, 300, 2000, 1000)).toEqual([0, 300, 20, 300]);
+  expect(separarRotuladorDelBorde(0, 300, 20, 300, 2000, 1000)).toEqual([15, 300, 35, 300]);
+  expect(separarRotuladorDelBorde(1980, 300, 2000, 300, 2000, 1000)).toEqual([1965, 300, 1985, 300]);
+  expect(separarRotuladorDelBorde(50, 0, 70, 0, 2000, 1000)).toEqual([50, 15, 70, 15]);
+  expect(separarRotuladorDelBorde(500, 1000, 500, 955, 2000, 1000)).toEqual([500, 985, 500, 940]);
+  expect(separarRotuladorDelBorde(16, 300, 36, 300, 2000, 1000)).toEqual([16, 300, 36, 300]);
 });

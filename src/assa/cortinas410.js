@@ -1,6 +1,6 @@
 import cuerpos from './cuerposCortinas410.json' with { type: 'json' };
 import panos from './panosCortinas410.json' with { type: 'json' };
-import { MATERIAL_COMBURSA, entidadesVacias, desplazarEntidades, unirEntidades, separarRotuladorDelBorde } from './faseA.js';
+import { MARGEN_ROTULADOR, MATERIAL_COMBURSA, entidadesVacias, desplazarEntidades, unirEntidades, separarRotuladorDelBorde } from './faseA.js';
 
 const lona1 = { nombre: 'Lona 1 mm', anchoRolloMm: 1500 };
 const lona2 = { nombre: 'Lona 2 mm', anchoRolloMm: 2100 };
@@ -15,9 +15,13 @@ const rectangulo = (capa, largo, alto) => [
 const marcasLaterales = (x, fin, alturas = [300, 600]) => alturas.map(y => ['ROTULADOR', x, y, fin, y]);
 const agujerosDeCuerpo = (ancho, cantidad, y, margen = 400) =>
   Array.from({ length: cantidad }, (_, i) => ['CUTTER', margen + i * (ancho - 2 * margen) / (cantidad - 1), y, 20]);
-// Las rayas de rotulador se separan 15 mm del borde de la pieza, como en puertas (separarRotuladorDelBorde).
-const separarRotulador = ([largo, alto] = [], operaciones) => operaciones?.map(op => op[0] === 'ROTULADOR' && op.length === 5 ?
-  ['ROTULADOR', ...separarRotuladorDelBorde(op[1], op[2], op[3], op[4], largo, alto)] : op);
+function separarRotulador([largo, alto] = [], operaciones) {
+  const cortes = operaciones?.filter(([capa, , , , y2]) => y2 !== undefined && /^(DISCO[12]|CUTTER)$/.test(capa))
+    .map(([, ...puntos]) => puntos);
+  return operaciones?.map(op => op[0] === 'ROTULADOR' && op.length === 5
+    ? ['ROTULADOR', ...separarRotuladorDelBorde(op[1], op[2], op[3], op[4], largo, alto, MARGEN_ROTULADOR, cortes)]
+    : op);
+}
 const grupo = (material, nombre, piezasPorGrupo, porTirada, medidasMm, operaciones, gruposPorUnidad = 1) =>
   ({ material, nombre, piezasPorGrupo, gruposPorUnidad, porTirada, medidasMm, operaciones: separarRotulador(medidasMm, operaciones) });
 
@@ -639,6 +643,11 @@ const modelos = {
       solapasLisas(300, 4),
     ],
   },
+  '410129-0002': {
+    descripcion: 'PLANE TWP OBEN 300X300X2400',
+    fichero: 'OK410129.dwg', medidasMm: [2400, 1000],
+    grupos: superiorPerforada(2400, { alto: 1000, agujeros: 5, tapa: [370, 340] }),
+  },
   '410129-0003': {
     descripcion: 'TOP CURTAIN TWP 300X300X2500',
     fichero: 'OK410129.dwg', medidasMm: [2500, 1000],
@@ -716,6 +725,11 @@ const modelos = {
     fichero: 'OK410129.dwg', medidasMm: [2600, 1000],
     grupos: superiorPerforada(2600, { alto: 1000, agujeros: 6, tapa: [340, 370], tapasJuntas: true }),
   },
+  '410129-0051': {
+    descripcion: 'TOP CURTAIN TWP 300X300X3100 BLACK',
+    fichero: 'OK410129.dwg', medidasMm: [3100, 1000],
+    grupos: superiorPerforada(3100, { alto: 1000, agujeros: 8, tapa: [340, 370], tapasJuntas: true }),
+  },
   '410129-0052': {
     descripcion: 'TOP CURTAIN TWP 300X300X3200 U=BLACK/A=BLACK',
     fichero: 'OK410129.dwg', medidasMm: [3200, 1000],
@@ -750,6 +764,16 @@ const modelos = {
   '410129-0117': {
     descripcion: 'TOP CURTAIN TWP TWB300XTWT250X2000',
     fichero: 'COMBURSA (CRAWFORD)2.dwg', medidasMm: [2000, 900], grupos: superiorPerforada(2000),
+  },
+  '410129-0205': {
+    descripcion: 'PLANE TWP OBEN WB300XWT250X2000',
+    fichero: 'OK410129.dwg', medidasMm: [2000, 900],
+    grupos: superiorPerforada(2000, { tapasJuntas: true }),
+  },
+  '410129-0206': {
+    descripcion: 'PLANE TWP OBEN WB300XWT250X2200',
+    fichero: 'OK410129.dwg', medidasMm: [2200, 900],
+    grupos: superiorPerforada(2200, { agujeros: 5, tapasJuntas: true }),
   },
   '410129-0209': {
     descripcion: 'PLANE TWP OBEN WB300XWT300X3400',
@@ -982,14 +1006,6 @@ const modelos = {
   },
 };
 
-const marcasLateralesSinConfirmar = 'El plano lleva marcas laterales que faltan en los cortes guardados. Falta confirmar si se rotulan.';
-const pendientes = {
-  '410129-0002': marcasLateralesSinConfirmar,
-  '410129-0051': marcasLateralesSinConfirmar,
-  '410129-0205': marcasLateralesSinConfirmar,
-  '410129-0206': marcasLateralesSinConfirmar,
-};
-
 const sinCorteLocalizado = new Set([
   '410121-0001', '410122-0006', '410129-0116', '410129-0200', '410129-0210', '410129-0213',
   '410130-0088', '410130-0176', '410130-0177', '410172-0107', '410182-0036',
@@ -1002,9 +1018,9 @@ export function calcularCortina410(linea, codigo) {
   const motivos = [];
   if (!String(linea.of_ ?? '').trim()) motivos.push('Falta la OF de RPS.');
   if (!Number.isSafeInteger(linea.cantidad) || linea.cantidad <= 0) motivos.push('La cantidad de RPS debe ser un entero positivo.');
-  if (!modelo) motivos.push(pendientes[codigo] ?? (sinCorteLocalizado.has(codigo)
+  if (!modelo) motivos.push(sinCorteLocalizado.has(codigo)
     ? 'Sin corte de taller para contrastar.'
-    : 'Falta contrastar las piezas, los materiales y las herramientas de esta cortina con un corte de taller.'));
+    : 'Falta contrastar las piezas, los materiales y las herramientas de esta cortina con un corte de taller.');
   else if (String(linea.descripcion ?? '').trim().toUpperCase().replace(/\s+/g, ' ').replace(/\.+$/, '') !== modelo.descripcion) {
     motivos.push('La descripción de RPS difiere de la variante de cortina contrastada. Revisa las medidas, la mano y los materiales.');
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calcularFamilia, fechaLote, generarProgramas } from './faseA.js';
+import { calcularFamilia, calleDeCorte, fechaLote, generarProgramas, piezaDePlantilla } from './faseA.js';
 
 const linea = { CodArticle: 'H0K420102-0034', descripcion: 'NH=3200-200 NT=600 SCHWARZ', cantidad: 8, of_: '0232434', CodOrder: 'AR.26.04704', IDOrderLine: 'linea' };
 
@@ -48,7 +48,9 @@ describe('lote del sábado: reglas de fase A', () => {
     const ps = generarProgramas(calcularFamilia({ ...linea, cantidad: 13 }));
     expect(ps.map(p => [p.filas, p.panos, p.repeticiones, p.largoMm])).toEqual([[3, 6, 2, 6020], [0, 0, 1, 6020], [1, 1, 1, 3010]].filter(p => p[0]));
     const [juego] = ps, union = juego.entidades.lineas.filter(l => l.x1 === 3010 && l.x2 === 3010);
-    expect(union.map(l => l.capa)).toEqual(['ROTULADOR', 'ROTULADOR', 'ROTULADOR']);
+    expect(union.map(l => [l.capa, l.y1, l.y2])).toEqual([
+      ['ROTULADOR', 15, 651], ['ROTULADOR', 681, 1317], ['ROTULADOR', 1347, 1983],
+    ]);
     expect(juego.entidades.lineas.filter(l => l.capa === 'DISCO1' && l.y1 === l.y2)).toHaveLength(6);
   });
   it('la 420150 solo va unida con menos de 5 m de largo', () => {
@@ -97,4 +99,21 @@ describe('lote del sábado: reglas de fase A', () => {
     expect(g.motivos.length).toBeGreaterThan(0);
     expect(generarProgramas(g)).toEqual([]);
   });
+});
+
+it('retranquea las marcas cortas del paño antes de unir la pareja', () => {
+  const operaciones = [
+    { tipo: 'raya', capa: 'ROTULADOR', a: [980, 100], b: [1000, 100] },
+    { tipo: 'raya', capa: 'CUTTER', a: [150, 100], b: [150, 180] },
+    { tipo: 'raya', capa: 'ROTULADOR', a: [150, 140], b: [170, 140] },
+  ];
+  const pieza = piezaDePlantilla([1000, 666], operaciones);
+  const pareja = calleDeCorte(pieza, 666, true);
+  expect(pareja.entidades.lineas.filter(l => l.capa === 'ROTULADOR')).toEqual([
+    { capa: 'ROTULADOR', x1: 965, y1: 100, x2: 985, y2: 100 },
+    { capa: 'ROTULADOR', x1: 165, y1: 140, x2: 185, y2: 140 },
+    { capa: 'ROTULADOR', x1: 1965, y1: 100, x2: 1985, y2: 100 },
+    { capa: 'ROTULADOR', x1: 1165, y1: 140, x2: 1185, y2: 140 },
+    { capa: 'ROTULADOR', x1: 1000, y1: 15, x2: 1000, y2: 651 },
+  ]);
 });

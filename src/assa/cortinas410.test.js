@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import lineas from './fixtures/lote0711.json' with { type: 'json' };
+import { calcularCortina410 } from './cortinas410.js';
 import { prepararLote } from './lote.js';
 import { escribirDocumentoLote } from './documentoLote.js';
 
@@ -490,13 +491,48 @@ it('retiene un cambio de cotas o de marca de RPS y las muestras de lona', () => 
 });
 
 it.each([
-  ['410129-0051', /marcas laterales.*faltan/],
-  ['410129-0205', /marcas laterales.*faltan/],
-  ['410129-0206', /marcas laterales.*faltan/],
-])('muestra por qué %s requiere una decisión de taller', (codigo, motivo) => {
-  const lote = prepararLote(fecha, [{ ...cortinas[0], CodArticle: `H0K${codigo}` }]);
-  expect(lote.lineas[0]).toMatchObject({ estado: 'a-mano', motivos: [expect.stringMatching(motivo)] });
-  expect(lote.programas).toEqual([]);
+  ['0002', 'PLANE TWP OBEN 300X300X2400', 2400, 1000, 5, 850, [370, 340], false],
+  ['0051', 'TOP CURTAIN TWP 300x300X3100 BLACK', 3100, 1000, 8, 850, [340, 370], true],
+  ['0205', 'PLANE TWP OBEN WB300xWT250x2000', 2000, 900, 4, 800, [320, 340], true],
+  ['0206', 'PLANE TWP OBEN WB300xWT250x2200', 2200, 900, 5, 800, [320, 340], true],
+])('corta la 410129-%s con las cuatro marcas del maestro retranqueadas',
+  (sufijo, descripcion, largo, alto, agujeros, yAgujeros, tapa, juntas) => {
+    const codigo = `410129-${sufijo}`;
+    const linea = { ...cortinas[0], CodArticle: `H0K${codigo}`, descripcion, cantidad: 2 };
+    const calculo = calcularCortina410(linea, codigo);
+    expect(calculo).toMatchObject({
+      estado: 'generado', pieza: { medidasMm: [largo, alto] },
+      fuentePlantilla: { fichero: 'OK410129.dwg' },
+    });
+    expect(juntas ? calculo.grupos[0].tapasJuntoAlCuerpo : calculo.grupos[1]).toMatchObject(juntas
+      ? { ancho: tapa[0], alto: tapa[1] }
+      : { medidasMm: tapa, gruposPorUnidad: 2 });
+
+    const lote = prepararLote(fecha, [linea]);
+    expect(lote.lineas[0]).toMatchObject({ estado: 'validado', corteMm: [largo, alto] });
+    const cuerpo = lote.programas.find(p => p.entidades.circulos.length > 0);
+    expect(cuerpo.entidades.circulos).toHaveLength(2 * agujeros);
+    const marcas = cuerpo.entidades.lineas.filter(l => l.capa === 'ROTULADOR');
+    expect(marcas).toHaveLength(8);
+    for (const base of [0, alto]) {
+      const taladros = cuerpo.entidades.circulos.filter(c => c.y === base + yAgujeros);
+      expect(taladros).toHaveLength(agujeros);
+      for (const [i, taladro] of taladros.entries()) {
+        expect(taladro).toMatchObject({ r: 20, capa: 'CUTTER' });
+        expect(taladro.x).toBeCloseTo(400 + i * (largo - 800) / (agujeros - 1), 3);
+      }
+      for (const altura of [(alto - 300) / 2, (alto + 300) / 2]) {
+        const y = base + altura;
+        expect(marcas).toContainEqual({ capa: 'ROTULADOR', x1: 15, y1: y, x2: 35, y2: y });
+        expect(marcas).toContainEqual({ capa: 'ROTULADOR', x1: largo - 15, y1: y, x2: largo - 35, y2: y });
+      }
+    }
+    expect(lote.programas.find(p => p.material === 'Lona 3 mm')).toMatchObject({
+      largoMm: largo, anchoOcupadoMm: 600, piezas: 2,
+    });
+    expect(lote.cortador.map(f => [f.material, f.unidades, f.pedidas, f.cuadra])).toEqual([
+      ['Lona 3 mm', 2, 2, true], ['PLASTEL 8800 TE62 negra', 6, 6, true],
+    ]);
 });
 
 it.each(['410121-0001', '410129-0200', '410129-0210', '410182-0038'])('explica que el pedido de %s no tiene un corte localizado', codigo => {

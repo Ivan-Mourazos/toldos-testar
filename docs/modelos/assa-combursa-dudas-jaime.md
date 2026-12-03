@@ -34,7 +34,7 @@ Los DXF están en `\\192.168.0.128\Oftecnica\maqcorte\<año>\COMBURSA\LOTE dd-mm
 **Q-A410-06 · Las cuatro marcas laterales de 20 mm del plano**
 - 410129-0002: AR.24.01590 lín. 1 (OF 0202919, 13/04/2024); AR.24.06664 lín. 3 (OF 0211582, 11/01/2025).
 - 410129-0051: AR.24.00295 lín. 1 (OF 0200465, 03/02/2024).
-- 410129-0205 y 410129-0206: corte del 14/07/2023; no aparecen en RPS en esas fechas.
+- 410129-0205 y 410129-0206: AR.23.02868, líns. 1 y 3 (OF 0192924 y 0192926, 14/07/2023), confirmadas en RPS el 03/12/2026.
 
 **Q-A410-07 · Qué largo manda**
 - 410129-0005 (RPS dice 300×300×300; plano y cortes 3.000): AR.24.04053 lín. 1 (OF 0207053, 27/07/2024); AR.25.03758 lín. 4 (OF 0219215, 23/08/2025).
@@ -83,7 +83,7 @@ Los DXF están en `\\192.168.0.128\Oftecnica\maqcorte\<año>\COMBURSA\LOTE dd-mm
 3. **Q-A410-03.** 410129-0105 lleva 6 agujeros, en el plano y en el corte.
 4. **Q-A410-04.** Marcar letra y número, como en el lote del 26/09/26 (410241-0011, 410242-0004, 410241-0017, 410242-0008, 410122-0007, 410245-0001, 410252-0003).
 5. **Q-A410-05.** Las solapas que no van rotuladas se cortan ya separadas; las rotuladas se cortan en tiras marcadas (410170/171-0002 y -0003, 410172-0105, 410173-0105, 410174-0025, 410174-0060, 410174-0063). 410172-0104, 410173-0104 y 410173-0106 van todas en tiras porque van todas rotuladas.
-6. **Q-A410-06.** Jaime no sabe a qué marcas nos referimos: hay que enseñárselas (dos marcas de 20 mm a cada lado en el maestro de 410129-0002, -0051, -0205 y -0206).
+6. **Q-A410-06 · Resuelta el 03/12/2026.** Jaime confirma que «las marcas de las referencias 410129 (pregunta 6) sí se marcan en el corte». Son dos trazos de 20 mm por lado en ROTULADOR. Iván confirma un retranqueo de 15 mm conservando el largo del trazo y extiende la regla a las marcas cortas al borde de Combursa.
 7. **Q-A410-07.** 410129-0005: 300 × 300 × 300 es el ancho; sumadas con 50 + 50 de margen dan 1.000 mm, el ancho de la lona; el largo es 3.000. 410129-0211: la buena es 2.200; la lona de 3 mm se cortó mal.
 8. **Q-A410-08.** 410143-0003: con cuchilla en la lona de 2 mm y con rotulador en la de 3 mm.
 9. **Q-A410-09.** Como la 4: letra con número en pequeño.
