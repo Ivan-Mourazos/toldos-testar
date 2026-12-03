@@ -56,7 +56,7 @@ const preparar = async (carpeta: string) => ({ avisos: [] as string[], ficheros:
 describe('toldos: aceptación al pasar a revisión, sin Confirmar corte', { timeout: 15_000 }, () => {
   it.each(['regenerar', 'guardar'] as const)('%s: si falla el segundo plano restaura el primero y conserva los borradores', async accion => {
     await editable.borrador({ orderCode: pedido.orderCode, preparar });
-    const carpeta = path.join(raiz, '2026');
+    const carpeta = path.join(raiz, '2026', 'TOLDOS');
     await fs.mkdir(carpeta, { recursive: true });
     for (const nombre of nombres) await fs.writeFile(path.join(carpeta, nombre), `Anterior: ${nombre}`);
     const borradores = await Promise.all(nombres.map(n => fs.readFile(path.join(raiz, 'borradores', n))));
@@ -87,7 +87,7 @@ describe('toldos: aceptación al pasar a revisión, sin Confirmar corte', { time
     await expect(fs.stat(path.join(raiz, '2026'))).rejects.toMatchObject({ code: 'ENOENT' });
   });
   it('restaura los retoques previos si falla el guardado después de publicar el corte nuevo', async () => {
-    const carpeta = path.join(raiz, '2026');
+    const carpeta = path.join(raiz, '2026', 'TOLDOS');
     await fs.mkdir(carpeta, { recursive: true });
     const ruta = path.join(carpeta, nombres[0]);
     await fs.writeFile(ruta, 'retoques previos de ZWCAD');

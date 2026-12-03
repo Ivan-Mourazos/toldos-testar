@@ -1,3 +1,4 @@
+import { BuscarPlanoToldos } from './BuscarPlanoToldos';
 import { AccionesCorteMaquina } from './CorteMaquina';
 import { ProduccionPedido } from './ProduccionPedido';
 import type { DestinoEntrega } from '../../entregasTipos';
@@ -79,6 +80,7 @@ export function ReviewOrderDetail({
   const [generandoCorte, setGenerandoCorte] = useState(false);
   const estadoCorte = review?.corteLona ?? null;
   const terminado = review?.status === TERMINADO_SIN_GENERAR;
+  const [busqueda, setBusqueda] = useState<string | null>(null);
   const [gestion, setGestion] = useState<GestionRegistro | null>(null);
   const autorDelCorte = Boolean(review && order && isPendingGeneration(review.status) && onGuardarCorte && currentUser);
   const conFlujoCorte = autorDelCorte && Boolean(review && toldosConCorte(review.order).length > 0)
@@ -175,7 +177,12 @@ export function ReviewOrderDetail({
             guardado={{ ruta: '/api/reviews', cuerpo: { order: review.order, corteLona: review.corteLona }, usuario: currentUser }}
             mas={produced ? <button type="button" role="menuitem" className="menu-mas-item" disabled={disabled} onClick={onReuse}><CopyPlus size={16} aria-hidden="true" />Reutilizar datos</button> : null} />} />} />
 
-      {Boolean(flujoCorte.estado?.planosRevisados?.length) && <PlanoCorteToldos planos={flujoCorte.estado?.planosRevisados ?? []} notify={notify} />}
+      {Boolean(flujoCorte.estado?.planosRevisados?.length) && <PlanoCorteToldos planos={flujoCorte.estado?.planosRevisados ?? []} notify={notify}
+        buscar={terminado ? undefined : plano => setBusqueda(plano.filename)} />}
+      {busqueda && <BuscarPlanoToldos key={review.orderCode + busqueda} ruta={'/api/reviews/' + encodeURIComponent(review.orderCode) + '/planos-candidatos'}
+        filename={busqueda} usuario={currentUser} notify={notify} cerrar={() => setBusqueda(null)}
+        actualizado={() => { void flujoCorte.refrescar(); onChanged?.(); }} />}
+      {edicion?.nota.startsWith('Plano ') && <p className="motivo-cierre-toldos">{edicion.nota}</p>}
 
       {gestion && onGestion && <ConfirmarGestionRegistro accion={gestion} codigo={review.orderCode} onClose={() => setGestion(null)}
         onConfirmar={texto => { setGestion(null); onGestion(gestion, texto); }} />}

@@ -1,10 +1,12 @@
 import { createHash } from "node:crypto";
 import { readdir, readFile, rm, stat } from "node:fs/promises";
 import path from "node:path";
-import { estadoArchivoRevisado, type CorteConfirmadoConEscritos } from "../cadPaginas/cambiosManuales.ts";
+import { cortesDelDxf } from '../cadPaginas/cortesDxf.ts';
+import { estadoArchivoRevisado, registrarArchivosEscritos, type CorteConfirmadoConEscritos } from "../cadPaginas/cambiosManuales.ts";
 import { carpetaCorte } from "../corteLonaArchivos.js";
 import { escribirDxf2004 } from "../domain/corteLona/dxfCorte.js";
 import { corteDelPlano, entidadesBot } from "./corteDwg.js";
+import { carpetasPlanosToldos, guardarCopiaPlano, leerPlanoAnterior, listarPlanosDirectos, sha256Plano } from './planosToldos.ts';
 import { rutaDeRed, rutaParaTgmPedidos } from "./rutaPc.js";
 
 // El flujo del corte con el DWG que manda (plan del 24/10/2026), común a puertas, remolques y toldos: el borrador del plano
@@ -370,6 +372,22 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
     };
   }
 
+  function carpetaDePlanos(ajustes: AjustesFlujoDwg, orderCode: string, technician: string) {
+    if (!ajustes.corteLonaPlanoDirectory) throw new ErrorFlujoDwg('Falta la carpeta de planos del corte en Configuración.', 409);
+    return deps.toldos ? carpetasPlanosToldos(ajustes.corteLonaPlanoDirectory, orderCode, technician).toldos
+      : carpetaCorte(ajustes.corteLonaPlanoDirectory, { orderCode, technician });
+  }
+
+  function destinoToldos(filename: string, destino: string, revisado?: CorteConfirmado) {
+    if (!deps.toldos || !revisado) return destino;
+    const previo = planosDe(revisado).find(p => path.parse(p.filename).name.toLowerCase() === path.parse(filename).name.toLowerCase());
+    if (!previo) return destino;
+    if (path.extname(previo.filename).toLowerCase() !== path.extname(filename).toLowerCase()) {
+      throw new ErrorFlujoDwg('El corte nuevo tiene otro formato. Regenera el corte cuando se pueda guardar como ' + path.extname(previo.filename).slice(1).toUpperCase() + '.', 409);
+    }
+    return previo.plano;
+  }
+
   /** El DWG guardado manda. Mantener permite guardar datos sin aceptar todavía el corte. */
   async function prepararRegeneracion({ orderCode, technician, usuario, datos, preparar, revisado, propios }: {
     orderCode: string; technician: string; usuario: string; datos?: string; revisado?: CorteConfirmado;
@@ -379,11 +397,11 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
   }) {
     const ajustes = await deps.ajustes();
     if (!deps.editable || !ajustes.productionEnabled) throw new ErrorFlujoDwg('La escritura del corte no está activada.', 403);
-    if (!ajustes.corteLonaPlanoDirectory) throw new ErrorFlujoDwg('Falta la carpeta de planos del corte en Configuración.', 409);
-    const carpeta = carpetaCorte(ajustes.corteLonaPlanoDirectory, { orderCode, technician });
+    const carpeta = carpetaDePlanos(ajustes, orderCode, technician);
+    const copias = deps.toldos && carpetasPlanosToldos(ajustes.corteLonaPlanoDirectory!, orderCode, technician).anteriores;
     const preparado = await preparar(carpeta);
     if (!preparado.ficheros.length) throw new ErrorFlujoDwg(preparado.avisos.at(-1) || 'No se pudo preparar el corte.', 409);
-    const ficheros = preparado.ficheros;
+    const ficheros = preparado.ficheros.map(f => ({ ...f, savedPath: destinoToldos(f.filename, f.savedPath, revisado) }));
     await negarPlanosAjenos(ficheros.map(f => ({ filename: f.filename, ruta: f.savedPath })), revisado, propios);
     const huellas = [];
     for (const f of ficheros) {
@@ -394,7 +412,8 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
       huellas.push(corte.huella!);
     }
     const planos = ficheros.map(f => ({ filename: f.filename, plano: f.savedPath }));
-    const corteConfirmado: CorteConfirmado = { huella: huellaJunta(huellas), por: usuario, fecha: ahora(), ...planos[0], planos, datos };
+    const corteConfirmado: CorteConfirmado = { huella: huellaJunta(huellas), por: usuario, fecha: ahora(), ...planos[0], planos, datos,
+      ...(deps.toldos && revisado ? { huellaAprobada: revisado.huellaAprobada ?? revisado.huella } : {}) };
     const anteriores = new Map<string, Buffer | null>();
     const escritos = new Set<string>();
     async function deshacer() {
@@ -413,13 +432,20 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
         try {
           for (const f of ficheros) {
             nombre = f.filename;
-            try { anteriores.set(f.savedPath, await readFile(f.savedPath)); }
-            catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; anteriores.set(f.savedPath, null); }
+            const anterior = await leerPlanoAnterior(f.savedPath);
+            anteriores.set(f.savedPath, anterior);
+            if (copias && anterior) await guardarCopiaPlano(copias, f.filename, anterior, ahora());
+          }
+          if (copias && revisado) for (const p of planosDe(revisado)) {
+            if (anteriores.has(p.plano)) continue;
+            const anterior = await leerPlanoAnterior(p.plano);
+            if (anterior) await guardarCopiaPlano(copias, p.filename, anterior, ahora());
           }
           for (const f of ficheros) {
             nombre = f.filename;
             await deps.escribir(f);
             escritos.add(f.savedPath);
+            if (copias) await guardarCopiaPlano(copias, f.filename, f.contenido, ahora());
           }
         } catch (error) {
           registrar(`Pedido ${orderCode}: no se pudo regenerar ${nombre}: ${(error as Error).stack ?? String(error)}`);
@@ -460,14 +486,16 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
     const dwg = await corteDelDwg(temporal);
     const cambiados = dwg.huella !== temporal.huella;
     if (!mantener && (cambiados || pendienteAceptacion) && aceptarHuella !== dwg.huella) return { respuesta: preguntaHuella(dwg.huella) };
-    const carpeta = ajustes.corteLonaPlanoDirectory ? carpetaCorte(ajustes.corteLonaPlanoDirectory, { orderCode, technician }) : '';
-    if (borradores.length && !carpeta) throw new ErrorFlujoDwg('Falta la carpeta de planos del corte en Configuración.', 409);
-    const destinos = fuentes.map(p => ({ ...p, destino: borradores.length && ajustes.productionEnabled ? path.join(carpeta, p.filename) : p.plano }));
+    const carpeta = borradores.length ? carpetaDePlanos(ajustes, orderCode, technician) : '';
+    const copias = deps.toldos && ajustes.corteLonaPlanoDirectory && carpetasPlanosToldos(ajustes.corteLonaPlanoDirectory, orderCode, technician).anteriores;
+    const destinos = fuentes.map(p => ({ ...p, destino: borradores.length && ajustes.productionEnabled
+      ? destinoToldos(p.filename, path.join(carpeta, p.filename), revisado) : p.plano }));
     await negarPlanosAjenos(destinos.filter(p => p.plano !== p.destino).map(p => ({ filename: p.filename, ruta: p.destino })), revisado, propios);
     const corteConfirmado: CorteConfirmado = { ...temporal,
       ...(!mantener ? { huella: dwg.huella, por: cambiados || pendienteAceptacion ? usuario || technician : temporal.por, fecha: cambiados || pendienteAceptacion ? ahora() : temporal.fecha } : {}),
       plano: destinos[0].destino, planos: destinos.map(p => ({ filename: p.filename, plano: p.destino })),
-      datos: mantener ? revisado?.datos : datos };
+      datos: mantener ? revisado?.datos : datos,
+      ...(deps.toldos && revisado ? { huellaAprobada: revisado.huellaAprobada ?? revisado.huella } : {}) };
     const anteriores = new Map<string, Buffer | null>();
     const escritos = new Set<string>();
     async function deshacer() {
@@ -484,12 +512,19 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
         if (!ajustes.productionEnabled) return;
         let nombre = destinos[0].filename;
         try {
-          for (const p of destinos) if (p.plano !== p.destino) {
+          for (const p of destinos) {
             nombre = p.filename;
-            try { anteriores.set(p.destino, await readFile(p.destino)); }
-            catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; anteriores.set(p.destino, null); }
-            await deps.escribir({ filename: p.filename, savedPath: p.destino, contenido: await readFile(p.plano) });
-            escritos.add(p.destino);
+            if (p.plano !== p.destino) {
+              const anterior = await leerPlanoAnterior(p.destino);
+              anteriores.set(p.destino, anterior);
+              if (copias && anterior) await guardarCopiaPlano(copias, p.filename, anterior, ahora());
+              const contenido = await readFile(p.plano);
+              await deps.escribir({ filename: p.filename, savedPath: p.destino, contenido });
+              escritos.add(p.destino);
+              if (copias) await guardarCopiaPlano(copias, p.filename, contenido, ahora());
+            } else if (copias) {
+              await guardarCopiaPlano(copias, p.filename, await readFile(p.plano), ahora());
+            }
           }
         } catch (error) {
           registrar(`Pedido ${orderCode}: no se pudo guardar ${nombre}: ${(error as Error).stack ?? String(error)}`);
@@ -510,6 +545,140 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
           return ['El corte está guardado, pero no se pudo quitar su borrador.'];
         }
       } };
+  }
+
+  async function localizarCandidatos(orderCode: string, technician: string, confirmado: CorteConfirmado, filename: string) {
+    const destino = planosDe(confirmado).find(p => p.filename === filename);
+    if (!destino) throw new ErrorFlujoDwg('Ese plano ya no corresponde al pedido. Vuelve a abrir la ficha.', 409);
+    const ajustes = await deps.ajustes();
+    if (!ajustes.corteLonaPlanoDirectory) throw new ErrorFlujoDwg('Falta la carpeta de planos del corte en Configuración.', 409);
+    const carpetas = carpetasPlanosToldos(ajustes.corteLonaPlanoDirectory, orderCode, technician);
+    const base = orderCode.toUpperCase().match(/^AR\d{7}(?:_\d+)?/)?.[0] ?? orderCode.toUpperCase();
+    const carpetasInaccesibles: string[] = [];
+    async function listar(carpeta: string, coincide: (nombre: string) => boolean) {
+      try { return await listarPlanosDirectos(carpeta, coincide); }
+      catch (error) {
+        registrar('No se pudo buscar planos en ' + carpeta + ': ' + (error as Error).message);
+        carpetasInaccesibles.push(carpeta);
+        return [];
+      }
+    }
+    const nombrePedido = (nombre: string) => nombre.toUpperCase().startsWith(base) && !/^(?:\d|_\d)/.test(nombre.slice(base.length));
+    const directorios = [...new Set([carpetas.anio, carpetas.toldos, ajustes.corteBorradoresDirectory].filter((r): r is string => Boolean(r)))];
+    const encontrados = (await Promise.all(directorios.map(r => listar(r, nombrePedido)))).flat();
+    const { name, ext } = path.parse(filename);
+    const copias = await listar(carpetas.anteriores, nombre => nombre.startsWith(name + ' ') && path.extname(nombre).toLowerCase() === ext.toLowerCase());
+    const conFecha = async (e: typeof encontrados[number]) => ({
+      ...e, id: sha256Plano(e.ruta),
+      fecha: await stat(e.ruta).then(s => s.mtime.toISOString(), () => '')
+    });
+    const candidatos = await Promise.all(encontrados.map(conFecha));
+    const todasLasCopias = await Promise.all(copias.map(conFecha));
+    const recientes = (a: typeof candidatos[number], b: typeof candidatos[number]) =>
+      b.fecha.localeCompare(a.fecha) || b.nombre.localeCompare(a.nombre, 'es', { numeric: true });
+    const rutaVisible = (r: string) => rutaDeRed(r, ajustes.corteBorradoresDirectory, ajustes.corteBorradoresRed) || r;
+    return { destino, candidatos: candidatos.filter(c => c.fecha).sort(recientes), copias: todasLasCopias.filter(c => c.fecha).sort(recientes),
+      ajustes, carpetaCopias: carpetas.anteriores, rutaVisible, carpetasInaccesibles: carpetasInaccesibles.map(rutaVisible) };
+  }
+
+  type Candidato = Awaited<ReturnType<typeof localizarCandidatos>>['candidatos'][number];
+
+  async function leerCandidato(candidato: Candidato, destino: string) {
+    try {
+      const contenido = await readFile(candidato.ruta);
+      const fichero = { filename: candidato.nombre, savedPath: candidato.ruta, contenido };
+      const dxf = deps.leerContenido ? await deps.leerContenido(fichero) : contenido.toString('utf8');
+      const corte = corteDelPlano(dxf);
+      const problema = !corte.recuadro ? 'Este plano no tiene recuadro CORTE: no vale para el corte.' : corte.error;
+      const noConvertibles = entidadesBot(corte.entidades).noConvertibles.length;
+      const valido = !problema && !noConvertibles;
+      const formato = path.extname(destino).slice(1).toUpperCase();
+      const otroFormato = path.extname(candidato.nombre).slice(1).toUpperCase();
+      const motivo = problema || (noConvertibles ? 'Hay objetos en el recuadro CORTE que no se pueden mandar al bot. Revísalos en ZWCAD.'
+        : otroFormato !== formato ? 'Este es un ' + otroFormato + '; guárdalo como ' + formato + ' en ZWCAD para usarlo.'
+        : rutaComparable(candidato.ruta) === rutaComparable(destino) ? 'Este es el plano que ya usa el pedido.' : '');
+      return { contenido, dxf, huella: corte.huella ?? '', sha256: sha256Plano(contenido), valido, usable: !motivo, motivo };
+    } catch (error) {
+      registrar('No se pudo leer el candidato ' + candidato.ruta + ': ' + (error as Error).message);
+      return { valido: false, usable: false, motivo: 'No se pudo leer este plano. Comprueba que abre en ZWCAD.' };
+    }
+  }
+
+  async function huellasDeOtros(confirmado: CorteConfirmado, filename: string) {
+    const huellas: string[] = [];
+    for (const p of planosDe(confirmado).filter(p => p.filename !== filename)) {
+      try {
+        if (!await existeFichero(p.plano)) return null;
+        const corte = await leerCorte(p.plano);
+        if (corte.error || entidadesBot(corte.entidades).noConvertibles.length) return null;
+        huellas.push(corte.huella!);
+      } catch { return null; }
+    }
+    return huellas;
+  }
+
+  async function buscarCandidatos(orderCode: string, technician: string, confirmado: CorteConfirmadoConEscritos, filename: string, vistaId?: string) {
+    const lista = await localizarCandidatos(orderCode, technician, confirmado, filename);
+    const otras = await huellasDeOtros(confirmado, filename);
+    const escrito = confirmado.archivosEscritos?.find(p => rutaComparable(p.plano) === rutaComparable(lista.destino.plano));
+    async function presentar(c: Candidato) {
+      const leido = await leerCandidato(c, lista.destino.plano);
+      const coincide = leido.valido && (otras
+        ? huellaJunta([...otras, leido.huella!]) === (confirmado.huellaAprobada ?? confirmado.huella)
+        : leido.sha256 === escrito?.sha256);
+      const vista = vistaId === c.id && leido.dxf ? cortesDelDxf(leido.dxf).map(corte => ({ ...corte, archivo: c.nombre })) : undefined;
+      return { id: c.id, nombre: c.nombre, carpeta: lista.rutaVisible(c.carpeta), fecha: c.fecha,
+        valido: leido.valido, usable: leido.usable, motivo: leido.motivo, coincide, sha256: leido.sha256, vista };
+    }
+    const candidatos = [];
+    for (const c of lista.candidatos) {
+      if (!vistaId || vistaId === c.id) candidatos.push(await presentar(c));
+    }
+    const ultima = lista.copias[0];
+    return { candidatos, ultimaCopia: ultima && (!vistaId || vistaId === ultima.id) ? await presentar(ultima) : null,
+      carpetasInaccesibles: lista.carpetasInaccesibles, escrituraActivada: Boolean(lista.ajustes.productionEnabled) };
+  }
+
+  async function usarCandidato(orderCode: string, technician: string, confirmado: CorteConfirmadoConEscritos, filename: string,
+    id: string, sha256: string, usuario: string, guardar: (corte: CorteConfirmadoConEscritos, nota: string) => Promise<void>, aprobadoEn?: string | null) {
+    const lista = await localizarCandidatos(orderCode, technician, confirmado, filename);
+    if (!lista.ajustes.productionEnabled) throw new ErrorFlujoDwg('La escritura del corte no está activada.', 403);
+    const candidato = [...lista.candidatos, ...lista.copias.slice(0, 1)].find(c => c.id === id);
+    if (!candidato) throw new ErrorFlujoDwg('Ese plano ya no está en la lista. Vuelve a buscarlo.', 409);
+    const anterior = await leerPlanoAnterior(lista.destino.plano);
+    const leido = await leerCandidato(candidato, lista.destino.plano);
+    if (!leido.usable || !leido.contenido) throw new ErrorFlujoDwg(leido.motivo, 409);
+    if (leido.sha256 !== sha256) throw new ErrorFlujoDwg('El plano ha cambiado. Vuelve a abrir su vista previa.', 409);
+    const otras = await huellasDeOtros(confirmado, filename);
+    const huella = otras ? huellaJunta([...otras, leido.huella]) : '';
+    let huellaAprobada = confirmado.huellaAprobada ?? confirmado.huella;
+    if (anterior && otras && aprobadoEn && Date.parse(aprobadoEn) > await ultimoCambio(confirmado)) {
+      const previo = await leerCorte(lista.destino.plano).catch(() => null);
+      if (previo?.huella && !previo.error) huellaAprobada = huellaJunta([...otras, previo.huella]);
+    }
+    const fecha = ahora();
+    if (anterior) await guardarCopiaPlano(lista.carpetaCopias, filename, anterior, fecha);
+    const ruta = lista.destino.plano;
+    const enDisco = await leerPlanoAnterior(ruta);
+    if (anterior ? !enDisco?.equals(anterior) : enDisco !== null) {
+      throw new ErrorFlujoDwg('El plano del pedido ha cambiado durante la búsqueda. Vuelve a buscarlo.', 409);
+    }
+    await deps.escribir({ filename, savedPath: ruta, contenido: leido.contenido });
+    try {
+      const archivosEscritos = await registrarArchivosEscritos([lista.destino]);
+      if (archivosEscritos[0]?.sha256 !== sha256) throw new ErrorFlujoDwg('No se pudo verificar la copia del plano.', 409);
+      const corteConfirmado = { ...confirmado, huella, huellaAprobada, por: usuario, fecha,
+        archivosEscritos: [...(confirmado.archivosEscritos ?? []).filter(p => rutaComparable(p.plano) !== rutaComparable(ruta)), ...archivosEscritos] };
+      const requiereRevision = Boolean(huella && huella !== huellaAprobada);
+      const nota = 'Plano ' + filename + ' sustituido por una copia de ' + candidato.nombre + ' por ' + usuario + '.'
+        + (requiereRevision ? ' El corte ha cambiado y debe volver a revisión.' : '');
+      await guardar(corteConfirmado, nota);
+      return { corteConfirmado, requiereRevision, faltanPlanos: !otras };
+    } catch (error) {
+      if (anterior) await deps.escribir({ filename, savedPath: ruta, contenido: anterior });
+      else await rm(ruta, { force: true });
+      throw error;
+    }
   }
 
   const preguntaHuella = (huella: string): Respuesta => ({ status: 409, cuerpo: { cambioCorte: true, huella,
@@ -657,7 +826,7 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
       confirmado: confirmacion ? { por: confirmacion.por, fecha: confirmacion.fecha } : null, cambiadoTrasConfirmar };
   }
 
-  return { activo, borrador, confirmar, estado, alGuardar, prepararRegeneracion, corteDelDwg, planosDelDwg, enlacesRevisado, estadoRevisado, antesDeMandar, aceptarActual };
+  return { activo, borrador, confirmar, estado, alGuardar, prepararRegeneracion, corteDelDwg, planosDelDwg, enlacesRevisado, estadoRevisado, antesDeMandar, aceptarActual, buscarCandidatos, usarCandidato };
 }
 
 type Linea = { capa: string; x1: number; y1: number; x2: number; y2: number };

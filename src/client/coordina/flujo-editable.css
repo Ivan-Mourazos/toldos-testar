@@ -77,3 +77,16 @@
   gap: .35rem;
   margin-block: .75rem;
 }
+
+.buscar-plano-toldos td:nth-child(2) {
+  max-width: 24rem;
+  overflow-wrap: anywhere;
+}
+
+.buscar-plano-toldos > button {
+  margin-block: .75rem;
+}
+
+.buscar-plano-toldos .cortes-del-plano {
+  max-height: 36vh;
+}

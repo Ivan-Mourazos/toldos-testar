@@ -22,7 +22,7 @@ export function motivoPlanoRevisado(estado: EstadoPlano | undefined, codigo = ''
   return '';
 }
 
-export function PlanoCorteToldos({ planos, notify }: { planos: PlanoRevisado[]; notify: Notify }) {
+export function PlanoCorteToldos({ planos, notify, buscar }: { planos: PlanoRevisado[]; notify: Notify; buscar?: (plano: PlanoRevisado) => void }) {
   const etiquetas = { ok: 'Disponible', falta: 'Falta', cambiado: 'Modificado', inaccesible: 'Carpeta inaccesible' };
   async function copiar(ruta: string) {
     try {
@@ -36,6 +36,7 @@ export function PlanoCorteToldos({ planos, notify }: { planos: PlanoRevisado[]; 
       <button type="button" className="ghost-button boton-3d" title={motivoPlanoRevisado(p.estado) || undefined}
         disabled={!p.url || Boolean(motivoPlanoRevisado(p.estado))} onClick={() => p.url && window.location.assign(p.url)}>Abrir en ZWCAD</button>
       <button type="button" className="ghost-button boton-3d" onClick={() => void copiar(p.ruta)}>Copiar ruta</button>
+      {buscar && <button type="button" className="ghost-button boton-3d" onClick={() => buscar(p)}>Buscar plano</button>}
     </div>)}
   </section>;
 }

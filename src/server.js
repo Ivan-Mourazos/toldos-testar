@@ -43,6 +43,7 @@ import { generarCorteLona } from './domain/corteLona/index.js';
 import { TERMINADO_SIN_GENERAR } from './reviewRules.js';
 import { aprobacionToldos, autoriaToldos, decisionRegenerar, generarToldosPermitido } from './toldosEditable.js';
 import { aprobacionDeTodas, crearFlujoDwg, huellaDatos, planosDe } from './flujoDwg/flujo.ts';
+import { carpetasPlanosToldos } from './flujoDwg/planosToldos.ts';
 import { comprobarCorteNoRegenerado } from './flujoDwg/salidaEditable.ts';
 import { conConversionesDwg, convertirDwgUnaVez } from './flujoDwg/conversionesPeticion.js';
 import { conRevisor, htmlPresentaciones, presentacionesDxf, sinDibujarEnPdf } from './flujoDwg/planoDxf.js';
@@ -543,6 +544,43 @@ app.get('/api/reviews/:orderCode/corte-dwg', async (req, res, next) => {
     if (error.code === 'ENOENT') return next(httpError(404, 'No se encontró el pedido de revisión.'));
     next(error);
   }
+});
+
+app.get('/api/reviews/:orderCode/planos-candidatos', async (req, res, next) => {
+  try {
+    const codigo = sanitizeOrderCode(req.params.orderCode);
+    const review = await workflowStore.getReview(codigo);
+    if (!review.corteConfirmado) throw httpError(409, 'El pedido todavía no tiene un plano de corte guardado.');
+    res.set('Cache-Control', 'no-store').json(await flujoToldos.buscarCandidatos(codigoCorteEditable(review, codigo),
+      review.order.technician, review.corteConfirmado, String(req.query.plano ?? ''), typeof req.query.vista === 'string' ? req.query.vista : undefined));
+  } catch (error) { next(error); }
+});
+
+app.post('/api/reviews/:orderCode/planos-candidatos', async (req, res, next) => {
+  const codigo = sanitizeOrderCode(req.params.orderCode);
+  const soltar = bloquearRegistroToldos(codigo);
+  try {
+    const { usuario, plano, id, sha256 } = req.body ?? {};
+    if (!formOptions.tecnicos.includes(usuario)) throw httpError(400, 'Elige quién eres en «Soy» antes de guardar el plano.');
+    const review = await workflowStore.getReview(codigo);
+    exigirToldosAbierto(review);
+    if (!review.corteConfirmado) throw httpError(409, 'El pedido todavía no tiene un plano de corte guardado.');
+    const settings = await workflowStore.getSettings();
+    if (!settings.productionEnabled) throw httpError(403, 'La escritura del corte no está activada.');
+    const pdf = await leerPdfParaActualizarDatos(review, settings);
+    if (!pdf) throw httpError(409, 'No se encontró el PDF editable del pedido. Avisa a informática.');
+    const ofs = uniqueOfs(pedidoEntrega(review).order.awnings);
+    const aprobadoEn = aprobacionDeTodas(await coordina.statusOf(ofs, { fresh: true }), ofs);
+    const resultado = await flujoToldos.usarCandidato(codigoCorteEditable(review, codigo), review.order.technician,
+      review.corteConfirmado, plano, id, sha256, usuario, async (corteConfirmado, nota) => {
+        const fecha = corteConfirmado.fecha;
+        const actualizado = { ...review, corteConfirmado, updatedAt: fecha, updatedBy: usuario,
+          ediciones: [...(review.ediciones ?? []), { usuario, fecha, nota }] };
+        await workflowStore.saveReview(actualizado, await adjuntarPedido(pdf, actualizado, 'toldos'));
+      }, aprobadoEn);
+    res.json({ ok: true, requiereRevision: resultado.requiereRevision, faltanPlanos: resultado.faltanPlanos, planos: await flujoToldos.estadoRevisado(resultado.corteConfirmado) });
+  } catch (error) { next(error); }
+  finally { soltar(); }
 });
 
 // Fase 2: el corte de los borradores, tal como quedaron en ZWCAD, confirmado para poder guardar para revisión.
@@ -1985,7 +2023,7 @@ app.post('/api/reviews/:orderCode/produccion', tiemposGenerar('produccion', sani
       { nombre: 'PDF y reservas de RPS', preparar: () => pdf },
       ...(conCorte ? [
         { nombre: 'Plano', preparar: () => prepararPlanoProduccion({ confirmado: pedido.corteConfirmado, confirmOverwrite: entrada.confirmPlanoOverwrite === true,
-          preparar: async () => { const p = await prepararArchivosCorte({ order: pedidoEntrega(pedido).order, corteLona: pedido.corteLona, settings, oda, tipo: 'plano', codigoSalida: codigoAnual(pedido) }); return { ficheros: p.files, avisos: p.avisos }; },
+          preparar: async () => { const p = await prepararArchivosCorte({ order: pedidoEntrega(pedido).order, corteLona: pedido.corteLona, settings, oda, tipo: 'plano', codigoSalida: codigoAnual(pedido), carpeta: carpetasPlanosToldos(settings.corteLonaPlanoDirectory, codigoAnual(pedido), pedido.order.technician).toldos }); return { ficheros: p.files, avisos: p.avisos }; },
           escribir: async files => { for (const f of files) { await fs.mkdir(path.dirname(f.savedPath), { recursive: true }); await writeFileAtomic(f.savedPath, f.contents, { conservarAnterior: true }); } } }) },
         { nombre: settings.corteDirectoEnabled ? 'DXF y CMT a la máquina' : 'DXF al bot', preparar: () => enviarCorteToldos(codigo, { ...entrada, usuario: entrada.savedBy, destino: 'bot', confirmOverwrite: entrada.confirmDxfOverwrite === true }, true) },
       ] : []),
@@ -2013,7 +2051,7 @@ app.post('/api/reviews/:orderCode/plano', async (req, res, next) => {
     const { order } = pedidoEntrega(pedido);
     if (letrasCorteCambiadas(order, pedido.corteLona)) throw httpError(409, 'Han cambiado las letras de los toldos. Regenera el corte antes de guardar el plano.');
     const plan = await prepararPlanoProduccion({ confirmado: pedido.corteConfirmado, confirmOverwrite: req.body?.confirmOverwrite === true,
-      preparar: async () => { const p = await prepararArchivosCorte({ order: pedidoEntrega(pedido).order, corteLona: pedido.corteLona, settings, oda, tipo: 'plano', codigoSalida: codigoAnual(pedido) }); return { ficheros: p.files, avisos: p.avisos }; },
+      preparar: async () => { const p = await prepararArchivosCorte({ order: pedidoEntrega(pedido).order, corteLona: pedido.corteLona, settings, oda, tipo: 'plano', codigoSalida: codigoAnual(pedido), carpeta: carpetasPlanosToldos(settings.corteLonaPlanoDirectory, codigoAnual(pedido), pedido.order.technician).toldos }); return { ficheros: p.files, avisos: p.avisos }; },
       escribir: async files => { for (const f of files) { await fs.mkdir(path.dirname(f.savedPath), { recursive: true }); await writeFileAtomic(f.savedPath, f.contents, { conservarAnterior: true }); } } });
     const r = plan.status === 200 && plan.ejecutar ? await plan.ejecutar() : plan;
     res.status(r.status).json(r.cuerpo);
