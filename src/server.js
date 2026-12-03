@@ -63,6 +63,7 @@ import { createCoordinaClient } from './coordinaStatus.js';
 import { letraToldo } from './domain/awningCompleteness.js';
 import { getCatalog } from './domain/catalog.js';
 import { searchStaticFabrics } from './domain/fabricCatalog.js';
+import { registrarEstructuraToldos } from './estructuraToldos.js';
 import { buildFabricDiagramPreviewPdf, buildOrderPlanteamientoPdf } from './domain/planteamientoPdf.js';
 import { exampleAwning, webDrawingVariants } from './domain/drawingCatalog.js';
 import { buildOrderReviewPdf } from './domain/reviewPdf.js';
@@ -525,8 +526,12 @@ app.get('/api/corte-lona/borrador/estado', async (req, res, next) => {
     let review = null;
     if (codigo) try { review = await workflowStore.getReview(sanitizeOrderCode(codigo)); }
     catch (error) { if (error.code !== 'ENOENT') throw error; }
-    const estado = codigo ? await flujoToldos.estado(codigoCorteEditable(review, sanitizeOrderCode(codigo))) : { activo: false };
     const revisado = Boolean(review?.corteConfirmado);
+    const estado = codigo ? await flujoToldos.estado(codigoCorteEditable(review, sanitizeOrderCode(codigo))).catch(error => {
+      if (!revisado) throw error;
+      console.error('No se pudo consultar el borrador del corte de ' + codigo + ':', error);
+      return { activo: true };
+    }) : { activo: false };
     const corteSimulado = review?.status !== 'PRODUCED' && review?.corteSimulado === true;
     const planos = review?.corteConfirmado ? await flujoToldos.estadoRevisado(review.corteConfirmado) : {};
     res.set('Cache-Control', 'no-store').json({ ...estado, revisado, corteSimulado, ...planos });
@@ -2039,6 +2044,9 @@ app.post('/api/reviews/:orderCode/produccion', tiemposGenerar('produccion', sani
   } catch (error) { next(error); }
   finally { generationLocks.delete(codigo); }
 });
+registrarEstructuraToldos(app, { obtener: codigo => workflowStore.getReview(codigo), ajustes: () => workflowStore.getSettings(),
+  calcular: calculateConfiguredOrder, opcionesPdf: opcionesHojaTelas, enviarPdf, locks: generationLocks });
+
 app.post('/api/reviews/:orderCode/plano', async (req, res, next) => {
   const codigo = sanitizeOrderCode(req.params.orderCode);
   if (generationLocks.has(codigo)) return res.status(409).json({ error: 'Este pedido está ocupado.' });

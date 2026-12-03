@@ -1,3 +1,4 @@
+import { EstructuraToldos } from './EstructuraToldos';
 import { BuscarPlanoToldos } from './BuscarPlanoToldos';
 import { AccionesCorteMaquina } from './CorteMaquina';
 import { ProduccionPedido } from './ProduccionPedido';
@@ -164,6 +165,7 @@ export function ReviewOrderDetail({
           regenerar={autorDelCorte && conCorteLona ? () => void regenerarCorte() : undefined}
           codigo={review.orderCode} rutaDestinos={`/api/reviews/${encodeURIComponent(review.orderCode)}/destinos-entrega`} generar={onGenerate} generarPermitido={canGenerate} motivoGenerar={generateNote}
           envios={<>
+            <EstructuraToldos key={review.orderCode} ruta={'/api/reviews/' + encodeURIComponent(review.orderCode) + '/estructura'} notify={notify} />
             {onGestion && (pendiente || terminado) && <button type="button" className="ghost-button boton-3d"
               disabled={disabled || generandoCorte || !currentUser} onClick={() => setGestion(terminado ? 'reabrir' : 'terminar')}>
               {terminado ? 'Volver a pendiente' : 'Marcar como terminado'}

@@ -83,10 +83,31 @@
   overflow-wrap: anywhere;
 }
 
-.buscar-plano-toldos > button {
+.buscar-plano-toldos[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.buscar-plano-contenido {
+  min-height: 0;
+  overflow: auto;
+  padding-inline: 1px;
+}
+
+.buscar-plano-contenido > button {
   margin-block: .75rem;
 }
 
-.buscar-plano-toldos .cortes-del-plano {
-  max-height: 36vh;
+.buscar-plano-toldos > footer {
+  padding-top: .75rem;
+}
+
+.buscar-plano-toldos .cortes-del-plano .cmt-vista-corte svg {
+  height: clamp(170px, 30vh, 300px);
+  min-height: 0;
+}
+
+.buscar-plano-toldos button[aria-pressed="true"] {
+  outline: 1px solid var(--control-active-border);
 }

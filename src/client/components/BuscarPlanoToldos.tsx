@@ -79,29 +79,31 @@ export function BuscarPlanoToldos({ ruta, filename, usuario, notify, cerrar, act
   return <dialog ref={dialogo} className="destino-entrega buscar-plano-toldos bloque-3d" aria-labelledby={titulo}
     onCancel={e => { if (guardando) e.preventDefault(); else cerrar(); }}>
     <h2 id={titulo}>Buscar plano</h2>
-    <p>{filename}</p>
-    {error && <p role="alert">{error}</p>}
-    {lista ? <>
-      {lista.carpetasInaccesibles.length > 0 && <p role="status">No se han podido consultar todas las carpetas.</p>}
-      {lista.candidatos.length > 0 ? <table>
-        <thead><tr><th>Archivo</th><th>Carpeta</th><th>Fecha</th><th>¿Sirve para el corte?</th></tr></thead>
-        <tbody>{lista.candidatos.map(c => <tr key={c.id}>
-          <td><button type="button" className="ghost-button boton-3d" aria-pressed={elegido?.id === c.id} disabled={guardando}
-            onClick={() => { setError(''); setElegido(c); }}>{c.nombre}</button></td>
-          <td>{c.carpeta}</td><td>{new Date(c.fecha).toLocaleString('es-ES')}</td>
-          <td>{c.valido ? c.coincide ? 'Sí · mismo corte' : 'Sí' : 'No'}</td>
-        </tr>)}</tbody>
-      </table> : <p>No se han encontrado planos para este pedido.</p>}
-      {lista.ultimaCopia && <button type="button" className="ghost-button boton-3d" disabled={guardando}
-        aria-pressed={elegido?.id === lista.ultimaCopia.id} onClick={() => { setError(''); setElegido(lista.ultimaCopia); }}>Recuperar la última copia</button>}
-      {elegido && <section aria-label="Vista previa del corte">
-        <h3>{elegido.nombre}</h3>
-        {seleccionado ? <>
-          {seleccionado.motivo && <p>{seleccionado.motivo}</p>}
-          {Boolean(seleccionado.vista?.length) && <CortesDelPlano cortes={seleccionado.vista ?? []} />}
-        </> : !error && <p role="status">Leyendo el plano…</p>}
-      </section>}
-    </> : !error && <p role="status">Buscando en las carpetas del pedido…</p>}
+    <div className="buscar-plano-contenido">
+      <p>{filename}</p>
+      {error && <p role="alert">{error}</p>}
+      {lista ? <>
+        {lista.carpetasInaccesibles.length > 0 && <p role="status">No se han podido consultar todas las carpetas.</p>}
+        {lista.candidatos.length > 0 ? <table>
+          <thead><tr><th>Archivo</th><th>Carpeta</th><th>Fecha</th><th>¿Sirve para el corte?</th></tr></thead>
+          <tbody>{lista.candidatos.map(c => <tr key={c.id}>
+            <td><button type="button" className="ghost-button boton-3d" aria-pressed={elegido?.id === c.id} disabled={guardando}
+              onClick={() => { setError(''); setElegido(c); }}>{c.nombre}</button></td>
+            <td>{c.carpeta}</td><td>{new Date(c.fecha).toLocaleString('es-ES')}</td>
+            <td>{c.valido ? c.coincide ? 'Sí · mismo corte' : 'Sí' : 'No'}</td>
+          </tr>)}</tbody>
+        </table> : <p>No se han encontrado planos para este pedido.</p>}
+        {lista.ultimaCopia && <button type="button" className="ghost-button boton-3d" disabled={guardando}
+          aria-pressed={elegido?.id === lista.ultimaCopia.id} onClick={() => { setError(''); setElegido(lista.ultimaCopia); }}>Recuperar la última copia</button>}
+        {elegido && <section aria-label="Vista previa del corte">
+          <h3>{elegido.nombre}</h3>
+          {seleccionado ? <>
+            {seleccionado.motivo && <p>{seleccionado.motivo}</p>}
+            {Boolean(seleccionado.vista?.length) && <CortesDelPlano cortes={seleccionado.vista ?? []} />}
+          </> : !error && <p role="status">Leyendo el plano…</p>}
+        </section>}
+      </> : !error && <p role="status">Buscando en las carpetas del pedido…</p>}
+    </div>
     <footer>
       <button type="button" className="ghost-button boton-3d" disabled={guardando} onClick={cerrar}>Cerrar</button>
       {elegido && <button type="button" className="primary-button boton-3d" onClick={() => void usar()}
