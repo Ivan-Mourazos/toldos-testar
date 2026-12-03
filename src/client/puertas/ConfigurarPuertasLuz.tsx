@@ -12,6 +12,12 @@ import { desdeMilimetros, medidaPuerta as num, textoMedidasMm, type UnidadPuerta
 import { NumeroPuerta } from './NumeroPuerta';
 import { VentanasEntreTubos } from './PuertasView';
 
+/** Bajada de la E.T. en el faldón (cm) según pedidos anteriores: 0374/0508 (15 → 8), 2927 (18 → 11), 5627 (21,5 → 7,5). */
+function bajadaPorFaldon(altoFaldon: number): number {
+  const vistas: Array<[number, number]> = [[15, 8], [18, 11], [21.5, 7.5]];
+  return vistas.find(([f]) => Math.abs(f - altoFaldon) < 0.01)?.[1] ?? 8;
+}
+
 type TabLuz = 'medidas' | 'et' | 'ventanas' | 'faldon' | 'otros';
 
 function Numero({ titulo, valor, cambiar, unidad = 'cm' }: { titulo: string; valor: number | null; unidad?: UnidadPuerta; cambiar: (v: number) => void }) {
@@ -308,9 +314,21 @@ export function ConfigurarPuertasLuz({ p, cambiar, corte, derecha, letra, vistas
               Corte del faldón: {p.frente > 0 ? `${num(p.frente + pl.extraAnchoFaldon)} × ${num(2 * pl.altoFaldon)} mm` : 'indica frente'} (2 × alto visible).
             </p>
             {!esTransp && <>
-              <div className="puerta-campos">
-                <Numero titulo="Bajada E.T. inferior del paño (mm)" valor={pl.bajoEt} cambiar={bajoEt => setLuz({ bajoEt })} />
-              </div>
+              <label className="puerta-casilla">
+                <input type="checkbox" checked={pl.bajoEt > 0}
+                  onChange={e => setLuz({ bajoEt: e.target.checked ? bajadaPorFaldon(pl.altoFaldon) : 0 })} />
+                Tubo dentro del faldón (el croquis lo marca en la franja rayada)
+              </label>
+              {pl.bajoEt > 0 && (
+                <div className="puerta-campos">
+                  <Numero titulo="Bajada de la E.T. bajo el faldón (mm)" valor={pl.bajoEt} cambiar={bajoEt => setLuz({ bajoEt })} />
+                </div>
+              )}
+              <p className="puerta-ayuda">
+                Con tubo en el faldón la E.T. Ø40 va en la franja de abajo, soldada con el saco. Bajadas de
+                pedidos anteriores: 80 mm con faldón de 150, 110 con 180 y 75 con 215. Sin tubo, el último
+                tubo es una E.T. normal de la puerta.
+              </p>
               <label className="puerta-casilla"><input type="checkbox" checked={pl.pestana3} onChange={e => setLuz({ pestana3: e.target.checked })} />Pestaña lateral izquierda de 30 mm (cerrar E.T. 20 mm máx.)</label>
             </>}
             <label className="puerta-casilla"><input type="checkbox" checked={Boolean(p.sacoDiagonalesAmarillas)} onChange={e => patch({ sacoDiagonalesAmarillas: e.target.checked })} />Faldón con franjas amarillas / negras (impresión digital)</label>

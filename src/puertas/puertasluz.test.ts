@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { alzadoPuertasLuz } from './alzadoBeltsLuz.ts';
 import { calcularPuerta } from './calcular.ts';
 import { fichaPorCodigo, fichaPorId } from './clientes.ts';
 import { generarCortePuertas } from './corte.ts';
@@ -139,5 +140,31 @@ describe('Puertas Luz (052082)', () => {
       expect(plano).toContain('SACO PARA CLIENTE RELLENE DE ARENA');
       expect(plano).toContain('PUERTAS LUZ');
     }
+  });
+
+  // Iván, 03/12/2026 (AR2605862): cuando el croquis pone el tubo en el faldón, el plano de la oficina (AR2602927,
+  // AR2600508, AR2600374) dibuja la E.T. Ø40 dentro de la franja del faldón y el paño baja `bajoEt` por debajo:
+  // franja de 29 = 11 + 18 con «SOLDAR SACO 2CM» arriba y la pestaña de 3 cm en toda la franja.
+  it('AR2602927: con tubo en el faldón dibuja la E.T. Ø40 en la franja y el paño baja 11 bajo el faldón', () => {
+    const p = pedidoLuz2927().elementos[0].input;
+    const g = alzadoPuertasLuz(p, calcularPuerta(p));
+    const textos = g.formas.flatMap(f => (f.tipo === 'texto' ? f.lineas : []));
+    expect(textos).toContain('E.T. Ø40');
+    expect(textos).toContain('SOLDAR SACO 2CM');
+    const bajo = g.formas.filter(f => f.tipo === 'linea' && f.clase === 'puerta-referencia' && Math.abs(f.y1 - 469) < 0.01 && Math.abs(f.y2 - 469) < 0.01);
+    expect(bajo).toHaveLength(1);
+    expect(g.formas.some(f => f.tipo === 'polilinea' && f.puntos.some(([x, y]) => x === -3 && Math.abs(y - 440) < 0.01))).toBe(true);
+    expect(g.formas.some(f => f.tipo === 'cota' && Math.abs(f.valor - 29) < 0.01)).toBe(true);
+    const faldon = g.formas.find(f => f.tipo === 'texto' && f.lineas.some(l => l.startsWith('SACO 900')))!;
+    expect(faldon.tipo === 'texto' && faldon.y).toBeGreaterThan(469);
+  });
+
+  it('sin tubo en el faldón (AR2501810, AR2503726): la franja lleva «SACO DE 180» y no hay E.T. Ø40', () => {
+    const p0 = pedidoLuz2927().elementos[0].input;
+    const p = { ...p0, puertasluz: { ...p0.puertasluz!, bajoEt: 0 } };
+    const g = alzadoPuertasLuz(p, calcularPuerta(p));
+    const textos = g.formas.flatMap(f => (f.tipo === 'texto' ? f.lineas : []));
+    expect(textos).not.toContain('E.T. Ø40');
+    expect(textos).toContain('SACO DE 180');
   });
 });

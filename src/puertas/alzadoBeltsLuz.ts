@@ -202,12 +202,25 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
     formas.push(cotaV(F, 0, H, F + 50, 'XERA 15'));
   } else {
     const ple = pl.variante === 'apilable';
-    formas.push({ tipo: 'rect', clase: 'puerta-lona', x: 0, y: 0, ancho: F, alto: H });
-    bordesComoPortanova(formas, F, H, pl.pestana3 ? pl.altoFaldon : 0);
-    formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: 0, y1: H - pl.altoFaldon, x2: F, y2: H - pl.altoFaldon });
-    formas.push({ tipo: 'texto', x: F / 2, y: H - pl.altoFaldon - 4, lineas: ['SOLDAR SACO 2CM'], ancla: 'middle', tamano: 5.5 });
-    formas.push({ tipo: 'texto', x: -4, y: H + 12, lineas: ['DEJAR 3 CM MÁS PARA CERRAR DESPUÉS E.T'], ancla: 'start', tamano: 5 });
-    formas.push({ tipo: 'texto', x: F + 4, y: H + 12, lineas: ['CERRAR E.T · 2 CM MÁXIMO'], ancla: 'end', tamano: 5 });
+    // Tubo en el faldón (Iván, 03/12/2026, AR2605862; planos de AR2602927, AR2600508, AR2600374): el paño baja
+    // `bajoEt` bajo el faldón y la E.T. Ø40 va en la franja, soldada con el saco. Sin tubo (AR2501810, AR2503726)
+    // el paño acaba en el bajo y la franja es solo el saco.
+    const bajoEt = pl.bajoEt > 0 ? pl.bajoEt : 0;
+    const yFranja = H - pl.altoFaldon;
+    const yCorte = H + bajoEt;
+    formas.push({ tipo: 'rect', clase: 'puerta-lona', x: 0, y: 0, ancho: F, alto: yCorte });
+    bordesComoPortanova(formas, F, yCorte, pl.pestana3 ? pl.altoFaldon + bajoEt : 0);
+    formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: 0, y1: yFranja, x2: F, y2: yFranja });
+    if (bajoEt) {
+      formas.push({ tipo: 'texto', x: F / 2, y: yFranja - 4, lineas: ['SOLDAR SACO 2CM'], ancla: 'middle', tamano: 5.5 });
+      formas.push({ tipo: 'linea', clase: 'puerta-eje', x1: 0, y1: H, x2: F, y2: H });
+      formas.push({ tipo: 'texto', x: F / 2, y: yFranja + (pl.altoFaldon + bajoEt) / 2 + 2, lineas: ['E.T. Ø40'], ancla: 'middle', tamano: 5.5 });
+      formas.push(cotaV(0, yFranja, yCorte, -16, 'XERAL 5'));
+    } else {
+      formas.push({ tipo: 'texto', x: F / 2, y: yFranja + pl.altoFaldon / 2 + 2, lineas: [`SACO DE ${Math.round(pl.altoFaldon * 10)}`], ancla: 'middle', tamano: 5.5 });
+    }
+    formas.push({ tipo: 'texto', x: -4, y: yCorte + 12, lineas: ['DEJAR 3 CM MÁS PARA CERRAR DESPUÉS E.T'], ancla: 'start', tamano: 5 });
+    formas.push({ tipo: 'texto', x: F + 4, y: yCorte + 12, lineas: ['CERRAR E.T · 2 CM MÁXIMO'], ancla: 'end', tamano: 5 });
 
     if (ple) {
       formas.push({ tipo: 'linea', clase: 'puerta-borrar', x1: 0, y1: p.apilable.bolsillo, x2: F, y2: p.apilable.bolsillo });
@@ -262,7 +275,7 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
   // Faldón exterior desplegado
   const wFaldon = F + pl.extraAnchoFaldon;
   const hFaldon = 2 * pl.altoFaldon;
-  const yFaldon = H + 28;
+  const yFaldon = H + (pl.variante === 'transparente' ? 0 : Math.max(0, pl.bajoEt)) + 28;
   formas.push({ tipo: 'rect', clase: 'puerta-referencia', x: 0, y: yFaldon, ancho: wFaldon, alto: hFaldon });
   formas.push({ tipo: 'texto', x: wFaldon / 2, y: yFaldon + hFaldon / 2 + 3, lineas: [rotuloSaco(p)], ancla: 'middle', tamano: Math.min(9, hFaldon * 0.32) });
   formas.push(cotaH(0, wFaldon, yFaldon + hFaldon, yFaldon + hFaldon + 8, 'XERAL 5'));
@@ -280,7 +293,8 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
     formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: REGLAS_PUERTAS_LUZ.pisarSacoArena, y1: yArena, x2: REGLAS_PUERTAS_LUZ.pisarSacoArena, y2: yArena + hArena });
     formas.push({ tipo: 'texto', x: wArena / 2, y: yArena - 5, lineas: [`SOLDAR ${solTxt}CM PARA CERRAR EL CILINDRO`], ancla: 'middle', tamano: 5 });
     formas.push({ tipo: 'texto', x: wArena / 2, y: yArena + hArena / 2 + 2, lineas: [(pl.materialSacoArena || `${p.material} ${p.color}`).replace(/^LAC\s*900\s*/i, 'SACO 900 GR ')], ancla: 'middle', tamano: 6 });
-    formas.push({ tipo: 'texto', x: wArena / 2, y: yArena + hArena + 8, lineas: ['SACO PARA CLIENTE RELLENE DE ARENA · PISAR 3CM'], ancla: 'middle', tamano: 5 });
+    formas.push({ tipo: 'texto', x: wArena / 2, y: yArena + hArena + 8, lineas: ['SACO PARA CLIENTE RELLENE DE ARENA'], ancla: 'middle', tamano: 5 });
+    formas.push({ tipo: 'texto', x: -4, y: yArena + hArena + 16, lineas: ['PISAR 3CM'], ancla: 'start', tamano: 5 });
     formas.push(cotaH(0, wArena, yArena + hArena, yArena + hArena + 22, 'XERAL 5'));
     formas.push(cotaV(0, yArena, yArena + hArena, -18, 'XERAL 5'));
     yFondo = yArena + hArena + 34;
