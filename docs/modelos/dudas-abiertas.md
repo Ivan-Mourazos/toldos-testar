@@ -731,3 +731,28 @@ en la comprobación de stock.
 | TENTALU PLATA/NEGRO | 300 | | Solo consta `TENTALUP/NP250` de 250 cm |
 | REJILLA | Variable | | Falta tipo, color o ancho para elegir una bobina |
 | RESTO LONA 3 MM NEGRO (abrigo) | 160 | | Hay una referencia genérica para restos de 3 mm. Falta una bobina con ancho y color |
+
+### Cortinas de lona con riel y sin riel
+
+- **Q-CR01.** Al pedir ancho y caída, ¿cómo indicamos si son del hueco o de la
+  lona acabada? ¿Cómo se anota una lona con dos alturas o un «+10» como el
+  de Portanova?
+- **Q-CR02.** ¿Qué descuento de caída usamos para cada riel y rueda (simple o
+  doble), y qué parte depende de la altura libre o del montaje? ¿Puede quedar
+  ya descontado en las medidas que da Comercial?
+- **Q-CR03.** ¿Desde qué lado miramos la lona para escribir izquierda y derecha?
+  ¿Qué bastilla ofrecemos de partida en cada borde? Confirmar 4,5 y 9 cm,
+  cuándo usar 5, 8 o 10 cm, y cómo indicar fijación atornillada o al corte.
+- **Q-CR04.** Si un borde lleva ollaos, ¿qué referencia, distancia al borde,
+  distancia desde las esquinas y paso máximo corresponden a cada fijación?
+  ¿Cuándo se reparten por igual, se usa una tira con ojetes o se fijan
+  posiciones una a una? Confirmar también el reparto de ruedas extremas.
+- **Q-CR05.** Al dividir una cortina, ¿qué lona monta sobre la otra y cuántos
+  centímetros se añaden a cada borde? ¿Cuándo va velcro, de qué ancho, y qué
+  cara lleva el bravo y el suave?
+- **Q-CR06.** ¿Cuándo hay que pedir riel nuevo, cuándo se reutiliza el del
+  cliente y cuándo se suministran solo ruedas? Para el primer pedido de prueba,
+  confirmar qué referencias de riel, ruedas, tubos, cintas y herrajes reserva OT.
+- **Q-CR07.** ¿Qué medida de empate y ancho útil admite cada bobina? En una
+  ventana, confirmar qué medida se da de luz vista, cuál se corta y qué
+  espesor manda si el plano y el comercial discrepan, como en AR.26.05844.
