@@ -253,6 +253,8 @@ export interface CortePuertas {
   anchoRollo: number;
   largo: number;
   extensionDibujo?: number;
+  /** Largo del bloque «CORTAR DE RESTOS», en mm: si no hay resto, sale del rollo. */
+  largoRestos?: number;
   opcion: 'principal' | 'saco-entero' | 'saco-partido';
   entidades: EntidadesPuertas;
   colocadas: Array<{ pieza: PiezaPuerta; x: number; y: number; girada: boolean; aparte?: boolean }>;

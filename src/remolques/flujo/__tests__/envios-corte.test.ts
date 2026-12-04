@@ -80,7 +80,7 @@ it('pasar a producción guarda PDF y plano y manda al bot; solo entonces cierra 
   await fs.mkdir(path.join(raiz, 'bot/Ivan.Sanchez'), { recursive: true });
   const r = await servicio.produccion(fixture.orderCode, { savedBy: 'IVÁN', confirmBot: true });
   expect(r).toMatchObject({ status: 200, cuerpo: { hechos: ['PDF', 'Plano', 'DXF al bot'],
-    stockLona: { consultado: expect.any(String), faltas: [{ codigo: 'NS86GR38P250', necesita: 8.03, disponible: 1, ofs: ['0233152', '0233153'] }] },
+    stockLona: { consultado: expect.any(String), faltas: [{ codigo: 'NS86GR38P250', necesita: 8.41, disponible: 1, ofs: ['0233152', '0233153'] }] },
   } });
   const { avisos } = r.cuerpo as { avisos: string[] };
   expect(avisos.slice(0, 2)).toEqual([

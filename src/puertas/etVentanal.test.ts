@@ -67,6 +67,8 @@ describe('E.T. enteras de restos en el mismo corte', () => {
     expect(lona.largo).toBe(3120);
     expect(aparte).toHaveLength(3);
     expect(aparte.every(t => t.pieza.clase === 'entrada')).toBe(true);
+    // Lo que mide el bloque de restos: el stock lo suma al rollo (si no hay resto, sale del rollo).
+    expect(lona.largoRestos).toBe(Math.max(...aparte.map(t => t.x + 10 * (t.girada ? t.pieza.alto : t.pieza.ancho))) - lona.largo - 1500);
     const ids = cortes.filter(c => c.opcion === 'principal').flatMap(c => c.colocadas.filter(t=>!t.pieza.id.startsWith('stock-')).map(t=>t.pieza.id)).sort();
     expect(ids).toEqual(resultados.flatMap(r=>r.piezas.flatMap(p=>Array(p.cantidad).fill(p.id))).sort());
     // Apiladas sin hueco y sin la raya de abajo del todo, que es el borde del resto (Iván, 23/11/2026, AR2605694).

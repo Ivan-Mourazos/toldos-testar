@@ -6,7 +6,7 @@ import remolque from './remolques/corte/__fixtures__/AR2605132.json';
 import toldo from './domain/corteLona/fixtures/revision-AR2604784.json';
 import { pedidoEntrega } from './entregas.js';
 import { materialesReserva } from './materialesEntrega.js';
-import { esLonaAcrilica, evaluarStockLona, faltaParaCoordina, faltasLona, lineasLonaPuertas, lineasLonaRemolques, lonasPorElegirPuertas, lineasLonaToldos, necesidadesLona, textoAvisoStock } from './stockLona.js';
+import { esLonaAcrilica, evaluarStockLona, faltaParaCoordina, faltasLona, lineasLonaPuertas, metrosDelCorte, lineasLonaRemolques, lonasPorElegirPuertas, lineasLonaToldos, necesidadesLona, textoAvisoStock } from './stockLona.js';
 
 describe('necesidades de lona', () => {
   it('suma los rollos por código, reúne sus OF y redondea al final', () => {
@@ -46,7 +46,7 @@ describe('necesidades de lona', () => {
       { ...primero, opcion: 'OPCIÓN 2', largo: 25000 },
       { ...primero, material: 'Lona a mano' },
     ], [{ nombre: material, codigoBobina: 'ns86gr38p250' }])).toEqual([
-      { ofs: ['0233152', '0233153'], codigo: 'NS86GR38P250', descripcion: material, ml: primero.largo / 1000, origen: 'corte' },
+      { ofs: ['0233152', '0233153'], codigo: 'NS86GR38P250', descripcion: material, ml: (primero.largo + primero.apartes.reduce((suma, a) => suma + a.w, 0)) / 1000, origen: 'corte' },
     ]);
   });
 
@@ -155,24 +155,39 @@ it('usa el largo entero de cada rollo en un pedido de tres puertas grises y una 
   const rollos = resultado.cortes.filter(c => c.opcion === 'principal' && [gris, 'LAC900 AZUL 5002'].includes(c.material));
   expect(rollos).toHaveLength(2);
   expect(lonas).toEqual([
-    { codigo: 'LAC900GR38P300', descripcion: gris, ml: Math.round(rollos[0].largo / 10) / 100, ofs: ofsGrises, origen: 'corte' },
-    { codigo: 'LAC900AZ02P300', descripcion: 'LAC900 AZUL 5002', ml: Math.round(rollos[1].largo / 10) / 100, ofs: ['0290004'], origen: 'corte' },
+    { codigo: 'LAC900GR38P300', descripcion: gris, ml: Math.round((rollos[0].largo + (rollos[0].largoRestos ?? 0)) / 10) / 100, ofs: ofsGrises, origen: 'corte' },
+    { codigo: 'LAC900AZ02P300', descripcion: 'LAC900 AZUL 5002', ml: Math.round((rollos[1].largo + (rollos[1].largoRestos ?? 0)) / 10) / 100, ofs: ['0290004'], origen: 'corte' },
   ]);
   // Sin la marca del nombre en ese grupo, la primera por código: la ventana enseña después todas.
   expect(lineasLonaPuertas(generarCortePuertas(pedidoDe('AR2600001', { ...base, color: 'GRIS 7016' }))).map(l => l.codigo)).toEqual(['B6000PGROSP300']);
   expect(lineasLonaPuertas(generarCortePuertas(pedidoDe('AR2600001', { ...base, rollo: 250 })))).toEqual([]);
 });
 
-it('suma solo los rollos principales con la bobina correcta y deja fuera las E.T. aparte', () => {
+it('suma solo los rollos principales con la bobina correcta y cuenta lo de restos', () => {
+  // Iván, 04/12/2026: si no hay resto, lo de «CORTAR DE RESTOS» sale del rollo; el stock lo cuenta.
   const colocada = (of, aparte = false) => ({ pieza: { of }, aparte });
   const principal = { opcion: 'principal', material: 'LAC900 AZUL 5002', anchoRollo: 3000 };
   const lonas = necesidadesLona(lineasLonaPuertas({ cortes: [
-    { ...principal, largo: 6254, colocadas: [colocada('0290001'), colocada('0290009', true)] },
+    { ...principal, largo: 6254, largoRestos: 1200, colocadas: [colocada('0290001'), colocada('0290009', true)] },
     { ...principal, largo: 2854, colocadas: [colocada('0290002')] },
     { ...principal, opcion: 'saco-partido', largo: 4000, colocadas: [colocada('0290003')] },
   ] }));
   expect(lonas).toEqual([
-    { codigo: 'LAC900AZ02P300', descripcion: principal.material, ml: 9.11, ofs: ['0290001', '0290002'], origen: 'corte' },
+    { codigo: 'LAC900AZ02P300', descripcion: principal.material, ml: 10.31, ofs: ['0290001', '0290002', '0290009'], origen: 'corte' },
+  ]);
+});
+
+it('toldos: el rollo, sus repeticiones y lo de restos', () => {
+  expect(metrosDelCorte({ largo: 3980, largoRestos: 3980 })).toBe(7.96);
+  expect(metrosDelCorte({ largo: 2000, largoMaterial: 6000 })).toBe(6);
+  expect(metrosDelCorte({ largo: 2000 })).toBe(2);
+});
+
+it('remolques: suma al rollo las piezas que van aparte para cortar de restos', () => {
+  const corte = { material: 'Lona', largo: 10000, opcion: 'OPCIÓN 1', elementos: [{ of: '0233152' }],
+    apartes: [{ w: 1200, h: 900 }, { w: 800, h: 600 }] };
+  expect(lineasLonaRemolques([corte], [{ nombre: 'Lona', codigoBobina: 'NS86GR38P250' }])).toEqual([
+    { ofs: ['0233152'], codigo: 'NS86GR38P250', descripcion: 'Lona', ml: 12, origen: 'corte' },
   ]);
 });
 

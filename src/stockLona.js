@@ -11,9 +11,14 @@ export { esLonaAcrilica } from './domain/stockSinComprobar.js';
 /** @typedef {{ ofs: string[], codigo: string, descripcion?: string, ml: number, origen: 'corte' | 'reserva' }} LineaLona */
 /** @typedef {{ codigo: string, descripcion: string, ml: number, ofs: string[], origen: LineaLona['origen'] | 'manual' }} NecesidadLona */
 /** @typedef {{ codigo: string, descripcion: string, necesita: number, disponible: number, stock: number, reservado: number, reservadoPropio: number, ofs: string[], reservas?: { pedido: string, ml: number }[] }} FaltaLona */
-/** @typedef {Pick<ReturnType<typeof import('./remolques/corte/index.js').generarCorteRemolques>['cortes'][number], 'material' | 'largo' | 'opcion' | 'elementos'>} CorteStockRemolque */
+/** @typedef {Pick<ReturnType<typeof import('./remolques/corte/index.js').generarCorteRemolques>['cortes'][number], 'material' | 'largo' | 'opcion' | 'elementos'> & { apartes?: { w: number }[] }} CorteStockRemolque */
 
 const redondear = ml => Math.round(ml * 100) / 100;
+
+/** ML de un corte: el rollo (con sus repeticiones) y lo que va a «CORTAR DE RESTOS», porque si no hay
+ * resto se corta del rollo (Iván, 04/12/2026).
+ * @param {{ largo: number, largoMaterial?: number, largoRestos?: number }} corte */
+export const metrosDelCorte = ({ largo, largoMaterial, largoRestos }) => ((largoMaterial ?? largo) + (largoRestos ?? 0)) / 1000;
 
 export const entregaStockLona = pedido =>
   pedido.entregaActual != null || entregasPedido(pedido).length ? numeroEntrega(pedido) : null;
@@ -110,7 +115,7 @@ export function lineasLonaToldos({ order, corteLona }, materiales) {
     if (cortes.conSacos.length) return cortes.conSacos.flatMap(corte => {
       const ofs = corte.colocadas.filter(p => !p.saco).map(p => p.of);
       return corte.codigoTela === 'CRISTATP140650' || !ofs.length ? [] : [{
-        codigo: corte.codigoTela, descripcion: corte.material, ml: (corte.largoMaterial ?? corte.largo) / 1000, ofs, origen: 'corte',
+        codigo: corte.codigoTela, descripcion: corte.material, ml: metrosDelCorte(corte), ofs, origen: 'corte',
       }];
     });
   }
@@ -123,10 +128,12 @@ export function lineasLonaToldos({ order, corteLona }, materiales) {
 /** @param {CorteStockRemolque[]} cortes
  * @param {Parameters<typeof codigoStockMaterial>[1]} materialesCatalogo @returns {LineaLona[]} */
 export function lineasLonaRemolques(cortes, materialesCatalogo) {
-  return cortes.flatMap(({ material, largo, opcion, elementos }) => {
+  return cortes.flatMap(({ material, largo, opcion, elementos, apartes = [] }) => {
     if (opcion && !opcion.startsWith('OPCIÓN 1')) return [];
     const codigo = codigoStockMaterial(material, materialesCatalogo);
-    return codigo ? [{ ofs: elementos.map(e => e.of), codigo, descripcion: material, ml: largo / 1000, origen: 'corte' }] : [];
+    // Las tiras y tapas que van aparte, para cortar de restos, también cuentan: si no hay resto, salen del rollo.
+    const largoRestos = apartes.reduce((suma, aparte) => suma + aparte.w, 0);
+    return codigo ? [{ ofs: elementos.map(e => e.of), codigo, descripcion: material, ml: metrosDelCorte({ largo, largoRestos }), origen: 'corte' }] : [];
   });
 }
 
@@ -193,9 +200,9 @@ function opcionesLonaCorte(nombre, anchoRollo) {
  * con el mismo nombre; si no, las de su grupo de lonas (Iván, 26/11/2026). */
 function rollosPuertas({ cortes }, ofsEntrega) {
   const seleccionadas = ofsEntrega && new Set(ofsEntrega);
-  return cortes.flatMap(({ material, opcion, anchoRollo, largo, colocadas }) => {
+  return cortes.flatMap(({ material, opcion, anchoRollo, largo, largoRestos, colocadas }) => {
     if (opcion !== 'principal') return [];
-    const ofs = colocadas.filter(t => !t.aparte && t.pieza.clase !== 'cristal').map(t => normalizeOf(t.pieza.of))
+    const ofs = colocadas.filter(t => t.pieza.clase !== 'cristal').map(t => normalizeOf(t.pieza.of))
       .filter(of => of && (!seleccionadas || seleccionadas.has(of)));
     if (!ofs.length) return [];
     const nombre = material.replace(/\s*·\s*impresa$/i, '').trim();
@@ -206,7 +213,7 @@ function rollosPuertas({ cortes }, ofsEntrega) {
     const opciones = coincide && CODIGO_RPS.test(catalogada.code)
       ? [{ codigo: catalogada.code, nombre: material }]
       : opcionesLonaCorte(nombre, anchoRollo);
-    return [{ ofs, material, ml: largo / 1000, opciones }];
+    return [{ ofs: [...new Set(ofs)], material, ml: metrosDelCorte({ largo, largoRestos }), opciones }];
   });
 }
 

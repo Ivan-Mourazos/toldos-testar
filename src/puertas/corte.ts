@@ -553,6 +553,7 @@ function repartirRestos(grupo: PiezaPuerta[], completo: CortePuertas, anidar: (p
     && Math.abs(l.y2) < .001 && Math.min(l.x1, l.x2) >= x - .001));
   fusionarCortesPuertas(principal.entidades, undefined, capa);
   principal.extensionDibujo = x + ancho;
+  principal.largoRestos = ancho;
   principal.entidades.textos.push({ capa: 'texto', valor: 'CORTAR DE RESTOS', centrado: true,
     x: x + ancho / 2, y: y + 100, h: Math.min(150, ancho / anchoArial('CORTAR DE RESTOS', 1)) });
   return principal;
