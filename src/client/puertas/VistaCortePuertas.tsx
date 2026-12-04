@@ -51,11 +51,13 @@ export function anchoOcupadoCorte(corte: CortePuertas): number {
   return Math.round(maxY * 100) / 100;
 }
 
-/** Cabecera en mm con las medidas reales ocupadas y el ancho del rollo. */
-export function textoCabeceraCorte(corte: CortePuertas): string {
+/** Medidas ocupadas por las piezas y ancho real del rollo. */
+export function textoCabeceraCorte(corte: CortePuertas, enCm = false): string {
   const ocupado = anchoOcupadoCorte(corte);
-  if (ocupado <= 0) return `Rollo de ${numeroPuerta(corte.anchoRollo)} mm · ${numeroPuerta(corte.largo)} mm`;
-  return `Ocupa ${numeroPuerta(corte.largo)} × ${numeroPuerta(ocupado)} mm · rollo de ${numeroPuerta(corte.anchoRollo)} mm`;
+  const unidad = enCm ? 'cm' : 'mm';
+  const n = (mm: number) => numeroPuerta(enCm ? mm / 10 : mm);
+  if (ocupado <= 0) return `Rollo de ${n(corte.anchoRollo)} ${unidad} · ${n(corte.largo)} ${unidad}`;
+  return `Ocupa ${n(corte.largo)} × ${n(ocupado)} ${unidad} · rollo de ${n(corte.anchoRollo)} ${unidad}`;
 }
 
 type TextoCorte = CortePuertas['entidades']['textos'][number];
@@ -181,6 +183,15 @@ export function DibujoCortePuertas({ corte, zoom = 1, ajustado = false, largoRef
 
 /** Con el recuadro CORTE del plano que escribiría la web (cotas y orden del corte real). */
 type DatosVista = VistaPuertas & { cortesPlano?: Omit<CorteDelPlanoCliente, 'archivo'>[] };
+export function CortesPlanoPuertas({ datos, enCm }: { datos: DatosVista; enCm: boolean }) {
+  const cortes = datos.cortesPlano ?? [];
+  return <>
+    <CortesDelPlano cortes={cortes.map(c => ({ ...c, medidasMm: enCm ? null : c.medidasMm, archivo: '' }))} />
+    {enCm && <div>{datos.cortes.map((c, i) => <p className="corte-ayuda" key={i}>
+      {datos.cortes.length > 1 ? `${c.material} · ` : ''}{textoCabeceraCorte(c, true)}
+    </p>)}</div>}
+  </>;
+}
 type EstadoVista = { entrada: string; datos?: DatosVista; error?: string; cargando?: boolean };
 export type VistaCorte = { actual: EstadoVista | null; anticuada: boolean; calcular: () => Promise<void> };
 
@@ -217,7 +228,7 @@ const nombreOpcion = (c: CortePuertas) => c.opcion === 'saco-entero' ? ' · saco
  * escribiría la web con estos datos, con sus cotas y en su orden, como la ficha del pedido. Si ese plano no tiene
  * recuadro, cada material con su rollo, uno debajo de otro.
  */
-export function CorteResumen({ vista }: { vista: VistaCorte }) {
+export function CorteResumen({ vista, enCm = false }: { vista: VistaCorte; enCm?: boolean }) {
   const { actual } = vista;
   const cortesPlano = actual?.datos?.cortesPlano ?? [];
   return (
@@ -230,11 +241,11 @@ export function CorteResumen({ vista }: { vista: VistaCorte }) {
         </button></h2>
       {actual?.error && <p role="alert" className="corte-aviso">{actual.error}</p>}
       {actual?.datos && !actual.datos.cortes.length && <p className="puerta-ayuda">Completa las medidas y los anchos de rollo para colocar las piezas.</p>}
-      {cortesPlano.length > 0
-        ? <CortesDelPlano cortes={cortesPlano.map(c => ({ ...c, archivo: '' }))} />
+      {cortesPlano.length > 0 && actual?.datos
+        ? <CortesPlanoPuertas datos={actual.datos} enCm={enCm} />
         : actual?.datos?.cortes.map((c, i) => (
           <figure key={i}>
-            <figcaption>{c.material}{nombreOpcion(c)} · {textoCabeceraCorte(c)}</figcaption>
+            <figcaption>{c.material}{nombreOpcion(c)} · {textoCabeceraCorte(c, enCm)}</figcaption>
             <DibujoCortePuertas corte={c} ajustado />
           </figure>
         ))}

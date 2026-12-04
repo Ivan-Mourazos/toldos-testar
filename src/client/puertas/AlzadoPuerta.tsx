@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { VistaAbrigo } from './Abrigo';
 import { VistaSacoArena } from './SacoArena';
+import { VistaCortina } from './Cortina';
+import { esCortina } from '../../puertas/cortina.ts';
 import { SelectField } from '../components/SelectField';
 import { anchoArial } from '../../domain/corteLona/texto.js';
 import { MODELOS_PUERTAS } from '../../puertas/calcular.ts';
@@ -129,6 +131,7 @@ export function AlzadoPuerta({ puerta: p, resultado, letra = 'A' }: { puerta: Pu
   const [pieza, setPieza] = useState('todas');
   if (p.modelo === 'ABRIGO') return <VistaAbrigo p={p} />;
   if (p.modelo === 'SACOARENA') return <VistaSacoArena puerta={p} />;
+  if (esCortina(p)) return <VistaCortina puerta={p} />;
   if (p.modelo === 'SYSTEMDOCK' && !(p.frente > 0 && p.alto > 0)) {
     return (
       <section className="puerta-alzado panel panel-vidrio" aria-label="Alzado de la lona">

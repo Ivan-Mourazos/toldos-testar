@@ -94,6 +94,8 @@ export interface ConfiguracionCortina {
   descuento: number;
   solape: number;
   empate: number;
+  /** Referencia de catálogo elegida en la ficha. Las cortinas anteriores pueden llevar solo material y color. */
+  bobina?: string;
   bordes: Record<LadoCortina, BordeCortina>;
   /** Posiciones en cm desde la izquierda de la lona terminada; null = las propone la web. */
   ruedas: { marca: string; doble: boolean; cantidad: number; posiciones: number[] | null };

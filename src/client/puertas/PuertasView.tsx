@@ -9,6 +9,9 @@ import type { PedidoPuertasGuardado } from '../../puertas/flujo/tipos.ts';
 import { anchoAnadidoSystemDock, REGLAS_SYSTEM_DOCK, VARILLAS_SYSTEM_DOCK, varillaSystemDock, type VarillaSystemDock } from '../../puertas/systemDock.ts';
 import { ConfigurarAbrigo } from './Abrigo';
 import { ConfigurarSacoArena } from './SacoArena';
+import { ConfigurarCortina } from './Cortina';
+import { esCortina, espejoCortina } from '../../puertas/cortina.ts';
+import { nuevaCortina } from '../../puertas/nuevaCortina.ts';
 import { esRejilla, notaPlanoEnrollable, panoContinuoEnrollable, ROLLO_REJILLA } from '../../puertas/ventanalesEnrollable.ts';
 import { notaPlanoApilable } from '../../puertas/ventanalesApilable.ts';
 import { esPedidoMixto, productoDeElementos } from '../../puertas/producto.ts';
@@ -77,6 +80,7 @@ function Configurar({p,cambiar,corte,derecha='alzado',letra='A',vistas}:{p:Puert
   const ficha=fichaDePuerta(p);
   if(p.modelo==='ABRIGO')return <ConfigurarAbrigo p={p} cambiar={cambiar} vista={vistas} corte={derecha==='corte'?corte:null}/>;
   if(p.modelo==='SACOARENA')return <ConfigurarSacoArena p={p} cambiar={cambiar} corte={corte} derecha={derecha} vistas={vistas}/>;
+  if(esCortina(p))return <ConfigurarCortina p={p} cambiar={cambiar} corte={corte} derecha={derecha} vistas={vistas}/>;
   if(p.clientePuertas&&!puertaHabilitada(p))return <section className="puerta-config panel panel-vidrio" aria-label="Cliente sin reglas de confección"><h2>{ficha.nombre} · confección pendiente</h2><p className="puerta-ayuda">{textoMedidasMm(ficha.aviso??'')}</p><p className="puerta-ayuda">Artículo {p.articuloOrigen||'sin indicar'} · OF {p.of||'SIN OF'} · {num(p.frente)} × {num(p.alto)} mm</p><p className="puerta-ayuda">{p.observaciones}</p></section>;
   if(p.araujo)return <ConfigurarAraujo p={p} cambiar={cambiar} corte={corte} derecha={derecha} letra={letra} vistas={vistas}/>;
   if(p.santapau)return <ConfigurarSantaPau p={p} cambiar={cambiar} corte={corte} derecha={derecha} letra={letra} vistas={vistas}/>;
@@ -120,7 +124,11 @@ function Configurar({p,cambiar,corte,derecha='alzado',letra='A',vistas}:{p:Puert
               después el modelo, las medidas y el color. Material y rollos, que casi no cambian, en «Otros ajustes». */}
           <label className="puerta-campo"><span>OF</span><input aria-label={sd?'OF de lona':'OF de puerta'} value={p.of} placeholder="SIN OF" onChange={e=>set('of',e.target.value)}/></label>
           <Numero titulo={sd?'Cantidad de lonas iguales':'Cantidad de puertas iguales'} unidad="cantidad" valor={p.cantidad} cambiar={v=>set('cantidad',v??0)}/>
-          {!sd&&(p.clientePuertas?<SelectField label="Tipo de puerta" value={tipoDePuerta(p).id} options={ficha.tipos.map(t=>t.id)} optionLabel={v=>ficha.tipos.find(t=>t.id===v)?.nombre??''} onChange={v=>cambiar(cambiarTipoDelCliente(p,v))}/>:<SelectField label="Modelo de puerta" value={p.modelo} options={Object.keys(MODELOS_PUERTAS).filter(v=>v!=='SYSTEMDOCK')} optionLabel={v=>MODELOS_PUERTAS[v as ModeloPuerta]} onChange={v=>cambiar({...p,modelo:v as ModeloPuerta,entradas:[],ventanas:[],confirmada:false,ventanasConfirmadas:false})}/>)}
+          {!sd&&(p.clientePuertas?<SelectField label="Tipo de puerta" value={tipoDePuerta(p).id} options={ficha.tipos.map(t=>t.id)} optionLabel={v=>ficha.tipos.find(t=>t.id===v)?.nombre??''} onChange={v=>cambiar(cambiarTipoDelCliente(p,v))}/>:<SelectField label="Modelo de puerta" value={p.modelo} options={Object.keys(MODELOS_PUERTAS).filter(v=>v!=='SYSTEMDOCK')} optionLabel={v=>MODELOS_PUERTAS[v as ModeloPuerta]} onChange={v=>{
+            const modelo = v as ModeloPuerta;
+            cambiar(esCortina({ modelo }) ? { ...nuevaCortina(modelo === 'CORTINARIEL'), of: p.of, cantidad: p.cantidad }
+              : { ...p, modelo, entradas: [], ventanas: [], confirmada: false, ventanasConfirmadas: false });
+          }}/>)}
           <Numero titulo={sd?'Largo de la lona (mm)':'Frente (mm)'} valor={p.frente||null} cambiar={v=>set('frente',v??0)}/>
           {!(ple&&p.apilable.sueloInclinado)&&<Numero titulo={sd?'Ancho de la lona (mm)':'Alto (mm)'} valor={p.alto||null} cambiar={v=>set('alto',v??0)}/>}
           <label className="puerta-campo"><span>{sd?'Color':'Color / RAL'}</span><input aria-label={sd?'Color de lona':'Color de puerta'} value={p.color} placeholder={sd?'Negro':'Azul 5002'} onChange={e=>set('color',e.target.value)}/></label>
@@ -576,7 +584,10 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
       if(tieneDatos(pedido)&&await askForConfirmation({title:'Empezar otro pedido de Puertas',message:'Se sustituirá el pedido a medias de Puertas por uno nuevo con el modelo elegido.',confirmLabel:'Empezar pedido',cancelLabel:'Conservar formulario',tone:'warning'})!=='confirm')return;
       const ficha=modeloInicialSolicitado.cliente?fichaPorId(modeloInicialSolicitado.cliente):undefined;
       setEditandoCodigo(null);
-      setPedido({...pedidoVacio('puertas'),...(ficha?{cabecera:cabeceraInicialPuertas(ficha,hoy())}:{}),elementos:[{id:uid(),input:ficha&&modeloInicialSolicitado.tipo?nuevaPuertaDeCliente(ficha.id,modeloInicialSolicitado.tipo):nuevaPuerta(modeloInicialSolicitado.modelo)}]});
+      const { modelo, tipo } = modeloInicialSolicitado;
+      const input = esCortina({ modelo }) ? nuevaCortina(modelo === 'CORTINARIEL')
+        : ficha && tipo ? nuevaPuertaDeCliente(ficha.id, tipo) : nuevaPuerta(modelo);
+      setPedido({...pedidoVacio('puertas'),...(ficha?{cabecera:cabeceraInicialPuertas(ficha,hoy())}:{}),elementos:[{id:uid(),input}]});
       setIndice(0);
     })();
   },[modeloInicialSolicitado,pedido,askForConfirmation]);
@@ -808,6 +819,14 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
     </>
   );
 
+  const piezaActiva = pedido.elementos[indice].input;
+  const cortinaActiva = esCortina(piezaActiva);
+  const soloCortinas = pedido.elementos.every(e => esCortina(e.input));
+  const nombrePieza = abrigo ? 'pieza' : sd || cortinaActiva ? 'lona' : sacos ? 'saco' : 'puerta';
+  const anadirPieza = (input: Puerta) => {
+    setPedido({ ...pedido, elementos: [...pedido.elementos, { id: uid(), input }] });
+    setIndice(pedido.elementos.length);
+  };
   return <div ref={espacio} className={`puertas-pantalla puerta-editor${sd?' systemdock-pantalla':''}`} onKeyDown={avanzarConIntro}>
     {accionesDestino ? createPortal(acciones, accionesDestino) : acciones}
     <section className="puerta-cabecera order-header panel rem-cabecera"><div className="order-header-group order-header-general"><h3>Datos del pedido</h3><div className="order-header-grid">
@@ -817,10 +836,24 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
       <label className="field puerta-campo"><span>Fecha</span><input type="date" aria-label={`Fecha del pedido de ${nombre}`} value={pedido.cabecera.fecha} onChange={e=>cabecera({fecha:e.target.value})}/></label>
     </div></div>
     </section>
-    <div className="puerta-selector"><div className="tira-3d" role="group" aria-label={sd?'Lonas del pedido':sacos?'Sacos del pedido':'Puertas del pedido'}>{pedido.elementos.map((e,i)=><button type="button" key={e.id} className={`pestana ${indice===i?'pestana-activa':''}`} aria-pressed={indice===i} onClick={()=>setIndice(i)}>{e.input.abrigo?e.input.abrigo.parte:e.input.modelo==='SYSTEMDOCK'?'Lona':e.input.modelo==='SACOARENA'?'Saco':'Puerta'} {i+1} · {e.input.of||'SIN OF'}</button>)}</div><button className="ghost-button" type="button" onClick={()=>{setPedido({...pedido,elementos:[...pedido.elementos,{id:uid(),input:sd?nuevaLona():otraPuertaDelCliente(pedido.elementos[0].input)}]});setIndice(pedido.elementos.length);}}><Plus size={16}/>{abrigo?'Añadir pieza':sd?'Añadir lona':sacos?'Añadir saco':'Añadir puerta'}</button>{pedido.elementos.length>1&&<button className="ghost-button" type="button" onClick={()=>{setPedido({...pedido,elementos:pedido.elementos.filter((_,i)=>i!==indice)});setIndice(Math.max(0,indice-1));}}><Trash2 size={16}/>{abrigo?'Quitar pieza':sd?'Quitar lona':sacos?'Quitar saco':'Quitar puerta'}</button>}
+    <div className={`puerta-selector${cortinaActiva ? ' puerta-selector-cortina' : ''}`}>
+      <div className="tira-3d" role="group" aria-label={sd || cortinaActiva ? 'Lonas del pedido' : sacos ? 'Sacos del pedido' : 'Puertas del pedido'}>
+        {pedido.elementos.map((e,i)=><button type="button" key={e.id} className={`pestana ${indice===i?'pestana-activa':''}`}
+          aria-pressed={indice===i} onClick={()=>setIndice(i)}>{e.input.abrigo?.parte ?? (e.input.modelo==='SYSTEMDOCK'||esCortina(e.input)?'Lona':e.input.modelo==='SACOARENA'?'Saco':'Puerta')} {i+1} · {e.input.of||'SIN OF'}</button>)}
+      </div>
+      <button className="ghost-button" type="button" onClick={()=>anadirPieza(sd ? nuevaLona() : cortinaActiva
+        ? nuevaCortina(piezaActiva.modelo === 'CORTINARIEL') : otraPuertaDelCliente(pedido.elementos[0].input))}>
+        {!cortinaActiva && <Plus size={16}/>}Añadir {nombrePieza}
+      </button>
+      {cortinaActiva && piezaActiva.cortina && <button className="ghost-button" type="button"
+        onClick={()=>anadirPieza({ ...espejoCortina(piezaActiva), confirmada: false })}>Añadir lona en espejo</button>}
+      {pedido.elementos.length > 1 && <button className="ghost-button" type="button" onClick={()=>{
+        setPedido({...pedido,elementos:pedido.elementos.filter((_,i)=>i!==indice)});
+        setIndice(Math.max(0,indice-1));
+      }}>{!cortinaActiva && <Trash2 size={16}/>}Quitar {nombrePieza}</button>}
     </div>
     {/* El conmutador va dentro de la columna del dibujo y lo acompaña al bajar por el formulario. */}
-    <div className="puerta-espacio" ref={elementoFluido}><Configurar key={pedido.elementos[indice].id} p={pedido.elementos[indice].input} cambiar={p=>setPedido({...pedido,elementos:pedido.elementos.map((e,i)=>i===indice?{...e,input:p}:e)})} corte={<CorteResumen vista={vistaCorte}/>} derecha={derecha} letra={awningLetter(indice)}
+    <div className="puerta-espacio" ref={elementoFluido}><Configurar key={pedido.elementos[indice].id} p={pedido.elementos[indice].input} cambiar={p=>setPedido({...pedido,elementos:pedido.elementos.map((e,i)=>i===indice?{...e,input:p}:e)})} corte={<CorteResumen vista={vistaCorte} enCm={soloCortinas}/>} derecha={derecha} letra={awningLetter(indice)}
       vistas={<div className="tira-3d puerta-vistas" role="group" aria-label="Ver junto al configurador">{(['alzado','corte'] as const).map(v=><button type="button" key={v} className={`pestana ${derecha===v?'pestana-activa':''}`} aria-pressed={derecha===v} onClick={()=>setDerecha(v)}>{v==='alzado'?'Alzado':'Corte'}</button>)}</div>}/></div>
     {vistaPreviaAbierta && (
       <div ref={vistaPreviaDialogRef} className="pdf-preview-backdrop" role="dialog" aria-modal="true" aria-label="Vista previa del planteamiento">
@@ -844,7 +877,7 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
                 <div className="pdf-carousel-actions">{accionesModal}</div>
               </div>
               <div className="pdf-carousel-stage puerta-modal-corte">
-                <CorteResumen vista={vistaCorte} />
+                <CorteResumen vista={vistaCorte} enCm={soloCortinas} />
               </div>
             </div>
           )}

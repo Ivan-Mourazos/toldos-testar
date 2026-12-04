@@ -1,5 +1,6 @@
 import { fabricOnlyModelNames, fullAwningModelNames } from '../domain/modelBehavior.js';
 import { fichaPorId, tipoHabilitado } from '../puertas/clientes.ts';
+import { MODELOS_PUERTAS } from '../puertas/calcular.ts';
 import type { ModeloPuerta } from '../puertas/tipos.ts';
 import { emptyBaqueton, emptyGanado, emptyLona } from '../remolques/entradas-vacias.ts';
 import type { LineaPedido } from '../remolques/workspace/lineas.ts';
@@ -9,7 +10,7 @@ export const GANADO_DISPONIBLE = true;
 export type CategoriaConModelos = 'toldos' | 'puertas' | 'remolques' | 'estandar';
 export type ModeloInicio =
   | { producto: 'toldos'; modelo: string; workType: 'FULL_AWNING' | 'FABRIC_ONLY' }
-  | { producto: 'puertas'; modelo: Exclude<ModeloPuerta, 'SYSTEMDOCK'>; cliente: string; tipo: string }
+  | { producto: 'puertas'; modelo: Exclude<ModeloPuerta, 'SYSTEMDOCK'>; cliente: string; tipo?: string }
   | { producto: 'remolques'; modelo: 'lona' | 'baqueton' | 'ganado' };
 export type OpcionModelo = { nombre: string; valor?: ModeloInicio; accion?: 'combursa' | 'systemdock'; proximamente?: boolean };
 export type GrupoModelos = { nombre: string; modelos: OpcionModelo[] };
@@ -34,7 +35,12 @@ export function modelosInicio(categoria: CategoriaConModelos, disponibles: strin
     }));
   } else if (categoria === 'puertas') {
     const ficha=fichaPorId(clientePuertas)!;
-    grupos = [{nombre:'Tipos de puerta',modelos:ficha.tipos.map(t=>({nombre:t.nombre,proximamente:!tipoHabilitado(ficha,t),valor:{producto:'puertas',modelo:t.modelo,cliente:ficha.id,tipo:t.id}}))}];
+    grupos = [
+      {nombre:'Tipos de puerta',modelos:ficha.tipos.map(t=>({nombre:t.nombre,proximamente:!tipoHabilitado(ficha,t),valor:{producto:'puertas',modelo:t.modelo,cliente:ficha.id,tipo:t.id}}))},
+      { nombre: 'Cortinas', modelos: (['CORTINARIEL', 'CORTINASINRIEL'] as const).map(modelo => ({
+        nombre: MODELOS_PUERTAS[modelo], valor: { producto: 'puertas', modelo, cliente: ficha.id },
+      })) },
+    ];
   } else {
     grupos = [{nombre:'Tipos de elemento',modelos:[
       {nombre:'Remolque',valor:{producto:'remolques',modelo:'lona'}},

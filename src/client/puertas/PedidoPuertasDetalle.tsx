@@ -7,6 +7,7 @@ import React, { useEffect, useState } from 'react';
 import { CopyPlus, DoorOpen, Factory, FileSearch, FileText, Scissors } from 'lucide-react';
 import { formOptions } from '../../domain/modelBehavior.js';
 import { calcularPuerta, MODELOS_PUERTAS } from '../../puertas/calcular.ts';
+import { esCortina, medidasCortina, numeroCortina } from '../../puertas/cortina.ts';
 import { elementosAprobacion } from '../../puertas/flujo/pedido.ts';
 import type { PedidoPuertasGuardado } from '../../puertas/flujo/tipos.ts';
 import { productoDeElementos } from '../../puertas/producto.ts';
@@ -30,11 +31,11 @@ import { useContenidoFluido } from '../hooks/useContenidoFluido';
 import type { CoordinaStatus } from '../types';
 import { AlzadoPuerta } from './AlzadoPuerta';
 import { CadPaginasPuertas } from './CadPaginasPuertas';
-import { CortesDelPlano, type CorteDelPlanoCliente } from '../components/CortesDelPlano';
+import type { CorteDelPlanoCliente } from '../components/CortesDelPlano';
 import { ConfirmarGestionRegistro, type GestionRegistro } from '../components/ConfirmarGestionRegistro';
 import { mensajeGestionRegistro, solicitarGestionRegistro } from '../gestionRegistro';
 import { estadoGenerarPuertas } from './generarPuertas';
-import { DibujoCortePuertas, largoReferenciaCortes, textoCabeceraCorte } from './VistaCortePuertas';
+import { CortesPlanoPuertas, DibujoCortePuertas, largoReferenciaCortes, textoCabeceraCorte } from './VistaCortePuertas';
 import '../coordina/corte-lona.css';
 import './puertas.css';
 
@@ -70,7 +71,7 @@ function PlanteamientoPuertas({ pedido }: { pedido: PedidoPuertasGuardado }) {
   );
 }
 
-function CortePuertasGuardado({ ruta, version, historial, acciones, confirmado, systemDock = false }: { ruta: string; version: string; historial?: React.ReactNode; acciones?: React.ReactNode; confirmado?: boolean; systemDock?: boolean }) {
+function CortePuertasGuardado({ ruta, version, historial, acciones, confirmado, systemDock = false, enCm = false }: { ruta: string; version: string; historial?: React.ReactNode; acciones?: React.ReactNode; confirmado?: boolean; systemDock?: boolean; enCm?: boolean }) {
   const clave = `${ruta}|${version}`;
   const [leido, setLeido] = useState<{ clave: string; datos?: VistaPuertas & { cortesPlano?: Omit<CorteDelPlanoCliente, 'archivo'>[] }; error?: string } | null>(null);
   useEffect(() => {
@@ -95,10 +96,10 @@ function CortePuertasGuardado({ ruta, version, historial, acciones, confirmado, 
       {estado?.error && <p role="alert" className="corte-aviso">{estado.error}</p>}
       {datos?.avisos.some((aviso) => aviso.nivel === 'error') && <p role="alert" className="corte-aviso">Hay medidas pendientes de corregir: el corte está incompleto.</p>}
       {/* Iván, 26/11/2026: el recuadro CORTE del plano que escribiría la web, con sus cotas; sin él, cada rollo. */}
-      {Boolean(datos?.cortesPlano?.length) && <CortesDelPlano cortes={datos!.cortesPlano!.map((c) => ({ ...c, archivo: '' }))} />}
+      {datos?.cortesPlano?.length ? <CortesPlanoPuertas datos={datos} enCm={enCm} /> : null}
       {!datos?.cortesPlano?.length && datos?.cortes.map((c, i) => (
         <article className="corte-material" key={i}>
-          <header><h3>{c.material}</h3><span>{textoCabeceraCorte(c)}</span></header>
+          <header><h3>{c.material}</h3><span>{textoCabeceraCorte(c, enCm)}</span></header>
           {c.opcion !== 'principal' && <p className="corte-aviso">{c.opcion === 'saco-entero' ? 'Opción saco entero' : 'Opción saco en dos piezas'} · Alternativas de un mismo saco: elige una.</p>}
           <DibujoCortePuertas corte={c} ajustado largoReferencia={largoReferencia} />
           <small className="corte-leyenda"><span>DISCO1 · corte</span>{!systemDock&&<><span className="puerta-cutter-texto">CUTTER · huecos y curvas</span><span>ROTULADOR · marcas</span></>}</small>
@@ -110,13 +111,15 @@ function CortePuertasGuardado({ ruta, version, historial, acciones, confirmado, 
 
 function FilaPuerta({ letra, puerta, coordina }: { letra: string; puerta: PedidoPuertasGuardado['elementos'][number]['input']; coordina: CoordinaStatus | null }) {
   const of = normalizeOf(puerta.of ?? '');
+  const cortina = esCortina(puerta), medida = cortina && puerta.cortina ? medidasCortina(puerta) : null;
   const enCoordina = coordina?.disponible && of ? coordina.ofs?.[of] : undefined;
   const aprobadoPor = aprobadaOPasada(enCoordina?.estado) && enCoordina?.revisor ? reviewerName(enCoordina.revisor, formOptions.tecnicos as string[]) : '';
   return (
     <li className="rem-pedido-elemento bloque-3d">
       <strong className="rem-pedido-letra">{letra}</strong>
-      <span>{`${puerta.abrigo?`Abrigo · ${puerta.abrigo.parte}`:puerta.modelo==='SYSTEMDOCK'?'Lona System Dock':puerta.modelo==='SACOARENA'?'Saco confeccionado':`Puerta ${MODELOS_PUERTAS[puerta.modelo].toLowerCase()}`}${puerta.cantidad > 1 ? ` · ${puerta.cantidad} iguales` : ''}`}</span>
-      <span>{puerta.modelo==='SACOARENA'?`${medidaPuerta(puerta.frente)} × ${medidaPuerta(puerta.alto)} mm aplastado`:`${medidaPuerta(puerta.frente)}${puerta.abrigo?.parte==='laterales'?` / ${medidaPuerta(puerta.abrigo.corto)}`:''} × ${medidaPuerta(puerta.alto)} mm`}</span>
+      <span>{`${puerta.abrigo?`Abrigo · ${puerta.abrigo.parte}`:puerta.modelo==='SYSTEMDOCK'?'Lona System Dock':puerta.modelo==='SACOARENA'?'Saco confeccionado':cortina?MODELOS_PUERTAS[puerta.modelo]:`Puerta ${MODELOS_PUERTAS[puerta.modelo].toLowerCase()}`}${puerta.cantidad > 1 ? ` · ${puerta.cantidad} iguales` : ''}`}</span>
+      <span>{cortina ? `${numeroCortina(medida?.ancho ?? puerta.frente)} × ${numeroCortina(medida?.caida ?? puerta.alto)} cm`
+        : puerta.modelo==='SACOARENA'?`${medidaPuerta(puerta.frente)} × ${medidaPuerta(puerta.alto)} mm aplastado`:`${medidaPuerta(puerta.frente)}${puerta.abrigo?.parte==='laterales'?` / ${medidaPuerta(puerta.abrigo.corto)}`:''} × ${medidaPuerta(puerta.alto)} mm`}</span>
       <span>{`OF ${of || '—'}`}</span>
       <span className="rem-pedido-material" title={puerta.material}>{[puerta.material, puerta.color].filter(Boolean).join(' · ') || 'Sin material'}</span>
       {aprobadoPor && <span className="orders-detail-approved">{`Aprobado por ${controlLabel(aprobadoPor)}`}</span>}
@@ -338,7 +341,8 @@ export function PedidoPuertasDetalle({ orderCode, refreshKey, currentUser, onBac
           noRegenerado={pedido.corteNoRegenerado}
           onActualizarCorte={!terminado && !generando && Boolean(currentUser) ? () => corte.regenerar() : undefined}
           actualizando={corte.ocupado}
-          fallback={<CortePuertasGuardado ruta={ruta} version={pedido.updatedAt} systemDock={productoDeElementos(pedido.elementos) === 'systemdock'} />}
+          fallback={<CortePuertasGuardado ruta={ruta} version={pedido.updatedAt} systemDock={productoDeElementos(pedido.elementos) === 'systemdock'}
+            enCm={pedido.elementos.every(e => esCortina(e.input))} />}
         />} />
       {!terminado && <AccionesCorteMaquina ruta={ruta + '/corte'} codigo={pedido.orderCode} onEnviado={onChanged} />}
       <HistorialEnvios envios={pedido.enviosCorte} />

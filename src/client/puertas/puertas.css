@@ -237,3 +237,30 @@ html:root #root .puerta-editor .puerta-dibujo .puerta-vistas { position:absolute
 .puerta-corte-resumen > h2 { display:flex; align-items:center; gap:8px; }
 .puerta-corte-resumen .puerta-corte-recalcular { margin-left:auto; font-size:13px; padding:4px 10px; }
 .puerta-editor .puerta-corte-resumen .puerta-corte-recalcular { margin-left:8px; }
+
+.cortina-medidas { margin:12px 0 0; color:var(--text); font-size:13px; font-weight:650; }
+.puerta-editor .puerta-selector-cortina { gap:6px; }
+.puerta-selector-cortina > .ghost-button { padding-inline:8px; }
+.cortina-bordes { width:100%; border-collapse:collapse; text-align:left; font-size:12px; }
+.cortina-bordes :is(th,td) { padding:6px; border-bottom:1px solid var(--border); vertical-align:top; }
+.cortina-bordes tbody tr:last-child > * { border-bottom:0; }
+.cortina-bordes th[scope="row"] { padding-top:11px; }
+.cortina-bordes select, .cortina-bordes input:not([type="checkbox"]) {
+  min-height:28px; padding:4px 6px; color:var(--text); background:var(--surface);
+  border:1px solid var(--control-border); border-radius:6px; font:inherit;
+}
+.cortina-bordes input:not([type="checkbox"]) { width:5ch; min-width:48px; }
+.cortina-bordes details { margin:0; }
+.puertas-pantalla .cortina-bordes summary { min-height:28px; padding:4px 6px; }
+.cortina-bordes summary, .cortina-texto-rps summary { cursor:pointer; }
+.cortina-bordes details[open] > summary { margin-bottom:4px; }
+.cortina-bordes :is(select,input,summary):focus-visible, .cortina-texto-rps summary:focus-visible {
+  outline:2px solid var(--focus-ring); outline-offset:2px;
+}
+.cortina-config :is(.fabric-combobox,.puerta-campos) + .puerta-campo-ancho,
+.cortina-config .fabric-combobox + .puerta-campos,
+.cortina-texto-rps { margin-top:10px; }
+.cortina-texto-rps { font-size:12px; color:var(--text-muted); overflow-wrap:anywhere; }
+.cortina-texto-rps p { max-width:76ch; }
+.cortina-rueda { fill:var(--surface); stroke:var(--text); stroke-width:1.5; }
+.cortina-ollao { fill:none; stroke:var(--error-texto); stroke-width:1.2; }
