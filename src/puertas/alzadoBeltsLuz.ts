@@ -100,17 +100,24 @@ export function cotasVentanasLuz(p: Puerta, F: number, H: number, ple: boolean):
   return formas;
 }
 function cotasRecortes(formas: FormaAlzado[], p: Puerta, F: number, H: number, tubos: number[], anchoEt: number) {
-  const i = p.entradas.findIndex(e => e.huecos.length > 2);
+  // Aquí los recortes van por dentro de la E.T. (no tocan los bordes como en Portanova): la cadena va del borde al
+  // principio del primero, su ancho, al siguiente… y al borde. El ancho solo en el primero y en los que cambian
+  // (Iván, 04/12/2026, AR2605862: faltaba el tramo hasta el principio del primero).
+  const i = p.entradas.findIndex(e => e.huecos.length > 0);
   if (i < 0) return;
   const e = p.entradas[i];
   const altoE = e.alto || anchoEt;
   const y = H - (tubos[i] ?? e.altura) - altoE / 2;
   const hs = [...e.huecos].sort((a, b) => a.x - b.x);
-  const hitos = [0, hs[0].x + hs[0].ancho, ...hs.slice(1, -1).flatMap(h => [h.x, h.x + h.ancho]), hs.at(-1)!.x, F];
-  hitos.slice(1).forEach((x, j) => {
-    const repetido = hs.slice(2, -2).some(h => h.x === hitos[j] && h.x + h.ancho === x && h.ancho === hs[1].ancho);
-    if (!repetido && x > hitos[j]) formas.push({ ...cotaH(hitos[j], x, y, y - 6), estilo: 'XERAL 5' });
-  });
+  const tramos: [number, number][] = [];
+  let x0 = 0;
+  for (const [j, h] of hs.entries()) {
+    tramos.push([x0, h.x]);
+    if (j === 0 || h.ancho !== hs[0].ancho) tramos.push([h.x, h.x + h.ancho]);
+    x0 = h.x + h.ancho;
+  }
+  tramos.push([x0, F]);
+  for (const [a, b] of tramos) if (b - a > 0.01) formas.push({ ...cotaH(a, b, y, y - 6), estilo: 'XERAL 5' });
 }
 
 /** Alzado en cm (y hacia abajo, compatible con SVG y con escribirPlanoAraujo para DWG/DXF) de Belts Vigo. */

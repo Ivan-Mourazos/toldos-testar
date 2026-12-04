@@ -211,9 +211,26 @@ describe('Puertas Luz (052082)', () => {
       expect(enFila.some(f => f.tipo === 'cota' && f.x1 === 0 && Math.abs(f.x2 - fila[0].x) < 0.01)).toBe(true);
       expect(enFila.some(f => f.tipo === 'cota' && f.x2 === p.frente && Math.abs(f.x1 - fila.at(-1)!.x - fila.at(-1)!.ancho) < 0.01)).toBe(true);
     }
+    // Iván, 04/12/2026: del borde al PRINCIPIO del primer recorte y luego el ancho del recorte.
     const conRecortes = p.entradas.find(e => e.huecos.length > 2)!;
-    const primero = [...conRecortes.huecos].sort((a, b) => a.x - b.x)[0];
-    expect(horizontales.some(f => f.tipo === 'cota' && f.x1 === 0 && Math.abs(f.x2 - primero.x - primero.ancho) < 0.01)).toBe(true);
+    const hs = [...conRecortes.huecos].sort((a, b) => a.x - b.x);
+    const primero = hs[0], ultimo = hs.at(-1)!;
+    const hay = (x1: number, x2: number) => horizontales.some(f => f.tipo === 'cota' && Math.abs(f.x1 - x1) < 0.01 && Math.abs(f.x2 - x2) < 0.01);
+    expect(hay(0, primero.x)).toBe(true);
+    expect(hay(primero.x, primero.x + primero.ancho)).toBe(true);
+    expect(hay(primero.x + primero.ancho, hs[1].x)).toBe(true);
+    expect(hay(ultimo.x + ultimo.ancho, p.frente)).toBe(true);
+    expect(horizontales.some(f => f.tipo === 'cota' && f.x1 === 0 && Math.abs(f.x2 - primero.x - primero.ancho) < 0.01)).toBe(false);
+  });
+
+  it('pedido 0374: con solo dos recortes también los acota', () => {
+    const p = pedidoLuz0374().elementos[0].input;
+    const g = alzadoPuertasLuz(p, calcularPuerta(p));
+    const hs = [...p.entradas.find(e => e.huecos.length > 0)!.huecos].sort((a, b) => a.x - b.x);
+    const hay = (x1: number, x2: number) => g.formas.some(f => f.tipo === 'cota' && f.y1 === f.y2 && Math.abs(f.x1 - x1) < 0.01 && Math.abs(f.x2 - x2) < 0.01);
+    expect(hay(0, hs[0].x)).toBe(true);
+    expect(hay(hs[0].x + hs[0].ancho, hs[1].x)).toBe(true);
+    expect(hay(hs[1].x + hs[1].ancho, p.frente)).toBe(true);
   });
 
   // Iván, 04/12/2026 (AR2605862): faltaba la confección de los lados, que van al corte.
