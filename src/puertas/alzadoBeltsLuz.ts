@@ -39,6 +39,47 @@ function etComoPortanova(formas: FormaAlzado[], F: number, y: number, altoE: num
   formas.push({ tipo: 'poligono', clase: 'puerta-marca', puntos: [[F / 2 + .8, ym - 1], [F / 2, ym - 2.53], [F / 2 - .8, ym - 1]] });
 }
 
+/** Cotas de ventanas y recortes de las E.T. como en los planos de Portanova (`ventanasPlano.ts` y `planoTaller.ts`):
+ * por cada fila de ventanas, la cadena de posiciones de lado a lado y el alto de las de los extremos; en la primera
+ * E.T. con recortes, la cadena de los recortes (los interiores iguales comparten la cota). */
+function cotasVentanasYRecortes(formas: FormaAlzado[], p: Puerta, F: number, H: number, tubos: number[], ple: boolean, anchoEt: number) {
+  formas.push(...cotasVentanasLuz(p, F, H, ple));
+  cotasRecortes(formas, p, F, H, tubos, anchoEt);
+}
+/** Cotas de las ventanas sueltas. La pantalla las cambia por las suyas, así que las busca con esta misma función. */
+export function cotasVentanasLuz(p: Puerta, F: number, H: number, ple: boolean): CotaAlzado[] {
+  const formas: CotaAlzado[] = [];
+  for (const y of new Set(p.ventanas.map(v => v.y))) {
+    const fila = p.ventanas.filter(v => v.y === y).sort((a, b) => a.x - b.x);
+    const ym = H - y - fila[0].alto / 2;
+    const xs = [0, ...fila.flatMap(v => [v.x, v.x + v.ancho]), F];
+    xs.slice(1).forEach((x, i) => { if (x > xs[i]) formas.push(cotaH(xs[i], x, ym, ym, 'XERAL 5')); });
+    for (const [i, v] of fila.entries()) {
+      const extremo = i === fila.length - 1 || (ple && i === 0);
+      const x = v.x + (i ? v.ancho - 12 : 12);
+      if (extremo || v.alto !== fila[0].alto) formas.push(cotaV(x, H - v.y - v.alto, H - v.y, x, 'XERAL 5'));
+    }
+  }
+  if (!ple) {
+    const ys = [0, ...new Set(p.ventanas.map(v => v.y))].sort((a, b) => a - b);
+    ys.slice(1).forEach((y, i) => { if (y > ys[i]) formas.push(cotaV(-26, H - y, H - ys[i], -26, 'XERAL 5')); });
+  }
+  return formas;
+}
+function cotasRecortes(formas: FormaAlzado[], p: Puerta, F: number, H: number, tubos: number[], anchoEt: number) {
+  const i = p.entradas.findIndex(e => e.huecos.length > 2);
+  if (i < 0) return;
+  const e = p.entradas[i];
+  const altoE = e.alto || anchoEt;
+  const y = H - (tubos[i] ?? e.altura) - altoE / 2;
+  const hs = [...e.huecos].sort((a, b) => a.x - b.x);
+  const hitos = [0, hs[0].x + hs[0].ancho, ...hs.slice(1, -1).flatMap(h => [h.x, h.x + h.ancho]), hs.at(-1)!.x, F];
+  hitos.slice(1).forEach((x, j) => {
+    const repetido = hs.slice(2, -2).some(h => h.x === hitos[j] && h.x + h.ancho === x && h.ancho === hs[1].ancho);
+    if (!repetido && x > hitos[j]) formas.push(cotaH(hitos[j], x, y, y - 6, 'XERAL 5'));
+  });
+}
+
 /** Alzado en cm (y hacia abajo, compatible con SVG y con escribirPlanoAraujo para DWG/DXF) de Belts Vigo. */
 export function alzadoBelts(p: Puerta, r: ResultadoPuerta, letra = 'A'): GeometriaAlzado {
   const F = p.frente > 0 ? p.frente : 300;
@@ -222,6 +263,9 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
     } else {
       formas.push({ tipo: 'texto', x: F / 2, y: yFranja + pl.altoFaldon / 2 + 2, lineas: [`SACO DE ${Math.round(pl.altoFaldon * 10)}`], ancla: 'middle', tamano: 5.5 });
     }
+    // Los lados van al corte, como en Belts y la transparente (Iván, 04/12/2026, AR2605862).
+    formas.push({ tipo: 'texto', x: -7, y: H * 0.22, lineas: ['AL CORTE'], ancla: 'middle', giro: -90, tamano: 6 });
+    formas.push({ tipo: 'texto', x: F + 7, y: H * 0.22, lineas: ['AL CORTE'], ancla: 'middle', giro: -90, tamano: 6 });
     formas.push({ tipo: 'texto', x: -4, y: yCorte + 12, lineas: ['DEJAR 3 CM MÁS PARA CERRAR DESPUÉS E.T'], ancla: 'start', tamano: 5 });
     formas.push({ tipo: 'texto', x: F + 4, y: yCorte + 12, lineas: ['CERRAR E.T · 2 CM MÁXIMO'], ancla: 'end', tamano: 5 });
 
@@ -258,9 +302,9 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
       const vy = H - v.y - v.alto;
       formas.push({ tipo: 'rect', clase: 'puerta-ventana', x: v.x, y: vy, ancho: v.ancho, alto: v.alto, radio: v.radio });
       formas.push({ tipo: 'rect', clase: 'puerta-cristal', x: v.x - 2, y: vy - 2, ancho: v.ancho + 4, alto: v.alto + 4, radio: v.radioCristal });
-      formas.push(cotaH(v.x, v.x + v.ancho, vy + v.alto / 2, vy + v.alto / 2, 'XERAL 5'));
-      formas.push(cotaV(v.x + 10, vy, vy + v.alto, v.x + 10, 'XERAL 5'));
     }
+    // Cotas de ventanas y recortes como en Portanova (Iván, 04/12/2026, AR2605862: faltaban).
+    cotasVentanasYRecortes(formas, p, F, H, tubos, ple, pl.anchoEt);
 
     formas.push({
       tipo: 'texto', x: F / 2, y: Math.min(H * 0.14, 48),

@@ -168,6 +168,35 @@ describe('Puertas Luz (052082)', () => {
     expect(textos).toContain('SACO DE 180');
   });
 
+  // Iván, 04/12/2026 (AR2605862): faltaban las cotas de los recortes y de las ventanas, como en Portanova.
+  it('AR2602927: acota la posición de las ventanas de cada fila y los recortes de una E.T.', () => {
+    const p = pedidoLuz2927().elementos[0].input;
+    const g = alzadoPuertasLuz(p, calcularPuerta(p));
+    const horizontales = g.formas.filter(f => f.tipo === 'cota' && f.y1 === f.y2);
+    for (const y of new Set(p.ventanas.map(v => v.y))) {
+      const fila = p.ventanas.filter(v => v.y === y).sort((a, b) => a.x - b.x);
+      const ym = p.alto - y - fila[0].alto / 2;
+      const enFila = horizontales.filter(f => f.tipo === 'cota' && Math.abs(f.y1 - ym) < 0.01);
+      // Del borde izquierdo a la primera ventana y de la última al borde derecho.
+      expect(enFila.some(f => f.tipo === 'cota' && f.x1 === 0 && Math.abs(f.x2 - fila[0].x) < 0.01)).toBe(true);
+      expect(enFila.some(f => f.tipo === 'cota' && f.x2 === p.frente && Math.abs(f.x1 - fila.at(-1)!.x - fila.at(-1)!.ancho) < 0.01)).toBe(true);
+    }
+    const conRecortes = p.entradas.find(e => e.huecos.length > 2)!;
+    const primero = [...conRecortes.huecos].sort((a, b) => a.x - b.x)[0];
+    expect(horizontales.some(f => f.tipo === 'cota' && f.x1 === 0 && Math.abs(f.x2 - primero.x - primero.ancho) < 0.01)).toBe(true);
+  });
+
+  // Iván, 04/12/2026 (AR2605862): faltaba la confección de los lados, que van al corte.
+  it('apilable y enrollable de lona: los dos lados llevan «AL CORTE»', () => {
+    const p0 = pedidoLuz2927().elementos[0].input;
+    for (const variante of ['apilable', 'enrollable'] as const) {
+      const p = { ...p0, puertasluz: { ...p0.puertasluz!, variante } };
+      const g = alzadoPuertasLuz(p, calcularPuerta(p));
+      const lados = g.formas.filter(f => f.tipo === 'texto' && f.lineas.includes('AL CORTE'));
+      expect(lados.map(f => (f.tipo === 'texto' ? Math.sign(f.x - p.frente / 2) : 0)).sort(), variante).toEqual([-1, 1]);
+    }
+  });
+
   // Iván, 04/12/2026 (AR2605862, plantilla PUERTAS LUZ): el borde blanco de arriba está medio bolsillo por encima de
   // la raya rosa del alto y el primer tramo y el alto se acotan desde la rosa, no desde arriba del todo.
   it('apilable: el borde de arriba sube medio bolsillo sobre la raya rosa y las cotas salen de la rosa', () => {

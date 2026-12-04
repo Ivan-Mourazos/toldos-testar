@@ -7,6 +7,7 @@ import {
   type GeometriaAlzado,
   type TextoAlzado,
 } from '../../puertas/alzado.ts';
+import { cotasVentanasLuz } from '../../puertas/alzadoBeltsLuz.ts';
 import { alturasTubos } from '../../puertas/calcular.ts';
 import { desnivelSuelo, sacoPuerta } from '../../puertas/saco.ts';
 import type { Puerta, ResultadoPuerta, Ventana } from '../../puertas/tipos.ts';
@@ -194,8 +195,11 @@ function ajustarBeltsYPuertasLuz(p: Puerta, base: GeometriaAlzado, letra: string
 
   // 2. Ventanas individuales en Belts y Puertas Luz: cotas y textos exactamente como en las apilables.
   if (p.ventanas.length > 0 && !esTransp) {
+    // Las del dibujo de Puertas Luz (como en Portanova) se cambian por las de pantalla para no repetirlas.
+    const delDibujo = esLuz ? cotasVentanasLuz(p, F, H, p.modelo === 'PUERTAPLE') : [];
     const esCotaVentanaVieja = (f: FormaAlzado) => {
       if (f.tipo !== 'cota') return false;
+      if (delDibujo.some(c => c.x1 === f.x1 && c.x2 === f.x2 && c.y1 === f.y1 && c.y2 === f.y2 && c.linea === f.linea)) return true;
       return p.ventanas.some(v => {
         const vy = H - v.y - v.alto;
         const esH = !esVertical(f) && Math.abs(f.x1 - v.x) < 0.05 && Math.abs(f.x2 - (v.x + v.ancho)) < 0.05 && Math.abs(f.y1 - (vy + v.alto / 2)) < 0.05;
