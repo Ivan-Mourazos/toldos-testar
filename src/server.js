@@ -3,7 +3,7 @@ import { registrarRutasCmtMaquina } from './cmtMaquinaRoutes.js';
 import { prepararPlanoProduccion } from './produccion.js';
 import { entregaStockLona, esLonaAcrilica, lineasLonaToldos, necesidadesLona } from './stockLona.js';
 import { fueraDeReservas, ofsEnReservas } from './domain/stockSinComprobar.js';
-import { pasarAProduccionConStock } from './stockLonaProduccion.js';
+import { actualizarStockLona, pasarAProduccionConStock } from './stockLonaProduccion.js';
 import { catalogoEntregas, numerarEntrega, aplicarDestino, necesitaPrepararDestino } from './entregasRps.js';
 import { avisoEntradaEntrega, codigoCorteEditable, abrirEntrega, codigoAnual, codigoEntrega, numeroEntrega, ofsEntrega, pedidoEntrega, entregaSinCambios, ofsSinGenerar, conservarOfsGeneradas } from './entregas.js';
 import { materialesReserva } from './materialesEntrega.js';
@@ -1439,6 +1439,27 @@ app.get('/api/reviews/:orderCode/stock-lona/propuesta', async (req, res, next) =
   }
 });
 
+// «Material para el stock» con el pedido ya pasado (Iván, 04/12/2026): la lista corregida vuelve a CoordinaOT.
+app.post('/api/reviews/:orderCode/stock-lona', async (req, res, next) => {
+  try {
+    const guardado = await workflowStore.getReview(req.params.orderCode);
+    const pedido = pedidoEntrega(guardado);
+    const order = normalizeOrder(pedido.order);
+    const materiales = materialesReserva(normalizeReservation({ orderCode: order.orderCode, ofs: calculateOrder(order).ofs }));
+    const entrada = req.body ?? {};
+    const r = await actualizarStockLona({
+      ...stockLona, pedido: guardado.orderCode, entrega: entregaStockLona(guardado), cliente: order.customer || '', ofs: uniqueOfs(order.awnings),
+      consultadoPor: typeof entrada.savedBy === 'string' ? entrada.savedBy : null,
+      lineas: () => lineasLonaToldos({ ...pedido, order }, materiales),
+      enExcel: materiales.map(m => m.codigo),
+      lonasAprobadas: entrada.lonasAprobadas,
+    });
+    res.status(r.status).json(r.cuerpo);
+  } catch (error) {
+    next(error.code === 'ENOENT' ? httpError(404, 'No se encontró el pedido de revisión.') : error);
+  }
+});
+
 app.get('/api/reviews/:orderCode', async (req, res, next) => {
   try {
     res.json(await workflowStore.getReview(req.params.orderCode));
@@ -2072,6 +2093,9 @@ for (const [familia, servicio] of [['remolques', pedidosRemolques], ['puertas', 
   }));
   app.post(`/api/${familia}/pedidos/:orderCode/produccion`, rutaRemolques(async (req, res) => {
     const r = await servicio.produccion(req.params.orderCode, req.body); res.status(r.status).json(r.cuerpo);
+  }));
+  app.post(`/api/${familia}/pedidos/:orderCode/stock-lona`, rutaRemolques(async (req, res) => {
+    const r = await servicio.actualizarStockLona(req.params.orderCode, req.body); res.status(r.status).json(r.cuerpo);
   }));
 }
 app.post('/api/puertas/pedidos/:orderCode/pdf', rutaRemolques(async (req, res) => {

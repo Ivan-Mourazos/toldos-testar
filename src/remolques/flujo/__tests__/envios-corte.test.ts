@@ -114,6 +114,19 @@ it('propone el corte de la entrega sin consultar stock ni producir archivos', as
   expect(prepararPdf).not.toHaveBeenCalled();
   expect(await fs.readdir(raiz)).toEqual(['pedidos']);
 });
+it('con el pedido ya pasado, el material corregido vuelve a CoordinaOT (Iván, 04/12/2026)', async () => {
+  await fs.mkdir(path.join(raiz, 'pdf'), { recursive: true });
+  await fs.mkdir(path.join(raiz, 'bot/Ivan.Sanchez'), { recursive: true });
+  expect((await servicio.produccion(fixture.orderCode, { savedBy: 'IVÁN', confirmBot: true })).status).toBe(200);
+  enviarStockLona.mockClear();
+  await expect(servicio.actualizarStockLona(fixture.orderCode, { savedBy: 'IVÁN' })).rejects.toMatchObject({ statusCode: 400 });
+  const r = await servicio.actualizarStockLona(fixture.orderCode, { savedBy: 'IVÁN', lonasAprobadas: [{ codigo: 'NS86GR38P250', ml: 5 }] });
+  expect(r).toMatchObject({ status: 200, cuerpo: { ok: true, stockLona: { faltas: [{ codigo: 'NS86GR38P250', necesita: 5, disponible: 1 }] } } });
+  expect(enviarStockLona).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+    pedido: fixture.orderCode, entrega: 10, ofs: ['0233152', '0233153'], consultadoPor: 'IVÁN',
+    lonas: [expect.objectContaining({ codigo: 'NS86GR38P250', ml: 5, origen: 'manual' })],
+  }));
+});
 it('bot inexistente o plano pendiente de sobrescribir no deja PDF ni cierra la entrega', async () => {
   await fs.mkdir(path.join(raiz, 'pdf'), { recursive: true });
   await expect(servicio.produccion(fixture.orderCode, { savedBy: 'IVÁN', confirmBot: true })).rejects.toThrow(/carpeta del bot/);

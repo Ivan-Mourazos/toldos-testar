@@ -1,11 +1,12 @@
 import React, { useContext, useState } from 'react';
-import { Factory, FileText, PencilRuler, Scissors } from 'lucide-react';
+import { Factory, FileText, Package, PencilRuler, Scissors } from 'lucide-react';
 import type { DestinoEntrega } from '../../entregasTipos';
 import type { AskForConfirmation, Notify } from './NotificationCenter';
 import { MenuMas } from './MenuMas';
 import { ElegirDestinoEntrega } from './DestinoEntrega';
 import { CorteMaquinaContexto } from './CorteMaquina';
 import { EnviosCorte } from './EnviosCorte';
+import { MaterialStock } from './MaterialStock';
 import { ejecutarSalidaPedido, type LonaAprobada } from '../salidaPedido';
 
 /** Las tres familias comparten acciones, confirmaciones y vuelta al listado. */
@@ -17,7 +18,7 @@ export function ProduccionPedido({ ruta, rutaPdf, rutaPlano, rutaCorte, tecnico,
 }) {
   const { settings } = useContext(CorteMaquinaContexto);
   const [trabajando, setTrabajando] = useState(false);
-  const [eleccion, elegir] = useState<'produccion' | 'pdf' | 'dxf' | null>(null);
+  const [eleccion, elegir] = useState<'produccion' | 'pdf' | 'dxf' | 'material' | null>(null);
   async function ejecutar(accion: 'produccion' | 'pdf' | 'plano' | 'dxf', destinoEntrega?: DestinoEntrega, destino?: 'bot' | 'dxfs', tecnicoDestino?: string, lonasAprobadas?: LonaAprobada[]) {
     if (trabajando || ocupado) return;
     elegir(null);
@@ -37,8 +38,10 @@ export function ProduccionPedido({ ruta, rutaPdf, rutaPlano, rutaCorte, tecnico,
       <button type="button" role="menuitem" className="menu-mas-item" disabled={bloqueado || !permitido || Boolean(motivoPlano)} title={motivoPlano || motivo || undefined} onClick={() => elegir('pdf')}><FileText size={16} aria-hidden="true" />Generar PDF</button>
       {rutaCorte && <button type="button" role="menuitem" className="menu-mas-item" disabled={bloqueado || !permitido} onClick={() => void ejecutar('plano')}><PencilRuler size={16} aria-hidden="true" />Guardar plano</button>}
       {rutaCorte && <button type="button" role="menuitem" className="menu-mas-item" disabled={bloqueado || Boolean(motivoPlano)} title={motivoPlano || undefined} onClick={() => elegir('dxf')}><Scissors size={16} aria-hidden="true" />DXF de corte</button>}
+      {generado && <button type="button" role="menuitem" className="menu-mas-item" disabled={bloqueado} onClick={() => elegir('material')}><Package size={16} aria-hidden="true" />Material para el stock</button>}
       {mas}
     </MenuMas>
+    {eleccion === 'material' && <MaterialStock ruta={ruta} codigo={codigo} usuario={usuario} notify={notify} cerrar={() => elegir(null)} />}
     {(eleccion === 'produccion' || eleccion === 'pdf') && <ElegirDestinoEntrega ruta={ruta + '/destinos-entrega'} codigo={codigo} preguntar={preguntar} cancelar={() => elegir(null)}
       rutaStock={eleccion === 'produccion' ? ruta + '/stock-lona/propuesta' : undefined}
       etiqueta={eleccion === 'produccion' ? 'Pasar a producción' : 'Generar PDF'} generar={(d, lonas) => void ejecutar(eleccion, d, undefined, undefined, lonas)} />}

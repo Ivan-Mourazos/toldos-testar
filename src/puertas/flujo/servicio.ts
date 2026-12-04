@@ -1,7 +1,7 @@
 import { ultimoEnvioCorte } from '../../corteMaquina.js';
 import { prepararPlanoProduccion } from '../../produccion.js';
 import { entregaStockLona, lineasLonaPuertas, lonasPorElegirPuertas, necesidadesLona } from '../../stockLona.js';
-import { pasarAProduccionConStock, type ServiciosStockLona } from '../../stockLonaProduccion.js';
+import { actualizarStockLona as comprobarDeNuevo, pasarAProduccionConStock, type ServiciosStockLona } from '../../stockLonaProduccion.js';
 import { numerarEntrega, aplicarDestino, necesitaPrepararDestino } from '../../entregasRps.js';
 import { mkdir, mkdtemp, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -950,6 +950,22 @@ export function crearServicioPedidosPuertas(deps: DependenciasPedidosPuertas) {
     return { ofs, lonas: necesidadesLona(lineasLonaPuertas(corte, ofs)), porElegir: lonasPorElegirPuertas(corte, ofs) };
   }
 
+  /** El material del stock, corregido a mano con el pedido ya pasado, vuelve a CoordinaOT. */
+  async function actualizarStockLona(orderCode: string, cuerpo: unknown): Promise<Respuesta> {
+    if (!deps.stockLona) return { status: 503, cuerpo: { error: 'La comprobación del stock de lona no está disponible.' } };
+    const entrada = (cuerpo ?? {}) as Record<string, unknown>;
+    const codigo = codigoPedido(orderCode);
+    const pedido = await obtener(codigo);
+    const actual = pedidoEntrega(pedido);
+    const ofsStock = ofsStockPuertas(actual);
+    return comprobarDeNuevo({
+      ...deps.stockLona, pedido: codigo, entrega: entregaStockLona(pedido), cliente: pedido.summary.customer, ofs: ofsStock,
+      consultadoPor: typeof entrada.savedBy === 'string' ? entrada.savedBy : null,
+      lineas: async () => lineasLonaPuertas(generarCortePuertas({ ...actual, summary: undefined }, { ofStockSacos: await ofStock() }), ofsStock),
+      lonasAprobadas: entrada.lonasAprobadas,
+    });
+  }
+
   async function produccion(orderCode: string, cuerpo: unknown): Promise<Respuesta> {
     const codigo = codigoPedido(orderCode);
     if (ocupados.has(codigo)) return { status: 409, cuerpo: { error: MENSAJE_OCUPADO } };
@@ -989,7 +1005,7 @@ export function crearServicioPedidosPuertas(deps: DependenciasPedidosPuertas) {
   }
 
   return {
-    guardarPlano, produccion, propuestaStockLona, pdfPedido, listar, obtener, guardar, guardarRegistroSinRevisar,
+    guardarPlano, produccion, propuestaStockLona, actualizarStockLona, pdfPedido, listar, obtener, guardar, guardarRegistroSinRevisar,
     terminar, reabrir, papelera, borradorCorte, confirmarCorte, estadoCorte, enlacesCorte, planoRevision, generar,
     corte, descargarCorte, enviarCorte, rehacerPdf,
   };

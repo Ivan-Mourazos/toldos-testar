@@ -26,6 +26,7 @@
 .destino-entrega fieldset { margin-block: 16px; border: 1px solid var(--border); border-radius: 8px; }
 .destino-entrega label { display: inline-flex; gap: 8px; align-items: center; padding: 10px 16px 10px 0; }
 .destino-entrega footer { display: flex; justify-content: flex-end; gap: 12px; }
+.destino-entrega .material-stock-ayuda { max-width: 72ch; color: var(--text-muted); }
 .gestion-toldos { width: min(28rem, calc(100vw - 64px)); }
 .gestion-toldos:modal { overscroll-behavior: contain; }
 .gestion-toldos::backdrop { overflow: hidden; overscroll-behavior: contain; }

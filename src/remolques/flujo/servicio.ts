@@ -2,7 +2,7 @@ import { ultimoEnvioCorte, convertirCmtRemolques } from '../../corteMaquina.js';
 import { prepararPlanoProduccion } from '../../produccion.js';
 import { entregaStockLona, lineasLonaRemolques, necesidadesLona, type CorteStockRemolque } from '../../stockLona.js';
 import { generarCorteRemolques } from '../corte/index.js';
-import { pasarAProduccionConStock, type ServiciosStockLona } from '../../stockLonaProduccion.js';
+import { actualizarStockLona as comprobarDeNuevo, pasarAProduccionConStock, type ServiciosStockLona } from '../../stockLonaProduccion.js';
 import type { Material } from '../calc/materiales-seed.ts';
 import { numerarEntrega, aplicarDestino, necesitaPrepararDestino } from '../../entregasRps.js';
 import { apuntarEdicion } from "../../workflow.js";
@@ -818,6 +818,22 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
     return { ofs: uniqueOfs(elementosAprobacion(actual)), lonas: necesidadesLona(lineasLonaRemolques(cortes, materiales)) };
   }
 
+  /** El material del stock, corregido a mano con el pedido ya pasado, vuelve a CoordinaOT. */
+  async function actualizarStockLona(orderCode: string, cuerpo: unknown): Promise<Respuesta> {
+    const { stockLona, materialesStock } = deps;
+    if (!stockLona || !materialesStock) return { status: 503, cuerpo: { error: 'La comprobación del stock de lona no está disponible.' } };
+    const entrada = (cuerpo ?? {}) as Record<string, unknown>;
+    const codigo = codigoPedido(orderCode);
+    const pedido = await obtener(codigo);
+    const actual = pedidoEntrega(pedido);
+    return comprobarDeNuevo({
+      ...stockLona, pedido: codigo, entrega: entregaStockLona(pedido), cliente: pedido.summary.customer, ofs: uniqueOfs(elementosAprobacion(actual)),
+      consultadoPor: typeof entrada.savedBy === 'string' ? entrada.savedBy : null,
+      lineas: async () => lineasLonaRemolques(generarCorteRemolques(actual).cortes, await materialesStock()),
+      lonasAprobadas: entrada.lonasAprobadas,
+    });
+  }
+
   async function produccion(orderCodeBruto: string, cuerpo: unknown): Promise<Respuesta> {
     const codigo = codigoPedido(orderCodeBruto);
     if (ocupados.has(codigo)) return { status: 409, cuerpo: { error: MENSAJE_GUARDANDO } };
@@ -861,5 +877,5 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
     return pedido.corteConfirmado ? prepararPlanoProduccion({ confirmado: pedido.corteConfirmado }) : planoCorte(codigo, cuerpo);
   }
 
-  return { guardarPlano, produccion, propuestaStockLona, listar, obtener, guardar, gestionar, borradorCorte, confirmarCorte, estadoCorte, enlacesCorte, generar, vistaPrevia, archivo, buscar, corte, vistaPreviaCorte, metrosCorteDeLaPantalla, planoCorte, enviarCorte, descargarCorte };
+  return { guardarPlano, produccion, propuestaStockLona, actualizarStockLona, listar, obtener, guardar, gestionar, borradorCorte, confirmarCorte, estadoCorte, enlacesCorte, generar, vistaPrevia, archivo, buscar, corte, vistaPreviaCorte, metrosCorteDeLaPantalla, planoCorte, enviarCorte, descargarCorte };
 }

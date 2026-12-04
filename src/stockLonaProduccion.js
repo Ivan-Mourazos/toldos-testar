@@ -142,6 +142,15 @@ export async function comprobarStockLona({ pedido, entrega, cliente, ofs, consul
   return informarStock({ pedido, entrega, cliente, ofs, consultadoPor, ...(origen && { origen }) }, consulta, opciones.coordina);
 }
 
+/** «Material para el stock» con el pedido ya pasado (Iván, 04/12/2026): la lista corregida a mano se vuelve a
+ * comprobar en RPS y sustituye en CoordinaOT la de su entrega. Sin lista no se manda nada.
+ * @param {PedidoStockLona & Parameters<typeof consultarStock>[0]} opciones */
+export async function actualizarStockLona(opciones) {
+  if (!Array.isArray(opciones.lonasAprobadas)) throw Object.assign(new Error('Indica la lista de lonas.'), { statusCode: 400 });
+  const { avisos, ...stockLona } = await comprobarStockLona(opciones);
+  return { status: 200, cuerpo: { ok: true, stockLona, avisos } };
+}
+
 /** Consulta antes de publicar las reservas. Solo deja constancia en CoordinaOT al cerrar la entrega.
  * @param {Parameters<typeof pasarAProduccion>[0]} pasos
  * @param {(PedidoStockLona & Parameters<typeof consultarStock>[0] & { avisarAncho?: unknown }) | undefined} opciones */
