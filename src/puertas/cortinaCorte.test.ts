@@ -16,6 +16,9 @@ it('05591: A1, A2, B1 y B2 en el rollo de 250 sin pasar de los 4,23 m de Jaime',
   const textos = archivo!.entidades.textos.map(t => t.valor);
   expect(textos).toContain('CORTAR POR EL DERECHO');
   for (const codigo of ['A1', 'A2', 'B1', 'B2']) expect(textos.some(t => t.startsWith(codigo))).toBe(true);
+  // Mininúmeros del empate: dos en la lona y dos en la tira de cada cortina.
+  const mininumeros = archivo!.entidades.textos.filter(t => t.capa === 'ROTULADOR' && /^[ab]1$/.test(t.valor)).map(t => t.valor);
+  expect(mininumeros.sort()).toEqual(['a1', 'a1', 'a1', 'a1', 'b1', 'b1', 'b1', 'b1']);
   expect(archivo!.entidades.circulos.filter(c => c.capa === 'ROTULADOR')).toHaveLength(14);
 });
 

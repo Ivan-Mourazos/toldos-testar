@@ -7,14 +7,20 @@ import { escribirPlanoPuertas } from './plano.ts';
 import { nombresElementosPuertas } from './flujo/pedido.ts';
 
 it('05591 A como el plano de Jaime: corte 153,5 × 306, terminada 140 × 297, 7 ollaos y rótulos', () => {
-  const { lienzo: l } = dibujarCortina(cortina5591A());
+  const { lienzo: l } = dibujarCortina(cortina5591A(), 'A');
   const corte = l.polilineas.find(x => x.capa === 'DISCO1')!;
   expect(corte.puntos).toEqual([[0, 0], [153.5, 0], [153.5, 306], [0, 306]]);
   const terminada = l.polilineas.find(x => x.capa === 'DISCO2')!;
   expect(terminada.puntos).toEqual([[9, 4.5], [149, 4.5], [149, 301.5], [9, 301.5]]);
   expect(l.lineas.some(x => x.capa === 'DISCO2' && x.x1 === 144 && x.x2 === 144)).toBe(true); // solape de 5 en la unión
-  expect(l.lineas).toContainEqual({ capa: 'DISCO2', x1: 4.5, x2: 4.5, y1: 4.5, y2: 301.5 });
-  expect(l.lineas.filter(x => x.capa === 'DISCO2' && x.x1 === 0 && x.x2 === 153.5).map(x => x.y1)).toEqual([248, 250]);
+  // La B.D. va con una sola raya rosa, la de la terminada: sin la del doblez (Iván, 04/12/2026).
+  expect(l.lineas.some(x => x.capa === 'DISCO2' && x.x1 === 4.5 && x.x2 === 4.5)).toBe(false);
+  // El empate en otro color que la terminada (Iván, 04/12/2026): en «ejes», como en los toldos.
+  expect(l.lineas.filter(x => x.capa === 'DISCO2' && x.x1 === 0 && x.x2 === 153.5)).toEqual([]);
+  expect(l.lineas.filter(x => x.capa === 'ejes' && x.x1 === 0 && x.x2 === 153.5).map(x => x.y1)).toEqual([248, 250]);
+  // Los mininúmeros del empate en las esquinas, en rotulador, una vez por sitio.
+  expect(l.textos.filter(t => t.capa === 'ROTULADOR').map(t => [t.valor, t.x, t.y, t.h])).toEqual([
+    ['a1', 1, 249, 1], ['a1', 152.5, 249, 1]]);
   expect(l.circulos.filter(c => c.capa === 'ROTULADOR')).toHaveLength(7);
   const textos = l.textos.map(t => t.valor);
   expect(textos).toEqual(expect.arrayContaining(['B.N. + 3 RUEDAS SAHECO', 'B.D. + 7 OLLAOS N14 LP CADA 50 CM +/- + 7 MORDAZAS', 'EMPATE 2 CM', 'VISTA POR EL DERECHO']));

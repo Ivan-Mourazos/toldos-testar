@@ -81,11 +81,14 @@ describe('piezas de la cortina', () => {
     const [tira, lona] = r.piezas;
     expect(lona.circulosMarca!.map(c => [c.x, c.y])).toEqual([[11.5, 7], [11.5, 55.6667], [11.5, 104.3333], [11.5, 153], [11.5, 201.6667]]);
     expect(tira.circulosMarca!.map(c => [c.x, Math.round(c.y * 10) / 10])).toEqual([[11.5, 2.3], [11.5, 51]]);
+    // Mininúmeros del empate, a 1 cm del borde que se suelda y de cada punta, como en las puertas.
+    expect(lona.unionesCorte).toEqual([{ x: 1, y: 249, numero: 1 }, { x: 152.5, y: 249, numero: 1 }]);
+    expect(tira.unionesCorte).toEqual([{ x: 1, y: 1, numero: 1 }, { x: 152.5, y: 1, numero: 1 }]);
     expect(calcularPuerta(cortina5591A()).piezas).toEqual(r.piezas);
   });
   it('sin empate cuando la caída cortada cabe en el rollo', () => {
     const p = { ...cortina5591A(), rollo: 310 };
-    expect(calcularCortina(p).piezas.map(x => [x.nombre, x.alto])).toEqual([['Lona', 306]]);
+    expect(calcularCortina(p).piezas.map(x => [x.nombre, x.alto, x.unionesCorte])).toEqual([['Lona', 306, undefined]]);
   });
   it('avisos: confirmar, medidas y ruedas', () => {
     const p = { ...cortina5863A(), confirmada: false, frente: 0 };

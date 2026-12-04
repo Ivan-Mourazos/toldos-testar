@@ -1,5 +1,5 @@
 import { anchoArial, textoSeguro } from '../domain/corteLona/texto.js';
-import { calcularCortina, esCortina, LADOS_CORTINA, medidasCortina, notasCortina, numeroCortina, ollaosCortina, r, REGLAS_CORTINA, rotuloBorde, ruedasCortina } from './cortina.ts';
+import { calcularCortina, esCortina, medidasCortina, notasCortina, numeroCortina, ollaosCortina, r, REGLAS_CORTINA, rotuloBorde, ruedasCortina } from './cortina.ts';
 import type { LienzoEnrollable } from './planoEnrollable.ts';
 import type { Puerta } from './tipos.ts';
 
@@ -48,17 +48,8 @@ export function dibujarCortina(p: Puerta, letra?: string) {
   const T = Math.max(6, Math.max(m.anchoCorte, m.altoCorte) / 45), x0 = b.izquierda.medida, y0 = b.abajo.medida;
   const derecha = r(x0 + m.ancho), arriba = r(y0 + m.caida);
   rect(l, 'DISCO1', 0, 0, m.anchoCorte, m.altoCorte);
+  // La B.D. lleva solo la raya rosa de la terminada, sin la del doblez (Iván, 04/12/2026).
   rect(l, 'DISCO2', x0, y0, m.ancho, m.caida);
-  // El perímetro terminado ya marca el doblez interior de las bastillas.
-  for (const lado of LADOS_CORTINA) {
-    const borde = b[lado];
-    if (borde.bastilla !== 'doble' || borde.medida <= 0) continue;
-    const mitad = borde.medida / 2;
-    if (lado === 'arriba') doblez(l, x0, r(arriba + mitad), derecha, r(arriba + mitad));
-    if (lado === 'abajo') doblez(l, x0, r(y0 - mitad), derecha, r(y0 - mitad));
-    if (lado === 'izquierda') doblez(l, r(x0 - mitad), y0, r(x0 - mitad), arriba);
-    if (lado === 'derecha') doblez(l, r(derecha + mitad), y0, r(derecha + mitad), arriba);
-  }
   // Solape de la unión, solo cuando se sumó (medida del hueco).
   if (c.medidaDe === 'hueco') for (const lado of ['izquierda', 'derecha'] as const) {
     if (!b[lado].lleva.includes('union')) continue;
@@ -93,10 +84,21 @@ export function dibujarCortina(p: Puerta, letra?: string) {
     const x = lado === 'izquierda' ? -4.5 * T : m.anchoCorte + 2 * T;
     texto(l, rotulo, x, m.altoCorte / 2, Math.min(T, m.altoCorte / anchoArial(rotulo, 1)), 90);
   }
-  // Empate: dos rayas donde se pisan la lona y la tira (05591).
-  const empate = calcularCortina(p).uniones[0];
+  // Empate: dos rayas donde se pisan la lona y la tira (05591), en otro color que la terminada, en «ejes» como en
+  // los toldos (Iván, 04/12/2026), y los mininúmeros de rotulador en las esquinas, una vez por sitio.
+  const calculo = calcularCortina(p), empate = calculo.uniones[0];
   if (empate) {
-    for (const y of [empate.altura, r(empate.altura + empate.solape)]) doblez(l, 0, y, m.anchoCorte, y);
+    for (const y of [empate.altura, r(empate.altura + empate.solape)]) l.lineas.push({ capa: 'ejes', x1: 0, y1: y, x2: m.anchoCorte, y2: y });
+    const escritos = new Set<string>();
+    for (const pieza of calculo.piezas) {
+      const oy = pieza.nombre === 'Lona' ? 0 : empate.altura;
+      for (const u of pieza.unionesCorte ?? []) {
+        const x = r(u.x), y = r(oy + u.y), clave = `${u.numero}:${x}:${y}`;
+        if (escritos.has(clave)) continue;
+        escritos.add(clave);
+        l.textos.push({ capa: 'ROTULADOR', valor: `${(letra || 'A').toLowerCase()}${u.numero}`, x, y, h: 1, centrado: true, ...(u.giro ? { giro: u.giro } : {}) });
+      }
+    }
     texto(l, `EMPATE ${numeroCortina(empate.solape)} CM`, centro, empate.altura - 2.5 * T, T);
     if (letra) {
       texto(l, letra + '1', centro, empate.altura / 2, 1.5 * T);

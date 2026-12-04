@@ -1,4 +1,5 @@
 import type { AvisoPuerta, BordeCortina, ConfiguracionCortina, FijacionBorde, LadoCortina, MontajeCortina, PiezaPuerta, Puerta, ResultadoPuerta, TipoBastilla } from './tipos.ts';
+import { numerarBorde } from './unionesCorte.ts';
 
 // Lona cortina con o sin riel (docs/modelos/cortina-riel.md; diseño en docs/superpowers/specs/2026-12-04-cortina-riel-design.md).
 // Medidas en cm. Bastillas y descuentos según el estudio de 2023-2026 y lo decidido con Iván el 03 y 04/12/2026.
@@ -172,8 +173,12 @@ export function calcularCortina(p: Puerta): ResultadoPuerta {
   if (m.altoCorte <= p.rollo) { piezas.push(pieza('Lona', m.altoCorte, ollaos, false)); return res; }
   const corteTira = r(p.rollo - c.empate), altoTira = r(m.altoCorte - corteTira);
   if (altoTira > p.rollo) aviso('NO_CABE', `La caída cortada de ${numeroCortina(m.altoCorte)} cm necesita más de un empate en el rollo de ${numeroCortina(p.rollo)} cm: prueba con un rollo más ancho.`);
-  piezas.push(pieza('Tira del empate', altoTira, ollaos.filter(o => o.y > corteTira).map(o => ({ ...o, y: r(o.y - corteTira) })), false));
-  piezas.push(pieza('Lona', p.rollo, ollaos.filter(o => o.y <= corteTira), true));
+  const tira = pieza('Tira del empate', altoTira, ollaos.filter(o => o.y > corteTira).map(o => ({ ...o, y: r(o.y - corteTira) })), false);
+  const lona = pieza('Lona', p.rollo, ollaos.filter(o => o.y <= corteTira), true);
+  // Mininúmeros en las esquinas del empate, como en las puertas (Iván, 04/12/2026).
+  numerarBorde(tira, 1, 'abajo');
+  numerarBorde(lona, 1, 'arriba');
+  piezas.push(tira, lona);
   res.empates.push(p.rollo);
   res.uniones.push({ altura: corteTira, solape: c.empate });
   return res;
