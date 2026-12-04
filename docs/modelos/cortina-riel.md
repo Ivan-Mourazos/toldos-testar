@@ -740,6 +740,14 @@ repartidas cada 50 a 63 cm» (AR.26.00197, AR.25.02678); también 10 y 20 cm.
 Orientación: «REVÉS» rotulado en 150 pedidos y «DERECHO» en 85 (en el
 05591, en el corte). «LONAS VISTAS POR DERECHO» en AR.26.00271 y AR.23.04197.
 
+### 13.2 Dudas de implementación
+
+- **Q-CR08 · Selección de bobina.** El diseño prevé comparar rollos. El
+  optimizador de Puertas coloca las piezas en el ancho configurado en la
+  ficha. ¿Qué bobinas disponibles y qué criterio de desempate debe usar si
+  varias dan el mismo consumo? Para el 05591 y el 05863 se usa el rollo de
+  250 cm de sus datos de contraste.
+
 ## 14. Entrega y reproducción
 
 Desde la raíz del worktree, con Node y las dependencias del repo instaladas.
