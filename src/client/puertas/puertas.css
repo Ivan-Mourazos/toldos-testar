@@ -14,7 +14,7 @@
 .puerta-config header span, .puerta-alzado header span, .puerta-avisos h2 span { font-size:12px; color:var(--text-muted); font-weight:400; }
 .puerta-campos { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px 12px; align-items:end; }
 .puerta-campo { display:grid; gap:4px; min-width:0; }
-.puerta-campo > span { color:var(--text-muted); font-size:10px; font-weight:650; line-height:1.2; }
+.puerta-campo > span, .puerta-campo > label:not(.puerta-casilla) { color:var(--text-muted); font-size:10px; font-weight:650; line-height:1.2; }
 .puerta-campo input, .puerta-campo textarea { min-width:0; width:100%; height:28px; padding:4px 8px; font-size:12px; }
 .puerta-campo textarea { min-height:80px; height:auto; resize:vertical; }
 .puerta-campo small { color:var(--text-muted); font-size:11px; line-height:1.4; }
