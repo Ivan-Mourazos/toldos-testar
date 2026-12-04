@@ -26,13 +26,14 @@ describe('el stock de remolques no cambia los DXF de los otros cortes', () => {
     expect(generarCorteLona(order, stock).cortes.conSacos.map(c => sha(c.dxf))).toEqual([esperado]);
   });
 
+  // Huella al día con el A2 bajo de restos (01/12/2026) y el saco siempre entero y en dos (02/12/2026).
   it('AR2604725: Iván, 20/11/2026, fija por SHA dos tiras, dos trozos y todos los colores de la puerta', () => {
     const input = nuevaPuerta('PUERTAENR');
     Object.assign(input, { frente: 474, alto: 430, of: '0232504', cantidad: 1, color: 'GRIS 7038', rollo: 300, rolloSaco: 300, rolloCristal: 140, confirmada: true, ventanasConfirmadas: true });
     input.enrollable = { T: 239, D: 60, margen: 11, empates: [], sacoPartido: true };
     input.entradas = [60, 131, 191, 241].map(altura => ({ altura, diametro: 30, largo: 474, alto: 8, huecos: [] }));
     const pedido = { schemaVersion: 1, kind: 'puertas', orderCode: 'AR2604725', elementos: [{ id: 'puerta-a', input }] };
-    expect(sha(generarCortePuertas(pedido, stock).archivo.dxf)).toBe('23a65e280e8848ec13bab90364b84883dbb147168a30965fca7734994d1fb2d3');
+    expect(sha(generarCortePuertas(pedido, stock).archivo.dxf)).toBe('45f3e4ceca70306d789a5f99dfaafaee6dd6471a5e391a26a74435fa0cc13b19');
   });
 
   // El económico coloca por duplicado cuerpo, trasero, cuña, frente, tapa y las dos solapas.

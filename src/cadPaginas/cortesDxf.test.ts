@@ -30,7 +30,8 @@ describe('cortesDelDxf', () => {
     const pedido = pedidoDe('AR2605743', puerta5743('general'));
     const dxf = escribirPlanoPuertas({ pedido, cabecera: { cliente: 'General', tecnico: 'IVÁN', revisor: '', fecha: '25/11/2026' } });
     const [corte] = cortesDelDxf(dxf);
-    expect(corte.cotas.map(c => `${c.eje} ${c.texto}`).sort()).toEqual(['x 262,5', 'x 271', 'x 271', 'y 271', 'y 39', 'y 48']);
+    // Desde el 01/12/2026 (A2 bajo de restos) el paño superior va con las E.T.: rollo de 161 y restos de 149,5 de alto.
+    expect(corte.cotas.map(c => `${c.eje} ${c.texto}`).sort()).toEqual(['x 161', 'x 271', 'x 271', 'y 149,5', 'y 271', 'y 39']);
     // En mm, como la vista: el cristal mide 2710 a lo ancho.
     const cristal = corte.cotas.find(c => c.texto === '39')!;
     expect(Math.abs(cristal.b.y - cristal.a.y)).toBeCloseTo(390, 0);

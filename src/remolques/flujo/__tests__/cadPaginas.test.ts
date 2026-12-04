@@ -64,6 +64,6 @@ describe('dibujo del CAD de un pedido de remolques', () => {
     expect(r.origen).toBe('web');
     expect(r.paginas.length).toBeGreaterThan(0);
     expect(r.cortes).toHaveLength(1);
-    expect(r.cortes[0].cotas.map(c => c.texto)).toEqual(expect.arrayContaining(['39', '262,5']));
+    expect(r.cortes[0].cotas.map(c => c.texto)).toEqual(expect.arrayContaining(['39', '161']));
   });
 });
