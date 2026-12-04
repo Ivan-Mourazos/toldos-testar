@@ -1,11 +1,12 @@
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { FabricCombobox } from '../components/FabricCombobox';
 import { SelectField } from '../components/SelectField';
 import { InputDecimal } from '../remolques/InputDecimal';
 import { formatearNumeroEs, leerNumeroEs } from '../remolques/numeroEs';
 import { datosBobinaCortina } from './bobinaCortina';
 import { calcularPuerta } from '../../puertas/calcular.ts';
-import { cambiarBastilla, cambiarLleva, LADOS_CORTINA, medidasCortina, MONTAJES_CORTINA, notasCortina, numeroCortina as n, ollaosCortina, REGLAS_CORTINA, ruedasCortina } from '../../puertas/cortina.ts';
+import { anchoArial } from '../../domain/corteLona/texto.js';
+import { calcularCortina, cambiarBastilla, cambiarLleva, LADOS_CORTINA, medidasCortina, MONTAJES_CORTINA, notasCortina, numeroCortina as n, ollaosCortina, REGLAS_CORTINA, rotuloBorde, ruedasCortina } from '../../puertas/cortina.ts';
 import { nuevaCortina } from '../../puertas/nuevaCortina.ts';
 import type { BordeCortina, ConfiguracionCortina, FijacionBorde, LadoCortina, MontajeCortina, Puerta, TipoBastilla } from '../../puertas/tipos.ts';
 
@@ -19,21 +20,171 @@ function Cm({ titulo, valor, cambiar }: { titulo: string; valor: number | null; 
   return <label className="field puerta-campo"><span>{titulo}</span><InputDecimal name={titulo} value={valor} onValor={v => { if (v === null || Number.isFinite(v)) cambiar(v); }} /></label>;
 }
 
+const LETRA_ALZADO = 14;
+const PASO_ROTULO = 17;
+const medidaEnCm = (valor: number) => `${n(valor)} cm`;
+
+function CotaCortina({ desde, hasta, origen, linea, texto, vertical = false }: {
+  desde: number; hasta: number; origen: number; linea: number; texto?: string; vertical?: boolean;
+}) {
+  const centro = (desde + hasta) / 2;
+  const trazo = (a: number, b: number, c: number, d: number, clase: string) => vertical
+    ? <line className={clase} x1={b} y1={a} x2={d} y2={c} />
+    : <line className={clase} x1={a} y1={b} x2={c} y2={d} />;
+  const tx = vertical ? linea - 5 : centro;
+  const ty = vertical ? centro : linea - 5;
+  return <g>
+    {trazo(desde, linea, hasta, linea, 'puerta-cota')}
+    {trazo(desde, origen, desde, linea, 'puerta-cota-aux')}
+    {trazo(hasta, origen, hasta, linea, 'puerta-cota-aux')}
+    {trazo(desde, linea - 3, desde, linea + 3, 'puerta-cota')}
+    {trazo(hasta, linea - 3, hasta, linea + 3, 'puerta-cota')}
+    {texto && <text className="puerta-cota-texto" x={tx} y={ty} textAnchor="middle"
+      transform={vertical ? `rotate(-90 ${tx} ${ty})` : undefined}>{texto}</text>}
+  </g>;
+}
+
+function partirRotulo(rotulo: string, ancho: number) {
+  const lineas: string[] = [];
+  let linea = '';
+  for (const palabra of rotulo.split(/\s+/)) {
+    const junta = linea ? `${linea} ${palabra}` : palabra;
+    if (linea && anchoArial(junta, LETRA_ALZADO * 0.716) > ancho) {
+      lineas.push(linea);
+      linea = palabra;
+    } else linea = junta;
+  }
+  return [...lineas, linea];
+}
+
+function RotuloCortina({ lineas, x, y, giro }: { lineas: string[]; x: number; y: number; giro?: number }) {
+  return <text className="puerta-texto-cabecera" x={x} y={y} textAnchor="middle"
+    transform={giro ? `rotate(${giro} ${x} ${y})` : undefined}>
+    {lineas.map((linea, i) => <tspan key={i} x={x} dy={i ? PASO_ROTULO : 0}>{linea}</tspan>)}
+  </text>;
+}
+
+function DibujoCortina({ p, m }: { p: Puerta; m: ReturnType<typeof medidasCortina> }) {
+  const lienzo = useRef<HTMLDivElement>(null);
+  const descripcion = useId();
+  const [tamano, setTamano] = useState({ ancho: 560, alto: 420 });
+  useEffect(() => {
+    if (!lienzo.current || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entrada]) => {
+      const { width, height } = entrada.contentRect;
+      if (width > 0 && height > 0) setTamano({ ancho: width, alto: height });
+    });
+    observer.observe(lienzo.current);
+    return () => observer.disconnect();
+  }, []);
+
+  const c = p.cortina!, b = c.bordes;
+  const rotulos = Object.fromEntries(LADOS_CORTINA.map(lado => [lado, rotuloBorde(p, lado)])) as Record<LadoCortina, string>;
+  const arriba = partirRotulo(rotulos.arriba, tamano.ancho - 32);
+  const abajo = partirRotulo(rotulos.abajo, tamano.ancho - 32);
+  const izquierda = partirRotulo(rotulos.izquierda, Math.max(170, tamano.alto - 145));
+  const derecha = partirRotulo(rotulos.derecha, Math.max(170, tamano.alto - 145));
+  const ruedas = ruedasCortina(p).filter(x => x >= 0 && x <= m.ancho);
+  const ollaos = ollaosCortina(p);
+  const solapes = (['izquierda', 'derecha'] as const).filter(lado =>
+    c.medidaDe === 'hueco' && b[lado].lleva.includes('union') && c.solape > 0 && c.solape <= m.ancho);
+  const empate = calcularCortina(p).uniones.find(u => u.altura >= 0 && u.altura <= m.altoCorte);
+  const altoCabecera = 38 + (ruedas.length ? 28 : 0) + (arriba.length - 1) * PASO_ROTULO;
+  const altoPie = 65 + (solapes.length ? 24 : 0) + (abajo.length - 1) * PASO_ROTULO;
+  const margenIzq = 77 + izquierda.length * PASO_ROTULO;
+  const margenDer = 43 + derecha.length * PASO_ROTULO;
+  const espacioX = Math.max(40, tamano.ancho - margenIzq - margenDer);
+  const espacioY = Math.max(40, tamano.alto - altoCabecera - altoPie);
+  const escala = Math.min(espacioX / m.anchoCorte, espacioY / m.altoCorte);
+  const anchoCorte = m.anchoCorte * escala, altoCorte = m.altoCorte * escala;
+  const xc = margenIzq + (espacioX - anchoCorte) / 2, yc = altoCabecera + (espacioY - altoCorte) / 2;
+  const x0 = xc + b.izquierda.medida * escala, y0 = yc + b.arriba.medida * escala;
+  const ancho = m.ancho * escala, alto = m.caida * escala;
+  const x1 = x0 + ancho, y1 = y0 + alto, pieCorte = yc + altoCorte;
+  const cx = tamano.ancho / 2, cy = yc + altoCorte / 2;
+  const puntosRuedas = [...new Set([0, ...ruedas, m.ancho])];
+  const tramos = puntosRuedas.slice(1).map((hasta, i) => {
+    const desde = puntosRuedas[i];
+    return { desde, hasta, texto: n(hasta - desde), centro: (desde + hasta) * escala / 2 };
+  });
+  const cabenCotasRuedas = tramos.every((tramo, i) => i === 0 || tramo.centro - tramos[i - 1].centro
+    > anchoArial(tramo.texto + tramos[i - 1].texto, LETRA_ALZADO * 0.85 * 0.716) / 2 + 5);
+  const notas = notasCortina(p).map(nota => nota.replace(/^- /, ''));
+
+  return <>
+    <div ref={lienzo} className="cortina-lienzo">
+      <svg viewBox={`0 0 ${tamano.ancho} ${tamano.alto}`} role="img"
+        aria-label="Lona terminada y cortada vistas por el derecho" aria-describedby={descripcion}>
+        <desc id={descripcion}>{`Terminada: ${n(m.ancho)} × ${medidaEnCm(m.caida)}. Cortada: ${n(m.anchoCorte)} × ${medidaEnCm(m.altoCorte)}.`}
+          {LADOS_CORTINA.map(lado => ` ${NOMBRE_LADO[lado]}: ${rotulos[lado]}.`)}
+          {solapes.length > 0 && ` Solape de ${medidaEnCm(c.solape)} en ${solapes.join(' y ')}.`}
+          {empate && ` Empate de ${medidaEnCm(empate.solape)}.`}
+        </desc>
+        <rect className="cortina-cortada" x={xc} y={yc} width={anchoCorte} height={altoCorte} />
+        <rect className="puerta-pano" x={x0} y={y0} width={ancho} height={alto} />
+
+        {solapes.map(lado => {
+          const izq = lado === 'izquierda', borde = izq ? x0 : x1;
+          const interior = borde + (izq ? 1 : -1) * c.solape * escala;
+          return <g key={lado}>
+            <line className="puerta-linea-guia" x1={interior} x2={interior} y1={y0} y2={y1} />
+            <CotaCortina desde={Math.min(borde, interior)} hasta={Math.max(borde, interior)} origen={y1} linea={pieCorte + 19} />
+            <text className="puerta-cota-texto" x={izq ? interior + 5 : interior - 5} y={pieCorte + 16}
+              textAnchor={izq ? 'start' : 'end'}>{`SOLAPE ${n(c.solape)} CM`}</text>
+          </g>;
+        })}
+        {empate && <g className="cortina-empate">
+          <line x1={xc} x2={xc + anchoCorte} y1={pieCorte - empate.altura * escala} y2={pieCorte - empate.altura * escala} />
+          <text className="puerta-texto-cabecera" x={x0 + ancho / 2} y={pieCorte - empate.altura * escala + 18}
+            textAnchor="middle">{`EMPATE ${n(empate.solape)} CM`}</text>
+        </g>}
+
+        {ruedas.map((x, i) => <circle key={i} className="cortina-rueda" cx={x0 + x * escala} cy={y0 - 4} r={4} />)}
+        {ruedas.length > 0 && tramos.map(({ desde, hasta, texto }) =>
+          <CotaCortina key={desde} desde={x0 + desde * escala} hasta={x0 + hasta * escala}
+            origen={y0 - 8} linea={yc - 18} texto={cabenCotasRuedas ? texto : undefined} />)}
+        {ollaos.map((o, i) => <circle key={i} className="cortina-ollao" cx={x0 + o.x * escala} cy={y1 - o.y * escala} r={2.75} />)}
+        {LADOS_CORTINA.map(lado => {
+          const [a, b] = ollaos.filter(o => o.lado === lado);
+          if (!a || !b) return null;
+          const vertical = lado === 'izquierda' || lado === 'derecha';
+          const separacion = vertical ? b.y - a.y : b.x - a.x;
+          return vertical
+            ? <CotaCortina key={lado} vertical desde={y1 - b.y * escala} hasta={y1 - a.y * escala}
+              origen={x0 + a.x * escala} linea={lado === 'izquierda' ? xc - 15 : xc + anchoCorte + 25} texto={medidaEnCm(separacion)} />
+            : <CotaCortina key={lado} desde={x0 + a.x * escala} hasta={x0 + b.x * escala}
+              origen={y1 - a.y * escala} linea={lado === 'arriba' ? y0 + 27 : y1 - 12} texto={medidaEnCm(separacion)} />;
+        })}
+
+        <CotaCortina vertical desde={y0} hasta={y1} origen={x0} linea={xc - 40} texto={medidaEnCm(m.caida)} />
+        {m.altoCorte !== m.caida && <CotaCortina vertical desde={yc} hasta={pieCorte} origen={xc} linea={xc - 59} texto={medidaEnCm(m.altoCorte)} />}
+        <CotaCortina desde={x0} hasta={x1} origen={y1} linea={pieCorte + (solapes.length ? 39 : 19)} texto={medidaEnCm(m.ancho)} />
+        {m.anchoCorte !== m.ancho && <CotaCortina desde={xc} hasta={xc + anchoCorte} origen={pieCorte}
+          linea={pieCorte + (solapes.length ? 57 : 37)} texto={medidaEnCm(m.anchoCorte)} />}
+
+        <RotuloCortina lineas={arriba} x={cx} y={yc - (ruedas.length ? 38 : 14) - (arriba.length - 1) * PASO_ROTULO} />
+        <RotuloCortina lineas={abajo} x={cx} y={pieCorte + (solapes.length ? 77 : 53)} />
+        <RotuloCortina lineas={izquierda} x={xc - 82 - (izquierda.length - 1) * PASO_ROTULO} y={cy} giro={-90} />
+        <RotuloCortina lineas={derecha} x={xc + anchoCorte + 44 + (derecha.length - 1) * PASO_ROTULO} y={cy} giro={90} />
+      </svg>
+    </div>
+    <div className="cortina-pie-alzado">
+      <p className="cortina-leyenda">
+        <span><i className="puerta-pano" aria-hidden="true" /> Terminada</span>
+        <span><i className="cortina-cortada" aria-hidden="true" /> Cortada</span><span>Medidas en cm</span>
+      </p>
+      {ruedas.length > 0 && !cabenCotasRuedas && <p>Tramos entre ruedas y extremos, de izquierda a derecha: {tramos.map(t => t.texto).join(' · ')} cm</p>}
+      {notas.length > 0 && <ul>{notas.map((nota, i) => <li key={i}>{nota}</li>)}</ul>}
+    </div>
+  </>;
+}
+
 export function VistaCortina({ puerta: p }: { puerta: Puerta }) {
   const m = p.cortina && medidasCortina(p);
-  const valida = m && p.frente > 0 && m.caida > 0;
-  const k = valida ? Math.min(420 / m.ancho, 370 / m.caida) : 1;
-  const ancho = valida ? m.ancho * k : 0, alto = valida ? m.caida * k : 0;
-  const x0 = 75, y0 = 36;
-  return <section className="puerta-alzado panel panel-vidrio" aria-label="Alzado de la cortina">
-    <header><h2>Lona terminada</h2><span>Vista por el derecho</span></header>
-    {valida ? <svg viewBox={`0 0 ${ancho + x0 + 26} ${alto + y0 + 40}`} role="img" aria-label="Lona terminada vista por el derecho">
-      <rect className="puerta-pano" x={x0} y={y0} width={ancho} height={alto} />
-      {ruedasCortina(p).map((x, i) => <rect key={i} className="cortina-rueda" x={x0 + x * k - 3} y={y0 - 6} width={6} height={6} />)}
-      {ollaosCortina(p).map((o, i) => <circle key={i} className="cortina-ollao" cx={x0 + o.x * k} cy={y0 + alto - o.y * k} r={2.5} />)}
-      <text className="puerta-cota-texto" x={x0 + ancho / 2} y={y0 + alto + 24} textAnchor="middle">{n(m.ancho)} cm</text>
-      <text className="puerta-cota-texto" x={x0 - 10} y={y0 + alto / 2} textAnchor="end">{n(m.caida)} cm</text>
-    </svg> : <p>Completa el ancho y la caída para ver la lona.</p>}
+  const valida = m && p.frente > 0 && [m.ancho, m.caida, m.anchoCorte, m.altoCorte].every(v => Number.isFinite(v) && v > 0);
+  return <section className="puerta-alzado cortina-alzado panel panel-vidrio" aria-label="Alzado de la cortina">
+    <header><h2>Alzado de la lona</h2><span>Vista por el derecho</span></header>
+    {valida ? <DibujoCortina p={p} m={m} /> : <p>Completa el ancho y la caída para ver la lona.</p>}
   </section>;
 }
 
