@@ -167,4 +167,20 @@ describe('Puertas Luz (052082)', () => {
     expect(textos).not.toContain('E.T. Ø40');
     expect(textos).toContain('SACO DE 180');
   });
+
+  // Iván, 04/12/2026 (AR2605862, plantilla PUERTAS LUZ): el borde blanco de arriba está medio bolsillo por encima de
+  // la raya rosa del alto y el primer tramo y el alto se acotan desde la rosa, no desde arriba del todo.
+  it('apilable: el borde de arriba sube medio bolsillo sobre la raya rosa y las cotas salen de la rosa', () => {
+    const p = pedidoLuz2927().elementos[0].input;
+    const b = p.apilable.bolsillo;
+    const g = alzadoPuertasLuz(p, calcularPuerta(p));
+    const lona = g.formas.find(f => f.tipo === 'rect' && f.clase === 'puerta-lona')!;
+    expect(lona.tipo === 'rect' && lona.y).toBeCloseTo(-b / 2);
+    expect(g.formas.some(f => f.tipo === 'linea' && f.clase === 'puerta-referencia' && f.y1 === 0 && f.y2 === 0)).toBe(true);
+    expect(g.formas.some(f => f.tipo === 'linea' && f.clase === 'puerta-marca' && Math.abs(f.y1 - b / 2) < 0.01)).toBe(true);
+    expect(g.formas.some(f => f.tipo === 'linea' && f.clase === 'puerta-borrar' && Math.abs(f.y1 - b) < 0.01)).toBe(false);
+    const verticales = g.formas.filter(f => f.tipo === 'cota' && f.x1 === p.frente && f.x2 === p.frente);
+    expect(Math.min(...verticales.map(f => (f.tipo === 'cota' ? Math.min(f.y1, f.y2) : 0)))).toBeCloseTo(0);
+    expect(verticales.some(f => f.tipo === 'cota' && Math.abs(f.valor - p.alto) < 0.01)).toBe(true);
+  });
 });

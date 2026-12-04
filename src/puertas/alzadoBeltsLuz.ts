@@ -208,7 +208,10 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
     const bajoEt = pl.bajoEt > 0 ? pl.bajoEt : 0;
     const yFranja = H - pl.altoFaldon;
     const yCorte = H + bajoEt;
-    formas.push({ tipo: 'rect', clase: 'puerta-lona', x: 0, y: 0, ancho: F, alto: yCorte });
+    // Plantilla PUERTAS LUZ (Iván, 04/12/2026, AR2605862): el borde de arriba del paño está medio bolsillo por encima
+    // de la raya rosa del alto (y = 0), que es lo que se corta; las cotas del alto salen de la raya rosa.
+    const sobreAlto = ple ? p.apilable.bolsillo / 2 : 0;
+    formas.push({ tipo: 'rect', clase: 'puerta-lona', x: 0, y: -sobreAlto, ancho: F, alto: yCorte + sobreAlto });
     bordesComoPortanova(formas, F, yCorte, pl.pestana3 ? pl.altoFaldon + bajoEt : 0);
     formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: 0, y1: yFranja, x2: F, y2: yFranja });
     if (bajoEt) {
@@ -223,9 +226,8 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
     formas.push({ tipo: 'texto', x: F + 4, y: yCorte + 12, lineas: ['CERRAR E.T · 2 CM MÁXIMO'], ancla: 'end', tamano: 5 });
 
     if (ple) {
-      formas.push({ tipo: 'linea', clase: 'puerta-borrar', x1: 0, y1: p.apilable.bolsillo, x2: F, y2: p.apilable.bolsillo });
-      formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: p.margenMarcas, y1: p.apilable.bolsillo / 2, x2: F - p.margenMarcas, y2: p.apilable.bolsillo / 2 });
-      formas.push({ tipo: 'texto', x: F / 2, y: -7, lineas: ['E.T Ø40 mm'], ancla: 'middle', tamano: 6.5 });
+      formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: p.margenMarcas, y1: sobreAlto, x2: F - p.margenMarcas, y2: sobreAlto });
+      formas.push({ tipo: 'texto', x: F / 2, y: -sobreAlto - 7, lineas: ['E.T Ø40 mm'], ancla: 'middle', tamano: 6.5 });
     } else {
       formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: p.margenMarcas, y1: pl.cabecera === 'bd' ? 4.5 : 3.5, x2: F - p.margenMarcas, y2: pl.cabecera === 'bd' ? 4.5 : 3.5 });
       formas.push({ tipo: 'texto', x: F / 2, y: -7, lineas: [pl.cabecera === 'bd' ? 'BD (4.5)' : 'VARILLA NEGRA (4,5)'], ancla: 'middle', tamano: 6.5 });
@@ -266,12 +268,14 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
       ancla: 'middle', tamano: Math.min(11, F / 26),
     });
 
-    formas.push(cotaH(0, F, 0, -24, 'XERA 15'));
+    formas.push(cotaH(0, F, -sobreAlto, -sobreAlto - 24, 'XERA 15'));
     const hitos = [...new Set([0, pl.altoFaldon, ...tubos.filter(y => y > pl.altoFaldon && y < H), H])].sort((a, c) => a - c);
     hitos.slice(1).forEach((y, i) => formas.push(cotaV(F, H - y, H - hitos[i], F + 24, 'XERAL')));
     formas.push(cotaV(F, 0, H, F + 52, 'XERA 15'));
   }
 
+  // Lo que el paño apilable sube sobre la raya rosa del alto, para que quepa en la vista.
+  const arribaVista = pl.variante === 'apilable' ? p.apilable.bolsillo / 2 : 0;
   // Faldón exterior desplegado
   const wFaldon = F + pl.extraAnchoFaldon;
   const hFaldon = 2 * pl.altoFaldon;
@@ -302,7 +306,7 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
 
   return {
     formas,
-    vista: { xMin: -52, yMin: -44, ancho: Math.max(F, wFaldon) + 130, alto: yFondo + 52 },
+    vista: { xMin: -52, yMin: -44 - arribaVista, ancho: Math.max(F, wFaldon) + 130, alto: yFondo + 52 + arribaVista },
     letraBase, F, H,
   };
 }
