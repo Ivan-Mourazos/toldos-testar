@@ -248,26 +248,33 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
     // el paño acaba en el bajo y la franja es solo el saco.
     const bajoEt = pl.bajoEt > 0 ? pl.bajoEt : 0;
     const yFranja = H - pl.altoFaldon;
-    const yCorte = H + bajoEt;
+    // Sin tubo, como Portanova y el cálculo: el saco se suelda 2 cm. En la apilable la marca va a la altura del faldón
+    // y el paño baja 2 cm de ella (Iván, 04/12/2026, AR2605862); la enrollable corta en el faldón con la marca 2 más arriba.
+    const soldadura = REGLAS_PUERTAS_LUZ.soldaduraSaco;
+    const yMarca = bajoEt || ple ? yFranja : yFranja - soldadura;
+    const yCorte = bajoEt ? H + bajoEt : ple ? yFranja + soldadura : yFranja;
     // Plantilla PUERTAS LUZ (Iván, 04/12/2026, AR2605862): el borde de arriba del paño está medio bolsillo por encima
     // de la raya rosa del alto (y = 0), que es lo que se corta; las cotas del alto salen de la raya rosa.
     const sobreAlto = ple ? p.apilable.bolsillo / 2 : 0;
     formas.push({ tipo: 'rect', clase: 'puerta-lona', x: 0, y: -sobreAlto, ancho: F, alto: yCorte + sobreAlto });
-    bordesComoPortanova(formas, F, yCorte, pl.pestana3 ? pl.altoFaldon + bajoEt : 0);
-    formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: 0, y1: yFranja, x2: F, y2: yFranja });
+    bordesComoPortanova(formas, F, yCorte, pl.pestana3 ? Math.max(4, yCorte - yMarca) : 0);
+    formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: 0, y1: yMarca, x2: F, y2: yMarca });
+    formas.push({ tipo: 'texto', x: F / 2, y: yMarca - 4, lineas: ['SOLDAR SACO 2CM'], ancla: 'middle', tamano: 5.5 });
+    formas.push(cotaV(0, yMarca, yCorte, -16, 'XERAL 5'));
     if (bajoEt) {
-      formas.push({ tipo: 'texto', x: F / 2, y: yFranja - 4, lineas: ['SOLDAR SACO 2CM'], ancla: 'middle', tamano: 5.5 });
       formas.push({ tipo: 'linea', clase: 'puerta-eje', x1: 0, y1: H, x2: F, y2: H });
       formas.push({ tipo: 'texto', x: F / 2, y: yFranja + (pl.altoFaldon + bajoEt) / 2 + 2, lineas: ['E.T. Ø40'], ancla: 'middle', tamano: 5.5 });
-      formas.push(cotaV(0, yFranja, yCorte, -16, 'XERAL 5'));
     } else {
-      formas.push({ tipo: 'texto', x: F / 2, y: yFranja + pl.altoFaldon / 2 + 2, lineas: [`SACO DE ${Math.round(pl.altoFaldon * 10)}`], ancla: 'middle', tamano: 5.5 });
+      // El suelo en rosa, como el bajo del saco en Portanova; el saco cuelga de la marca.
+      formas.push({ tipo: 'linea', clase: 'puerta-referencia', x1: 0, y1: H, x2: F, y2: H });
+      formas.push({ tipo: 'texto', x: F / 2, y: (yCorte + H) / 2 + 2, lineas: [`SACO DE ${Math.round(pl.altoFaldon * 10)}`], ancla: 'middle', tamano: 5.5 });
     }
     // Los lados van al corte, como en Belts y la transparente (Iván, 04/12/2026, AR2605862).
     formas.push({ tipo: 'texto', x: -7, y: H * 0.22, lineas: ['AL CORTE'], ancla: 'middle', giro: -90, tamano: 6 });
     formas.push({ tipo: 'texto', x: F + 7, y: H * 0.22, lineas: ['AL CORTE'], ancla: 'middle', giro: -90, tamano: 6 });
-    formas.push({ tipo: 'texto', x: -4, y: yCorte + 12, lineas: ['DEJAR 3 CM MÁS PARA CERRAR DESPUÉS E.T'], ancla: 'start', tamano: 5 });
-    formas.push({ tipo: 'texto', x: F + 4, y: yCorte + 12, lineas: ['CERRAR E.T · 2 CM MÁXIMO'], ancla: 'end', tamano: 5 });
+    const yNotas = Math.max(yCorte, H) + 12;
+    formas.push({ tipo: 'texto', x: -4, y: yNotas, lineas: ['DEJAR 3 CM MÁS PARA CERRAR DESPUÉS E.T'], ancla: 'start', tamano: 5 });
+    formas.push({ tipo: 'texto', x: F + 4, y: yNotas, lineas: ['CERRAR E.T · 2 CM MÁXIMO'], ancla: 'end', tamano: 5 });
 
     if (ple) {
       formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: p.margenMarcas, y1: sobreAlto, x2: F - p.margenMarcas, y2: sobreAlto });

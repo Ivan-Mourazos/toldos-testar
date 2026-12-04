@@ -14,6 +14,8 @@ export const REGLAS_PUERTAS_LUZ = {
   altoSacoArena: 22,
   pisarSacoArena: 3,
   pestanaAncho: 3,
+  /** Sin tubo en el faldón el saco se suelda 2 cm: el paño baja 2 cm de la marca de soldar (Iván, 04/12/2026). */
+  soldaduraSaco: 2,
   varillaAumento: 3.5,
   varillaMarca: 7,
   bdAumento: 4.5,
@@ -210,6 +212,7 @@ export function calcularPuertasLuz(p: Puerta): ResultadoPuerta {
     x.origenAlzado = [0, n(e.altura - alto / 2)];
   }
 
+  let bajoApilable: number | undefined;
   if (pl.variante === 'apilable') {
     const a = p.apilable;
     const alturas = alturasTubos(p);
@@ -219,7 +222,10 @@ export function calcularPuertasLuz(p: Puerta): ResultadoPuerta {
     if (p.entradas.length !== alturas.length) aviso('ENTRADAS', 'Falta una entrada de tubo por cada tubo de la cadena.');
     if (!positivo(a.bolsillo)) aviso('BOLSILLO', 'Falta el bolsillo superior del dibujo.');
 
-    const bajo = n(-pl.bajoEt);
+    // Con tubo en el faldón el paño baja `bajoEt` bajo el suelo; sin tubo acaba 2 cm por debajo de la marca de soldar
+    // el saco, que va a la altura del faldón (Iván, 04/12/2026, AR2605862 y AR2503726; como Portanova).
+    const bajo = pl.bajoEt > 0 ? n(-pl.bajoEt) : n(pl.altoFaldon - REGLAS_PUERTAS_LUZ.soldaduraSaco);
+    bajoApilable = bajo;
     const arriba = n(p.alto + a.bolsillo / 2);
     const anchoEfectivo = n(p.frente + pestana);
     const tubos = alturas.map((eje, i) => ({ eje, solape: p.entradas[i]?.alto || pl.anchoEt, tubo: i + 1 }));
@@ -245,7 +251,7 @@ export function calcularPuertasLuz(p: Puerta): ResultadoPuerta {
     const ultimo = paneles.at(-1)?.pieza;
     if (ultimo) marca(ultimo, ultimo.alto - a.bolsillo);
     const primero = paneles[0]?.pieza;
-    if (primero) marca(primero, n(pl.bajoEt + pl.altoFaldon));
+    if (primero) marca(primero, n(pl.altoFaldon - bajo));
   } else {
     // ENROLLABLE DE LONA (AR2600326, AR2501810 L3, AR2406937 L3)
     const aumentoArriba = pl.cabecera === 'bd' ? REGLAS_PUERTAS_LUZ.bdAumento : REGLAS_PUERTAS_LUZ.varillaAumento;
@@ -292,7 +298,7 @@ export function calcularPuertasLuz(p: Puerta): ResultadoPuerta {
 
   // Pestaña lateral de 3 cm en el paño más bajo
   const masBajo = [...paneles].sort((a, c) => a.desde - c.desde)[0];
-  if (masBajo && pestana > 0) aplicarPestanaInferior(masBajo.pieza, n(pl.bajoEt + pl.altoFaldon));
+  if (masBajo && pestana > 0) aplicarPestanaInferior(masBajo.pieza, n(pl.altoFaldon - (bajoApilable ?? -pl.bajoEt)));
 
   // Faldón exterior + saco para arena
   agregarSacos();

@@ -168,6 +168,24 @@ describe('Puertas Luz (052082)', () => {
     expect(textos).toContain('SACO DE 180');
   });
 
+  // Iván, 04/12/2026 (AR2605862): «se solda 2 cm, entonces el paño baja 2 cm de la marca de soldar»; la marca a la
+  // altura del faldón, como en AR2503726 y en Portanova.
+  it('apilable sin tubo en el faldón: el paño acaba 2 cm bajo la marca de soldar el saco, que va a la altura del faldón', () => {
+    const p0 = pedidoLuz2927().elementos[0].input;
+    const p = { ...p0, puertasluz: { ...p0.puertasluz!, bajoEt: 0 } };
+    const faldon = p.puertasluz.altoFaldon;
+    const r = calcularPuerta(p);
+    const bajo = r.piezas.filter(x => x.clase === 'pano').sort((a, b) => a.origenAlzado![1] - b.origenAlzado![1])[0];
+    expect(bajo.origenAlzado![1]).toBeCloseTo(faldon - 2);
+    expect(bajo.marcas.some(([, y1, , y2]) => Math.abs(y1 - 2) < 0.001 && Math.abs(y2 - 2) < 0.001)).toBe(true);
+    const g = alzadoPuertasLuz(p, r);
+    const lona = g.formas.find(f => f.tipo === 'rect' && f.clase === 'puerta-lona')!;
+    expect(lona.tipo === 'rect' && lona.y + lona.alto).toBeCloseTo(p.alto - faldon + 2);
+    expect(g.formas.some(f => f.tipo === 'linea' && f.clase === 'puerta-marca' && Math.abs(f.y1 - (p.alto - faldon)) < 0.01 && f.x1 === 0)).toBe(true);
+    expect(g.formas.some(f => f.tipo === 'texto' && f.lineas.includes('SOLDAR SACO 2CM'))).toBe(true);
+    expect(g.formas.some(f => f.tipo === 'cota' && Math.abs(f.valor - 2) < 0.01)).toBe(true);
+  });
+
   // Iván, 04/12/2026 (AR2605862): faltaban las cotas de los recortes y de las ventanas, como en Portanova.
   it('AR2602927: acota la posición de las ventanas de cada fila y los recortes de una E.T.', () => {
     const p = pedidoLuz2927().elementos[0].input;
