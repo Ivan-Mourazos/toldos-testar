@@ -5,6 +5,7 @@ import { marcasBolsillo } from './bolsillo.ts';
 import { numerarBorde } from './unionesCorte.ts';
 import { calcularSystemDock } from './systemDock.ts';
 import { calcularAbrigo } from './abrigo.ts';
+import { calcularCortina, esCortina } from './cortina.ts';
 import { calcularSacoArena, REGLAS_SACO_ARENA } from './sacoArena.ts';
 import { calcularAraujo } from './araujo.ts';
 import { calcularBelts } from './belts.ts';
@@ -77,6 +78,7 @@ export function calcularPuerta(p: Puerta): ResultadoPuerta {
 }
 
 function calcularPuertaSinEt7038(p: Puerta): ResultadoPuerta {
+  if (esCortina(p)) return calcularCortina(p);
   if (p.modelo === 'ABRIGO') return calcularAbrigo(p);
   if (p.modelo === 'SACOARENA') return calcularSacoArena(p);
   if(p.clientePuertas&&!puertaHabilitada(p))return {version:1,piezas:[],alternativasSaco:null,empates:[],uniones:[],bolsillo:null,avisos:[{codigo:'CLIENTE_SIN_REGLAS',nivel:'error',texto:fichaDePuerta(p).aviso??'Falta contrastar las reglas de este cliente.'}]};

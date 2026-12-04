@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cortina5591A, cortina5591B, cortina5863A, cortina5863B } from './__fixtures__/cortinas.ts';
-import { cambiarLleva, espejoCortina, medidaBastilla, medidasCortina, notasCortina, nuevaConfiguracionCortina, ollaosCortina, repartir, rotuloBorde, ruedasCortina } from './cortina.ts';
+import { calcularPuerta } from './calcular.ts';
+import { calcularCortina, cambiarLleva, espejoCortina, medidaBastilla, medidasCortina, notasCortina, nuevaConfiguracionCortina, ollaosCortina, repartir, rotuloBorde, ruedasCortina } from './cortina.ts';
 import { nuevaCortina } from './nuevaCortina.ts';
 
 describe('medidas de la cortina', () => {
@@ -68,5 +69,28 @@ describe('ollaos y ruedas', () => {
     const b = espejoCortina(cortina5863A());
     expect(b.cortina!.bordes.izquierda.lleva).toEqual(['union', 'ollaos']);
     expect(b.cortina!.bordes.derecha.lleva).toEqual(['atornillado']);
+  });
+});
+
+describe('piezas de la cortina', () => {
+  it('05591: empate a 2 en el rollo de 250 (A1 250, A2 58) y ollaos repartidos entre las dos', () => {
+    const r = calcularCortina(cortina5591A());
+    expect(r.avisos.filter(a => a.nivel === 'error')).toEqual([]);
+    expect(r.piezas.map(p => [p.nombre, p.ancho, p.alto, p.sinGiro ?? false])).toEqual([
+      ['Tira del empate', 153.5, 58, false], ['Lona', 153.5, 250, true]]);
+    const [tira, lona] = r.piezas;
+    expect(lona.circulosMarca!.map(c => [c.x, c.y])).toEqual([[11.5, 7], [11.5, 55.6667], [11.5, 104.3333], [11.5, 153], [11.5, 201.6667]]);
+    expect(tira.circulosMarca!.map(c => [c.x, Math.round(c.y * 10) / 10])).toEqual([[11.5, 2.3], [11.5, 51]]);
+    expect(calcularPuerta(cortina5591A()).piezas).toEqual(r.piezas);
+  });
+  it('sin empate cuando la caída cortada cabe en el rollo', () => {
+    const p = { ...cortina5591A(), rollo: 310 };
+    expect(calcularCortina(p).piezas.map(x => [x.nombre, x.alto])).toEqual([['Lona', 306]]);
+  });
+  it('avisos: confirmar, medidas y ruedas', () => {
+    const p = { ...cortina5863A(), confirmada: false, frente: 0 };
+    expect(calcularCortina(p).avisos.map(a => a.codigo)).toEqual(expect.arrayContaining(['MODELO', 'MEDIDAS']));
+    const sinRuedas = { ...cortina5863A(), cortina: { ...cortina5863A().cortina!, ruedas: { ...cortina5863A().cortina!.ruedas, cantidad: 0 } } };
+    expect(calcularCortina(sinRuedas).avisos.map(a => a.codigo)).toContain('RUEDAS');
   });
 });

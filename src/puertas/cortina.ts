@@ -1,4 +1,4 @@
-import type { BordeCortina, ConfiguracionCortina, FijacionBorde, LadoCortina, MontajeCortina, Puerta, TipoBastilla } from './tipos.ts';
+import type { AvisoPuerta, BordeCortina, ConfiguracionCortina, FijacionBorde, LadoCortina, MontajeCortina, PiezaPuerta, Puerta, ResultadoPuerta, TipoBastilla } from './tipos.ts';
 
 // Lona cortina con o sin riel (docs/modelos/cortina-riel.md; diseño en docs/superpowers/specs/2026-12-04-cortina-riel-design.md).
 // Medidas en cm. Bastillas y descuentos según el estudio de 2023-2026 y lo decidido con Iván el 03 y 04/12/2026.
@@ -143,4 +143,38 @@ export function espejoCortina(p: Puerta): Puerta {
   const c = p.cortina!, L = medidasCortina(p).ancho;
   return { ...p, cortina: { ...c, bordes: { ...c.bordes, izquierda: c.bordes.derecha, derecha: c.bordes.izquierda },
     ruedas: { ...c.ruedas, posiciones: c.ruedas.posiciones ? c.ruedas.posiciones.map(x => r(L - x)).sort((a, b) => a - b) : null } } };
+}
+
+/** Piezas de corte. Si la caída cortada no cabe en el rollo, empate a 2 cm: lona entera abajo y la tira arriba (05591). */
+export function calcularCortina(p: Puerta): ResultadoPuerta {
+  const avisos: AvisoPuerta[] = [], piezas: PiezaPuerta[] = [];
+  const res: ResultadoPuerta = { version: 1, piezas, alternativasSaco: null, empates: [], uniones: [], bolsillo: null, avisos };
+  const aviso = (codigo: string, texto: string, nivel: AvisoPuerta['nivel'] = 'error') => avisos.push({ codigo, texto, nivel });
+  const positivo = (x: number) => Number.isFinite(x) && x > 0 && x <= 5000;
+  const c = p.cortina;
+  if (!c) { aviso('CORTINA', 'Falta la configuración de la cortina: vuelve a elegir el modelo.'); return res; }
+  if (!p.confirmada) aviso('MODELO', 'Falta marcar «Confirmado con el pedido»: revisa medidas, bordes, ruedas y ollaos con la hoja.');
+  if (!positivo(p.frente) || !positivo(p.alto)) aviso('MEDIDAS', 'Faltan el ancho y la caída de la cortina (en cm).');
+  if (!Number.isInteger(p.cantidad) || p.cantidad < 1 || p.cantidad > 50) aviso('CANTIDAD', 'La cantidad de lonas iguales debe ser un entero entre 1 y 50.');
+  if (!positivo(p.rollo)) aviso('ROLLO', 'Falta el ancho del rollo de la lona.');
+  if (!p.material.trim() || !p.color.trim()) aviso('MATERIAL', 'Faltan el material o el color de la lona.');
+  if (c.bordes.arriba.lleva.includes('ruedas') && !(c.ruedas.cantidad >= 1)) aviso('RUEDAS', 'Indica cuántas ruedas lleva la lona.');
+  if (!p.of.trim() || p.of.trim().toUpperCase() === 'SIN OF') aviso('SIN_OF', 'Sin OF: se puede revisar, pero no se guardan archivos hasta poner la OF.', 'aviso');
+  if (avisos.some(a => ['MEDIDAS', 'CANTIDAD', 'ROLLO'].includes(a.codigo))) return res;
+  const m = medidasCortina(p), b = c.bordes;
+  if (!(m.caida > 0) || !(m.ancho > 0)) { aviso('MEDIDAS', 'Con el descuento y el solape la lona se queda sin medida: revisa la caída y el ancho.'); return res; }
+  const ollaos = ollaosCortina(p).map(o => ({ x: r(o.x + b.izquierda.medida), y: r(o.y + b.abajo.medida), r: REGLAS_CORTINA.radioOllao }));
+  const material = `${p.material.trim()} ${p.color.trim()}`.trim(), of = p.of.trim() || 'SIN OF';
+  const pieza = (nombre: string, alto: number, circulos: typeof ollaos, sinGiro: boolean): PiezaPuerta => ({
+    id: `${nombre === 'Lona' ? 'pano-0' : 'pano-1'}-${nombre}`, nombre, clase: 'pano', ancho: m.anchoCorte, alto, cantidad: p.cantidad,
+    material, rollo: p.rollo, of, radio: 0, contorno: [[0, 0], [m.anchoCorte, 0], [m.anchoCorte, alto], [0, alto]],
+    marcas: [], textos: [], huecos: [], circulosMarca: circulos, ...(sinGiro ? { sinGiro: true } : {}) });
+  if (m.altoCorte <= p.rollo) { piezas.push(pieza('Lona', m.altoCorte, ollaos, false)); return res; }
+  const corteTira = r(p.rollo - c.empate), altoTira = r(m.altoCorte - corteTira);
+  if (altoTira > p.rollo) aviso('NO_CABE', `La caída cortada de ${numeroCortina(m.altoCorte)} cm necesita más de un empate en el rollo de ${numeroCortina(p.rollo)} cm: prueba con un rollo más ancho.`);
+  piezas.push(pieza('Tira del empate', altoTira, ollaos.filter(o => o.y > corteTira).map(o => ({ ...o, y: r(o.y - corteTira) })), false));
+  piezas.push(pieza('Lona', p.rollo, ollaos.filter(o => o.y <= corteTira), true));
+  res.empates.push(p.rollo);
+  res.uniones.push({ altura: corteTira, solape: c.empate });
+  return res;
 }
