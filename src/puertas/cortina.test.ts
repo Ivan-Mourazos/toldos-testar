@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cortina5591A, cortina5863A } from './__fixtures__/cortinas.ts';
-import { cambiarLleva, medidaBastilla, medidasCortina, nuevaConfiguracionCortina } from './cortina.ts';
+import { cortina5591A, cortina5591B, cortina5863A, cortina5863B } from './__fixtures__/cortinas.ts';
+import { cambiarLleva, espejoCortina, medidaBastilla, medidasCortina, notasCortina, nuevaConfiguracionCortina, ollaosCortina, repartir, rotuloBorde, ruedasCortina } from './cortina.ts';
 import { nuevaCortina } from './nuevaCortina.ts';
 
 describe('medidas de la cortina', () => {
@@ -27,5 +27,46 @@ describe('medidas de la cortina', () => {
     expect(cambiarLleva(b, 'ollaos', true, true)).toMatchObject({ bastilla: 'doble', medida: 9, lleva: ['ollaos'], ollaos: { modelo: 'N14 LP', distancia: 2.5, paso: 50, desde: 0, hasta: null } });
     expect(cambiarLleva(b, 'atornillado', true, true)).toMatchObject({ bastilla: 'especial', medida: 10, lleva: ['atornillado'] });
     expect(cambiarLleva({ ...b, lleva: ['union'] }, 'union', false, true).lleva).toEqual([]);
+  });
+});
+
+describe('ollaos y ruedas', () => {
+  it('reparto: el menor número que no pasa del paso', () => {
+    expect(repartir(2.5, 294.5, 50).map(x => Math.round(x * 100) / 100)).toEqual([2.5, 51.17, 99.83, 148.5, 197.17, 245.83, 294.5]);
+  });
+  it('05591 A: 7 ollaos en la izquierda a 2,5 del borde', () => {
+    const o = ollaosCortina(cortina5591A());
+    expect(o).toHaveLength(7);
+    expect(new Set(o.map(x => x.x))).toEqual(new Set([2.5]));
+    expect([o[0].y, o[6].y]).toEqual([2.5, 294.5]);
+  });
+  it('05863 A: 6 ollaos en la unión, de 2,5 a 247,5', () => {
+    const o = ollaosCortina(cortina5863A());
+    expect(o.map(x => x.y)).toEqual([2.5, 51.5, 100.5, 149.5, 198.5, 247.5]);
+    expect(new Set(o.map(x => x.x))).toEqual(new Set([360.5]));
+  });
+  it('05591: 10 del lado de fuera, 15 de la unión y una en medio', () => {
+    expect(ruedasCortina(cortina5591A())).toEqual([10, 67.5, 125]);
+    expect(ruedasCortina(cortina5591B())).toEqual([15, 72.5, 130]);
+  });
+  it('05863: punta a 15 y repartidas desde el lado atornillado (confirmado por el comercial el 04/12)', () => {
+    expect(ruedasCortina(cortina5863A())).toEqual([116, 232, 348]);
+    expect(ruedasCortina(cortina5863B())).toEqual([15, 131, 247]);
+  });
+  it('rótulos como el plano de Jaime', () => {
+    const a = cortina5591A();
+    expect(rotuloBorde(a, 'arriba')).toBe('B.N. + 3 RUEDAS SAHECO');
+    expect(rotuloBorde(a, 'izquierda')).toBe('B.D. + 7 OLLAOS N14 LP CADA 50 CM +/- + 7 MORDAZAS');
+    expect(rotuloBorde(a, 'derecha')).toBe('B.N. + UNIÓN');
+    expect(rotuloBorde(cortina5863A(), 'izquierda')).toBe('BASTILLA 10 + ATORNILLADA A PARED');
+  });
+  it('notas: ruedas desde el lado atornillado y mordazas', () => {
+    expect(notasCortina(cortina5863A())).toContain('- ARRIBA: 3 RUEDAS DEL CLIENTE A 116, 232 Y 348 CM DEL LADO ATORNILLADO');
+    expect(notasCortina(cortina5591A())).toContain('- 7 MORDAZAS CON CINTA DE 40 CM (IZQUIERDA)');
+  });
+  it('espejo: cambia izquierda y derecha', () => {
+    const b = espejoCortina(cortina5863A());
+    expect(b.cortina!.bordes.izquierda.lleva).toEqual(['union', 'ollaos']);
+    expect(b.cortina!.bordes.derecha.lleva).toEqual(['atornillado']);
   });
 });

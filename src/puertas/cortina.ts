@@ -55,3 +55,92 @@ export function medidasCortina(p: Puerta) {
   const caida = r(p.alto - c.descuento);
   return { ancho, caida, anchoCorte: r(ancho + b.izquierda.medida + b.derecha.medida), altoCorte: r(caida + b.arriba.medida + b.abajo.medida) };
 }
+
+/** Puntos repartidos por igual de `desde` a `hasta`, el menor número que no pasa del paso (05591: 7 a 48,67). */
+export function repartir(desde: number, hasta: number, paso: number): number[] {
+  if (!(hasta > desde) || !(paso > 0)) return [r(desde)];
+  const n = Math.ceil((hasta - desde) / paso - 1e-9);
+  return Array.from({ length: n + 1 }, (_, i) => r(desde + (i * (hasta - desde)) / n));
+}
+
+/** Ollaos en coordenadas de la terminada (cm, origen abajo a la izquierda, vista por el derecho). */
+export function ollaosCortina(p: Puerta): Array<{ lado: LadoCortina; x: number; y: number }> {
+  const m = medidasCortina(p), out: Array<{ lado: LadoCortina; x: number; y: number }> = [];
+  for (const lado of LADOS_CORTINA) {
+    const b = p.cortina!.bordes[lado], o = b.ollaos;
+    if (!b.lleva.includes('ollaos') || !o) continue;
+    const largo = lado === 'arriba' || lado === 'abajo' ? m.ancho : m.caida;
+    const hasta = Math.min(largo, o.hasta ?? largo);
+    for (const t of repartir(o.desde + o.distancia, hasta - o.distancia, o.paso)) {
+      out.push(lado === 'izquierda' ? { lado, x: o.distancia, y: t } : lado === 'derecha' ? { lado, x: r(m.ancho - o.distancia), y: t }
+        : lado === 'abajo' ? { lado, x: t, y: o.distancia } : { lado, x: t, y: r(m.caida - o.distancia) });
+    }
+  }
+  return out;
+}
+
+export function ladoFijo(p: Puerta): 'izquierda' | 'derecha' | null {
+  const b = p.cortina!.bordes, iz = b.izquierda.lleva.includes('atornillado'), de = b.derecha.lleva.includes('atornillado');
+  return iz === de ? null : iz ? 'izquierda' : 'derecha';
+}
+
+/** Ruedas en x desde la izquierda de la terminada. Con un lado atornillado, punta a 15 y el resto repartidas desde
+ * el lado fijo (05863); sin lado fijo, 10 y 15 en los extremos, 15 en la unión (05591). */
+export function ruedasCortina(p: Puerta): number[] {
+  const c = p.cortina!, L = medidasCortina(p).ancho, n = Math.max(0, Math.round(c.ruedas.cantidad));
+  if (!c.bordes.arriba.lleva.includes('ruedas') || n === 0) return [];
+  if (c.ruedas.posiciones?.length) return [...c.ruedas.posiciones].sort((a, b) => a - b);
+  const fijo = ladoFijo(p), R = REGLAS_CORTINA.ruedas;
+  if (fijo) {
+    const d = Array.from({ length: n }, (_, i) => r(((i + 1) * (L - R.punta)) / n));
+    return (fijo === 'izquierda' ? d : d.map(x => r(L - x))).sort((a, b) => a - b);
+  }
+  const unionIz = c.bordes.izquierda.lleva.includes('union');
+  const iz = unionIz ? R.extremoUnion : R.extremo, de = unionIz ? R.extremo : R.extremoUnion;
+  if (n === 1) return [r(L / 2)];
+  return Array.from({ length: n }, (_, i) => r(iz + (i * (L - iz - de)) / (n - 1)));
+}
+
+const ABREVIATURA: Record<TipoBastilla, string> = { normal: 'B.N.', doble: 'B.D.', corte: 'AL CORTE', especial: '' };
+const NOMBRE_LADO: Record<LadoCortina, string> = { arriba: 'ARRIBA', abajo: 'ABAJO', izquierda: 'IZQUIERDA', derecha: 'DERECHA' };
+const ollaosDeLado = (p: Puerta, lado: LadoCortina) => ollaosCortina(p).filter(o => o.lado === lado).length;
+export const mordazasDeLado = (p: Puerta, lado: LadoCortina) => p.cortina!.bordes[lado].mordazas?.cantidad ?? ollaosDeLado(p, lado);
+
+/** Rótulo del borde en el plano, como los de la oficina (AR.26.05591). */
+export function rotuloBorde(p: Puerta, lado: LadoCortina): string {
+  const c = p.cortina!, b = c.bordes[lado];
+  const partes = [b.bastilla === 'especial' ? `BASTILLA ${numeroCortina(b.medida)}` : ABREVIATURA[b.bastilla]];
+  if (b.lleva.includes('ruedas')) partes.push(`${c.ruedas.cantidad} RUEDAS ${c.ruedas.marca}${c.ruedas.doble ? ' DOBLES' : ''}`);
+  if (b.lleva.includes('ollaos') && b.ollaos) partes.push(`${ollaosDeLado(p, lado)} OLLAOS ${b.ollaos.modelo} CADA ${numeroCortina(b.ollaos.paso)} CM +/-`);
+  if (b.lleva.includes('mordazas')) partes.push(`${mordazasDeLado(p, lado)} MORDAZAS`);
+  if (b.lleva.includes('atornillado')) partes.push('ATORNILLADA A PARED');
+  if (b.lleva.includes('union')) partes.push('UNIÓN');
+  if (b.lleva.includes('bolsaTubo')) partes.push('BOLSA DE TUBO');
+  if (b.lleva.includes('velcro')) partes.push('VELCRO');
+  if (b.lleva.includes('tiraOjetes')) partes.push('TIRA CON OJETES');
+  return partes.join(' + ');
+}
+
+const lista = (xs: number[]) => xs.length < 2 ? xs.map(numeroCortina).join('') : `${xs.slice(0, -1).map(numeroCortina).join(', ')} Y ${numeroCortina(xs.at(-1)!)}`;
+
+/** Notas del plano: ruedas, mordazas y la nota libre de la ficha. */
+export function notasCortina(p: Puerta): string[] {
+  const c = p.cortina!, notas: string[] = [], ruedas = ruedasCortina(p), fijo = ladoFijo(p);
+  if (ruedas.length) {
+    const L = medidasCortina(p).ancho, desde = fijo === 'derecha' ? ruedas.map(x => r(L - x)).sort((a, b) => a - b) : ruedas;
+    notas.push(`- ARRIBA: ${ruedas.length} RUEDAS ${c.ruedas.marca}${c.ruedas.doble ? ' DOBLES' : ''} A ${lista(desde)} CM ${fijo ? 'DEL LADO ATORNILLADO' : 'DESDE LA IZQUIERDA'}`);
+  }
+  for (const lado of LADOS_CORTINA) {
+    const b = c.bordes[lado];
+    if (b.lleva.includes('mordazas')) notas.push(`- ${mordazasDeLado(p, lado)} MORDAZAS CON CINTA DE ${numeroCortina(b.mordazas?.largoCinta ?? REGLAS_CORTINA.largoCinta)} CM (${NOMBRE_LADO[lado]})`);
+  }
+  for (const linea of (p.notaPlano ?? '').split('\n').map(x => x.trim()).filter(Boolean)) notas.push(linea.toUpperCase());
+  return notas;
+}
+
+/** La otra lona de la pareja: izquierda y derecha cambiadas; las ruedas a mano, en espejo. */
+export function espejoCortina(p: Puerta): Puerta {
+  const c = p.cortina!, L = medidasCortina(p).ancho;
+  return { ...p, cortina: { ...c, bordes: { ...c.bordes, izquierda: c.bordes.derecha, derecha: c.bordes.izquierda },
+    ruedas: { ...c.ruedas, posiciones: c.ruedas.posiciones ? c.ruedas.posiciones.map(x => r(L - x)).sort((a, b) => a - b) : null } } };
+}
