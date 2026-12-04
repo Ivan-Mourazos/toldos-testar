@@ -138,7 +138,9 @@ naranja rollo 250, empate 2 (A1 250, A2 58), 4,23 ML; 7 mordazas con cinta de
 ruedas). Terminada 363 × 321,5; cortada 382 × 330,5. Arriba B.N. 4,5 + 3
 ruedas del cliente a 116, 232 y 348 desde el lado atornillado (confirmado por
 el comercial el 04/12); abajo B.N. 4,5; lado de fuera atornillado, bastilla
-10; unión B.D. 9 + 6 ollaos N14 LP de 2,5 a 250 desde abajo (cada 49,5).
+10; unión B.D. 9 + 6 ollaos N14 LP en el tramo de 0 a 250 desde abajo: el
+primero y el último a 2,5 de los extremos del tramo, como en el 05591 (de 2,5
+a 247,5, cada 49).
 Empate a 2 cm.
 
 Pruebas de lógica (vitest) para terminada, cortada, ollaos, ruedas, espejo y
