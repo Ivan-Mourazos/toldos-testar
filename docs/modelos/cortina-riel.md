@@ -748,6 +748,15 @@ Orientación: «REVÉS» rotulado en 150 pedidos y «DERECHO» en 85 (en el
   varias dan el mismo consumo? Para el 05591 y el 05863 se usa el rollo de
   250 cm de sus datos de contraste.
 
+- **Q-CR09 · Cantidad y tramos en RPS.** Cuando la línea indica varios
+  tramos y una cantidad mayor que uno, ¿cuántos conjuntos completos se
+  piden? Se propone un conjunto con los tramos descritos y se avisa para
+  comprobar la cantidad antes de confirmar.
+- **Q-CR10 · Lona de stock en RPS.** El 05591 pide «PVC 580 ignífugo M2,
+  color naranja» y el plano especifica VIP-FR. ¿Qué referencias de stock
+  corresponden a cada descripción comercial? La importación conserva la
+  calidad y el color del texto para que OT confirme la bobina.
+
 ## 14. Entrega y reproducción
 
 Desde la raíz del worktree, con Node y las dependencias del repo instaladas.

@@ -2,6 +2,7 @@ import { materialesAbrigo } from './abrigo.ts';
 import { nuevaPuerta } from './calcular.ts';
 import { REGLAS_SYSTEM_DOCK } from './systemDock.ts';
 import { araujoDesdeRps } from './araujoRps.ts';
+import { cortinasDesdeRps } from './cortinaRps.ts';
 import { fichaPorCodigo } from './clientes.ts';
 import { nuevaPuertaDeCliente } from './nuevaPuertaCliente.ts';
 import type { ModeloPuerta, ParteAbrigo, Puerta } from './tipos.ts';
@@ -30,6 +31,12 @@ export function puertasDesdeRps(lineas: LineaPuertaRps[], { clienteCodigo = '' }
   const pedidoAbrigo = ficha.id==='portanova' && (lineas.some(l=>/\bABRIGOS?\b/i.test(l.comentario))
     || lineas.some(l=>l.articulo.trim()==='LONAPLNORECTANG' && /3\s*MM/i.test(l.comentario) && /\d\s*\/\s*\d/.test(l.comentario)));
   for (const l of lineas) {
+    const cortinas = cortinasDesdeRps(l);
+    if (cortinas) {
+      puertas.push(...cortinas.puertas);
+      avisos.push(...cortinas.avisos);
+      continue;
+    }
     const articulo = l.articulo.trim().toUpperCase();
     if (pedidoAbrigo) {
       const parte:ParteAbrigo|undefined = articulo==='LONARECTANGULARO'?'frente':articulo==='LONAPLNORECTANG'?'laterales':
