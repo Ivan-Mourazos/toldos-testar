@@ -734,22 +734,18 @@ en la comprobación de stock.
 
 ### Cortinas de lona con riel y sin riel
 
-- **Q-CR01.** Al pedir ancho y caída, ¿cómo indicamos si son del hueco o de la
-  lona acabada? ¿Cómo se anota una lona con dos alturas o un «+10» como el
-  de Portanova?
-- **Q-CR02.** ¿Qué descuento de caída usamos para cada riel y rueda (simple o
-  doble), y qué parte depende de la altura libre o del montaje? ¿Puede quedar
-  ya descontado en las medidas que da Comercial?
-- **Q-CR03.** ¿Desde qué lado miramos la lona para escribir izquierda y derecha?
-  ¿Qué bastilla ofrecemos de partida en cada borde? Confirmar 4,5 y 9 cm,
-  cuándo usar 5, 8 o 10 cm, y cómo indicar fijación atornillada o al corte.
-- **Q-CR04.** Si un borde lleva ollaos, ¿qué referencia, distancia al borde,
-  distancia desde las esquinas y paso máximo corresponden a cada fijación?
-  ¿Cuándo se reparten por igual, se usa una tira con ojetes o se fijan
-  posiciones una a una? Confirmar también el reparto de ruedas extremas.
-- **Q-CR05.** Al dividir una cortina, ¿qué lona monta sobre la otra y cuántos
-  centímetros se añaden a cada borde? ¿Cuándo va velcro, de qué ancho, y qué
-  cara lleva el bravo y el suave?
+- **Q-CR01 · contestada el 04/12.** Unas veces dan el hueco y otras la lona:
+  la ficha lleva el selector «medida del hueco / medida de la lona».
+- **Q-CR02 · contestada el 04/12.** Depende del montaje (expediente, 13.1).
+  Por defecto −3 con riel Saheco directo, siempre editable.
+- **Q-CR03 · contestada el 04/12.** El dibujo se ve por el derecho; de ahí
+  salen izquierda y derecha. Las bastillas se eligen por borde con 4,5 y 9
+  (con riel) y 5 (sin riel) como habituales.
+- **Q-CR04 · ruedas contestadas el 04/12.** Las pone la oficina: fija a un
+  lado → punta a 15 cm y resto repartidas desde el lado fijo; sin lado fijo,
+  repartidas. Sigue abierto el modelo y paso de los ollaos.
+- **Q-CR05 · contestada el 04/12.** Como el 05591: 5 cm más en cada lona en la
+  unión; da igual cuál monte encima. Velcro, cuando lo pida el pedido.
 - **Q-CR06.** ¿Cuándo hay que pedir riel nuevo, cuándo se reutiliza el del
   cliente y cuándo se suministran solo ruedas? Para el primer pedido de prueba,
   confirmar qué referencias de riel, ruedas, tubos, cintas y herrajes reserva OT.

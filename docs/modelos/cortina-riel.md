@@ -602,8 +602,8 @@ Sin observación con ese detalle.
 | ID | Observación | Consecuencia para el cálculo |
 | --- | --- | --- |
 | R01 | El ancho del conjunto, el ancho de cada lona y el del riel son medidas distintas. AR.26.05591 mide 270 cm de hueco y el riel mide 270 cm, pero las dos lonas acaban en 140 cm | Guardar ambos anchos y el solape por lado. El corte parte de cada lona acabada |
-| R02 | Con riel se repiten 7 cm y 3 cm de descuento. Saheco aparece con ambos, y con 0 y 3,5 cm. En ruedas dobles aparecen 7 cm en AR.24.03293 y AR.26.05491, y 3 cm en AR.24.01088 | Confirmar descuento en cada pedido. Registrar marca, rueda, riel y tipo de medida antes de usar una tabla de descuentos |
-| R03 | Jaime figura con 3, 7 y 0 cm. Alberto figura con 10, 7 y 0 cm. En los cruces por cliente hay grupos pequeños y pedidos con medidas de distinta naturaleza | La muestra documenta variación. Hace falta el detalle de montaje para probar qué factor explica cada descuento |
+| R02 | El descuento depende del montaje del riel (segunda vuelta, 04/12, sección 13.1): Saheco directo −3 a −3,5; Saheco soldado a tubo 4×4 o con escuadras, o ruedas dobles, −7; riel Torres −10; ganchos de Equipos Lagos −4; 0 si la medida ya es de la lona | Selector de montaje que propone el descuento. **Iván (04/12): −3 por defecto con Saheco directo, siempre editable** (en el 05863 −3,5 porque midió las ruedas) |
+| R03 | La variación por técnico de la primera vuelta se explica por el montaje de cada pedido, no por el técnico | No hace falta tabla por técnico |
 | R04 | Sin riel domina la coincidencia entre caída pedida y terminada en las plantas comparables. Persisten casos con diferencias y con ruedas, como AR.25.04427 | 0 cm se puede sugerir tras confirmar que la entrada es medida acabada |
 | R05 | Con riel, 4,5 y 9 cm están bien representados y AR.23.01187, AR.23.06538 y AR.23.06749 documentan 10 cm arriba. Sin riel se repite 5 cm arriba y en ambos laterales | La bastilla y el ancho se editan por borde. Mostrar medidas habituales y permitir otras explícitas |
 | R06 | Los ollaos de AR.26.05591 llevan 50 cm nominales y 48,66–48,67 cm dibujados. Otros planos indican 70 o 100 cm. Se leen distancias al borde de 1 a 2,5 cm | Diferenciar paso objetivo y separación real. Permitir reparto entre dos posiciones extremas o lista de posiciones |
@@ -699,6 +699,46 @@ Las preguntas Q-CR01 a Q-CR07 están en
 [dudas abiertas](./dudas-abiertas.md#cortinas-de-lona-con-riel-y-sin-riel).
 Cubren significado de las medidas, descuento, vista y bastillas, reparto de
 ollaos y ruedas, solape y velcro, suministro, y corte de cristal y de bobina.
+
+Respuestas de Iván (04/12/2026):
+
+- **Medidas (Q-CR01).** Unas veces dan el hueco y otras la lona. La ficha
+  lleva un selector «medida del hueco / medida de la lona».
+- **Descuento (Q-CR02).** Se miró en pedidos (13.1). Por defecto −3 con riel
+  Saheco directo, editable en cada pedido.
+- **Lados (Q-CR03).** El dibujo de la lona se ve por el derecho (la cara
+  buena); de ahí salen izquierda y derecha. El corte rotula DERECHO o REVÉS.
+- **Ruedas (Q-CR04).** Las posiciones las pone la oficina. Si la lona va fija
+  a un lado, la rueda de la punta va a 15 cm y el resto repartidas desde el
+  lado fijo. Si no va fija a ningún lado, repartidas.
+- **Solape (Q-CR05).** Como el 05591: 5 cm más en cada lona en el lado de la
+  unión; da igual cuál monte encima.
+
+### 13.1 Segunda vuelta: descuento y orientación (04/12)
+
+Script: [descuento.mjs](../../scripts/cortina-riel/descuento.mjs). Compara la
+caída pedida en RPS con la cota (DIMENSION) terminada más cercana por debajo
+(hasta 12 cm) en los DXF de 2023-2026. 114 lonas con riel medidas. Después se
+leyeron los rótulos de riel y ruedas de los planos que se salían.
+
+| Montaje según el rótulo del plano | Descuento | Casos | Ejemplos |
+| --- | ---: | ---: | --- |
+| Riel Saheco directo a techo o pared, ruedas simples | 3 a 3,7 | ~30 (15 en 3) | AR.26.05591, AR.23.00014, AR.25.05257 |
+| Riel Saheco soldado a tubo 4×4 o con escuadras | 7 | ~8 | AR.26.00363, AR.26.00197, AR.25.05258, AR.24.03964 |
+| Ruedas dobles Saheco | 7 | 4 | AR.26.05491, AR.26.05219, AR.24.03293 |
+| Riel Torres (riel 40) | 10 | 2 | AR.23.01853, AR.24.06833 |
+| Equipos Lagos, ganchos corazón y eses | 4 | 16 lonas | AR.26.03116, AR.25.02122 |
+| Medida ya de la lona | 0 | ~6 | AR.26.00232, AR.24.06329 |
+
+AR.26.02342 y AR.26.01979 (Fernández Cabado) dan 7 y el plano solo dice
+«ruedas Saheco»; ese cliente suele llevar dobles. Quedan sueltos sin explicar
+(4, 6 y 9 cm), menos de 15 lonas.
+
+Rótulos de ruedas: se repite «primeras a 15 cm de las esquinas, resto
+repartidas cada 50 a 63 cm» (AR.26.00197, AR.25.02678); también 10 y 20 cm.
+
+Orientación: «REVÉS» rotulado en 150 pedidos y «DERECHO» en 85 (en el
+05591, en el corte). «LONAS VISTAS POR DERECHO» en AR.26.00271 y AR.23.04197.
 
 ## 14. Entrega y reproducción
 
