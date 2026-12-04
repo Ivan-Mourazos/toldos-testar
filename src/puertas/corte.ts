@@ -5,6 +5,7 @@ import { estirarAlBorde } from '../domain/corteLona/estirarAlBorde.js';
 import { anchoArial } from '../domain/corteLona/texto.js';
 import { sacosEnRectangulos, valorarSacos } from '../domain/corteLona/colocacion.js';
 import { calcularPuerta } from './calcular.ts';
+import { esCortina } from './cortina.ts';
 import { cortarSystemDock, medidaSystemDock } from './systemDock.ts';
 import { rotulosAbrigo } from './rotulosAbrigo.ts';
 import { cortarSacosArena } from './sacoArena.ts';
@@ -568,6 +569,7 @@ function colocar(
   presupuesto: PresupuestoCorte,
   ofStock?: string,
   esAraujo: (id: string) => boolean = () => false,
+  esPiezaCortina: (id: string) => boolean = () => false,
 ): CortePuertas[] {
   const grupos = new Map<string, PiezaPuerta[]>();
   const variasPuertasAraujo=new Set(piezas.filter(p=>esAraujo(p.id)).map(p=>p.id.split(':')[0])).size>1;
@@ -577,7 +579,8 @@ function colocar(
     }
     // Las muestras auxiliares de Araujo pertenecen a su puerta, aunque compartan material y OF.
     const puertaMuestra=esAraujo(p.id)&&(p.clase==='cristal'||p.clase==='saco')?p.id.split(':')[0]:'';
-    const k = JSON.stringify([p.material, p.rollo, puertaMuestra, p.abrigo?.capa]);
+    // Los ollaos de cortina se dibujan por el derecho, como en el 05591.
+    const k = JSON.stringify([p.material, p.rollo, puertaMuestra, p.abrigo?.capa, esPiezaCortina(p.id)]);
     const g = grupos.get(k) ?? [];
     g.push(puertaMuestra&&variasPuertasAraujo&&p.alto<=p.rollo?{...p,sinGiro:true}:p);
     grupos.set(k, g);
@@ -701,6 +704,7 @@ function colocar(
       if (largoDe(horizontal) <= largo) ({ sitios: seleccionadas, largo } = situarColumnas(horizontal));
     }
     const primerPano = seleccionadas.find(s => s.t.pieza.clase === 'pano');
+    const porElDerecho = esPiezaCortina(grupo[0].id);
     for (const s of seleccionadas) {
       colocadas.push({ pieza: s.t.pieza, x: s.x, y: s.y, girada: s.t.girada });
       dibujarPieza(entidades, s.t.pieza, s.x, s.y, s.t.girada, codigosPano.get(s.t.pieza.id), !esEnrollable(s.t.pieza.id),
@@ -708,7 +712,7 @@ function colocar(
         s === primerPano && esAraujo(s.t.pieza.id), esAraujo(s.t.pieza.id));
     }
     // Solo en la lona de la puerta (la de los paños) y en el corte principal: no en el transparente ni en el saco.
-    if (!grupo[0].abrigo && ofStock && opcion === 'principal' && grupo.some(p => p.clase === 'pano')) {
+    if (!porElDerecho && !grupo[0].abrigo && ofStock && opcion === 'principal' && grupo.some(p => p.clase === 'pano')) {
       const ocupadas = seleccionadas.map(s => ({ x: s.x, y: s.y, ancho: mm(s.t.girada ? s.t.pieza.alto : s.t.pieza.ancho), hueco: s.t.h }));
       colocadas.push(...sacosDeStock(ocupadas, rollo, ofStock, entidades, grupo[0].material, grupo[0].rollo));
     }
@@ -722,7 +726,8 @@ function colocar(
     // los paños se corta por el revés: va en el mismo renglón que el material y del mismo tamaño, porque es muy
     // importante y antes se veía poco (Iván, 06/11/2026). El corte principal no lleva «CORTE».
     const santaPau = grupo.every(p=>p.id.includes(':santapau-'));
-    const porElReves = !grupo[0].abrigo && Boolean(primerPano) && !esAraujo(primerPano!.t.pieza.id) && !santaPau;
+    const porElReves = !porElDerecho && !grupo[0].abrigo && Boolean(primerPano) && !esAraujo(primerPano!.t.pieza.id) && !santaPau;
+    const cara = porElDerecho ? 'CORTAR POR EL DERECHO' : porElReves ? 'CORTAR POR EL REVÉS' : '';
     const rotuloMaterial = santaPau
       ? grupo[0].clase==='saco'&&grupo[0].sacoDiagonalesAmarillas?'SACO 900 GR AMARILLO/NEGRO':grupo[0].material
       : [grupo[0].material, ...(opcion === 'principal' ? [] : [titulo])].join(' · ');
@@ -732,8 +737,8 @@ function colocar(
     // (Iván, 06/11/2026). Cuenta también los sacos de stock que rellenan el rollo.
     const ocupado = Math.min(rollo, Math.max(0, ...colocadas.map(t => t.y + mm(t.girada ? t.pieza.ancho : t.pieza.alto))));
     const base = esAraujo(grupo[0].id) ? rollo + 250 : (ocupado || rollo) + 120;
-    entidades.textos.push({ capa: 'texto', x: 0, y: base + (porElReves ? RENGLON_TITULO_MM : 0), h: grupo[0].abrigo ? Math.min(400,largo*.95/anchoArial(rotuloMaterial,1)) : TITULO_MATERIAL_MM, valor: rotuloMaterial });
-    if (porElReves) entidades.textos.push({ capa: 'texto', x: 0, y: base, h: TITULO_MATERIAL_MM, valor: 'CORTAR POR EL REVÉS' });
+    entidades.textos.push({ capa: 'texto', x: 0, y: base + (cara ? RENGLON_TITULO_MM : 0), h: grupo[0].abrigo ? Math.min(400,largo*.95/anchoArial(rotuloMaterial,1)) : TITULO_MATERIAL_MM, valor: rotuloMaterial });
+    if (cara) entidades.textos.push({ capa: 'texto', x: 0, y: base, h: TITULO_MATERIAL_MM, valor: cara });
     fusionarCortesPuertas(entidades, primerPano && !grupo[0].abrigo ? rollo : undefined, grupo[0].abrigo?.capa);
     return corteSanta&&corteSanta.largo<=largo?corteSanta:{ material: grupo[0].material, anchoRollo: rollo, largo, opcion, entidades, colocadas };
   }
@@ -787,6 +792,8 @@ export function generarCortePuertas(
   const esAraujo=(id:string)=>araujos.some(prefijo=>id.startsWith(prefijo));
   const autorreparables = pedido.elementos.filter(e => e.input.modelo === 'PUERTAUTO').map(e => `${e.id}:`);
   const esAutorreparable = (idPieza: string) => autorreparables.some(prefijo => idPieza.startsWith(prefijo));
+  const cortinas = pedido.elementos.filter(e => esCortina(e.input)).map(e => `${e.id}:`);
+  const esPiezaCortina = (id: string) => cortinas.some(prefijo => id.startsWith(prefijo));
   // El saco inclinado se corta con su lado largo recto con el rollo (Iván, 23/10/2026, AR2605035).
   const principal = resultados.flatMap(r => r.piezas).map(enderezarSaco).map(invertirPanoInclinado);
   const entero = resultados.flatMap(r => r.alternativasSaco?.entero ?? []).map(enderezarSaco);
@@ -801,7 +808,7 @@ export function generarCortePuertas(
   const cortes = [
     ...cortarSacosArena(sacosArena),
     ...cortarSystemDock(systemDock).map(c => { fusionarCortesPuertas(c.entidades, c.anchoRollo); return c; }),
-    ...colocar(principal.filter(p => !deSystemDock.has(p.id)&&!deSacoArena.has(p.id)), 'principal', codigosPano, esEnrollable, esAutorreparable, presupuesto, ofStockSacos, esAraujo),
+    ...colocar(principal.filter(p => !deSystemDock.has(p.id)&&!deSacoArena.has(p.id)), 'principal', codigosPano, esEnrollable, esAutorreparable, presupuesto, ofStockSacos, esAraujo, esPiezaCortina),
     ...colocar(entero, 'saco-entero', codigosPano, esEnrollable, esAutorreparable, presupuesto),
     ...colocar(partido, 'saco-partido', codigosPano, esEnrollable, esAutorreparable, presupuesto),
   ];

@@ -5,6 +5,7 @@ import { codigoPedido, ErrorPedidoRemolques, validarClienteRps } from "../../rem
 import type { ResumenElemento, ResumenPedido } from "../../remolques/flujo/tipos.ts";
 import { anioDelPlanteamiento } from "../../remolques/salida/nombre-pdf.ts";
 import { calcularPuerta, MODELOS_PUERTAS } from "../calcular.ts";
+import { esCortina } from "../cortina.ts";
 import type { PedidoPuertas, Puerta } from "../tipos.ts";
 import {
   TIPO_PEDIDO_PUERTAS,
@@ -19,6 +20,7 @@ export const PUERTA_NOUNS = { one: "puerta", many: "puertas", none: "El pedido n
 export function nombresElementosPuertas(pedido: Pick<PedidoPuertas, "elementos">) {
   if(pedido.elementos.length&&pedido.elementos.every(e=>e.input.modelo==='ABRIGO')) return {one:'línea de abrigo',many:'líneas de abrigo',none:'El pedido no tiene líneas de abrigo.',femenino:true};
   if(pedido.elementos.length&&pedido.elementos.every(e=>e.input.modelo==='SACOARENA')) return {one:'saco confeccionado',many:'sacos confeccionados',none:'El pedido no tiene sacos confeccionados.',femenino:false};
+  if(pedido.elementos.length&&pedido.elementos.every(e=>esCortina(e.input))) return {one:'lona cortina',many:'lonas cortina',none:'El pedido no tiene lonas cortina.',femenino:true};
   return pedido.elementos.length && pedido.elementos.every(e => e.input.modelo === 'SYSTEMDOCK')
     ? { one: 'lona System Dock', many: 'lonas System Dock', none: 'El pedido no tiene lonas System Dock.', femenino: true }
     : PUERTA_NOUNS;

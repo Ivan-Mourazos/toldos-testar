@@ -5,6 +5,9 @@ import { retocarPortanova } from './retoquesPortanova.js';
 import { dibujarVentanasPlano } from './ventanasPlano.ts';
 import { notaPlanoApilable, rotuloEntradaApilable, ventanalesApilable } from './ventanalesApilable.ts';
 import { dibujarSacoConfeccionado, dibujarOpcionesSacoArena } from './planoSacoArena.ts';
+import { dibujarCortina } from './planoCortina.ts';
+import { esCortina } from './cortina.ts';
+import { awningLetter } from '../domain/awningCompleteness.js';
 import { escribirDxfPlano } from '../domain/corteLona/presentacion.js';
 import { anchoArial, textoSeguro } from '../domain/corteLona/texto.js';
 import { alturasTubos, calcularPuerta, desfaseCintas } from './calcular.ts';
@@ -313,6 +316,7 @@ function alzadoAbrigo(puertas: Puerta[]) {
 export function dibujarAlzadoTaller(p: Puerta, letra: string, identificar = false): { lienzo: Lienzo; zona: Zona } {
   if (p.modelo === 'ABRIGO') return alzadoAbrigo([p]);
   if (p.modelo === 'SACOARENA') return dibujarSacoConfeccionado(p);
+  if (esCortina(p)) return dibujarCortina(p, letra);
   if (p.modelo === 'PUERTAENR') return dibujarAlzadoEnrollable(p, letra, identificar);
   const l = vacio(), F = p.frente, H = p.alto, ple = p.modelo === 'PUERTAPLE', r = calcularPuerta(p);
   const escuadrado = llevaEscuadrado(p), margen = escuadrado ? 1 : 0;
@@ -622,7 +626,7 @@ export function dibujarAlzadoTaller(p: Puerta, letra: string, identificar = fals
 const esMuestra = (c: CortePuertas) => c.colocadas.every(t => ['saco', 'cristal'].includes(t.pieza.clase));
 
 function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, anchoMuestras = Infinity): { lienzo: Lienzo; zona: Zona; zonasVista: Zona[]; piezasVista: Zona[]; filas: FilaCorte[] } {
-  const l = vacio(); let techo = 0, anchoMax = 250;
+  const l = vacio(); let techo = 0, anchoMax = 250, techoZona = 45;
   let anchoSinRestos = 250, fondoMuestras = 45, anchoMuestrasVisto = 0;
   const zonasRollos: Zona[] = [];
   const piezasVista: Zona[] = [];
@@ -756,14 +760,20 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
       anchoMax = Math.max(anchoMax, r.hasta);
       zonasRestos.push({ x0: restos.x0 - 20, x1: r.hasta + 25, y0: restos.y0 - 64, y1: restos.y1 + 65 });
     }
-    anchoSinRestos = Math.max(anchoSinRestos, c.largo / 10);
-    zonasRollos.push({ x0: -70, x1: c.largo / 10 + 35, y0: yc - 66, y1: techo + 45 });
-    anchoMax = Math.max(anchoMax, (c.extensionDibujo ?? c.largo) / 10);
+    const filaCortina = c.colocadas.some(({ pieza }) => pedido.elementos.some(e => esCortina(e.input) && puertaDe(pieza) === e.id));
+    const titulos = filaCortina ? textosFuera(c) : [];
+    // Los dos renglones deben entrar completos en la ventana CORTE.
+    const limiteSuperior = Math.max(techo + 45, ...titulos.map(t => yc + (t.y + t.h) / 10 + 10));
+    const anchoFila = Math.max(c.largo / 10, ...titulos.map(t => (t.x + anchoArial(t.valor, t.h)) / 10));
+    anchoSinRestos = Math.max(anchoSinRestos, anchoFila);
+    zonasRollos.push({ x0: -70, x1: anchoFila + 35, y0: yc - 66, y1: limiteSuperior });
+    anchoMax = Math.max(anchoMax, anchoFila, (c.extensionDibujo ?? c.largo) / 10);
+    techoZona = Math.max(techoZona, limiteSuperior);
     filas.push({ y0: yc - 45, y1: techo + 40, evitar: [c.largo / 20],
       piezas: c.colocadas.map(t => [t.x / 10, t.x / 10 + (t.girada ? t.pieza.alto : t.pieza.ancho)] as [number, number]) });
     techo = yc - 100 - SEPARACION_EXTRA_FILAS;
   }
-  const zona = { x0: -70, x1: anchoMax + 35, y0: techo + 45, y1: 45 };
+  const zona = { x0: -70, x1: anchoMax + 35, y0: techo + 45, y1: techoZona };
   const principal = { ...zona, x1: anchoSinRestos + 35 };
   // Si otro rollo llega más lejos, su caja conjunta incluiría los restos del rollo más corto.
   // Se encuadra cada rollo completo por separado en ese caso.
@@ -807,18 +817,19 @@ function repartirHojaPortanova(zonas: Zona[], puertas: Zona[], sinGiro: boolean,
 
 export function escribirPlanoTaller(pedido: PedidoPuertas, cortes: CortePuertas[], cabecera: { cliente: string; tecnico: string; revisor: string; fecha: string }) {
   const conSacosArena=pedido.elementos.some(e=>e.input.modelo==='SACOARENA');
+  const soloCortinas = pedido.elementos.length > 0 && pedido.elementos.every(e => esCortina(e.input));
   const l = vacio(); let cursor = 0, abajo = 0, arriba = 0, izquierda = -65;
   const zonasPuertas: Zona[] = [];
   const soloAbrigo=pedido.elementos.length>0&&pedido.elementos.every(e=>e.input.modelo==='ABRIGO');
   for (const [i, e] of (soloAbrigo?pedido.elementos.slice(0,1):pedido.elementos).entries()) {
-    const d = soloAbrigo?alzadoAbrigo(pedido.elementos.map(e=>e.input)):dibujarAlzadoTaller(e.input, String.fromCharCode(65 + i), pedido.elementos.length > 1), dx = i ? cursor - d.zona.x0 : 0;
+    const d = soloAbrigo?alzadoAbrigo(pedido.elementos.map(e=>e.input)):dibujarAlzadoTaller(e.input, awningLetter(i), pedido.elementos.length > 1), dx = i ? cursor - d.zona.x0 : 0;
     sumarLienzo(l, d.lienzo, dx); cursor = dx + d.zona.x1 + ENTRE_PUERTAS;
     izquierda = Math.min(izquierda,dx+d.zona.x0);
     let suelo = d.zona.y0;
     // Solo la nota que el técnico quiera ver en el plano; el texto de RPS sobraba (Iván, 23/10/2026).
     // En las enrollables la nota va en su alzado (la de los cachos, de serie con ventanal).
     const notaPlano = e.input.modelo === 'PUERTAPLE' ? notaPlanoApilable(e.input) : e.input.notaPlano ?? '';
-    if (e.input.modelo !== 'PUERTAENR' && notaPlano.trim()) {
+    if (e.input.modelo !== 'PUERTAENR' && !esCortina(e.input) && notaPlano.trim()) {
       let actual = '';
       const lineas: string[] = [], ancho = d.zona.x1 - d.zona.x0;
       for (const palabra of textoSeguro(`OBSERVACIONES: ${notaPlano}`).split(/\s+/)) {
@@ -834,7 +845,8 @@ export function escribirPlanoTaller(pedido: PedidoPuertas, cortes: CortePuertas[
   }
   const zonaM = (z: Zona, x: number, y: number): Zona => ({ x0: x + z.x0 / 100, x1: x + z.x1 / 100, y0: y + z.y0 / 100, y1: y + z.y1 / 100 });
   const za = zonaM({ x0: izquierda, x1: cursor - ENTRE_PUERTAS, y0: abajo, y1: arriba }, 100, 100);
-  const portanova = esClientePortanova(pedido, cabecera.cliente);
+  // La plantilla de Puertas de Portanova lleva instrucciones fijas de sacos y entradas de tubo.
+  const portanova = !soloCortinas && esClientePortanova(pedido, cabecera.cliente);
   const zonasHoja = zonasPuertas.map(z => zonaM(z, 100, 100));
   const sinGiro = conSacosArena || soloAbrigo;
   const largo = Math.max(0, ...cortes.filter(c => !esMuestra(c)).map(c => c.largo / 10));
@@ -861,5 +873,5 @@ export function escribirPlanoTaller(pedido: PedidoPuertas, cortes: CortePuertas[
     ...(reparto ? presentacionPortanova(pedido, cabecera, { toldos: za }, reparto, rotulos?.textosPapel ?? []) : {}),
   }, { pedido: pedido.orderCode, of: soloAbrigo?'VARIAS':unicos(ps.map(p => p.of)), cliente: textoSeguro(cabecera.cliente), tecnico: textoSeguro(cabecera.tecnico),
     revisor: textoSeguro(cabecera.revisor), fecha: cabecera.fecha.split('-').reverse().map((v, i) => i === 2 ? v.slice(2) : v).join('/'), pagina: '1/1',
-    material: textoSeguro(unicos(ps.map(p => `${p.material} ${p.color}`))), subtitulo: soloAbrigo?'MEDIDAS EN CM · ABRIGO':ps.every(p=>p.modelo==='SACOARENA')?'MEDIDAS EN CM · SACO CONFECCIONADO':'MEDIDAS EN CM · PUERTA DE LONA' }).dxf;
+    material: textoSeguro(unicos(ps.map(p => `${p.material} ${p.color}`))), subtitulo: soloAbrigo?'MEDIDAS EN CM · ABRIGO':soloCortinas?'MEDIDAS EN CM · CORTINA':ps.every(p=>p.modelo==='SACOARENA')?'MEDIDAS EN CM · SACO CONFECCIONADO':'MEDIDAS EN CM · PUERTA DE LONA' }).dxf;
 }

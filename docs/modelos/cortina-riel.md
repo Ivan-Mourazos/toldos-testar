@@ -757,6 +757,11 @@ Orientación: «REVÉS» rotulado en 150 pedidos y «DERECHO» en 85 (en el
   corresponden a cada descripción comercial? La importación conserva la
   calidad y el color del texto para que OT confirme la bobina.
 
+- **Q-CR11 · Cara de corte según la bobina.** El 05591 rotula «DERECHO».
+  El corte generado conserva esa vista y sus marcas. ¿Qué bobinas o
+  acabados requieren tender y marcar por el revés, y qué cara confirma OT
+  para el 05863, cuyo plano original no figura en el corpus?
+
 ## 14. Entrega y reproducción
 
 Desde la raíz del worktree, con Node y las dependencias del repo instaladas.

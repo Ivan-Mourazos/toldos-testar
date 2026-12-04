@@ -1,5 +1,7 @@
 import { separacionCorte } from '../domain/corteLona/presentacion.js';
 import { anchoArial, textoSeguro } from '../domain/corteLona/texto.js';
+import { awningLetter } from '../domain/awningCompleteness.js';
+import { esCortina } from './cortina.ts';
 import { calcularPuerta, calcularPuertaDerivada, solapeEntradaEnrollable } from './calcular.ts';
 import { abajoRejillaTgm, aumentoArribaTgm, derivarPuertaTgm, envoltorioTgm, rayasSoldaduraEtTgm, rotuloCierreTgm, soldaduraEtTgm } from './tgm.ts';
 import { anchoSoldaduraSacoEnrollable, rotuloSaco, sacoIntegradoEnrollable, sacoPuerta, sacoSoldadoEnEtTgm, sacoUtil, soldaduraSacoEnrollable } from './saco.ts';
@@ -518,14 +520,13 @@ export const ENTRE_PUERTAS = 300;
 
 /**
  * Una presentación por puerta, «PUERTA A»…, con su OF y su material en el cajetín (Iván, 23/10/2026). Con el corte, junto
- * al material, los ML de la lona que le tocan a su OF, repartidos por superficie; solo en las puertas, no en System Dock
- * ni en los sacos confeccionados (Iván, 17/11/2026).
+ * al material, los ML de la lona que le tocan a su OF, repartidos por superficie, en puertas y cortinas.
  */
 export function hojasPuertas(pedido: PedidoPuertas, zonas: Zona[], cortes?: CortePuertas[]) {
   return pedido.elementos.map((e, i) => {
     const ml = cortes ? textoMlPuerta(cortes, e) : '';
     return {
-      nombre: `${e.input.modelo==='SACOARENA'?'SACO':'PUERTA'} ${String.fromCharCode(65 + i)}`, zona: zonas[i],
+      nombre: `${e.input.modelo==='SACOARENA'?'SACO':esCortina(e.input)?'LONA':'PUERTA'} ${awningLetter(i)}`, zona: zonas[i],
       cajetin: { OF: e.input.of, MATERIAL: textoSeguro(`${e.input.material} ${e.input.color}`) + (ml ? ` · ${ml}` : ''),
         HOJA: `${i + 1}/${pedido.elementos.length}` },
     };

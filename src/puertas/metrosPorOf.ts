@@ -28,11 +28,10 @@ export function metrosPorOf(cortes: CortePuertas[], material: string): Map<strin
 /**
  * Los ML de la lona de una puerta para su cajetín: los rollos donde van sus paños y, en cada uno, lo que toca a cada OF
  * de esos paños. Una sola cifra si la puerta tiene una OF y una lona; si no (Araujo con tramos de otra OF u otro
- * material), cada una con su OF y su material. Solo apilables, enrollables y autorreparables, también las de Araujo y
- * Santa Pau; ni System Dock ni sacos confeccionados (Iván, 17/11/2026).
+ * material), cada una con su OF y su material. Apilables, enrollables, autorreparables y cortinas.
  */
 function paresLonaPuerta(cortes: CortePuertas[], elemento: { id: string; input: { modelo: string } }) {
-  if (!['PUERTAPLE', 'PUERTAENR', 'PUERTAUTO'].includes(elemento.input.modelo)) return new Map<string, { material: string; of: string }>();
+  if (!['PUERTAPLE', 'PUERTAENR', 'PUERTAUTO', 'CORTINARIEL', 'CORTINASINRIEL'].includes(elemento.input.modelo)) return new Map<string, { material: string; of: string }>();
   const pares = new Map<string, { material: string; of: string }>();
   for (const c of cortes) if (c.opcion === 'principal') for (const { pieza: p } of c.colocadas)
     if (p.clase === 'pano' && p.id.startsWith(`${elemento.id}:`)) pares.set(JSON.stringify([c.material, p.of]), { material: c.material, of: p.of });
