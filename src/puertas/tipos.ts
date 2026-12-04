@@ -1,6 +1,6 @@
 /** Medidas de confección en centímetros; diámetro de tubos en milímetros. */
 /** SYSTEMDOCK: lona perimetral de SYSTEM DOCK (frente = largo y alto = ancho de la lona; ver systemDock.ts). */
-export type ModeloPuerta = 'PUERTAENR' | 'PUERTAPLE' | 'PUERTAUTO' | 'SYSTEMDOCK' | 'SACOARENA' | 'ABRIGO';
+export type ModeloPuerta = 'PUERTAENR' | 'PUERTAPLE' | 'PUERTAUTO' | 'SYSTEMDOCK' | 'SACOARENA' | 'ABRIGO' | 'CORTINARIEL' | 'CORTINASINRIEL';
 export type Punto = [number, number];
 export type Segmento = [number, number, number, number];
 export interface Hueco { x: number; y: number; ancho: number; alto: number; radio: number; abierto?: 'izquierda' | 'derecha' }
@@ -74,6 +74,31 @@ export interface ConfiguracionPuertasLuz {
   altoCabecera?: number;
   tramosTransparentes?: number[];
 }
+/** Lona cortina con o sin riel (docs/modelos/cortina-riel.md). Medidas en cm; la lona se mira por el derecho. */
+export type LadoCortina = 'arriba' | 'abajo' | 'izquierda' | 'derecha';
+export type TipoBastilla = 'normal' | 'doble' | 'corte' | 'especial';
+export type FijacionBorde = 'ruedas' | 'ollaos' | 'atornillado' | 'union' | 'bolsaTubo' | 'velcro' | 'mordazas' | 'tiraOjetes';
+export interface OllaosBorde { modelo: string; distancia: number; paso: number; desde: number; hasta: number | null }
+export interface BordeCortina {
+  bastilla: TipoBastilla; medida: number; lleva: FijacionBorde[];
+  ollaos?: OllaosBorde;
+  /** Sin cantidad: una por ollao de ese borde. */
+  mordazas?: { cantidad: number | null; largoCinta: number };
+}
+export type MontajeCortina = 'saheco' | 'sahecoTubo' | 'torres' | 'ganchos' | 'ninguno';
+export interface ConfiguracionCortina {
+  conRiel: boolean;
+  medidaDe: 'lona' | 'hueco';
+  lonasEnHueco: number;
+  montaje: MontajeCortina;
+  descuento: number;
+  solape: number;
+  empate: number;
+  bordes: Record<LadoCortina, BordeCortina>;
+  /** Posiciones en cm desde la izquierda de la lona terminada; null = las propone la web. */
+  ruedas: { marca: string; doble: boolean; cantidad: number; posiciones: number[] | null };
+}
+
 export interface Puerta {
   abrigo?: { parte: ParteAbrigo; corto: number };
   /** Santa Pau: los bordes visibles de mirilla van en ventanas; ejes de tubo en entradas. */
@@ -84,6 +109,8 @@ export interface Puerta {
   puertasluz?: ConfiguracionPuertasLuz;
   /** SYSTEM DOCK: varilla de las vainas. Sin valor, la negra de 4,5 de siempre (ver systemDock.ts). */
   varillaDock?: 'negra45' | 'macarron8';
+  /** Solo CORTINARIEL y CORTINASINRIEL. */
+  cortina?: ConfiguracionCortina;
   tgm?: {
     altoHueco: number; // cm
     altoTotal: number | null; // cm; si falta, se suma el añadido al alto del hueco
