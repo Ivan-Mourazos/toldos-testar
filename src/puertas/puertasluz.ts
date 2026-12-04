@@ -13,6 +13,8 @@ const seCruzan = (a: Hueco, b: Hueco) =>
 export const REGLAS_PUERTAS_LUZ = {
   altoSacoArena: 22,
   pisarSacoArena: 3,
+  /** Las rayas de rotulador del saco de arena acaban a 1,5 cm del borde (Iván, 04/12/2026). */
+  margenRayasSacoArena: 1.5,
   pestanaAncho: 3,
   /** Sin tubo en el faldón el saco se suelda 2 cm: el paño baja 2 cm de la marca de soldar (Iván, 04/12/2026). */
   soldaduraSaco: 2,
@@ -77,8 +79,11 @@ export function calcularPuertasLuz(p: Puerta): ResultadoPuerta {
   }
   const agregar = (x: PiezaPuerta) => { piezas.push(x); return x; };
 
+  /** Sin tubo en el faldón la pestaña de 3 cm la lleva el saco, que ocupa todo su alto (Iván, 04/12/2026). */
+  const pestanaEnSaco = pl.pestana3 && pl.variante !== 'transparente' && !(pl.bajoEt > 0);
   function agregarSacos() {
-    const anchoFaldon = n(p.frente + pl.extraAnchoFaldon);
+    // Sin tubo en el faldón, la pestaña de 3 cm va en el saco: frente + 3 (Iván, 04/12/2026, AR2605862).
+    const anchoFaldon = n(p.frente + pl.extraAnchoFaldon + (pestanaEnSaco ? REGLAS_PUERTAS_LUZ.pestanaAncho : 0));
     const altoFaldonCorte = n(2 * pl.altoFaldon);
     const faldon = agregar(pieza('Faldón exterior', 'saco', anchoFaldon, altoFaldonCorte, p.materialSaco, p.rolloSaco));
     if (p.sacoDiagonalesAmarillas) faldon.sacoDiagonalesAmarillas = true;
@@ -93,9 +98,10 @@ export function calcularPuertasLuz(p: Puerta): ResultadoPuerta {
       const arena = agregar(pieza('Saco para arena', 'saco', anchoArena, hArena, materialArena, p.rollo));
       arena.sacoDiagonalesAmarillas = false;
       const ySol = n(hArena - pl.soldaduraSacoArena);
-      if (ySol > 0 && ySol < hArena) arena.marcas.push([0, ySol, anchoArena, ySol]);
+      const m = REGLAS_PUERTAS_LUZ.margenRayasSacoArena;
+      if (ySol > 0 && ySol < hArena) arena.marcas.push([m, ySol, n(anchoArena - m), ySol]);
       const xPisar = REGLAS_PUERTAS_LUZ.pisarSacoArena;
-      if (xPisar < anchoArena) arena.marcas.push([xPisar, 0, xPisar, hArena]);
+      if (xPisar < anchoArena) arena.marcas.push([xPisar, m, xPisar, n(hArena - m)]);
     }
   }
 
@@ -161,7 +167,8 @@ export function calcularPuertasLuz(p: Puerta): ResultadoPuerta {
     const hp = Math.min(h, Math.max(4, n(altoPestana || 23)));
     x.ancho = w;
     x.contorno = [[0, 0], [w, 0], [w, h], [pestana, h], [pestana, hp], [0, hp]];
-    x.marcas = x.marcas.map(([x1, y1, x2, y2]) => [n(x1 + pestana), y1, n(x2 + pestana), y2]);
+    // Las rayas que cruzan la pestaña llegan hasta su borde, no se cortan en ella (Iván, 04/12/2026, AR2605862).
+    x.marcas = x.marcas.map(([x1, y1, x2, y2]) => [y1 === y2 && y1 <= hp ? x1 : n(x1 + pestana), y1, n(x2 + pestana), y2]);
     x.huecos = x.huecos.map(q => ({ ...q, x: n(q.x + pestana) }));
     x.unionesCorte = x.unionesCorte?.map(u => ({ ...u, x: n(u.x + pestana) }));
     if (x.origenAlzado) x.origenAlzado = [n(x.origenAlzado[0] - pestana), x.origenAlzado[1]];
@@ -227,7 +234,7 @@ export function calcularPuertasLuz(p: Puerta): ResultadoPuerta {
     const bajo = pl.bajoEt > 0 ? n(-pl.bajoEt) : n(pl.altoFaldon - REGLAS_PUERTAS_LUZ.soldaduraSaco);
     bajoApilable = bajo;
     const arriba = n(p.alto + a.bolsillo / 2);
-    const anchoEfectivo = n(p.frente + pestana);
+    const anchoEfectivo = n(p.frente + (pestanaEnSaco ? 0 : pestana));
     const tubos = alturas.map((eje, i) => ({ eje, solape: p.entradas[i]?.alto || pl.anchoEt, tubo: i + 1 }));
     let empates = a.empates === null ? null : [...a.empates];
     if (empates && (new Set(empates).size !== empates.length || empates.some((v, i) => !Number.isInteger(v) || v < 1 || v > alturas.length || (i > 0 && v <= empates![i - 1])))) {
@@ -258,7 +265,7 @@ export function calcularPuertasLuz(p: Puerta): ResultadoPuerta {
     const marcaArriba = pl.cabecera === 'bd' ? REGLAS_PUERTAS_LUZ.bdMarca : REGLAS_PUERTAS_LUZ.varillaMarca;
     const origenInferior = pl.bajoEt > 0 ? n(-pl.bajoEt) : pl.altoFaldon;
     const arriba = n(p.alto + aumentoArriba);
-    const anchoEfectivo = n(p.frente + pestana);
+    const anchoEfectivo = n(p.frente + (pestanaEnSaco ? 0 : pestana));
     const tubos = p.entradas.map((t, i) => ({ eje: t.altura, solape: t.alto || pl.anchoEt, tubo: i + 1 }));
     const plan = repartirPanos({ desde: origenInferior, hasta: arriba, frente: anchoEfectivo, rollo: p.rollo, tubos, normal: true });
     reparto(plan, 'Paño');
@@ -296,9 +303,9 @@ export function calcularPuertasLuz(p: Puerta): ResultadoPuerta {
     if (cristal.alto <= cristal.rollo) cristal.sinGiro = true;
   }
 
-  // Pestaña lateral de 3 cm en el paño más bajo
+  // Pestaña lateral de 3 cm en el paño más bajo; sin tubo en el faldón la lleva el saco.
   const masBajo = [...paneles].sort((a, c) => a.desde - c.desde)[0];
-  if (masBajo && pestana > 0) aplicarPestanaInferior(masBajo.pieza, n(pl.altoFaldon - (bajoApilable ?? -pl.bajoEt)));
+  if (masBajo && pestana > 0 && !pestanaEnSaco) aplicarPestanaInferior(masBajo.pieza, n(pl.altoFaldon - (bajoApilable ?? -pl.bajoEt)));
 
   // Faldón exterior + saco para arena
   agregarSacos();

@@ -1,3 +1,4 @@
+import { anchoArial } from '../domain/corteLona/texto.js';
 import { alturasTubos } from './calcular.ts';
 import { REGLAS_PUERTAS_LUZ } from './puertasluz.ts';
 import { rotuloSaco } from './saco.ts';
@@ -5,15 +6,47 @@ import { panoContinuoEnrollable, ventanalesEnrollable } from './ventanalesEnroll
 import type { CotaAlzado, FormaAlzado, GeometriaAlzado } from './alzado.ts';
 import type { Puerta, ResultadoPuerta } from './tipos.ts';
 
-function cotaH(x1: number, x2: number, y: number, linea: number, estilo: CotaAlzado['estilo'] = 'XERAL', sufijo?: string): CotaAlzado {
+/** Textos y cotas lo más grandes que quepan (Iván, 04/12/2026, AR2605862): las cotas suben un estilo (5 → 10 → 15). */
+const LETRA_NOTA = 8;
+const LETRA_CABECERA = 9;
+const LETRA_LADO = 9;
+const ESTILO_MAYOR: Record<string, CotaAlzado['estilo']> = { 'XERAL 5': 'XERAL', XERAL: 'XERA 15' };
+const mayor = (e: CotaAlzado['estilo']) => (e && ESTILO_MAYOR[e]) || e;
+/** El mayor tramo vertical libre de la puerta, entre E.T., ventanas y remates; ahí van el título y «AL CORTE». */
+function huecoMayor(H: number, ocupados: Array<[number, number]>): [number, number] {
+  let huecos: Array<[number, number]> = [[0, H]];
+  for (const [a, b] of ocupados) {
+    huecos = huecos.flatMap(([y0, y1]): Array<[number, number]> => (b <= y0 || a >= y1 ? [[y0, y1]]
+      : ([[y0, Math.min(y1, a)], [Math.max(y0, b), y1]] as Array<[number, number]>).filter(([u, v]) => v - u > 2)));
+  }
+  return huecos.sort((u, v) => (v[1] - v[0]) - (u[1] - u[0]))[0] ?? [0, H];
+}
+/** Título «A1 · REVÉS · OF» en una línea (así va al DWG), centrado en el hueco y lo más grande que quepa. */
+function titulo(formas: FormaAlzado[], F: number, [y0, y1]: [number, number], lineas: string[]) {
+  const tam = Math.max(7, Math.min(16, (y1 - y0) * 0.6, (F * 0.85) / anchoArial(lineas.join(' · '), 1)));
+  formas.push({ tipo: 'texto', x: F / 2, y: (y0 + y1) / 2 + tam * 0.35, lineas, ancla: 'middle', tamano: tam });
+}
+/** Cadena de la derecha: los tramos cortos con letra de 10 para que el número quepa entre sus rayas. */
+const estiloCadena = (tramo: number): CotaAlzado['estilo'] => (tramo < 30 ? 'XERAL 5' : 'XERAL');
+/** «AL CORTE» de la derecha dentro del tramo más largo de la cadena, sin cruzar sus rayas. */
+function alCorteDerecha(formas: FormaAlzado[], F: number, H: number, hitos: number[]) {
+  const [a, b] = hitos.slice(1).map((y, i): [number, number] => [hitos[i], y]).sort((u, v) => (v[1] - v[0]) - (u[1] - u[0]))[0] ?? [0, H];
+  const tam = Math.max(5, Math.min(LETRA_LADO, (b - a - 6) / anchoArial('AL CORTE', 1)));
+  formas.push({ tipo: 'texto', x: F + 6, y: H - (a + b) / 2, lineas: ['AL CORTE'], ancla: 'middle', giro: -90, tamano: tam });
+}
+/** Dos notas en la misma línea, una a cada lado, sin pisarse. */
+const letraDosNotas = (a: string, b: string, ancho: number) => Math.min(LETRA_NOTA, (ancho * 0.9) / (anchoArial(a, 1) + anchoArial(b, 1)));
+function cotaH(x1: number, x2: number, y: number, linea: number, estiloBase: CotaAlzado['estilo'] = 'XERAL', sufijo?: string): CotaAlzado {
   const valor = Math.abs(x2 - x1);
+  const estilo = mayor(estiloBase);
   return {
     tipo: 'cota', x1, y1: y, x2, y2: y, linea, valor, sufijo, estilo, marcas: 4,
     texto: { x: (x1 + x2) / 2, y: linea - 3, ancla: 'middle', clase: 'puerta-cota-texto' },
   };
 }
-function cotaV(x: number, y1: number, y2: number, linea: number, estilo: CotaAlzado['estilo'] = 'XERAL', sufijo?: string): CotaAlzado {
+function cotaV(x: number, y1: number, y2: number, linea: number, estiloBase: CotaAlzado['estilo'] = 'XERAL', sufijo?: string): CotaAlzado {
   const valor = Math.abs(y2 - y1);
+  const estilo = mayor(estiloBase);
   const izq = linea < x;
   return {
     tipo: 'cota', x1: x, y1, x2: x, y2, linea, valor, sufijo, estilo, marcas: 4,
@@ -76,7 +109,7 @@ function cotasRecortes(formas: FormaAlzado[], p: Puerta, F: number, H: number, t
   const hitos = [0, hs[0].x + hs[0].ancho, ...hs.slice(1, -1).flatMap(h => [h.x, h.x + h.ancho]), hs.at(-1)!.x, F];
   hitos.slice(1).forEach((x, j) => {
     const repetido = hs.slice(2, -2).some(h => h.x === hitos[j] && h.x + h.ancho === x && h.ancho === hs[1].ancho);
-    if (!repetido && x > hitos[j]) formas.push(cotaH(hitos[j], x, y, y - 6, 'XERAL 5'));
+    if (!repetido && x > hitos[j]) formas.push({ ...cotaH(hitos[j], x, y, y - 6), estilo: 'XERAL 5' });
   });
 }
 
@@ -95,11 +128,12 @@ export function alzadoBelts(p: Puerta, r: ResultadoPuerta, letra = 'A'): Geometr
   bordesComoPortanova(formas, F, H, b.bajoEt > 0 && b.pestana3 ? b.bajoEt : 0);
   // Pestaña 3 cm y E.T. inferior integrada
   if (b.bajoEt > 0) {
-    formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: 0, y1: H - b.bajoEt, x2: F, y2: H - b.bajoEt });
-    formas.push({ tipo: 'texto', x: F / 2, y: H - b.bajoEt / 2 + 2, lineas: [b.etiquetaEtInferior || 'E.T. INFERIOR'], ancla: 'middle', tamano: Math.min(5.5, b.bajoEt * 0.45) });
+    formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: b.pestana3 ? -3 : 0, y1: H - b.bajoEt, x2: F, y2: H - b.bajoEt });
+    formas.push({ tipo: 'texto', x: F / 2, y: H - b.bajoEt / 2 + 2, lineas: [b.etiquetaEtInferior || 'E.T. INFERIOR'], ancla: 'middle', tamano: Math.min(LETRA_NOTA, b.bajoEt * 0.55) });
     if (b.pestana3) {
-      formas.push({ tipo: 'texto', x: -3, y: H + 11, lineas: ['DEJAR 3 CM MÁS PARA CERRAR DESPUÉS E.T'], ancla: 'start', tamano: 5 });
-      formas.push({ tipo: 'texto', x: F + 2, y: H + 11, lineas: ['CERRAR E.T · 2 CM MÁXIMO'], ancla: 'end', tamano: 5 });
+      const t = letraDosNotas('DEJAR 3 CM MÁS PARA CERRAR DESPUÉS E.T', 'CERRAR E.T · 2 CM MÁXIMO', F);
+      formas.push({ tipo: 'texto', x: -3, y: H + 13, lineas: ['DEJAR 3 CM MÁS PARA CERRAR DESPUÉS E.T'], ancla: 'start', tamano: t });
+      formas.push({ tipo: 'texto', x: F + 2, y: H + 13, lineas: ['CERRAR E.T · 2 CM MÁXIMO'], ancla: 'end', tamano: t });
     }
   }
 
@@ -107,28 +141,26 @@ export function alzadoBelts(p: Puerta, r: ResultadoPuerta, letra = 'A'): Geometr
   if (enr) {
     if (b.cabecera === 'varilla') {
       formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: p.margenMarcas, y1: 3.5, x2: F - p.margenMarcas, y2: 3.5 });
-      formas.push({ tipo: 'texto', x: F / 2, y: -7, lineas: ['VARILLA NEGRA (4,5)'], ancla: 'middle', tamano: 6.5 });
+      formas.push({ tipo: 'texto', x: F / 2, y: -8, lineas: ['VARILLA NEGRA (4,5)'], ancla: 'middle', tamano: LETRA_CABECERA });
     } else {
-      formas.push({ tipo: 'texto', x: F / 2, y: -7, lineas: ['AL CORTE'], ancla: 'middle', tamano: 6.5 });
+      formas.push({ tipo: 'texto', x: F / 2, y: -8, lineas: ['AL CORTE'], ancla: 'middle', tamano: LETRA_CABECERA });
     }
   } else {
     formas.push({ tipo: 'linea', clase: 'puerta-borrar', x1: 0, y1: p.apilable.bolsillo, x2: F, y2: p.apilable.bolsillo });
     formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: p.margenMarcas, y1: p.apilable.bolsillo / 2, x2: F - p.margenMarcas, y2: p.apilable.bolsillo / 2 });
-    formas.push({ tipo: 'texto', x: F / 2, y: -7, lineas: [b.etiquetaEt || 'E.T Ø40 mm'], ancla: 'middle', tamano: 6.5 });
+    formas.push({ tipo: 'texto', x: F / 2, y: -8, lineas: [b.etiquetaEt || 'E.T Ø40 mm'], ancla: 'middle', tamano: LETRA_CABECERA });
   }
 
   // Laterales AL CORTE y notas de Belts
-  formas.push({ tipo: 'texto', x: -7, y: H * 0.22, lineas: ['AL CORTE'], ancla: 'middle', giro: -90, tamano: 6 });
-  formas.push({ tipo: 'texto', x: F + 7, y: H * 0.22, lineas: ['AL CORTE'], ancla: 'middle', giro: -90, tamano: 6 });
   if (enr && b.pisarEt1cm) {
-    formas.push({ tipo: 'texto', x: F + 76, y: H / 2, lineas: ['DE ESTE LADO PISAR LAS E.T. 1 CM'], ancla: 'middle', giro: -90, tamano: 7 });
+    formas.push({ tipo: 'texto', x: F + 90, y: H / 2, lineas: ['DE ESTE LADO PISAR LAS E.T. 1 CM'], ancla: 'middle', giro: -90, tamano: LETRA_CABECERA });
   }
 
   // Entradas de tubo
   const tubos = ple ? alturasTubos(p) : p.entradas.map(e => e.altura);
   const tocaVentana = (y: number, altoE: number) => p.ventanas.some(v => {
     const vy0 = H - v.y - v.alto, vy1 = H - v.y;
-    return y + altoE / 2 + 12 >= vy0 && y - altoE / 2 - 4 <= vy1;
+    return y + altoE / 2 + 15 >= vy0 && y - altoE / 2 - 4 <= vy1;
   });
   let etiquetaVelcroPuesta = false;
   for (const [i, e] of p.entradas.entries()) {
@@ -137,9 +169,9 @@ export function alzadoBelts(p: Puerta, r: ResultadoPuerta, letra = 'A'): Geometr
     const y = H - eje;
     etComoPortanova(formas, F, y, altoE, p.margenMarcas);
     if (!tocaVentana(y, altoE) && !e.huecos.length) {
-      formas.push({ tipo: 'texto', x: F / 2, y: y + altoE / 2 + 7, lineas: [b.etiquetaEt || `E.T ${altoE} CM`], ancla: 'middle', tamano: Math.min(5.5, altoE * 0.5) });
+      formas.push({ tipo: 'texto', x: F / 2, y: y + altoE / 2 + 10, lineas: [b.etiquetaEt || `E.T ${altoE} CM`], ancla: 'middle', tamano: LETRA_NOTA });
       if (enr && b.cierreVelcro && !etiquetaVelcroPuesta) {
-        formas.push({ tipo: 'texto', x: F - 6, y: y + altoE / 2 + 7, lineas: ['CIERRE VELCRO (3)'], ancla: 'end', tamano: 4.5 });
+        formas.push({ tipo: 'texto', x: F - 6, y: y + altoE / 2 + 10, lineas: ['CIERRE VELCRO (3)'], ancla: 'end', tamano: 7 });
         etiquetaVelcroPuesta = true;
       }
     }
@@ -173,32 +205,39 @@ export function alzadoBelts(p: Puerta, r: ResultadoPuerta, letra = 'A'): Geometr
 
   // Identificación de paños (REVÉS, OF, cantidad, A1/A2…)
   const ofTxt = p.of.trim() || 'SIN OF';
-  const yTitulo = Math.min(H * 0.14, 50);
-  formas.push({
-    tipo: 'texto', x: F / 2, y: yTitulo,
-    lineas: [`${letra}1`, ...(p.cantidad > 1 ? [`X${p.cantidad}`] : []), 'REVÉS', ofTxt],
-    ancla: 'middle', tamano: Math.min(12, F / 24),
-  });
+  const hueco = huecoMayor(H, [
+    [-Infinity, ple ? p.apilable.bolsillo + 3 : 8],
+    ...p.entradas.map((e, i): [number, number] => {
+      const y = H - (tubos[i] ?? e.altura), a = (e.alto || b.anchoEt) / 2;
+      return [y - a - 3, y + a + 14];
+    }),
+    ...p.ventanas.map((v): [number, number] => [H - v.y - v.alto - 4, H - v.y + 4]),
+    [H - Math.max(b.bajoEt, 0) - 12, Infinity],
+  ]);
+  titulo(formas, F, hueco, [`${letra}1`, ...(p.cantidad > 1 ? [`X${p.cantidad}`] : []), 'REVÉS', ofTxt]);
+  // Laterales AL CORTE en el mismo hueco, lejos de las cotas de las E.T. (Iván, 04/12/2026).
+  formas.push({ tipo: 'texto', x: -6, y: (hueco[0] + hueco[1]) / 2, lineas: ['AL CORTE'], ancla: 'middle', giro: -90, tamano: LETRA_LADO });
 
   // Cotas principales: frente, cadena derecha y alto total
   formas.push(cotaH(0, F, 0, -26, 'XERA 15'));
   const hitos = [...new Set([0, ...tubos.filter(y => y > 0 && y < H), H])].sort((a, c) => a - c);
   hitos.slice(1).forEach((y, i) => {
-    formas.push(cotaV(F, H - y, H - hitos[i], F + 26, 'XERAL'));
+    formas.push(cotaV(F, H - y, H - hitos[i], F + 38, estiloCadena(y - hitos[i])));
   });
-  formas.push(cotaV(F, 0, H, F + 54, 'XERA 15'));
+  formas.push(cotaV(F, 0, H, F + 66, 'XERA 15'));
+  alCorteDerecha(formas, F, H, hitos);
 
   // Saco exterior desplegado rectangular sin pestaña
   const ySaco = H + 28;
   formas.push({ tipo: 'rect', clase: 'puerta-referencia', x: 0, y: ySaco, ancho: F, alto: b.altoSaco });
-  formas.push({ tipo: 'texto', x: F / 2, y: ySaco + b.altoSaco / 2 + 3, lineas: [rotuloSaco(p)], ancla: 'middle', tamano: Math.min(9, b.altoSaco * 0.35) });
-  formas.push(cotaH(0, F, ySaco + b.altoSaco, ySaco + b.altoSaco + 10, 'XERAL 5'));
+  formas.push({ tipo: 'texto', x: F / 2, y: ySaco + b.altoSaco / 2 + 3, lineas: [rotuloSaco(p)], ancla: 'middle', tamano: Math.min(12, b.altoSaco * 0.4) });
+  formas.push(cotaH(0, F, ySaco + b.altoSaco, ySaco + b.altoSaco + 14, 'XERAL 5'));
   formas.push(cotaV(0, ySaco, ySaco + b.altoSaco, -18, 'XERAL 5'));
 
   const xMin = -55;
-  const xMax = F + (enr && b.pisarEt1cm ? 95 : 75);
+  const xMax = F + (enr && b.pisarEt1cm ? 110 : 88);
   const yMin = -48;
-  const yMax = ySaco + b.altoSaco + 28;
+  const yMax = ySaco + b.altoSaco + 32;
   return { formas, vista: { xMin, yMin, ancho: xMax - xMin, alto: yMax - yMin }, letraBase, F, H };
 }
 
@@ -217,10 +256,11 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
     const hCuerpo = Math.max(40, H - pl.altoFaldon);
     formas.push({ tipo: 'rect', clase: 'puerta-lona', x: 0, y: 0, ancho: F, alto: hCuerpo });
     formas.push({ tipo: 'rect', clase: 'puerta-referencia', x: 0, y: hCuerpo, ancho: F, alto: pl.altoFaldon });
-    formas.push({ tipo: 'texto', x: F / 2, y: -7, lineas: ['VARILLA NEGRA (4,5)'], ancla: 'middle', tamano: 6.5 });
-    formas.push({ tipo: 'texto', x: -7, y: hCuerpo * 0.3, lineas: ['AL CORTE'], ancla: 'middle', giro: -90, tamano: 6 });
-    formas.push({ tipo: 'texto', x: F + 7, y: hCuerpo * 0.3, lineas: ['AL CORTE'], ancla: 'middle', giro: -90, tamano: 6 });
-    formas.push({ tipo: 'texto', x: F / 2, y: hCuerpo + pl.altoFaldon / 2 + 2, lineas: [`SACO DE ${Math.round(pl.altoFaldon * 10)}`], ancla: 'middle', tamano: 7 });
+    formas.push({ tipo: 'texto', x: F / 2, y: -8, lineas: ['VARILLA NEGRA (4,5)'], ancla: 'middle', tamano: LETRA_CABECERA });
+    formas.push({ tipo: 'texto', x: -9, y: hCuerpo * 0.3, lineas: ['AL CORTE'], ancla: 'middle', giro: -90, tamano: LETRA_LADO });
+    formas.push({ tipo: 'texto', x: F + 9, y: hCuerpo * 0.3, lineas: ['AL CORTE'], ancla: 'middle', giro: -90, tamano: LETRA_LADO });
+    const tSaco = Math.min(LETRA_NOTA, pl.altoFaldon * 0.55);
+    formas.push({ tipo: 'texto', x: F / 2, y: hCuerpo + pl.altoFaldon / 2 + tSaco * 0.35, lineas: [`SACO DE ${Math.round(pl.altoFaldon * 10)}`], ancla: 'middle', tamano: tSaco });
 
     const sumaTramos = tramos.reduce((s, v) => s + v, 0) || 1;
     let yCursor = 8;
@@ -228,12 +268,12 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
     for (const [i, hT] of tramos.entries()) {
       const hVis = (hT / sumaTramos) * utilH;
       formas.push({ tipo: 'rect', clase: 'puerta-cristal', x: margen, y: yCursor, ancho: Math.max(4, F - 2 * margen), alto: Math.max(8, hVis - 6) });
-      formas.push({ tipo: 'texto', x: F / 2, y: yCursor + hVis / 2, lineas: [i === 0 ? `${ofTxt} · TRANSP. 1` : `TRANSP. ${i + 1}`], ancla: 'middle', tamano: Math.min(9, F / 24) });
+      formas.push({ tipo: 'texto', x: F / 2, y: yCursor + hVis / 2, lineas: [i === 0 ? `${ofTxt} · TRANSP. 1` : `TRANSP. ${i + 1}`], ancla: 'middle', tamano: Math.min(12, F / 20) });
       formas.push(cotaH(margen - 2, F - margen + 2, yCursor + hVis - 10, yCursor + hVis - 10, 'XERAL 5'));
       if (i < tramos.length - 1) {
         const yEt = yCursor + hVis - 3;
         formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: 0, y1: yEt, x2: F, y2: yEt });
-        formas.push({ tipo: 'texto', x: F / 2, y: yEt + 2, lineas: ['3 CM (HUECOS)'], ancla: 'middle', tamano: 5 });
+        formas.push({ tipo: 'texto', x: F / 2, y: yEt + 2, lineas: ['3 CM (HUECOS)'], ancla: 'middle', tamano: 7 });
       }
       yCursor += hVis;
     }
@@ -257,37 +297,43 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
     // de la raya rosa del alto (y = 0), que es lo que se corta; las cotas del alto salen de la raya rosa.
     const sobreAlto = ple ? p.apilable.bolsillo / 2 : 0;
     formas.push({ tipo: 'rect', clase: 'puerta-lona', x: 0, y: -sobreAlto, ancho: F, alto: yCorte + sobreAlto });
-    bordesComoPortanova(formas, F, yCorte, pl.pestana3 ? Math.max(4, yCorte - yMarca) : 0);
-    formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: 0, y1: yMarca, x2: F, y2: yMarca });
-    formas.push({ tipo: 'texto', x: F / 2, y: yMarca - 4, lineas: ['SOLDAR SACO 2CM'], ancla: 'middle', tamano: 5.5 });
-    formas.push(cotaV(0, yMarca, yCorte, -16, 'XERAL 5'));
+    // Las rayas que cruzan la pestaña siguen hasta su borde
+    // (Iván, 04/12/2026: «se ven cortadas en la pestaña de la izquierda»).
+    // Sin tubo en el faldón la pestaña de 3 cm es del saco, no del paño (Iván, 04/12/2026).
+    const xPestana = pl.pestana3 ? -REGLAS_PUERTAS_LUZ.pestanaAncho : 0;
+    bordesComoPortanova(formas, F, yCorte, pl.pestana3 && bajoEt ? Math.max(4, yCorte - yMarca) : 0);
+    formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: xPestana, y1: yMarca, x2: F, y2: yMarca });
+    formas.push({ tipo: 'texto', x: F / 2, y: yMarca - 4, lineas: ['SOLDAR SACO 2CM'], ancla: 'middle', tamano: LETRA_NOTA });
+    formas.push(cotaV(xPestana, yMarca, yCorte, -16, 'XERAL 5'));
     if (bajoEt) {
-      formas.push({ tipo: 'linea', clase: 'puerta-eje', x1: 0, y1: H, x2: F, y2: H });
-      formas.push({ tipo: 'texto', x: F / 2, y: yFranja + (pl.altoFaldon + bajoEt) / 2 + 2, lineas: ['E.T. Ø40'], ancla: 'middle', tamano: 5.5 });
+      formas.push({ tipo: 'linea', clase: 'puerta-eje', x1: xPestana, y1: H, x2: F, y2: H });
+      const tEt = Math.min(LETRA_NOTA, (pl.altoFaldon + bajoEt) * 0.4);
+      formas.push({ tipo: 'texto', x: F / 2, y: yFranja + (pl.altoFaldon + bajoEt) / 2 + tEt * 0.35, lineas: ['E.T. Ø40'], ancla: 'middle', tamano: tEt });
     } else {
-      // El suelo en rosa, como el bajo del saco en Portanova; el saco cuelga de la marca.
-      formas.push({ tipo: 'linea', clase: 'puerta-referencia', x1: 0, y1: H, x2: F, y2: H });
-      formas.push({ tipo: 'texto', x: F / 2, y: (yCorte + H) / 2 + 2, lineas: [`SACO DE ${Math.round(pl.altoFaldon * 10)}`], ancla: 'middle', tamano: 5.5 });
+      // El saco como queda puesto (Iván, 04/12/2026): cuelga de la marca de soldar con el alto del faldón, en rosa,
+      // y lleva a la izquierda la pestaña de 3 cm, que ocupa todo su alto.
+      formas.push({ tipo: 'rect', clase: 'puerta-referencia', x: xPestana, y: yMarca, ancho: F - xPestana, alto: pl.altoFaldon });
+      if (xPestana) formas.push({ tipo: 'linea', clase: 'puerta-referencia', x1: 0, y1: yMarca, x2: 0, y2: yMarca + pl.altoFaldon });
+      const tSaco = Math.min(LETRA_NOTA, (yMarca + pl.altoFaldon - yCorte) * 0.55);
+      formas.push({ tipo: 'texto', x: F / 2, y: (yCorte + yMarca + pl.altoFaldon) / 2 + tSaco * 0.35, lineas: [`SACO DE ${Math.round(pl.altoFaldon * 10)}`], ancla: 'middle', tamano: tSaco });
     }
-    // Los lados van al corte, como en Belts y la transparente (Iván, 04/12/2026, AR2605862).
-    formas.push({ tipo: 'texto', x: -7, y: H * 0.22, lineas: ['AL CORTE'], ancla: 'middle', giro: -90, tamano: 6 });
-    formas.push({ tipo: 'texto', x: F + 7, y: H * 0.22, lineas: ['AL CORTE'], ancla: 'middle', giro: -90, tamano: 6 });
-    const yNotas = Math.max(yCorte, H) + 12;
-    formas.push({ tipo: 'texto', x: -4, y: yNotas, lineas: ['DEJAR 3 CM MÁS PARA CERRAR DESPUÉS E.T'], ancla: 'start', tamano: 5 });
-    formas.push({ tipo: 'texto', x: F + 4, y: yNotas, lineas: ['CERRAR E.T · 2 CM MÁXIMO'], ancla: 'end', tamano: 5 });
+    const yNotas = Math.max(yCorte, H) + 13;
+    const tNotas = letraDosNotas('DEJAR 3 CM MÁS PARA CERRAR DESPUÉS E.T', 'CERRAR E.T · 2 CM MÁXIMO', F + 8);
+    formas.push({ tipo: 'texto', x: -4, y: yNotas, lineas: ['DEJAR 3 CM MÁS PARA CERRAR DESPUÉS E.T'], ancla: 'start', tamano: tNotas });
+    formas.push({ tipo: 'texto', x: F + 4, y: yNotas, lineas: ['CERRAR E.T · 2 CM MÁXIMO'], ancla: 'end', tamano: tNotas });
 
     if (ple) {
       formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: p.margenMarcas, y1: sobreAlto, x2: F - p.margenMarcas, y2: sobreAlto });
-      formas.push({ tipo: 'texto', x: F / 2, y: -sobreAlto - 7, lineas: ['E.T Ø40 mm'], ancla: 'middle', tamano: 6.5 });
+      formas.push({ tipo: 'texto', x: F / 2, y: -sobreAlto - 8, lineas: ['E.T Ø40 mm'], ancla: 'middle', tamano: LETRA_CABECERA });
     } else {
       formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: p.margenMarcas, y1: pl.cabecera === 'bd' ? 4.5 : 3.5, x2: F - p.margenMarcas, y2: pl.cabecera === 'bd' ? 4.5 : 3.5 });
-      formas.push({ tipo: 'texto', x: F / 2, y: -7, lineas: [pl.cabecera === 'bd' ? 'BD (4.5)' : 'VARILLA NEGRA (4,5)'], ancla: 'middle', tamano: 6.5 });
+      formas.push({ tipo: 'texto', x: F / 2, y: -8, lineas: [pl.cabecera === 'bd' ? 'BD (4.5)' : 'VARILLA NEGRA (4,5)'], ancla: 'middle', tamano: LETRA_CABECERA });
     }
 
     const tubos = ple ? alturasTubos(p) : p.entradas.map(e => e.altura);
     const tocaVentana = (y: number, altoE: number) => p.ventanas.some(v => {
       const vy0 = H - v.y - v.alto, vy1 = H - v.y;
-      return y + altoE / 2 + 12 >= vy0 && y - altoE / 2 - 4 <= vy1;
+      return y + altoE / 2 + 15 >= vy0 && y - altoE / 2 - 4 <= vy1;
     });
     let rotulosEt = 0;
     for (const [i, e] of p.entradas.entries()) {
@@ -296,7 +342,7 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
       const y = H - eje;
       etComoPortanova(formas, F, y, altoE, p.margenMarcas);
       if (!tocaVentana(y, altoE) && !e.huecos.length && rotulosEt < 2) {
-        formas.push({ tipo: 'texto', x: F / 2, y: y + altoE / 2 + 7, lineas: [ple ? 'E.T Ø40 mm' : '3 CM (HUECOS)'], ancla: 'middle', tamano: Math.min(5.5, altoE * 0.45) });
+        formas.push({ tipo: 'texto', x: F / 2, y: y + altoE / 2 + 10, lineas: [ple ? 'E.T Ø40 mm' : '3 CM (HUECOS)'], ancla: 'middle', tamano: LETRA_NOTA });
         rotulosEt++;
       }
       formas.push(cotaV(0, y - altoE / 2, y + altoE / 2, -16, 'XERAL 5'));
@@ -313,51 +359,64 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
     // Cotas de ventanas y recortes como en Portanova (Iván, 04/12/2026, AR2605862: faltaban).
     cotasVentanasYRecortes(formas, p, F, H, tubos, ple, pl.anchoEt);
 
-    formas.push({
-      tipo: 'texto', x: F / 2, y: Math.min(H * 0.14, 48),
-      lineas: [`${letra}1`, ...(p.cantidad > 1 ? [`X${p.cantidad}`] : []), 'REVÉS', ofTxt],
-      ancla: 'middle', tamano: Math.min(11, F / 26),
-    });
+    const hueco = huecoMayor(H, [
+      [-Infinity, ple ? sobreAlto + 4 : 8],
+      ...p.entradas.map((e, i): [number, number] => {
+        const y = H - (tubos[i] ?? e.altura), a = (e.alto || pl.anchoEt) / 2;
+        return [y - a - 3, y + a + 14];
+      }),
+      ...p.ventanas.map((v): [number, number] => [H - v.y - v.alto - 4, H - v.y + 4]),
+      [yMarca - 12, Infinity],
+    ]);
+    titulo(formas, F, hueco, [`${letra}1`, ...(p.cantidad > 1 ? [`X${p.cantidad}`] : []), 'REVÉS', ofTxt]);
+    // Los lados van al corte, como en Belts y la transparente (Iván, 04/12/2026, AR2605862); en el hueco libre,
+    // lejos de las cotas de las E.T.
+    formas.push({ tipo: 'texto', x: -6, y: (hueco[0] + hueco[1]) / 2, lineas: ['AL CORTE'], ancla: 'middle', giro: -90, tamano: LETRA_LADO });
 
     formas.push(cotaH(0, F, -sobreAlto, -sobreAlto - 24, 'XERA 15'));
     const hitos = [...new Set([0, pl.altoFaldon, ...tubos.filter(y => y > pl.altoFaldon && y < H), H])].sort((a, c) => a - c);
-    hitos.slice(1).forEach((y, i) => formas.push(cotaV(F, H - y, H - hitos[i], F + 24, 'XERAL')));
-    formas.push(cotaV(F, 0, H, F + 52, 'XERA 15'));
+    hitos.slice(1).forEach((y, i) => formas.push(cotaV(F, H - y, H - hitos[i], F + 38, estiloCadena(y - hitos[i]))));
+    formas.push(cotaV(F, 0, H, F + 66, 'XERA 15'));
+    alCorteDerecha(formas, F, H, hitos);
   }
 
   // Lo que el paño apilable sube sobre la raya rosa del alto, para que quepa en la vista.
   const arribaVista = pl.variante === 'apilable' ? p.apilable.bolsillo / 2 : 0;
   // Faldón exterior desplegado
-  const wFaldon = F + pl.extraAnchoFaldon;
+  // Sin tubo en el faldón, el saco lleva la pestaña de 3 cm: frente + 3, como en el cálculo (Iván, 04/12/2026).
+  const pestanaEnSaco = pl.pestana3 && pl.variante !== 'transparente' && !(pl.bajoEt > 0);
+  const wFaldon = F + pl.extraAnchoFaldon + (pestanaEnSaco ? REGLAS_PUERTAS_LUZ.pestanaAncho : 0);
   const hFaldon = 2 * pl.altoFaldon;
   const yFaldon = H + (pl.variante === 'transparente' ? 0 : Math.max(0, pl.bajoEt)) + 28;
   formas.push({ tipo: 'rect', clase: 'puerta-referencia', x: 0, y: yFaldon, ancho: wFaldon, alto: hFaldon });
-  formas.push({ tipo: 'texto', x: wFaldon / 2, y: yFaldon + hFaldon / 2 + 3, lineas: [rotuloSaco(p)], ancla: 'middle', tamano: Math.min(9, hFaldon * 0.32) });
-  formas.push(cotaH(0, wFaldon, yFaldon + hFaldon, yFaldon + hFaldon + 8, 'XERAL 5'));
+  formas.push({ tipo: 'texto', x: wFaldon / 2, y: yFaldon + hFaldon / 2 + 3, lineas: [rotuloSaco(p)], ancla: 'middle', tamano: Math.min(12, hFaldon * 0.38) });
+  formas.push(cotaH(0, wFaldon, yFaldon + hFaldon, yFaldon + hFaldon + 14, 'XERAL 5'));
   formas.push(cotaV(0, yFaldon, yFaldon + hFaldon, -18, 'XERAL 5'));
 
   // Saco interior para arena (22 cm)
-  let yFondo = yFaldon + hFaldon + 20;
+  let yFondo = yFaldon + hFaldon + 26;
   if (pl.sacoArena) {
     const wArena = Math.max(20, F - pl.descuentoSacoArena);
     const hArena = REGLAS_PUERTAS_LUZ.altoSacoArena;
     const yArena = yFondo + 14;
     const solTxt = pl.soldaduraSacoArena.toLocaleString('es-ES', { maximumFractionDigits: 1 });
     formas.push({ tipo: 'rect', clase: 'puerta-referencia', x: 0, y: yArena, ancho: wArena, alto: hArena });
-    formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: 0, y1: yArena + pl.soldaduraSacoArena, x2: wArena, y2: yArena + pl.soldaduraSacoArena });
-    formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: REGLAS_PUERTAS_LUZ.pisarSacoArena, y1: yArena, x2: REGLAS_PUERTAS_LUZ.pisarSacoArena, y2: yArena + hArena });
-    formas.push({ tipo: 'texto', x: wArena / 2, y: yArena - 5, lineas: [`SOLDAR ${solTxt}CM PARA CERRAR EL CILINDRO`], ancla: 'middle', tamano: 5 });
-    formas.push({ tipo: 'texto', x: wArena / 2, y: yArena + hArena / 2 + 2, lineas: [(pl.materialSacoArena || `${p.material} ${p.color}`).replace(/^LAC\s*900\s*/i, 'SACO 900 GR ')], ancla: 'middle', tamano: 6 });
-    formas.push({ tipo: 'texto', x: wArena / 2, y: yArena + hArena + 8, lineas: ['SACO PARA CLIENTE RELLENE DE ARENA'], ancla: 'middle', tamano: 5 });
-    formas.push({ tipo: 'texto', x: -4, y: yArena + hArena + 16, lineas: ['PISAR 3CM'], ancla: 'start', tamano: 5 });
-    formas.push(cotaH(0, wArena, yArena + hArena, yArena + hArena + 22, 'XERAL 5'));
+    // Rayas de rotulador a 1,5 cm del borde, como en la pieza del corte (Iván, 04/12/2026).
+    const mR = REGLAS_PUERTAS_LUZ.margenRayasSacoArena;
+    formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: mR, y1: yArena + pl.soldaduraSacoArena, x2: wArena - mR, y2: yArena + pl.soldaduraSacoArena });
+    formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: REGLAS_PUERTAS_LUZ.pisarSacoArena, y1: yArena + mR, x2: REGLAS_PUERTAS_LUZ.pisarSacoArena, y2: yArena + hArena - mR });
+    formas.push({ tipo: 'texto', x: wArena / 2, y: yArena - 5, lineas: [`SOLDAR ${solTxt}CM PARA CERRAR EL CILINDRO`], ancla: 'middle', tamano: 7 });
+    formas.push({ tipo: 'texto', x: wArena / 2, y: yArena + hArena / 2 + 3, lineas: [(pl.materialSacoArena || `${p.material} ${p.color}`).replace(/^LAC\s*900\s*/i, 'SACO 900 GR ')], ancla: 'middle', tamano: Math.min(9, hArena * 0.4) });
+    formas.push({ tipo: 'texto', x: wArena / 2, y: yArena + hArena + 10, lineas: ['SACO PARA CLIENTE RELLENE DE ARENA'], ancla: 'middle', tamano: 7 });
+    formas.push({ tipo: 'texto', x: -4, y: yArena + hArena + 10, lineas: ['PISAR 3CM'], ancla: 'start', tamano: 7 });
+    formas.push(cotaH(0, wArena, yArena + hArena, yArena + hArena + 26, 'XERAL 5'));
     formas.push(cotaV(0, yArena, yArena + hArena, -18, 'XERAL 5'));
-    yFondo = yArena + hArena + 34;
+    yFondo = yArena + hArena + 38;
   }
 
   return {
     formas,
-    vista: { xMin: -52, yMin: -44 - arribaVista, ancho: Math.max(F, wFaldon) + 130, alto: yFondo + 52 + arribaVista },
+    vista: { xMin: -52, yMin: -44 - arribaVista, ancho: Math.max(F, wFaldon) + 144, alto: yFondo + 52 + arribaVista },
     letraBase, F, H,
   };
 }

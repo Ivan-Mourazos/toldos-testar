@@ -98,7 +98,8 @@ export function calcularBelts(p: Puerta): ResultadoPuerta {
     const hp = Math.min(h, Math.max(4, n(altoPestana || 2 * b.bajoEt || 24)));
     x.ancho = w;
     x.contorno = [[0, 0], [w, 0], [w, h], [pestana, h], [pestana, hp], [0, hp]];
-    x.marcas = x.marcas.map(([x1, y1, x2, y2]) => [n(x1 + pestana), y1, n(x2 + pestana), y2]);
+    // Las rayas que cruzan la pestaña llegan hasta su borde, no se cortan en ella (Iván, 04/12/2026, AR2605862).
+    x.marcas = x.marcas.map(([x1, y1, x2, y2]) => [y1 === y2 && y1 <= hp ? x1 : n(x1 + pestana), y1, n(x2 + pestana), y2]);
     x.huecos = x.huecos.map(q => ({ ...q, x: n(q.x + pestana) }));
     x.unionesCorte = x.unionesCorte?.map(u => ({ ...u, x: n(u.x + pestana) }));
     if (x.origenAlzado) x.origenAlzado = [n(x.origenAlzado[0] - pestana), x.origenAlzado[1]];

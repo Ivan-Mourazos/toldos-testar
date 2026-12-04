@@ -53,6 +53,9 @@ describe('Puertas Luz (052082)', () => {
     // Marcas del saco de arena: horizontal a 19 cm (22-3) y vertical a 3 cm
     expect(arena.marcas.some(m => Math.abs(m[1] - 19) < 0.01 && Math.abs(m[3] - 19) < 0.01)).toBe(true);
     expect(arena.marcas.some(m => Math.abs(m[0] - 3) < 0.01 && Math.abs(m[2] - 3) < 0.01)).toBe(true);
+    // Iván, 04/12/2026: las rayas de rotulador del saco de arena acaban a 1,5 cm del borde.
+    expect(arena.marcas.some(m => m[1] === m[3] && Math.abs(m[0] - 1.5) < 0.01 && Math.abs(m[2] - (arena.ancho - 1.5)) < 0.01)).toBe(true);
+    expect(arena.marcas.some(m => m[0] === m[2] && Math.abs(m[1] - 1.5) < 0.01 && Math.abs(m[3] - (arena.alto - 1.5)) < 0.01)).toBe(true);
   });
 
   it('AR2600374 (apilable 276×409): paño único 279×429, faldón 276×30, saco arena 276×22 y 2 cristales 134×34,8 R4', () => {
@@ -181,7 +184,16 @@ describe('Puertas Luz (052082)', () => {
     const g = alzadoPuertasLuz(p, r);
     const lona = g.formas.find(f => f.tipo === 'rect' && f.clase === 'puerta-lona')!;
     expect(lona.tipo === 'rect' && lona.y + lona.alto).toBeCloseTo(p.alto - faldon + 2);
-    expect(g.formas.some(f => f.tipo === 'linea' && f.clase === 'puerta-marca' && Math.abs(f.y1 - (p.alto - faldon)) < 0.01 && f.x1 === 0)).toBe(true);
+    expect(g.formas.some(f => f.tipo === 'linea' && f.clase === 'puerta-marca' && Math.abs(f.y1 - (p.alto - faldon)) < 0.01 && f.x1 === -3)).toBe(true);
+    // La raya de soldar cruza la pestaña hasta su borde, en el dibujo y en la pieza del corte (Iván, 04/12/2026).
+    expect(bajo.marcas.some(([x1, y1, , y2]) => x1 === p.margenMarcas && Math.abs(y1 - 2) < 0.001 && y1 === y2)).toBe(true);
+    // Sin tubo la pestaña de 3 cm la lleva el saco, que ocupa todo su alto: saco = frente + 3 y el paño sin pestaña.
+    expect(bajo.ancho).toBeCloseTo(p.frente);
+    const faldonExt = r.piezas.find(x => x.nombre === 'Faldón exterior')!;
+    expect(faldonExt.ancho).toBeCloseTo(p.frente + p.puertasluz.extraAnchoFaldon + 3);
+    expect(g.formas.some(f => f.tipo === 'cota' && Math.abs(f.valor - faldonExt.ancho) < 0.01)).toBe(true);
+    const saco = g.formas.find(f => f.tipo === 'rect' && f.clase === 'puerta-referencia' && f.x === -3 && Math.abs(f.y - (p.alto - faldon)) < 0.01);
+    expect(saco && saco.tipo === 'rect' && saco.alto).toBeCloseTo(faldon);
     expect(g.formas.some(f => f.tipo === 'texto' && f.lineas.includes('SOLDAR SACO 2CM'))).toBe(true);
     expect(g.formas.some(f => f.tipo === 'cota' && Math.abs(f.valor - 2) < 0.01)).toBe(true);
   });

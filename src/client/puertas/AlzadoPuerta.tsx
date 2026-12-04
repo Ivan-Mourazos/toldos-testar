@@ -141,8 +141,10 @@ export function AlzadoPuerta({ puerta: p, resultado, letra = 'A' }: { puerta: Pu
   const seleccion = pieza !== 'todas' && vistas?.[Number(pieza)] ? pieza : 'todas';
   const vista = seleccion === 'todas' ? conjunto : vistas![Number(seleccion)];
   const formas = seleccion === 'todas' ? todas : grupos?.[Number(seleccion)] ?? todas;
-  const minTamano = p.araujo || p.santapau ? 0 : Math.min(7, Math.max(5.2, Math.max(vista.ancho, vista.alto) * 0.0115));
-  const letraEfectiva = p.araujo || p.santapau ? letraBase : Math.max(letraBase, Math.max(vista.ancho, vista.alto) * 0.0145);
+  // Belts y Puertas Luz con la letra lo más grande que quepa, textos y cotas (Iván, 04/12/2026, AR2605862).
+  const grande = p.belts || p.puertasluz ? 1.35 : 1;
+  const minTamano = p.araujo || p.santapau ? 0 : Math.min(7 * grande, Math.max(5.2, Math.max(vista.ancho, vista.alto) * 0.0115 * grande));
+  const letraEfectiva = p.araujo || p.santapau ? letraBase : Math.max(letraBase, Math.max(vista.ancho, vista.alto) * 0.0145) * grande;
   return (
     <section className="puerta-alzado panel panel-vidrio" aria-label={p.modelo === 'SYSTEMDOCK' ? 'Alzado de la lona' : 'Alzado de la puerta'}>
       <header>
