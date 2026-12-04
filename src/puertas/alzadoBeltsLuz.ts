@@ -13,13 +13,16 @@ const LETRA_LADO = 9;
 const ESTILO_MAYOR: Record<string, CotaAlzado['estilo']> = { 'XERAL 5': 'XERAL', XERAL: 'XERA 15' };
 const mayor = (e: CotaAlzado['estilo']) => (e && ESTILO_MAYOR[e]) || e;
 /** El mayor tramo vertical libre de la puerta, entre E.T., ventanas y remates; ahí van el título y «AL CORTE». */
-function huecoMayor(H: number, ocupados: Array<[number, number]>): [number, number] {
+function huecosLibres(H: number, ocupados: Array<[number, number]>): Array<[number, number]> {
   let huecos: Array<[number, number]> = [[0, H]];
   for (const [a, b] of ocupados) {
     huecos = huecos.flatMap(([y0, y1]): Array<[number, number]> => (b <= y0 || a >= y1 ? [[y0, y1]]
       : ([[y0, Math.min(y1, a)], [Math.max(y0, b), y1]] as Array<[number, number]>).filter(([u, v]) => v - u > 2)));
   }
-  return huecos.sort((u, v) => (v[1] - v[0]) - (u[1] - u[0]))[0] ?? [0, H];
+  return huecos;
+}
+function huecoMayor(H: number, ocupados: Array<[number, number]>): [number, number] {
+  return huecosLibres(H, ocupados).sort((u, v) => (v[1] - v[0]) - (u[1] - u[0]))[0] ?? [0, H];
 }
 /** Título «A1 · REVÉS · OF» en una línea (así va al DWG), centrado en el hueco y lo más grande que quepa. */
 function titulo(formas: FormaAlzado[], F: number, [y0, y1]: [number, number], lineas: string[]) {
@@ -28,11 +31,20 @@ function titulo(formas: FormaAlzado[], F: number, [y0, y1]: [number, number], li
 }
 /** Cadena de la derecha: los tramos cortos con letra de 10 para que el número quepa entre sus rayas. */
 const estiloCadena = (tramo: number): CotaAlzado['estilo'] => (tramo < 30 ? 'XERAL 5' : 'XERAL');
-/** «AL CORTE» de la derecha dentro del tramo más largo de la cadena, sin cruzar sus rayas. */
-function alCorteDerecha(formas: FormaAlzado[], F: number, H: number, hitos: number[]) {
-  const [a, b] = hitos.slice(1).map((y, i): [number, number] => [hitos[i], y]).sort((u, v) => (v[1] - v[0]) - (u[1] - u[0]))[0] ?? [0, H];
-  const tam = Math.max(5, Math.min(LETRA_LADO, (b - a - 6) / anchoArial('AL CORTE', 1)));
-  formas.push({ tipo: 'texto', x: F + 6, y: H - (a + b) / 2, lineas: ['AL CORTE'], ancla: 'middle', giro: -90, tamano: tam });
+/** «AL CORTE» a los dos lados en la misma línea (Iván, 04/12/2026): en el tramo más largo que, por fuera de la lona,
+ * esté libre de las E.T. y su cota de alto (con los límites de arriba y abajo de `ocupados`, y hacia abajo) y entre
+ * dos rayas de la cadena de la derecha (`hitos`, alturas desde abajo). */
+function alCorteLados(formas: FormaAlzado[], F: number, H: number, p: Puerta, tubos: number[], anchoEt: number,
+  ocupados: Array<[number, number]>, hitos: number[]) {
+  const libres = huecosLibres(H, [ocupados[0], ocupados.at(-1)!, ...p.entradas.map((e, i): [number, number] => {
+    const y = H - (tubos[i] ?? e.altura), a = (e.alto || anchoEt) / 2;
+    return [y - a - 1, y + a + 1];
+  })]);
+  const tramos = hitos.slice(1).map((v, i): [number, number] => [H - v, H - hitos[i]]);
+  const [y0, y1] = libres.flatMap(([a, b]) => tramos.map(([c, d]): [number, number] => [Math.max(a, c), Math.min(b, d)]))
+    .sort((u, v) => (v[1] - v[0]) - (u[1] - u[0]))[0] ?? [0, H];
+  const tam = Math.max(5, Math.min(LETRA_LADO, (y1 - y0 - 6) / anchoArial('AL CORTE', 1)));
+  for (const x of [-6, F + 6]) formas.push({ tipo: 'texto', x, y: (y0 + y1) / 2, lineas: ['AL CORTE'], ancla: 'middle', giro: -90, tamano: tam });
 }
 /** Dos notas en la misma línea, una a cada lado, sin pisarse. */
 const letraDosNotas = (a: string, b: string, ancho: number) => Math.min(LETRA_NOTA, (ancho * 0.9) / (anchoArial(a, 1) + anchoArial(b, 1)));
@@ -101,8 +113,8 @@ export function cotasVentanasLuz(p: Puerta, F: number, H: number, ple: boolean):
 }
 function cotasRecortes(formas: FormaAlzado[], p: Puerta, F: number, H: number, tubos: number[], anchoEt: number) {
   // Aquí los recortes van por dentro de la E.T. (no tocan los bordes como en Portanova): la cadena va del borde al
-  // principio del primero, su ancho, al siguiente… y al borde. El ancho solo en el primero y en los que cambian
-  // (Iván, 04/12/2026, AR2605862: faltaba el tramo hasta el principio del primero).
+  // principio del primero, su ancho, al siguiente… y al borde. Cada recorte con su cota
+  // (Iván, 04/12/2026, AR2605862: faltaba el tramo hasta el principio del primero y el ancho de los demás).
   const i = p.entradas.findIndex(e => e.huecos.length > 0);
   if (i < 0) return;
   const e = p.entradas[i];
@@ -111,9 +123,8 @@ function cotasRecortes(formas: FormaAlzado[], p: Puerta, F: number, H: number, t
   const hs = [...e.huecos].sort((a, b) => a.x - b.x);
   const tramos: [number, number][] = [];
   let x0 = 0;
-  for (const [j, h] of hs.entries()) {
-    tramos.push([x0, h.x]);
-    if (j === 0 || h.ancho !== hs[0].ancho) tramos.push([h.x, h.x + h.ancho]);
+  for (const h of hs) {
+    tramos.push([x0, h.x], [h.x, h.x + h.ancho]);
     x0 = h.x + h.ancho;
   }
   tramos.push([x0, F]);
@@ -212,18 +223,17 @@ export function alzadoBelts(p: Puerta, r: ResultadoPuerta, letra = 'A'): Geometr
 
   // Identificación de paños (REVÉS, OF, cantidad, A1/A2…)
   const ofTxt = p.of.trim() || 'SIN OF';
-  const hueco = huecoMayor(H, [
+  const ocupados: Array<[number, number]> = [
     [-Infinity, ple ? p.apilable.bolsillo + 3 : 8],
     ...p.entradas.map((e, i): [number, number] => {
       const y = H - (tubos[i] ?? e.altura), a = (e.alto || b.anchoEt) / 2;
       return [y - a - 3, y + a + 14];
     }),
-    ...p.ventanas.map((v): [number, number] => [H - v.y - v.alto - 4, H - v.y + 4]),
     [H - Math.max(b.bajoEt, 0) - 12, Infinity],
-  ]);
+  ];
+  const ventanas = p.ventanas.map((v): [number, number] => [H - v.y - v.alto - 4, H - v.y + 4]);
+  const hueco = huecoMayor(H, [...ocupados, ...ventanas]);
   titulo(formas, F, hueco, [`${letra}1`, ...(p.cantidad > 1 ? [`X${p.cantidad}`] : []), 'REVÉS', ofTxt]);
-  // Laterales AL CORTE en el mismo hueco, lejos de las cotas de las E.T. (Iván, 04/12/2026).
-  formas.push({ tipo: 'texto', x: -6, y: (hueco[0] + hueco[1]) / 2, lineas: ['AL CORTE'], ancla: 'middle', giro: -90, tamano: LETRA_LADO });
 
   // Cotas principales: frente, cadena derecha y alto total
   formas.push(cotaH(0, F, 0, -26, 'XERA 15'));
@@ -232,7 +242,8 @@ export function alzadoBelts(p: Puerta, r: ResultadoPuerta, letra = 'A'): Geometr
     formas.push(cotaV(F, H - y, H - hitos[i], F + 38, estiloCadena(y - hitos[i])));
   });
   formas.push(cotaV(F, 0, H, F + 66, 'XERA 15'));
-  alCorteDerecha(formas, F, H, hitos);
+  // Laterales AL CORTE en el hueco libre, lejos de las cotas de las E.T. (Iván, 04/12/2026).
+  alCorteLados(formas, F, H, p, tubos, b.anchoEt, ocupados, hitos);
 
   // Saco exterior desplegado rectangular sin pestaña
   const ySaco = H + 28;
@@ -366,25 +377,25 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
     // Cotas de ventanas y recortes como en Portanova (Iván, 04/12/2026, AR2605862: faltaban).
     cotasVentanasYRecortes(formas, p, F, H, tubos, ple, pl.anchoEt);
 
-    const hueco = huecoMayor(H, [
+    const ocupados: Array<[number, number]> = [
       [-Infinity, ple ? sobreAlto + 4 : 8],
       ...p.entradas.map((e, i): [number, number] => {
         const y = H - (tubos[i] ?? e.altura), a = (e.alto || pl.anchoEt) / 2;
         return [y - a - 3, y + a + 14];
       }),
-      ...p.ventanas.map((v): [number, number] => [H - v.y - v.alto - 4, H - v.y + 4]),
-      [yMarca - 12, Infinity],
-    ]);
+        [yMarca - 12, Infinity],
+    ];
+    const ventanas = p.ventanas.map((v): [number, number] => [H - v.y - v.alto - 4, H - v.y + 4]);
+  const hueco = huecoMayor(H, [...ocupados, ...ventanas]);
     titulo(formas, F, hueco, [`${letra}1`, ...(p.cantidad > 1 ? [`X${p.cantidad}`] : []), 'REVÉS', ofTxt]);
-    // Los lados van al corte, como en Belts y la transparente (Iván, 04/12/2026, AR2605862); en el hueco libre,
-    // lejos de las cotas de las E.T.
-    formas.push({ tipo: 'texto', x: -6, y: (hueco[0] + hueco[1]) / 2, lineas: ['AL CORTE'], ancla: 'middle', giro: -90, tamano: LETRA_LADO });
 
     formas.push(cotaH(0, F, -sobreAlto, -sobreAlto - 24, 'XERA 15'));
     const hitos = [...new Set([0, pl.altoFaldon, ...tubos.filter(y => y > pl.altoFaldon && y < H), H])].sort((a, c) => a - c);
     hitos.slice(1).forEach((y, i) => formas.push(cotaV(F, H - y, H - hitos[i], F + 38, estiloCadena(y - hitos[i]))));
     formas.push(cotaV(F, 0, H, F + 66, 'XERA 15'));
-    alCorteDerecha(formas, F, H, hitos);
+    // Los lados van al corte, como en Belts y la transparente (Iván, 04/12/2026, AR2605862); en el hueco libre,
+    // lejos de las cotas de las E.T., y los dos en la misma línea.
+    alCorteLados(formas, F, H, p, tubos, pl.anchoEt, ocupados, hitos);
   }
 
   // Lo que el paño apilable sube sobre la raya rosa del alto, para que quepa en la vista.

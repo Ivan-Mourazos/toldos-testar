@@ -220,6 +220,8 @@ describe('Puertas Luz (052082)', () => {
     expect(hay(primero.x, primero.x + primero.ancho)).toBe(true);
     expect(hay(primero.x + primero.ancho, hs[1].x)).toBe(true);
     expect(hay(ultimo.x + ultimo.ancho, p.frente)).toBe(true);
+    // Cada recorte con su cota, no solo el primero (Iván, 04/12/2026).
+    for (const h of hs) expect(hay(h.x, h.x + h.ancho)).toBe(true);
     expect(horizontales.some(f => f.tipo === 'cota' && f.x1 === 0 && Math.abs(f.x2 - primero.x - primero.ancho) < 0.01)).toBe(false);
   });
 
@@ -241,6 +243,9 @@ describe('Puertas Luz (052082)', () => {
       const g = alzadoPuertasLuz(p, calcularPuerta(p));
       const lados = g.formas.filter(f => f.tipo === 'texto' && f.lineas.includes('AL CORTE'));
       expect(lados.map(f => (f.tipo === 'texto' ? Math.sign(f.x - p.frente / 2) : 0)).sort(), variante).toEqual([-1, 1]);
+      // Los dos en la misma línea y del mismo tamaño (Iván, 04/12/2026).
+      const [i, d] = lados.map(f => (f.tipo === 'texto' ? [f.y, f.tamano] : []));
+      expect(d, variante).toEqual(i);
     }
   });
 
