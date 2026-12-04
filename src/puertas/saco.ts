@@ -86,6 +86,7 @@ export function espejarPieza(pieza: PiezaPuerta): void {
   pieza.contorno = pieza.contorno.map(([a, b]) => [x(a), b] as [number, number]).reverse();
   pieza.marcas = pieza.marcas.map(([x1, y1, x2, y2]) => [x(x1), y1, x(x2), y2]);
   pieza.textos = pieza.textos.map(t => ({ ...t, x: x(t.x) }));
+  if (pieza.circulosMarca) pieza.circulosMarca = pieza.circulosMarca.map(t => ({ ...t, x: x(t.x) }));
   pieza.unionesCorte = pieza.unionesCorte?.map(t => ({ ...t, x: x(t.x) }));
   pieza.huecos = pieza.huecos.map(h => ({ ...h, x: pieza.ancho - h.x - h.ancho,
     abierto: h.abierto === 'izquierda' ? 'derecha' : h.abierto === 'derecha' ? 'izquierda' : undefined }));

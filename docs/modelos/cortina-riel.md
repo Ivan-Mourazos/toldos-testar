@@ -748,19 +748,21 @@ Orientación: «REVÉS» rotulado en 150 pedidos y «DERECHO» en 85 (en el
   varias dan el mismo consumo? Para el 05591 y el 05863 se usa el rollo de
   250 cm de sus datos de contraste.
 
-- **Q-CR09 · Cantidad y tramos en RPS.** Cuando la línea indica varios
-  tramos y una cantidad mayor que uno, ¿cuántos conjuntos completos se
-  piden? Se propone un conjunto con los tramos descritos y se avisa para
-  comprobar la cantidad antes de confirmar.
-- **Q-CR10 · Lona de stock en RPS.** El 05591 pide «PVC 580 ignífugo M2,
-  color naranja» y el plano especifica VIP-FR. ¿Qué referencias de stock
-  corresponden a cada descripción comercial? La importación conserva la
-  calidad y el color del texto para que OT confirme la bobina.
-
-- **Q-CR11 · Cara de corte según la bobina.** El 05591 rotula «DERECHO».
-  El corte generado conserva esa vista y sus marcas. ¿Qué bobinas o
-  acabados requieren tender y marcar por el revés, y qué cara confirma OT
-  para el 05863, cuyo plano original no figura en el corpus?
+- **Q-CR09 · Cantidad y tramos en RPS. Contestada el 04/12.** Los casos de
+  cantidad 2 que dicen «DOS TRAMOS FIJOS DE 500 × 195» son dos lonas. No hay
+  casos reales de «EN N TRAMOS» con cantidad mayor que uno. Se conserva el
+  aviso por si aparece una línea así.
+- **Q-CR10 · Lona de stock en RPS. Contestada el 04/12.** Se copia lo que
+  indica RPS sobre la lona y la oficina elige la bobina en la ficha.
+- **Q-CR11 · Cara de corte. Contestada el 04/12.** En el rollo se corta por
+  el revés si hay rayas, letras u otras marcas de rotulador que quedarían
+  visibles en la lona acabada. Las piezas y sus marcas se dibujan en espejo
+  respecto a la vista por el derecho. Los puntos de los ollaos quedan
+  tapados al colocarlos, así que los cortes del 05591 y el 05863 salen por
+  el derecho.
+- **Ollaos de la unión del 05863. Confirmado el 04/12.** Se mantienen de
+  2,5 a 247,5 cm desde abajo, incluido el último, aunque quede cerca del
+  empate.
 
 ## 14. Entrega y reproducción
 

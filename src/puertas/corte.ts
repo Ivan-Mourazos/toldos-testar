@@ -9,7 +9,7 @@ import { esCortina } from './cortina.ts';
 import { cortarSystemDock, medidaSystemDock } from './systemDock.ts';
 import { rotulosAbrigo } from './rotulosAbrigo.ts';
 import { cortarSacosArena } from './sacoArena.ts';
-import { enderezarSaco, invertirPanoInclinado, MATERIAL_SACO_AMARILLO } from './saco.ts';
+import { enderezarSaco, espejarPieza, invertirPanoInclinado, MATERIAL_SACO_AMARILLO } from './saco.ts';
 import { centroLibre } from './unionesCorte.ts';
 import { piezaSinMargenes } from './escuadrado.ts';
 import { colocacionSantaPau } from './colocacionSantaPau.ts';
@@ -579,7 +579,7 @@ function colocar(
     }
     // Las muestras auxiliares de Araujo pertenecen a su puerta, aunque compartan material y OF.
     const puertaMuestra=esAraujo(p.id)&&(p.clase==='cristal'||p.clase==='saco')?p.id.split(':')[0]:'';
-    // Los ollaos de cortina se dibujan por el derecho, como en el 05591.
+    // Las cortinas deciden la cara del rollo según las marcas que se van a hacer.
     const k = JSON.stringify([p.material, p.rollo, puertaMuestra, p.abrigo?.capa, esPiezaCortina(p.id)]);
     const g = grupos.get(k) ?? [];
     g.push(puertaMuestra&&variasPuertasAraujo&&p.alto<=p.rollo?{...p,sinGiro:true}:p);
@@ -704,15 +704,18 @@ function colocar(
       if (largoDe(horizontal) <= largo) ({ sitios: seleccionadas, largo } = situarColumnas(horizontal));
     }
     const primerPano = seleccionadas.find(s => s.t.pieza.clase === 'pano');
-    const porElDerecho = esPiezaCortina(grupo[0].id);
+    const esCorteDeCortinas = esPiezaCortina(grupo[0].id);
+    const cortinaAlReves = esCorteDeCortinas && seleccionadas.some(({ t: { pieza } }) => pieza.marcas.length || pieza.textos.length);
     for (const s of seleccionadas) {
-      colocadas.push({ pieza: s.t.pieza, x: s.x, y: s.y, girada: s.t.girada });
-      dibujarPieza(entidades, s.t.pieza, s.x, s.y, s.t.girada, codigosPano.get(s.t.pieza.id), !esEnrollable(s.t.pieza.id),
+      const pieza = cortinaAlReves ? { ...s.t.pieza } : s.t.pieza;
+      if (cortinaAlReves) espejarPieza(pieza);
+      colocadas.push({ pieza, x: s.x, y: s.y, girada: s.t.girada });
+      dibujarPieza(entidades, pieza, s.x, s.y, s.t.girada, codigosPano.get(pieza.id), !esEnrollable(pieza.id),
         // Sin REVÉS en las piezas: lo dice el título del material, «CORTAR POR EL REVÉS», en todas las puertas (Iván, 06/11/2026).
         s === primerPano && esAraujo(s.t.pieza.id), esAraujo(s.t.pieza.id));
     }
     // Solo en la lona de la puerta (la de los paños) y en el corte principal: no en el transparente ni en el saco.
-    if (!porElDerecho && !grupo[0].abrigo && ofStock && opcion === 'principal' && grupo.some(p => p.clase === 'pano')) {
+    if (!esCorteDeCortinas && !grupo[0].abrigo && ofStock && opcion === 'principal' && grupo.some(p => p.clase === 'pano')) {
       const ocupadas = seleccionadas.map(s => ({ x: s.x, y: s.y, ancho: mm(s.t.girada ? s.t.pieza.alto : s.t.pieza.ancho), hueco: s.t.h }));
       colocadas.push(...sacosDeStock(ocupadas, rollo, ofStock, entidades, grupo[0].material, grupo[0].rollo));
     }
@@ -726,8 +729,9 @@ function colocar(
     // los paños se corta por el revés: va en el mismo renglón que el material y del mismo tamaño, porque es muy
     // importante y antes se veía poco (Iván, 06/11/2026). El corte principal no lleva «CORTE».
     const santaPau = grupo.every(p=>p.id.includes(':santapau-'));
-    const porElReves = !porElDerecho && !grupo[0].abrigo && Boolean(primerPano) && !esAraujo(primerPano!.t.pieza.id) && !santaPau;
-    const cara = porElDerecho ? 'CORTAR POR EL DERECHO' : porElReves ? 'CORTAR POR EL REVÉS' : '';
+    const porElReves = esCorteDeCortinas ? cortinaAlReves
+      : !grupo[0].abrigo && Boolean(primerPano) && !esAraujo(primerPano!.t.pieza.id) && !santaPau;
+    const cara = porElReves ? 'CORTAR POR EL REVÉS' : esCorteDeCortinas ? 'CORTAR POR EL DERECHO' : '';
     const rotuloMaterial = santaPau
       ? grupo[0].clase==='saco'&&grupo[0].sacoDiagonalesAmarillas?'SACO 900 GR AMARILLO/NEGRO':grupo[0].material
       : [grupo[0].material, ...(opcion === 'principal' ? [] : [titulo])].join(' · ');
