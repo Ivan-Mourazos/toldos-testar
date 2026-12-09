@@ -31,6 +31,21 @@ describe("escena de la lona", () => {
     expect(sesgada.cuerpo).not.toHaveProperty("traseraDesde");
   });
 
+  it("con la trasera a la línea por arriba y más larga, el paño trasero baja por debajo de la base (AR2605589)", () => {
+    // Delantero y laterales a la línea con 100; el trasero llega a 117, 17 cm más abajo (Iván, 09/12/2026).
+    const larga = escenaLona({ altoAtras: 117, traseraPorArriba: true })!;
+    if (larga.cuerpo.tipo !== "lona") throw new Error("no es lona");
+    expect(larga.cuerpo.perfilAtras).toEqual(larga.cuerpo.perfilDelante);
+    expect(larga.cuerpo.traseraDesde).toBe(-17);
+    const detras = larga.cotas.filter((c) => c.vistas.includes("detras") && c.desde[0] === c.hasta[0]);
+    expect(detras.map((c) => [c.texto, c.desde[1]])).toContainEqual(["117", -17]);
+    expect(larga.cotas.filter((c) => c.vistas.includes("lateral")).map((c) => c.texto)).toContain("100");
+    // Los ollaos de detrás, en el borde de abajo del trasero; los del delantero y los laterales, donde siempre.
+    expect(delLado(larga, "atras")[0].punto[1]).toBe(-17 + 2.5);
+    expect(delLado(larga, "delante")[0].punto[1]).toBe(2.5);
+    expect(delLado(larga, "derecho")[0].punto[1]).toBe(2.5);
+  });
+
   it("cada ollao cae en su borde con el convenio de siempre", () => {
     expect(delLado(e, "atras")[0]).toEqual({ lado: "atras", posicion: 2.5, punto: [-98, 2.5, 0], normal: [0, 0, -1] });
     expect(delLado(e, "delante")[0]).toEqual({ lado: "delante", posicion: 2.5, punto: [98, 2.5, 301], normal: [0, 0, 1] });

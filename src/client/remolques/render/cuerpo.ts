@@ -139,10 +139,13 @@ function costura(perfil: Perfil2D, z: number): Pieza {
 /**
  * El paño trasero a la línea por arriba, más corto que el remolque (AR2605158): la cara de detrás sin lo que
  * queda por debajo de `desde`. Los lados de los perfiles son verticales, así que basta subir los puntos de abajo.
+ * Más largo (AR2605589, `desde` negativo): los puntos de abajo bajan hasta `desde`.
  */
 export function perfilTrasero(c: CuerpoLona): Perfil2D {
   const desde = c.traseraDesde ?? 0;
-  return desde > 0 ? c.perfilAtras.map(([x, y]) => [x, Math.max(y, desde)] as [number, number]) : c.perfilAtras;
+  if (desde > 0) return c.perfilAtras.map(([x, y]) => [x, Math.max(y, desde)] as [number, number]);
+  if (desde < 0) return c.perfilAtras.map(([x, y]) => [x, y <= 0 ? desde : y] as [number, number]);
+  return c.perfilAtras;
 }
 
 export function piezasCuerpo(c: CuerpoLona | CuerpoBaqueton): Pieza[] {
@@ -170,8 +173,8 @@ export function piezasCuerpo(c: CuerpoLona | CuerpoBaqueton): Pieza[] {
       ], 0.12), material: 'lonaOscura' as const,
     }] : []),
     ...((c.delanteraDesde ?? 0) > 0 ? [costura([delantero[0], delantero[delantero.length - 1]], c.largo)] : []),
-    // El borde de abajo del paño trasero, que queda al aire por encima de la base.
-    ...((c.traseraDesde ?? 0) > 0 ? [costura([trasero[0], trasero[trasero.length - 1]], 0)] : []),
+    // El borde de abajo del paño trasero, que queda al aire por encima o por debajo de la base.
+    ...((c.traseraDesde ?? 0) !== 0 ? [costura([trasero[0], trasero[trasero.length - 1]], 0)] : []),
     ...(c.bastilla > 0 ? piezasBastilla(c) : []),
   ];
 }

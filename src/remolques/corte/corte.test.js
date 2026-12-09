@@ -308,6 +308,20 @@ describe('generarCorteRemolques', () => {
     expect(cotas.filter((v) => v === 4)).toHaveLength(2);
   });
 
+  it('con la trasera a la línea por arriba y 17 cm más larga, la oreja del trasero cae 17 cm más abajo en el contorno (AR2605589)', () => {
+    // Iván, 09/12/2026: delantera y laterales a la línea con 80 de alto; la trasera baja 17 cm más (97).
+    const base = AR2605158.elementos[0];
+    const input = { ...base.input, altoDelante: 80, altoAtras: 97, traseraPorArriba: true };
+    const el = { ...base, of: '0233203', input, result: calcLona(input, DEFAULT_PARAMS) };
+    const P = piezasLona(el);
+    expect(el.result.panoTrasero.alto - el.result.panoDelantero.alto).toBe(17);
+    expect(P.bajaTrasera).toBe(-170);
+    const B = P.c.geo.H;
+    const hombro = P.t.altoOreja - 170;
+    expect(P.c.rot.filter(([u1]) => u1 === P.c.w - 10).map(([, v]) => v).sort((a, b) => a - b))
+      .toEqual([hombro, B / 2, B - hombro]);
+  });
+
   it('las marcas del hombro del contorno solo van en la punta que cierra con orejas (AR2605088, AR2605132)', () => {
     // Iván, 21/10/2026: «solo se hacen si el paño cierra con oreja o similar». AR2605088 recoge detrás con
     // cremallera, sin orejas: a mano, en las dos puntas, solo la marca del centro.

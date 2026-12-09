@@ -138,3 +138,12 @@ describe('«Con radios» en el formulario', () => {
     expect(tieneRadios(hpl({ tipoPerfil: 'TIPO 05', radioEsquina: 8 }))).toBe(false);
   });
 });
+
+describe('trasera a la línea por arriba en el formulario', () => {
+  it('dice qué sale cuando la trasera baja más que delantero y laterales (AR2605589)', () => {
+    const html = formulario(hpl({ anchoAtras: 0, contornoAtras: undefined, altoDelante: 80, altoAtras: 97, traseraPorArriba: true }));
+    expect(html).toContain('Paño trasero de 97 de alto, 17 cm más largo por abajo; delantero, laterales y contorno de 80.');
+    const corta = formulario(hpl({ anchoAtras: 0, contornoAtras: undefined, altoDelante: 87, altoAtras: 83, traseraPorArriba: true }));
+    expect(corta).toContain('Paño trasero de 83 de alto, 4 cm más corto por abajo; delantero, laterales y contorno de 87.');
+  });
+});

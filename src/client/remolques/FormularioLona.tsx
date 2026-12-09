@@ -333,6 +333,13 @@ export function FormularioLona({ input, materiales, params, errores = {}, metros
                   el contorno no cambia y no hace falta su medida de detrás. */}
               <CampoSiNo name="traseraPorArriba" label="Trasera a la línea por arriba" value={input.traseraPorArriba ?? false}
                 onChange={(v) => onChange({ ...input, traseraPorArriba: v || undefined, ...(v ? { contornoAtras: undefined } : {}) })} />
+              {/* AR2605589 (Iván, 09/12/2026): delantera y laterales a la línea con 80 y la trasera 17 más abajo:
+                  alto 80, alto detrás 97 y a la línea por arriba. La nota dice qué sale. */}
+              {input.traseraPorArriba && input.altoDelante > 0 && input.altoAtras > 0 && input.altoAtras !== input.altoDelante && (
+                <p className="rem-nota rem-span-4">
+                  {`Paño trasero de ${input.altoAtras.toLocaleString('es-ES')} de alto, ${Math.abs(input.altoAtras - input.altoDelante).toLocaleString('es-ES')} cm más ${input.altoAtras > input.altoDelante ? 'largo' : 'corto'} por abajo; delantero, laterales y contorno de ${input.altoDelante.toLocaleString('es-ES')}.`}
+                </p>
+              )}
               {!input.traseraPorArriba && !longitudinal && (
                 <div className="rem-contorno">
                   <CampoNum name="contornoAtras" error={errores.contornoAtras} label="Contorno detrás"

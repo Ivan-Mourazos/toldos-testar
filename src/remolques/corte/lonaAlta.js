@@ -922,15 +922,17 @@ function cabezasLona(el) {
   // oreja cae en el contorno lo que se queda corto más arriba (AR2605158: 81,5 + 4 = 85,5; Iván, 21/10/2026).
   const bajaDelantera = recorteDelantero(i) * 10;
   // Se recupera el alto completo de delante: las dos cabezas pueden ir recortadas por separado.
-  const bajaTrasera = i.traseraPorArriba ? Math.max((del.alto + bajaDelantera / 10 - tra.alto) * 10, 0) : 0;
+  // Negativa si el trasero es más largo que el remolque (AR2605589: 17 cm más abajo; Iván, 09/12/2026): su oreja
+  // cae en el contorno lo que el trasero baja de más, más arriba desde su borde.
+  const bajaTrasera = i.traseraPorArriba ? (del.alto + bajaDelantera / 10 - tra.alto) * 10 : 0;
   const marcasHombro = orejaDelante > 0 ? d.altoOreja + bajaDelantera : null;
-  const marcasAtras = oreja > 0 ? t.altoOreja + bajaTrasera : null;
+  const marcasAtras = oreja > 0 && t.altoOreja + bajaTrasera > 0 ? t.altoOreja + bajaTrasera : null;
   // Lados del rebaje de los puentes, desde cada borde del contorno: iguales que las orejas del trasero (Iván,
   // 21/10/2026; 535 y 535 en AR2605103). En AR2605078 y AR2604800 a mano no coincidieron y salieron mal.
   const rebajeLado = puentes ? t.altoOreja : 0;
   // Hebillas en el contorno, a la altura de las cintas de cada paño (con la trasera a la línea por arriba, lo que
   // el trasero se queda corto por abajo, como las marcas del hombro).
-  const hebillas = { delante: d.p.correas?.map((y) => y + bajaDelantera) ?? null, atras: t.p.correas?.map((y) => y + bajaTrasera) ?? null };
+  const hebillas = { delante: d.p.correas?.map((y) => y + bajaDelantera) ?? null, atras: t.p.correas?.map((y) => y + bajaTrasera).filter((y) => y > 0) ?? null };
   // Ganchos corazón en el contorno: hasta lo alto de la oreja de cada paño y a mitad de camino entre sus ganchos.
   const enContorno = (p, baja) => (p.ganchos ? { alto: p.ganchosCs[0][3] + baja, ys: ganchosIntermedios(p.ganchos).map((y) => y + baja) } : null);
   const ganchos = { delante: enContorno(d.p, bajaDelantera), atras: enContorno(t.p, bajaTrasera) };

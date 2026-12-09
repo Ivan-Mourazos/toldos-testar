@@ -66,8 +66,8 @@ export interface CuerpoLona {
   bastilla: number;
   /** Cumbrera a mitad del largo, de lado a lado; cabezas rectangulares. */
   cumbreraTransversal?: number;
-  /** Con la trasera a la línea por arriba (AR2605158): a qué altura empieza el paño trasero, que es más
-   *  corto por abajo que el remolque. Ausente = desde la base. */
+  /** Con la trasera a la línea por arriba: a qué altura empieza el paño trasero. Positiva si es más corto
+   *  que el remolque (AR2605158), negativa si baja más (AR2605589). Ausente = desde la base. */
   traseraDesde?: number;
   /** Borde inferior del paño delantero por encima de la base del contorno, en cm. */
   delanteraDesde?: number;

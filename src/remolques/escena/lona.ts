@@ -69,23 +69,23 @@ export function escenaLona(input: LonaInput, res: LonaResult, params: CalcParams
   // Con la trasera a la línea por arriba, el remolque sigue con el alto de delante: solo el paño trasero es más corto.
   const hA = input.altoAtras > 0 && !input.traseraPorArriba ? input.altoAtras : input.altoDelante;
   const perfiles = perfilesLona(input, wD, wA, hD, hA);
-  // El paño trasero a la línea por arriba y más corto: empieza tantos cm por encima de la base como le faltan.
-  const traseraDesde = input.traseraPorArriba && input.altoAtras > 0 && input.altoAtras < input.altoDelante
-    ? input.altoDelante - input.altoAtras
-    : 0;
+  // El paño trasero a la línea por arriba: más corto, empieza tantos cm por encima de la base como le faltan;
+  // más largo, baja por debajo de la base lo que tiene de más (AR2605589: −17).
+  const traseraDesde = input.traseraPorArriba && input.altoAtras > 0 ? input.altoDelante - input.altoAtras : 0;
   const delanteraDesde = recorteDelantero(input);
   const cuerpo: CuerpoLona = {
     tipo: "lona", perfilDelante: perfiles.delante, perfilAtras: perfiles.atras, largo,
     bastilla: input.bastillaEnfundar ? BASTILLA : 0,
     ...(aguasLongitudinales(input) ? { cumbreraTransversal: Math.max(hD, hA) } : {}),
-    ...(traseraDesde > 0 ? { traseraDesde } : {}),
+    ...(traseraDesde !== 0 ? { traseraDesde } : {}),
     ...(delanteraDesde > 0 ? { delanteraDesde } : {}),
     ...(aguasLongitudinales(input) ? {} : { altosPedido: { delante: hD, atras: hA } }),
   };
   const anchoAtrasRemolque = (input.anchoAtras ?? 0) > 0 ? input.anchoAtras! : input.ancho;
   const cajon = cajonDe(largo, input.largo, input.ancho, anchoAtrasRemolque, ALTO_CAJON);
   const medidas = { largo, anchoDelante: wD, anchoAtras: wA };
-  const bordes = { delante: delanteraDesde, atras: 0, laterales: 0 };
+  // Los ollaos de detrás, en el borde del trasero cuando baja más que el remolque.
+  const bordes = { delante: delanteraDesde, atras: Math.min(traseraDesde, 0), laterales: 0 };
   const ollaos = marcasOllaos(res.reparto, medidas, bordes);
   const ganchos = marcasGanchos(posicionesGanchos(res.reparto, res.ganchos), Boolean(res.ganchos), medidas, cajon, bordes);
   const chasis = chasisDe(cajon);

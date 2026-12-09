@@ -10,7 +10,7 @@ import type { ElementoPedidoHoja } from "./tipos.ts";
 
 export interface CasoFixture { caso: string; tipo: TipoPlanteamiento; input: LonaInput | BaquetonInput }
 
-export const NOMBRES_MUESTRAS = ["lona-ventana", "baqueton", "segun-ganchos", "bastilla", "perfiles", "varios", "sesgado", "cremallera", "ollaos-largos", "correas", "delantera-arriba"] as const;
+export const NOMBRES_MUESTRAS = ["lona-ventana", "baqueton", "segun-ganchos", "bastilla", "perfiles", "varios", "sesgado", "cremallera", "ollaos-largos", "correas", "delantera-arriba", "trasera-abajo"] as const;
 export type NombreMuestra = (typeof NOMBRES_MUESTRAS)[number];
 
 const OBSERVACIONES_LARGAS = "REFORZAR LAS ESQUINAS DE DETRÁS CON DOBLE COSTURA. EL CLIENTE QUIERE LA ROTULACIÓN "
@@ -95,8 +95,8 @@ export function muestrasHoja(casos: CasoFixture[]): Record<NombreMuestra, Elemen
       largo: 241, ancho: 136, altoDelante: 82, altoAtras: 82, tipoPerfil: "TIPO 03", aguas: 8.2, radioHombro: 10, radioCumbrera: 0,
       ventana: false, recogeDelante: "NO", recogeAtras: "CORREAS",
     })],
-    // La pick-up del AR2605589 (17/11/2026): delantera fija 17 cm más corta por abajo, a la línea por
-    // arriba; la segunda hoja, las dos cabezas recortadas.
+    // Delantera fija 17 cm más corta por abajo, a la línea por arriba (17/11/2026); la segunda hoja, las dos
+    // cabezas recortadas. Se hizo para el AR2605589, que al final era al revés: ver «trasera-abajo».
     "delantera-arriba": [
       copia(casos, "lona-02", "AR.26.99989", "10", {
         ventana: false, recogeDelante: "NO", delanteraPorArriba: true, delanteraRecorte: 17,
@@ -106,5 +106,10 @@ export function muestrasHoja(casos: CasoFixture[]): Record<NombreMuestra, Elemen
         altoAtras: 89, traseraPorArriba: true,
       }),
     ],
+    // La pick-up del AR2605589 (Iván, 09/12/2026): delantera y laterales a la línea con 80 y la trasera
+    // 17 cm más abajo, hasta 97.
+    "trasera-abajo": [copia(casos, "lona-02", "AR.26.99988", "10", {
+      ventana: false, recogeDelante: "NO", altoDelante: 80, altoAtras: 97, traseraPorArriba: true,
+    })],
   };
 }
