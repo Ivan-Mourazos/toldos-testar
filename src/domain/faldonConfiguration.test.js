@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { normalizeFaldon, faldonIssues, aumentoRemate, rayaRemate, etiquetaRemate, bordesFaldon } from './faldonConfiguration.js';
+
+describe('faldonConfiguration', () => {
+  it('lateral con los valores por defecto de la auditoría', () => {
+    const f = normalizeFaldon({ tipo: 'LATERAL', mano: 'MFI', medidaDesdePared: 377, saliente: 4, alturaAtras: 373, alturaDelante: 214 });
+    expect(f.remates.arriba).toMatchObject({ tipo: 'ET' });
+    expect(f.remates.abajo).toMatchObject({ tipo: 'BN', bastilla: 4 });
+    expect(f.remates.pared).toMatchObject({ tipo: 'BN_OLLAOS', bastilla: 4, pasoOllaos: 50 });
+    expect(f.remates.delante).toMatchObject({ tipo: 'BN', bastilla: 4 });
+    expect(f.cara).toBe('DERECHO');
+    expect(faldonIssues(f)).toEqual([]);
+  });
+
+  it('frontal con los valores por defecto', () => {
+    const f = normalizeFaldon({ tipo: 'FRONTAL', frente: 337, alturaIzq: 204, alturaDer: 204 });
+    expect(f.remates.arriba.tipo).toBe('ET');
+    expect(f.remates.abajo.tipo).toBe('ET_BN');
+    expect(f.remates.izquierda).toMatchObject({ tipo: 'BN', bastilla: 4 });
+    expect(bordesFaldon(f)).toEqual(['arriba', 'abajo', 'izquierda', 'derecha']);
+  });
+
+  it('ventana con márgenes por defecto 20/20/70', () => {
+    const f = normalizeFaldon({ tipo: 'FRONTAL', frente: 337, alturaIzq: 204, alturaDer: 204, ventana: { alto: 109 } });
+    expect(f.ventana).toEqual({ alto: 109, izquierda: 20, derecha: 20, abajo: 70 });
+  });
+
+  it('avisa de lo que falta', () => {
+    const labels = faldonIssues({ tipo: 'LATERAL' }).map((i) => i.field);
+    expect(labels).toEqual(expect.arrayContaining(['faldon_mano', 'faldon_medidaDesdePared', 'faldon_alturaAtras', 'faldon_alturaDelante']));
+    expect(faldonIssues({ tipo: 'FRONTAL', frente: 300 }).map((i) => i.field)).toEqual(expect.arrayContaining(['faldon_alturaIzq', 'faldon_alturaDer']));
+  });
+
+  it('avisa si la ventana no cabe', () => {
+    const issues = faldonIssues({ tipo: 'FRONTAL', frente: 100, alturaIzq: 100, alturaDer: 100, ventana: { alto: 50 } });
+    expect(issues.map((i) => i.field)).toContain('faldon_ventana');
+  });
+
+  it('aumentos: E.T. 6 en acrílico y 6,5 en PVC; BN(x) = x; E.T. en bastilla 4; al corte 0', () => {
+    expect(aumentoRemate({ tipo: 'ET' }, false)).toBe(6);
+    expect(aumentoRemate({ tipo: 'ET' }, true)).toBe(6.5);
+    expect(aumentoRemate({ tipo: 'BN', bastilla: 4.5 }, false)).toBe(4.5);
+    expect(aumentoRemate({ tipo: 'BN_VELCRO', bastilla: 1 }, false)).toBe(1);
+    expect(aumentoRemate({ tipo: 'ET_BN', bastilla: 4 }, false)).toBe(4);
+    expect(aumentoRemate({ tipo: 'AL_CORTE' }, false)).toBe(0);
+  });
+
+  it('rayas desde el corte: 2 × aumento; BN1 y al corte sin raya; E.T. en bastilla con la raya del bolsillo a 16 del terminado', () => {
+    expect(rayaRemate({ tipo: 'ET' }, false)).toEqual([12]);
+    expect(rayaRemate({ tipo: 'ET' }, true)).toEqual([13]);
+    expect(rayaRemate({ tipo: 'BN', bastilla: 4 }, false)).toEqual([8]);
+    expect(rayaRemate({ tipo: 'BN_VELCRO', bastilla: 1 }, false)).toEqual([]);
+    expect(rayaRemate({ tipo: 'AL_CORTE' }, false)).toEqual([]);
+    expect(rayaRemate({ tipo: 'ET_BN', bastilla: 4 }, false)).toEqual([8, 20]); // AR2602384 B: 211,5 y 223,5 sobre corte 203,5
+  });
+
+  it('rótulos como en los planos de la oficina', () => {
+    expect(etiquetaRemate({ tipo: 'ET' })).toBe('E.T. FALDÓN');
+    expect(etiquetaRemate({ tipo: 'BN', bastilla: 4 })).toBe('B.N.(4)');
+    expect(etiquetaRemate({ tipo: 'BN', bastilla: 4.5 })).toBe('B.N.(4,5)');
+    expect(etiquetaRemate({ tipo: 'BN_OLLAOS', bastilla: 4 })).toBe('B.N.(4) + OLLAOS');
+    expect(etiquetaRemate({ tipo: 'BN_VELCRO', bastilla: 1, velcro: 'SUAVE', velcroCara: 'REVÉS' })).toBe('B.N.(1) + VELCRO SUAVE REVÉS');
+    expect(etiquetaRemate({ tipo: 'ET_BN', bastilla: 4 })).toBe('E.T. FALDÓN + B.N.(4)');
+    expect(etiquetaRemate({ tipo: 'AL_CORTE' })).toBe('AL CORTE');
+  });
+});
