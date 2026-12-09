@@ -75,6 +75,13 @@ describe('Vista compartida del corte de lona', () => {
     expect(textoEstadoCorte('viejo')).toContain('han cambiado las medidas');
     expect(renderToStaticMarkup(<CorteLona order={order} reviewCode="AR2604784" />)).not.toContain('<button');
   });
+  it('ofrece el corte del faldón acrílico sin ajustes de rollo', () => {
+    const order = { ...defaultDraft(), fabric: 'ACRILI2170P120',
+      awnings: [{ ...createAwning('FABRIC_ONLY'), model: 'FALDON FRONTAL', of: '0228555' }] };
+    const html = renderToStaticMarkup(<CorteLona order={order} />);
+    expect(html).toContain('Generar corte');
+    expect(html).not.toContain('Ajustes por toldo');
+  });
   it('la bambalina remite al formulario para las bastillas (Iván, 20/11/2026)', () => {
     const order = { ...defaultDraft(), fabric: 'PVC|||250|||LONA PVC|||PLASTICA (LONA)', awnings: [{ ...createAwning(), model: 'BAMBALINA', of: '0231679', valanceHeight: 30 }] };
     const html = renderToStaticMarkup(<CorteLona order={order} />);

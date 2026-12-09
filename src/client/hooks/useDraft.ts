@@ -4,6 +4,7 @@ import { supportsFabricDropAdjustment } from '../../domain/fabricDropAdjustment.
 import { isConfiguredCurtain, normalizeCurtainConfiguration } from '../../domain/curtainConfiguration.js';
 import { createDefaultSolapa, normalizeSolapas } from '../../domain/solapasRules.js';
 import { normalizeEmbudo } from '../../domain/embudoConfiguration.js';
+import { normalizeFaldon } from '../../domain/faldonConfiguration.js';
 import { normalizeStructureEdit } from '../../domain/structureEdits.js';
 import { useEffect, useRef, useState } from 'react';
 import type { Awning, DraftState, FabricProposal } from '../types';
@@ -145,6 +146,9 @@ export function sanitizeAwning(old: Record<string, unknown>): Awning {
   base.sideFinish = old.sideFinish === 'AL CORTE' ? 'AL CORTE' : 'BASTILLA';
   base.bastilla = base.model === 'SOLAPAS' && old.bastilla === true;
   base.embudo = base.model === 'EMBUDO' ? normalizeEmbudo(old.embudo) : undefined;
+  base.faldon = base.model.startsWith('FALDON ')
+    ? normalizeFaldon({ ...base.faldon, tipo: base.model === 'FALDON FRONTAL' ? 'FRONTAL' : 'LATERAL' }) as Awning['faldon']
+    : undefined;
   base.solapas = base.model === 'SOLAPAS'
     ? (Array.isArray(old.solapas) && old.solapas.length > 0 ? normalizeSolapas(old.solapas) : [createDefaultSolapa(0)])
     : [];
@@ -434,7 +438,7 @@ export function useDraft() {
     });
   }
 
-  function duplicateAwning(id: string) {
+  function duplicateAwning(id: string, patch?: Pick<Awning, 'faldon'>) {
     setAwnings((current) => {
       const source = current.find((awning) => awning.id === id);
       if (!source) return current;
@@ -449,6 +453,7 @@ export function useDraft() {
         structureNotesEdited: false,
         fabricNotes: ''
       };
+      if (patch?.faldon) return [...current, { ...clone, ...patch, of: source.of }];
       if (sourceUnits === 1) return [...current, clone];
       return [
         ...current.map((awning) => awning.id === id ? { ...awning, units: sourceUnits - 1 } : awning),
@@ -639,6 +644,9 @@ export function switchAwningModel(awning: Awning, model: string, armCount?: numb
     curtainTopFinish: model === 'CAMBIO CORTINA' ? (awning.curtainTopFinish || 'VARILLA') : '',
     bastilla: model === 'SOLAPAS' ? Boolean(awning.bastilla) : false,
     embudo: model === 'EMBUDO' ? normalizeEmbudo(awning.embudo) : undefined,
+    faldon: model.startsWith('FALDON ') ? normalizeFaldon({
+      ...(model === awning.model ? awning.faldon : undefined), tipo: model === 'FALDON FRONTAL' ? 'FRONTAL' : 'LATERAL'
+    }) as Awning['faldon'] : undefined,
     solapas: model === 'SOLAPAS'
       ? (Array.isArray(awning.solapas) && awning.solapas.length > 0 ? normalizeSolapas(awning.solapas) : [createDefaultSolapa(0)])
       : [],

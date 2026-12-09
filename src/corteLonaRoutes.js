@@ -33,7 +33,8 @@ export function registrarRutasCorteLona(app, { workflowStore, ofStockSacos, oda,
     }
     const resultado = generarCorteLona(order, { ajustes, ofStockSacos: stock.of });
     resultado.plano = resultado.plano.map((p, i) => ({ ...p, anchoRollo: resultado.cortes.conSacos[i].anchoRollo }));
-    resultado.avisos.push(...stock.avisos);
+    const soloFaldones = resultado.cortes.conSacos.length > 0 && resultado.cortes.conSacos.every(c => c.sinAnidar);
+    if (!soloFaldones) resultado.avisos.push(...stock.avisos);
     if (!guardado) corteLona = crearEstadoCorteLona(order, { ajustes, resultado, ofStockSacos: stock.of });
     return { order, resultado, corteLona, stock, pendientes: corteLonaPendiente(order, corteLona) };
   }

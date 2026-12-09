@@ -1,0 +1,52 @@
+/* Ficha de faldón: medias filas para las cotas y un grupo por remate. */
+.faldon-ficha {
+  display: grid;
+  gap: 12px;
+}
+.faldon-medidas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.faldon-bloque, .faldon-radio {
+  min-inline-size: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.faldon-bloque legend, .faldon-radio legend {
+  margin-block-end: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.faldon-mano {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px;
+}
+.faldon-radio .faldon-casilla {
+  display: inline-flex;
+  margin-inline-end: 12px;
+}
+.awning-column .faldon-casilla {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  color: var(--text);
+  cursor: pointer;
+}
+.awning-column .faldon-radio .faldon-casilla { display: inline-flex; }
+.faldon-casilla input { accent-color: var(--color-brand-400); }
+.faldon-remate + .faldon-remate { margin-block-start: 8px; }
+.faldon-remate .faldon-medidas + .faldon-medidas { margin-block-start: 6px; }
+.faldon-copiar {
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-decoration: underline;
+  cursor: pointer;
+}

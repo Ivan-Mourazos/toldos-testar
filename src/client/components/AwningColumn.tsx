@@ -11,6 +11,7 @@ import { NumberField } from './NumberField';
 import { curtainConfigurationFields } from './CurtainConfigurationFields';
 import { solapasConfigurationFields } from './SolapasConfigurationFields';
 import { embudoConfigurationFields } from './EmbudoConfigurationFields';
+import { FaldonConfigurationFields } from './FaldonConfigurationFields';
 import { AwningFormBody } from './AwningFormBody';
 import { avanzarConIntro } from '../avanzarConIntro';
 import { isConfiguredCurtain } from '../../domain/curtainConfiguration.js';
@@ -80,7 +81,7 @@ type Props = {
   // lectura no hay cálculo propio de la tarjeta (ofCalculation) para deducirlo.
   readStatus?: AwningStatus;
   onUpdate: (id: string, patch: Partial<Awning>) => void;
-  onDuplicate: (id: string) => void;
+  onDuplicate: (id: string, patch?: Pick<Awning, 'faldon'>) => void;
   onRemove: (id: string) => void;
   // Abre el panel «Despiece y dibujo» de este toldo (solo al editar).
   onOpenPanel?: (id: string) => void;
@@ -153,7 +154,8 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
   // El aviso de la excepción técnica sale en su bloque (motivo y cambios): no se repite abajo.
   const exceptionNotice = awning.reglasModificadas ? diagnostics.find((item) => /^Excepción técnica en OF /.test(item.message || '')) : undefined;
   const listedDiagnostics = exceptionNotice ? diagnostics.filter((item) => item !== exceptionNotice) : diagnostics;
-  const fabricOnly = awning.workType === 'FABRIC_ONLY';
+  const esFaldon = awning.model.startsWith('FALDON ');
+  const fabricOnly = esFaldon || awning.workType === 'FABRIC_ONLY';
   const standaloneValance = awning.model === 'BAMBALINA';
   const simpleFabricJob = ['CAMBIO TELA', 'ENROLLABLE', 'BAMBALINA', 'CAMBIO ANTICA'].includes(awning.model);
   const fabricDiagramOptions = getFabricDiagramOptions(awning.model);
@@ -524,11 +526,15 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
           {/* En su propia línea: dentro del campo alargaba la fila y bajaba Frente y Salida. */}
           {!readOnly && isOfOutsideOrder(awning.of, knownOfs) && <p className="field-hint-warn awning-row-warn" role="status">La OF {awning.of} no pertenece al pedido en RPS.</p>}
           <TextField label="OF" missing={isMissing('of')} value={awning.of} onChange={(of) => update({ of: of.trim() })} />
-          {awning.model !== 'EMBUDO' && getFabricPatternDiagram(awning) === 'GENERAL' && <SelectField label="Laterales" value={awning.sideFinish ?? 'BASTILLA'}
+          {awning.model !== 'EMBUDO' && !esFaldon && getFabricPatternDiagram(awning) === 'GENERAL' && <SelectField label="Laterales" value={awning.sideFinish ?? 'BASTILLA'}
             options={['BASTILLA', 'AL CORTE']} optionLabel={value => value === 'AL CORTE' ? 'Al corte' : 'Bastilla'}
             allowEmpty={false} onChange={value => update({ sideFinish: value as Awning['sideFinish'] })} />}
           {awning.model === 'SOLAPAS' && solapasConfigurationFields({ awning, update, missing: isMissing, reading: readOnly })}
           {awning.model === 'EMBUDO' && embudoConfigurationFields({ awning, update, missing: isMissing })}
+          {esFaldon && <FaldonConfigurationFields data-form-group="medidas"
+            value={{ ...awning.faldon, tipo: awning.model === 'FALDON FRONTAL' ? 'FRONTAL' : 'LATERAL' }}
+            onChange={(faldon) => update({ faldon })}
+            onCopiarOtraMano={(faldon) => onDuplicate(awning.id, { faldon })} isMissing={isMissing} />}
           {fields.dimensions.includes('width') && <NumberField label={widthLabel} missing={isMissing('width')} value={awning.width} min={0} onChange={updateWidth} />}
           {fields.dimensions.includes('projection') && (useEstablishedProjection ? (
             <SelectField
@@ -1033,13 +1039,14 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
 // no, el primero marcado. La tela es del pedido y está arriba, en su buscador.
 function focusMissingField(origin: HTMLElement, item: { field: string; label: string }) {
   const card = origin.closest('.awning-column');
-  const target = item.field === 'fabric'
+  const campoFaldon = card?.querySelector<HTMLElement>(`[data-faldon-campo="${item.field}"] input`);
+  const target = campoFaldon ?? (item.field === 'fabric'
     ? document.querySelector<HTMLElement>('.order-header .fabric-combobox input')
     : item.field === 'fabricRollWidth'
       ? card?.querySelector<HTMLElement>('[data-fabric-width="primary"] input[type="number"]') || document.querySelector<HTMLElement>('.order-header [data-fabric-width="primary"] input[type="number"]')
       : item.field === 'valanceRollWidth'
         ? card?.querySelector<HTMLElement>('[data-fabric-width="valance"] input[type="number"]')
-        : findMissingControl(card, item.label);
+        : findMissingControl(card, item.label));
   if (!target) return;
   target.scrollIntoView({ behavior: 'smooth', block: 'center' });
   target.focus({ preventScroll: true });

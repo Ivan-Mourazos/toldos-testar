@@ -79,7 +79,7 @@ export function OrderView({
   setRemate: (value: string) => void;
   setRemateColor: (value: string) => void;
   addAwning: (workType?: Awning['workType'], model?: string) => void;
-  duplicateAwning: (id: string) => void;
+  duplicateAwning: (id: string, patch?: Pick<Awning, 'faldon'>) => void;
   removeAwning: (id: string) => void;
   updateAwning: (id: string, patch: Partial<Awning>) => void;
   onAutofill: () => void;

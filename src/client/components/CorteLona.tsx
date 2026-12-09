@@ -1,6 +1,6 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { CheckCircle2, Scissors, RefreshCw } from 'lucide-react';
-import { corteReadiness, telaConCorte } from '../../domain/corteReadiness.js';
+import { corteReadiness, telaConCorteModelo } from '../../domain/corteReadiness.js';
 import { resolveFabric } from '../../domain/fabricCatalog.js';
 import { letraToldo } from '../../domain/awningCompleteness.js';
 import { AJUSTES_POR_DEFECTO } from '../../domain/corteLona/despiece.js';
@@ -21,7 +21,7 @@ const numero = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits:
 /** Los toldos del pedido que llevan corte de lona: PVC de un modelo con corte. */
 export function toldosConCorte(order: DraftState) {
   return order.awnings.flatMap((t, i) => corteReadiness(t.model).ready &&
-    telaConCorte(resolveFabric(order.sameFabric ? order.fabric : t.fabric)) ? [{ t, letra: letraToldo(t, i) }] : []);
+    telaConCorteModelo(t.model, resolveFabric(order.sameFabric ? order.fabric : t.fabric)) ? [{ t, letra: letraToldo(t, i) }] : []);
 }
 
 /** Para generar el corte desde la barra de arriba del pedido guardado. */
@@ -49,6 +49,7 @@ export const CorteLona = forwardRef<CorteLonaControl, {
   const entradaActual = useRef(entrada);
   useEffect(() => { entradaActual.current = entrada; }, [entrada]);
   const requerido = toldos.length > 0;
+  const ajustables = toldos.filter(({ t }) => t.model !== 'EMBUDO' && !t.model.startsWith('FALDON '));
   const estadoJson = JSON.stringify(estado ?? null);
 
   useEffect(() => {
@@ -107,14 +108,16 @@ export const CorteLona = forwardRef<CorteLonaControl, {
       {!generarArriba && (!reviewCode || (regenerable && pendientes !== null && estadoVisible !== 'hecho')) && <button className="primary-button boton-3d" type="button" disabled={generando} onClick={() => void generar()}><RefreshCw size={16} aria-hidden="true" />{generando ? 'Generando corte…' : 'Generar corte'}</button>}
       {acciones?.(Boolean(datos && pendientes?.length === 0))}
     </CabeceraDocumento>
-    <p className="corte-ayuda">PVC y Soltis · piezas y marcas de confección, agrupadas por tela</p>
+    <p className="corte-ayuda">{toldos.some(({ t }) => t.model.startsWith('FALDON '))
+      ? 'Piezas y marcas de confección agrupadas por tela'
+      : 'PVC y Soltis · piezas y marcas de confección, agrupadas por tela'}</p>
     {enDwg && <p className="corte-ayuda">El corte válido es el guardado en ZWCAD. Esta vista no incluye sus retoques.</p>}
     {noRegenerado && <p className="corte-aviso">{CORTE_NO_REGENERADO}</p>}
     {error && <p role="alert" className="corte-aviso">{error}</p>}
     {!enDwg && pendientes && pendientes.length > 0 && <p className="corte-aviso">{pendientes.map(p => `Toldo ${p.letra}: ${p.motivo === 'viejo' ? 'corte viejo' : 'falta generar el corte'}`).join(' · ')}</p>}
     {!datos && estado?.toldos.some(t => t.manual) && <ul className="corte-avisos">{estado.toldos.filter(t => t.manual).map(t => <li key={t.clave}>Toldo {t.letra}, OF {t.of}: {t.motivoManual}</li>)}</ul>}
-    {!reviewCode && toldos.some(({ t }) => t.model !== 'EMBUDO') && <details className="corte-ajustes"><summary>Ajustes por toldo · se regenera al cambiar</summary>
-      {toldos.filter(({ t }) => t.model !== 'EMBUDO').map(({ t, letra }) => {
+    {!reviewCode && ajustables.length > 0 && <details className="corte-ajustes"><summary>Ajustes por toldo · se regenera al cambiar</summary>
+      {ajustables.map(({ t, letra }) => {
         const clave = t.id || t.of || letra;
         const a = { ...AJUSTES_POR_DEFECTO, ...estado?.ajustes[clave] } as AjustesCorte;
         return <fieldset key={clave} disabled={generando}><legend>Toldo {letra} · OF {t.of || 'sin indicar'}</legend>

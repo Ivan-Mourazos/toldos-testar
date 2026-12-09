@@ -63,6 +63,7 @@ export type RemateFaldon = {
   velcroCara?: 'DERECHO' | 'REVÉS';
   anchoVelcro?: 3 | 5;
   pasoOllaos?: number | null;
+  tiraConOreja?: boolean;
 };
 
 export type FaldonConfiguration = {

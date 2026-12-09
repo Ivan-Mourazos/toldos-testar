@@ -22,7 +22,7 @@ export function normalizeFaldon(raw = {}) {
     const dado = r.remates?.[borde] ?? {};
     const t = String(dado.tipo ?? defecto.tipo).toUpperCase();
     const rem = { ...defecto, ...dado, tipo: t };
-    if (t.startsWith('BN') || t === 'ET_BN') rem.bastilla = numero(rem.bastilla) ?? (t === 'BN_VELCRO' || t === 'BN_SOLAPA' ? 1 : 4);
+    if (t.startsWith('BN') || t === 'ET_BN') rem.bastilla = numero(dado.bastilla) ?? (t === 'BN_VELCRO' || t === 'BN_SOLAPA' ? 1 : 4);
     if (t === 'BN_VELCRO' || t === 'BN_SOLAPA') Object.assign(rem, { velcro: rem.velcro ?? 'SUAVE', velcroCara: rem.velcroCara ?? 'REVÉS', anchoVelcro: rem.anchoVelcro ?? 5 });
     if (t === 'BN_OLLAOS') rem.pasoOllaos = numero(rem.pasoOllaos) ?? PASO_OLLAOS_CM;
     remates[borde] = rem;
@@ -34,8 +34,15 @@ export function normalizeFaldon(raw = {}) {
     alturaAtras: numero(r.alturaAtras), alturaDelante: numero(r.alturaDelante), diagonal: numero(r.diagonal),
     frente: numero(r.frente), alturaIzq: numero(r.alturaIzq), alturaDer: numero(r.alturaDer),
     cara: String(r.cara ?? 'DERECHO').toUpperCase().replace('REVES', 'REVÉS') === 'REVÉS' ? 'REVÉS' : 'DERECHO',
-    ventana: v && numero(v.alto) > 0 ? { alto: numero(v.alto), izquierda: numero(v.izquierda) ?? 20, derecha: numero(v.derecha) ?? 20, abajo: numero(v.abajo) ?? 70 } : null,
-    puerta: tipo === 'FRONTAL' && p && numero(p.ancho) > 0 ? { ancho: numero(p.ancho), desdeIzquierda: numero(p.desdeIzquierda) ?? 0, alto: numero(p.alto) ?? 0 } : null,
+    ventana: v && typeof v === 'object' ? {
+      alto: numero(v.alto),
+      izquierda: numero(v.izquierda) ?? VENTANA_POR_DEFECTO.izquierda,
+      derecha: numero(v.derecha) ?? VENTANA_POR_DEFECTO.derecha,
+      abajo: numero(v.abajo) ?? VENTANA_POR_DEFECTO.abajo
+    } : null,
+    puerta: tipo === 'FRONTAL' && p && typeof p === 'object' ? {
+      ancho: numero(p.ancho), desdeIzquierda: numero(p.desdeIzquierda) ?? 0, alto: numero(p.alto)
+    } : null,
     remates
   };
 }
@@ -55,7 +62,7 @@ export function faldonIssues(raw = {}) {
     if (!(f.medidaDesdePared > 0)) add('medidaDesdePared', 'medida desde pared (cm)');
     if (!(f.alturaAtras > 0)) add('alturaAtras', 'altura atrás (cm)');
     if (!(f.alturaDelante > 0)) add('alturaDelante', 'altura delante (cm)');
-    if (f.medidaDesdePared > 0 && !(f.medidaDesdePared - f.saliente > 0)) add('saliente', 'saliente menor que la medida desde pared');
+    if (f.saliente < 0 || (f.medidaDesdePared > 0 && f.saliente >= f.medidaDesdePared)) add('saliente', 'saliente menor que la medida desde pared');
   } else {
     if (!(f.frente > 0)) add('frente', 'frente (cm)');
     if (!(f.alturaIzq > 0)) add('alturaIzq', 'altura izquierda (cm)');
@@ -63,10 +70,26 @@ export function faldonIssues(raw = {}) {
   }
   for (const [borde, rem] of Object.entries(f.remates)) {
     if (!REMATES_FALDON.includes(rem.tipo)) add(`remate_${borde}`, `remate de ${borde}`);
+    if ((rem.tipo.startsWith('BN') || rem.tipo === 'ET_BN') && !(rem.bastilla > 0)) add(`bastilla_${borde}`, `bastilla ${borde} (cm)`);
+    if (rem.tipo === 'BN_OLLAOS' && !(rem.pasoOllaos > 0)) add(`paso_${borde}`, `paso de ollaos ${borde} (cm)`);
   }
-  if (f.ventana && !out.length) {
-    const m = medidasTerminado(f), bajo = Math.min(m.izq, m.der);
-    if (m.ancho - f.ventana.izquierda - f.ventana.derecha <= 0 || f.ventana.abajo + f.ventana.alto >= bajo) add('ventana', 'ventana que quepa en el faldón');
+  const m = medidasTerminado(f), bajo = Math.min(m.izq, m.der);
+  const medidasValidas = m.ancho > 0 && bajo > 0;
+  if (f.ventana) {
+    const { alto, izquierda, derecha, abajo } = f.ventana;
+    if (!(alto > 0)) add('ventana', 'alto de la ventana (cm)');
+    else if (Math.min(izquierda, derecha, abajo) < 0
+      || (medidasValidas && (m.ancho <= izquierda + derecha || bajo <= abajo + alto))) {
+      add('ventana', 'ventana que quepa en el faldón');
+    }
+  }
+  if (f.puerta) {
+    const { alto, ancho, desdeIzquierda } = f.puerta;
+    if (!(ancho > 0)) add('puerta', 'ancho de la puerta (cm)');
+    if (!(alto > 0) || (medidasValidas && alto > bajo)) add('puertaAlto', 'alto de la puerta (cm) que quepa en el faldón');
+    if (desdeIzquierda < 0 || (medidasValidas && desdeIzquierda + ancho > m.ancho)) {
+      add('puertaPosicion', 'distancia desde la izquierda que deje sitio para la puerta');
+    }
   }
   return out;
 }
@@ -95,7 +118,7 @@ export function etiquetaRemate(rem) {
     case 'BN_OLLAOS': return `${bn} + OLLAOS`;
     case 'BN_VELCRO': return `${bn} + VELCRO ${rem.velcro} ${rem.velcroCara}`;
     case 'BN_SOLAPA': return `${bn} + SOLAPA CON VELCRO`;
-    case 'BN_TIRA': return `${bn} + TIRA DE OLLAOS`;
+    case 'BN_TIRA': return `${bn} + ${rem.tiraConOreja ? 'TIRA CON OREJA' : 'TIRA DE OLLAOS'}`;
     default: return 'AL CORTE';
   }
 }

@@ -31,6 +31,8 @@ const preferredLabels: Record<string, string> = {
   'CAMBIO CORTINA': 'Cambio de cortina',
   'SOLAPAS': 'Solapas',
   'EMBUDO': 'Embudo',
+  'FALDON LATERAL': 'Faldón lateral',
+  'FALDON FRONTAL': 'Faldón frontal',
   'CAMBIO TELA': 'Cambio de tela',
   'CAMBIO ANTICA': 'Cambio Antica',
   'HERA': 'Hera',
@@ -64,6 +66,19 @@ const preferredLabels: Record<string, string> = {
   'SI': 'Sí',
   'ET': 'ET · entrada de tubo',
   'NO': 'No'
+};
+
+export const faldonLabels = {
+  medidaDesdePared: 'Medida desde pared (cm)',
+  alturaAtras: 'Altura atrás (cm)',
+  alturaDelante: 'Altura delante (cm)',
+  saliente: 'Saliente a descontar (cm)',
+  diagonal: 'Diagonal (apunte, cm)',
+  frente: 'Frente (cm)',
+  alturaIzq: 'Altura izquierda (cm)',
+  alturaDer: 'Altura derecha (cm)',
+  ventana: 'Alto de la ventana (cm)',
+  puerta: 'Ancho de la puerta (cm)'
 };
 
 const legacyModelNames: Record<string, string> = {

@@ -26,6 +26,12 @@ const byLabel: Record<string, ReadGroupId> = {
   'Salida derecha': 'medidas', 'Diagonal 1 (a salida izq.)': 'medidas', 'Diagonal 2 (a salida der.)': 'medidas',
   'Salida ventana': 'medidas', Esquina: 'medidas', 'Suelo-ventana': 'medidas', 'Altura ventana': 'medidas',
   'Tubo-ventana': 'medidas', 'Medida a ventana desde': 'medidas', 'Ajuste de salida de tela': 'medidas', 'Ajuste de salida (cm)': 'medidas',
+  Mano: 'medidas', 'Medida desde pared (cm)': 'medidas', 'Altura atrás (cm)': 'medidas',
+  'Altura delante (cm)': 'medidas', 'Saliente a descontar (cm)': 'medidas', 'Diagonal (apunte, cm)': 'medidas',
+  'Frente (cm)': 'medidas', 'Altura izquierda (cm)': 'medidas', 'Altura derecha (cm)': 'medidas',
+  'Con ventana': 'medidas', 'Alto de la ventana (cm)': 'medidas', 'Con puerta': 'medidas',
+  'Ancho de la puerta (cm)': 'medidas', 'Desde la izquierda (cm)': 'medidas', 'Alto de la puerta (cm)': 'medidas',
+  'Cara del faldón': 'tela',
   Laterales: 'estructura',
   'Cara del velcro': 'estructura', 'Lado del velcro': 'estructura', 'Color del velcro': 'estructura',
   'Ancho velcro (cm)': 'estructura', 'Alto velcro (cm)': 'estructura',
@@ -76,6 +82,8 @@ const byPattern: Array<[RegExp, ReadGroupId]> = [
   [/^Nº brazos · /, 'estructura'],
   [/^Restar .+ cm abajo$/, 'estructura'],
   [/^Solapa [A-Z0-9]+ · /, 'medidas'],
+  [/^Margen (izquierda|derecha|abajo) \(cm\)$/, 'medidas'],
+  [/^(Remate|Bastilla|Velcro|Cara del velcro|Ancho del velcro|Paso de ollaos) (arriba|abajo|pared|delante|izquierda|derecha)( \(cm\))?$/, 'tela'],
   // Bastillas de la bambalina suelta: el borde y sus cm.
   [/^(Punta izquierda|Punta derecha|Abajo|Arriba \(varilla\))(: bastilla \(cm\))?$/, 'tela']
 ];

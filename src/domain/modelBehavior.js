@@ -100,7 +100,7 @@ export function getFabricDiagramOptions(modelCode) {
   const code = normalizeModelName(modelCode);
   const modelBehavior = behavior.models[code];
   const options = [fabricDiagramOptions.AUTO];
-  if (!modelBehavior) return options;
+  if (!modelBehavior || code.startsWith('FALDON ')) return options;
 
   const diagram = modelBehavior.diagram || 'GENERAL';
   if (diagram === 'ENROLLABLE') return [...options, fabricDiagramOptions.CAMBIO_ENROLLABLE];
