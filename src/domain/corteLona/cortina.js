@@ -2,6 +2,8 @@
 // ejemplos base de Iván (docs/modelos/cortina-pvc-corte.md, secciones 3, 5, 10 y 12; 22/10/2026).
 // Medidas de entrada en cm, como el planteamiento; las piezas salen en mm, como el DXF.
 
+import { anchosCristal, EMPATE_CRISTAL_CM } from './cristal.js';
+
 export const REGLAS_CORTINA = {
   bastillaLado: 4,       // B.N(4) a cada lado: el corte es el frente + 8
   varillaArriba: 3.5,    // VARILLA NEGRA (4,5) en cortina y VARILLA BLANCA (5,5) en cambio de cortina
@@ -13,7 +15,7 @@ export const REGLAS_CORTINA = {
   referenciaEt: 17,      // y, solo en el plano, la raya a 17 del corte para soldar por el otro lado (Q-CP03)
   retiroMarca: 4,        // las rayas de rotulador empiezan y acaban 4 dentro de cada lateral
   solapeCristal: 2,      // el cristal pisa 2 por cada lado del hueco
-  empate: 2,             // «EMPATE 2 CM»
+  empate: EMPATE_CRISTAL_CM, // «EMPATE 2 CM»
   // La bamba se une al cuerpo con varilla (+3,5, raya a 7) o con E.T. (+5); Q-CP01. Iván, 23/10/2026, con el
   // corte a mano de AR2605193: 15 → 21,5, como dijo en la sección 10 del estudio (no el +3 del ejemplo base).
   bambaUnionVarilla: 3.5,
@@ -131,11 +133,9 @@ export function piezasCortina({ letra, frenteTela, caidaTela, bamba = 0, anchoRo
       cristal.push({ nombre: `${letra} CRISTAL`, largo: mm(anchoCristal), alto: mm(altoCristal), marcas: [], uniones: [], sinRotulo: true });
     } else {
       avisos.push(`Ventana de ${coma(V)}: el cristal de ${coma(rollo)} no llega con ${R.solapeCristal} cm de solape por lado (hueco máximo ${coma(rollo - 2 * R.solapeCristal)}); va empatado en vertical en tramos de ${coma(rollo)}.`);
-      const tramos = Math.ceil((anchoCristal - R.empate) / (rollo - R.empate));
-      const ultimo = round1(anchoCristal - (tramos - 1) * (rollo - R.empate));
-      for (let i = 0; i < tramos; i++) {
-        cristal.push({ nombre: `${letra} CRISTAL ${i + 1}`, largo: mm(i < tramos - 1 ? rollo : ultimo), alto: mm(altoCristal), marcas: [], uniones: [], sinRotulo: true });
-      }
+      anchosCristal(anchoCristal, altoCristal, rollo).forEach((ancho, i, tramos) => {
+        cristal.push({ nombre: `${letra} CRISTAL ${i + 1}`, largo: mm(i === tramos.length - 1 ? round1(ancho) : ancho), alto: mm(altoCristal), marcas: [], uniones: [], sinRotulo: true });
+      });
     }
   }
   if (bamba > 0) pvc.push(piezaBamba());

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { piezasFaldon } from './faldon.js';
+import { dibujoFaldones, piezasFaldon } from './faldon.js';
 
 const AR2602384B = { tipo: 'FRONTAL', frente: 337, alturaIzq: 204, alturaDer: 204, ventana: { alto: 109 },
   remates: { izquierda: { tipo: 'BN_VELCRO', bastilla: 1 }, derecha: { tipo: 'BN', bastilla: 4 } } };
@@ -22,5 +22,20 @@ describe('piezasFaldon', () => {
     const cristal = piezas.find((p) => p.nombre === 'B CRISTAL');
     expect([Math.round(cristal.largo), Math.round(cristal.alto)]).toEqual([3010, 1130]);
     expect(por(cristal.geometria.lineas, 'DISCO1')).toHaveLength(4);
+  });
+  it('AR2603365 A: corta tres tramos verticales con 20 mm de empate cada uno', () => {
+    const faldon = { tipo: 'LATERAL', mano: 'MFD', medidaDesdePared: 377, saliente: 4,
+      alturaAtras: 373, alturaDelante: 214, ventana: { alto: 140 } };
+    const dibujo = dibujoFaldones([{ faldon, letra: 'A', unidades: 1, soloCristal: true }]);
+    const tramos = dibujo.piezas[0].piezas;
+    expect(tramos.map(({ nombre, largo, alto }) => [nombre, largo, alto])).toEqual([
+      ['A CRISTAL 1', 1440, 1400], ['A CRISTAL 2', 1440, 1400], ['A CRISTAL 3', 1440, 610]
+    ]);
+    expect(dibujo.alto).toBe(1400);
+    expect(dibujo.lineas).toHaveLength(12);
+    expect(por(dibujo.lineas, 'DISCO1')).toHaveLength(12);
+    expect(dibujo.textos.map(({ valor }) => valor)).toEqual([
+      'A CRISTAL 1', 'TRANSPARENTE 650 MI', 'A CRISTAL 2', 'TRANSPARENTE 650 MI', 'A CRISTAL 3', 'TRANSPARENTE 650 MI'
+    ]);
   });
 });

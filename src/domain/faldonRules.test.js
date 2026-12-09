@@ -14,6 +14,9 @@ describe('reserva de faldones', () => {
   it('cristal: la ventana a lo ancho del rollo de 140 si cabe', () => {
     expect(mlCristalFaldon({ ancho: 301, alto: 113 })).toBe(3.5); // 3,01 → 3,5
   });
+  it('AR2603365 A: reserva tres largos de 144 cm para el cristal de 337 × 144', () => {
+    expect(mlCristalFaldon({ ancho: 337, alto: 144 })).toBe(4.5);
+  });
   it('reserva los ollaos N14 de la bastilla a 20 cm de los extremos y con paso de 50 cm', () => {
     const r = calculateFaldon({
       order: { fabric: 'ACRILI2170P120' },

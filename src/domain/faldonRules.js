@@ -3,6 +3,7 @@ import { faldonCortaConDisco, telaValidaFaldon } from './corteReadiness.js';
 import { roundFabricMeters } from './reservationFabrics.js';
 import { normalizeFaldon, faldonIssues } from './faldonConfiguration.js';
 import { bordeDeLado, geometriaFaldon } from './faldonGeometria.js';
+import { anchosCristal } from './corteLona/cristal.js';
 
 export { normalizeFaldon, faldonIssues } from './faldonConfiguration.js';
 export const CRISTAL_FALDON = Object.freeze({ code: 'CRISTATP140650', ancho: 140, description: 'CRISTAL 650 MICRAS 140' });
@@ -15,7 +16,9 @@ export function mlTelaFaldon(caja, anchoRolloCm) {
 }
 
 export function mlCristalFaldon(cristal) {
-  const largo = cristal.alto <= CRISTAL_FALDON.ancho ? cristal.ancho : cristal.alto;
+  const { ancho, alto } = cristal;
+  const tramos = anchosCristal(ancho, alto, CRISTAL_FALDON.ancho);
+  const largo = alto <= CRISTAL_FALDON.ancho ? ancho : tramos.length * alto;
   return roundFabricMeters(largo / 100);
 }
 

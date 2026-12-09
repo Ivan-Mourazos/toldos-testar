@@ -1,4 +1,6 @@
 import { geometriaFaldon } from '../faldonGeometria.js';
+import { CRISTAL_FALDON } from '../faldonRules.js';
+import { anchosCristal } from './cristal.js';
 import { anchoArial } from './texto.js';
 
 export const NOMBRE_CRISTAL_FALDON = 'TRANSPARENTE 650 MI';
@@ -33,8 +35,15 @@ export function piezasFaldon({ faldon, letra = 'A', esPvc = false, tela }) {
   const piezas = [pieza(letra, g.caja, lineas, [letra, tela].filter(Boolean), centro)];
   if (g.cristal) {
     const { ancho, alto } = g.cristal;
-    const corte = contorno('DISCO1', [[0, 0], [ancho, 0], [ancho, alto], [0, alto]]);
-    piezas.push(pieza(`${letra} CRISTAL`, g.cristal, corte, [letra, NOMBRE_CRISTAL_FALDON], [ancho / 2, alto / 2]));
+    const rollo = CRISTAL_FALDON.ancho;
+    anchosCristal(ancho, alto, rollo).forEach((tramo, i, tramos) => {
+      const nombre = tramos.length > 1 ? `${letra} CRISTAL ${i + 1}` : `${letra} CRISTAL`;
+      // Cuando el ancho del paño va a través del rollo, el alto ocupa su largo.
+      const [x, y] = alto <= rollo ? [tramo, alto] : [alto, tramo];
+      const corte = contorno('DISCO1', [[0, 0], [x, 0], [x, y], [0, y]]);
+      piezas.push(pieza(nombre, { ancho: x, alto: y }, corte,
+        [tramos.length > 1 ? nombre : letra, NOMBRE_CRISTAL_FALDON], [x / 2, y / 2]));
+    });
   }
   return piezas;
 }
