@@ -28,7 +28,7 @@ export function archivoCorte(cortes, pedido) {
     siguiente = techo + 1000;
   };
   for (const corte of cortes.conSacos) {
-    const separado = cortes.trozoSeparado?.find(o => o.codigoTela === corte.codigoTela && o.anchoRollo === corte.anchoRollo);
+    const separado = !corte.sinAnidar && cortes.trozoSeparado?.find(o => o.codigoTela === corte.codigoTela && o.anchoRollo === corte.anchoRollo);
     apilar(corte, separado ? `${corte.material.toUpperCase()} · OPCIÓN 1 · CON SACOS · ELEGIR SOLO UNA` : null);
     if (separado) apilar(separado, `${corte.material.toUpperCase()} · OPCIÓN 2 · TROZO SEPARADO · ELEGIR SOLO UNA`);
   }

@@ -110,7 +110,7 @@ export function registrarRutasCorteLona(app, { workflowStore, ofStockSacos, oda,
   });
 }
 
-function idMaterial(item) { return `${item.codigoTela}|${item.anchoRollo ?? ''}`; }
+function idMaterial(item) { return `${item.codigoTela}|${item.anchoRollo ?? ''}${item.sinAnidar ? '|faldones' : ''}`; }
 
 function elegirMaterial(lista, material) {
   if (!lista?.length) throw new Error('No hay corte disponible para esa opción.');

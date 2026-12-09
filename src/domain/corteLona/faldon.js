@@ -1,0 +1,59 @@
+import { geometriaFaldon } from '../faldonGeometria.js';
+import { anchoArial } from './texto.js';
+
+export const NOMBRE_CRISTAL_FALDON = 'TRANSPARENTE 650 MI';
+const SEPARACION_MM = 500;
+
+function segmento(capa, [x1, y1], [x2, y2]) {
+  return { capa, x1: x1 * 10, y1: y1 * 10, x2: x2 * 10, y2: y2 * 10 };
+}
+
+function contorno(capa, puntos) {
+  return puntos.map((punto, i) => segmento(capa, punto, puntos[(i + 1) % puntos.length]));
+}
+
+function pieza(nombre, caja, lineas, etiquetas, centro) {
+  const largo = caja.ancho * 10, alto = caja.alto * 10;
+  const h = Math.min(35, alto / 12, ...etiquetas.map((valor) => largo * 0.72 / anchoArial(valor, 1)));
+  const textos = etiquetas.map((valor, i) => ({
+    capa: 'texto', x: centro[0] * 10, y: centro[1] * 10 + ((etiquetas.length - 1) / 2 - i) * h * 1.7,
+    h, valor, centrado: true
+  }));
+  return { nombre, largo, alto, marcas: [], sinReves: true, geometria: { lineas, arcos: [], textos } };
+}
+
+export function piezasFaldon({ faldon, letra = 'A', esPvc = false, tela }) {
+  const g = geometriaFaldon(faldon, { esPvc });
+  const lineas = contorno(esPvc ? 'DISCO1' : 'ROTULADOR', g.corte);
+  for (const l of [...g.rayas, ...(g.puerta ?? [])]) {
+    lineas.push(segmento('ROTULADOR', [l.x1, l.y1], [l.x2, l.y2]));
+  }
+  if (g.ventana) lineas.push(...contorno('ROTULADOR', g.ventana));
+  const centro = g.terminado.reduce(([x, y], [a, b]) => [x + a / 4, y + b / 4], [0, 0]);
+  const piezas = [pieza(letra, g.caja, lineas, [letra, tela].filter(Boolean), centro)];
+  if (g.cristal) {
+    const { ancho, alto } = g.cristal;
+    const corte = contorno('DISCO1', [[0, 0], [ancho, 0], [ancho, alto], [0, alto]]);
+    piezas.push(pieza(`${letra} CRISTAL`, g.cristal, corte, [letra, NOMBRE_CRISTAL_FALDON], [ancho / 2, alto / 2]));
+  }
+  return piezas;
+}
+
+export function dibujoFaldones(toldos) {
+  const lineas = [], textos = [];
+  let x = 0, alto = 0;
+  const piezas = toldos.map((t) => {
+    const partes = piezasFaldon(t);
+    const seleccion = t.soloCristal ? partes.slice(1) : partes.slice(0, 1);
+    for (let i = 0; i < t.unidades; i++) {
+      for (const p of seleccion) {
+        lineas.push(...p.geometria.lineas.map((l) => ({ ...l, x1: l.x1 + x, x2: l.x2 + x })));
+        textos.push(...p.geometria.textos.map((r) => ({ ...r, x: r.x + x })));
+        x += p.largo + SEPARACION_MM;
+        alto = Math.max(alto, p.alto);
+      }
+    }
+    return { letra: t.letra, of: t.of, unidades: t.unidades, piezas: seleccion };
+  });
+  return { lineas, textos, piezas, largo: Math.max(0, x - SEPARACION_MM), alto };
+}

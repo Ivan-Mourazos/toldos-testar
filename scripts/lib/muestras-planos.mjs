@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { generarCorteLona } from '../../src/domain/corteLona/index.js';
 import { modelosConCorte } from '../../src/domain/corteReadiness.js';
 import { pedidoVariasTelas } from '../../src/domain/corteLona/fixtures/variasTelas.js';
+import { pedidoFaldon } from '../../src/domain/corteLona/fixtures/pedidoFaldon.js';
 import { generarCorteRemolques } from '../../src/remolques/corte/index.js';
 import { emptyGanado } from '../../src/remolques/entradas-vacias.ts';
 import { calcGanado } from '../../src/remolques/calc/ganado.ts';
@@ -31,9 +32,9 @@ export async function generarMuestras() {
       planos.forEach((dxf, i) => muestras.push({ familia, ejemplo: ejemplo + (planos.length > 1 ? ` / material ${i + 1}` : ''), fuente, dxf }));
     } catch (error) { excluidas.push({ familia, ejemplo, fuente, motivo: error.message }); }
   };
-  const toldo = order => {
+  const toldo = (order, referencia = true) => {
     const r = generarCorteLona(order, opciones);
-    integridadToldos.push({ pedido: order.orderCode, modelos: r.modelos,
+    if (referencia) integridadToldos.push({ pedido: order.orderCode, modelos: r.modelos,
       corte: createHash('sha256').update(JSON.stringify(r.cortes)).digest('hex') });
     if (!r.plano.length) throw Error(r.avisos.join('; ') || 'Sin plano');
     return r.plano.filter(Boolean).map(p => p.dxf);
@@ -75,6 +76,15 @@ export async function generarMuestras() {
     awnings: [{ id: 'b-1', of: '0231679', model: 'BAMBALINA', workType: 'FABRIC_ONLY', units: 1, width: 480, projection: 0,
       hasValance: true, valanceHeight: 30, valanceCurve: 'NORMAL', rotValance: 'NO' }] }));
   await registrar('Toldos / BAMBALINAS', 'Bamba separada por material', 'src/domain/corteLona/fixtures/variasTelas.js', () => toldo(pedidoVariasTelas()));
+
+  const fuenteFaldon = 'docs/modelos/faldones-auditoria-2026-12.md';
+  // Estos dos cortes se contrastan con sus DXF de taller en la auditoría de faldones.
+  await registrar('Toldos / FALDON FRONTAL', 'AR2602384 B', fuenteFaldon, () => toldo(pedidoFaldon(), false));
+  await registrar('Toldos / FALDON LATERAL', 'AR2603868', fuenteFaldon, () => toldo({
+    orderCode: 'AR2603868', fabric: 'SOLTIS96VAINP267',
+    awnings: [{ id: 'a', of: '0231076', model: 'FALDON LATERAL', workType: 'FABRIC_ONLY', units: 1,
+      faldon: { tipo: 'LATERAL', mano: 'MFD', medidaDesdePared: 240, alturaAtras: 300, alturaDelante: 200 } }]
+  }, false));
 
   const dir = 'src/remolques/corte/__fixtures__';
   const archivos = (await fs.readdir(new URL('../../' + dir, import.meta.url))).filter(n => /^AR\d+\.json$/.test(n)).sort();
@@ -122,7 +132,7 @@ export async function generarMuestras() {
     const certificado = { referencias: { '420102-0021': { descripciones: [{ descripcion: linea.descripcion, corteMm: [3610, 666], geometria: 1, ultimaGeometria: true }] } } };
     return [planoDelLote(prepararLote('2026-11-07', [linea], {}, certificado, { palets: { a: 1 } }))];
   });
-  for (const familia of ['FALDONES', 'BAMBALINA independiente']) excluidas.push({ familia, motivo: 'Sin generador de plano A4 en corteReadiness; las bambalinas vinculadas al toldo sí se auditan', fuente: 'src/domain/corteReadiness.js' });
+  for (const familia of ['BAMBALINA independiente']) excluidas.push({ familia, motivo: 'Sin generador de plano A4 en corteReadiness; las bambalinas vinculadas al toldo sí se auditan', fuente: 'src/domain/corteReadiness.js' });
   const cubiertos = modelosConCorte.filter(m => muestras.some(p => p.familia === `Toldos / ${m}`));
   for (const m of modelosConCorte.filter(m => !cubiertos.includes(m))) if (!excluidas.some(e => e.familia === `Toldos / ${m}`)) excluidas.push({ familia: `Toldos / ${m}`, motivo: 'Sin ejemplo generado' });
   return { muestras, excluidas, modelosConCorte: [...modelosConCorte], integridadRemolques, integridadToldos, integridadPuertas };

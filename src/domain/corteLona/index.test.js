@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import revision from './fixtures/revision-AR2604784.json' with { type: 'json' };
 import { generarCorteLona } from './index.js';
 import { corteReadiness } from '../corteReadiness.js';
+import { archivoCorte } from './opcionesArchivo.js';
 import { registrosDxf, valor, numero } from './dxfTestHelpers.js';
 
 const generar = (order = revision.order, opciones = {}) => generarCorteLona(order, { ofStockSacos: '0230811', ...opciones });
@@ -470,5 +471,39 @@ describe('Bambalina y Soltis en el corte (Iván, 19/11/2026)', () => {
     const salida = generar(bambalina('ACR|||120|||TELA ACRILICA|||ACR'));
     expect(salida.cortes.conSacos).toEqual([]);
     expect(salida.avisos).toEqual([expect.stringContaining('PVC o Soltis')]);
+  });
+});
+
+describe('Faldones de fachada', () => {
+  it('conserva el trazado separado en el DXF del pedido cuando otro toldo usa el mismo PVC', () => {
+    const order = structuredClone(revision.order);
+    order.awnings.push({
+      id: 'frontal', of: '0228555', model: 'FALDON FRONTAL', workType: 'FABRIC_ONLY', units: 2,
+      faldon: { frente: 337, alturaIzq: 204, alturaDer: 204 }
+    });
+    const salida = generar(order);
+    expect(salida.avisos).toEqual([]);
+    const [normal, faldon] = salida.cortes.conSacos;
+    expect(faldon.codigoTela).toBe(normal.codigoTela);
+    expect(faldon).toMatchObject({ colocadas: [], largo: 7400 });
+    expect(faldon.dibujo.lineas.filter(l => l.capa === 'DISCO1')).toHaveLength(8);
+    const archivo = archivoCorte(salida.cortes, order.orderCode);
+    expect(archivo.dibujo.lineas.filter(l => l.capa === 'DISCO1' && l.x2 - l.x1 === 3450)).toHaveLength(2);
+  });
+
+  it('marca el faldón acrílico y separa el cristal sin colocación de rollo ni sacos', () => {
+    const salida = generar({
+      orderCode: 'AR2602384', fabric: 'ACRILI2170P120',
+      awnings: [{ id: 'b', letra: 'B', of: '0228555', model: 'FALDON FRONTAL', workType: 'FABRIC_ONLY', units: 1,
+        faldon: { frente: 337, alturaIzq: 204, alturaDer: 204, ventana: { alto: 109 } } }]
+    });
+    expect(salida.avisos).toEqual([]);
+    const [tela, cristal] = salida.cortes.conSacos;
+    expect(tela).toMatchObject({ codigoTela: 'ACRILI2170P120', colocadas: [], sacos: [], soloMarcado: true });
+    expect(tela.dxf).toContain('ROTULADOR');
+    expect(cristal).toMatchObject({ codigoTela: 'CRISTATP140650', colocadas: [], sacos: [] });
+    expect(cristal.dibujo.lineas.every(l => l.capa === 'DISCO1')).toBe(true);
+    expect(salida.plano).toHaveLength(2);
+    expect(salida.cortes.trozoSeparado).toBeNull();
   });
 });

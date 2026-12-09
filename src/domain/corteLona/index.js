@@ -5,7 +5,9 @@ import { resolveFabric } from '../fabricCatalog.js';
 import { shortFabricName } from '../fabricShortName.js';
 import { ajustesDeToldo } from './ajustesToldo.js';
 import { avisoLetrasPedido, letraToldo } from '../awningCompleteness.js';
-import { corteReadiness, motivoCorteManual, telaConCorte } from '../corteReadiness.js';
+import { corteReadiness, motivoCorteManual, telaConCorte, faldonCortaConDisco } from '../corteReadiness.js';
+import { CRISTAL_FALDON } from '../faldonRules.js';
+import { dibujoFaldones, NOMBRE_CRISTAL_FALDON } from './faldon.js';
 import { opcionesCorte, PRESUPUESTO_TETRIS } from './colocacion.js';
 import { dibujo } from './dibujoCorte.js';
 import { escribirDxf2004 } from './dxfCorte.js';
@@ -42,9 +44,9 @@ export function generarCorteLona(order, { ajustes = {}, ofStockSacos } = {}) {
   const avisos = sinOf.map((letra) => `Toldo ${letra}: sin OF, es solo una vista previa; escribe la OF antes de guardarlo.`);
   const grupos = new Map();
   const modelos = new Set();
-  const agregar = (t, tela) => {
-    const clave = `${tela.code}|${t.anchoRollo}`;
-    if (!grupos.has(clave)) grupos.set(clave, { codigoTela: tela.code, anchoRollo: t.anchoRollo * 10,
+  const agregar = (t, tela, sinAnidar = false) => {
+    const clave = `${tela.code}|${t.anchoRollo}|${sinAnidar}`;
+    if (!grupos.has(clave)) grupos.set(clave, { codigoTela: tela.code, anchoRollo: t.anchoRollo * 10, sinAnidar,
       material: tela.nombreCorte ?? shortFabricName(tela.description).replace(/^LONA /, '').replace(/\s*:\d+ AN$/, ''), toldos: [] });
     grupos.get(clave).toldos.push(t);
   };
@@ -61,7 +63,8 @@ export function generarCorteLona(order, { ajustes = {}, ofStockSacos } = {}) {
       continue;
     }
     const tela = resolveFabric(orden.sameFabric ? orden.fabric : toldo.fabric);
-    if (!telaConCorte(tela)) {
+    const esFaldon = toldo.model.startsWith('FALDON ');
+    if (!esFaldon && !telaConCorte(tela)) {
       avisar(letra, toldo.of, 'solo se corta en la máquina la lona de PVC o Soltis.');
       continue;
     }
@@ -73,6 +76,16 @@ export function generarCorteLona(order, { ajustes = {}, ofStockSacos } = {}) {
     }
     if (![c.fabricWidth, c.fabricDrop, c.fabricRollWidth].every((v) => Number.isFinite(v) && v > 0)) {
       avisar(letra, toldo.of, 'faltan medidas válidas de la lona o del rollo.');
+      continue;
+    }
+    if (esFaldon) {
+      const t = { letra, of: bloque.of, modelo: toldo.model, frenteTela: c.fabricWidth, caidaTela: c.fabricDrop,
+        anchoRollo: c.fabricRollWidth, unidades: Number(toldo.units), tela: c.fabricDescription,
+        faldon: toldo.faldon, esPvc: faldonCortaConDisco(tela) };
+      agregar(t, tela, true);
+      if (t.faldon.ventana) agregar({ ...t, soloCristal: true, anchoRollo: CRISTAL_FALDON.ancho },
+        { ...CRISTAL_FALDON, nombreCorte: NOMBRE_CRISTAL_FALDON }, true);
+      modelos.add(toldo.model);
       continue;
     }
     const bambalina = toldo.model === 'BAMBALINA';
@@ -116,12 +129,20 @@ export function generarCorteLona(order, { ajustes = {}, ofStockSacos } = {}) {
   const conSacos = [], trozos = [], planos = [];
   // Un solo presupuesto de intentos del Tetris para todas las telas del pedido, como en puertas.
   const presupuesto = { restantes: PRESUPUESTO_TETRIS };
-  const calculados = [...grupos.values()].map((grupo) => ({ grupo, opciones: opcionesSolapas(grupo, String(ofStockSacos), presupuesto),
+  const calculados = [...grupos.values()].map((grupo) => ({ grupo, opciones: grupo.sinAnidar ? null : opcionesSolapas(grupo, String(ofStockSacos), presupuesto),
     cristal: grupo.toldos.every((t) => t.soloCristal) }));
   // Cada corte con su dibujo del bot, antes de los planos: el recuadro CORTE de cada plano lleva ese mismo dibujo.
   for (const c of calculados) {
     const { grupo, opciones } = c;
     c.of = [...new Set(grupo.toldos.map((t) => t.of))].join(' / ');
+    if (grupo.sinAnidar) {
+      const { piezas, largo, alto, ...dib } = dibujoFaldones(grupo.toldos);
+      c.conSacos = { codigoTela: grupo.codigoTela, material: grupo.material, anchoRollo: grupo.anchoRollo,
+        largo, altoTrazado: alto, piezas, colocadas: [], sacos: [], dibujo: dib, dxf: escribirDxf2004(dib),
+        codificacion: 'latin1', sinAnidar: true, soloMarcado: !c.cristal && !grupo.toldos[0].esPvc };
+      c.trozoSeparado = null;
+      continue;
+    }
     const completar = (corte) => {
       const dib = dibujo(corte.colocadas, grupo.anchoRollo, { of: c.of, tela: grupo.material });
       // A menos de 1 cm del borde del rollo la máquina corta mal: la pieza se estira hasta el borde (Iván, 02/12/2026).
@@ -137,6 +158,8 @@ export function generarCorteLona(order, { ajustes = {}, ofStockSacos } = {}) {
     c.conSacos = completar(opciones.conSacos);
     c.trozoSeparado = opciones.trozoSeparado ? completar(opciones.trozoSeparado) : null;
   }
+  const perteneceCristal = (c, grupo) => c.cristal && c.grupo.sinAnidar === grupo.sinAnidar
+    && c.grupo.toldos.some((ct) => grupo.toldos.some((t) => !t.soloBamba && t.letra === ct.letra));
   for (const { grupo, cristal, of, conSacos: corte, trozoSeparado } of calculados) {
     const cabecera = { pedido: orden.orderCode, of, cliente: orden.customer, tecnico: orden.technician,
       revisor: orden.reviewer, fecha: fechaCorta(orden.orderDate), pagina: '1/1', material: grupo.material };
@@ -145,7 +168,7 @@ export function generarCorteLona(order, { ajustes = {}, ofStockSacos } = {}) {
     // El cristal de las cortinas va en el plano de su lona, como en los de la oficina (AR2605080); su sitio en la
     // lista se rellena después con ese mismo plano, para que cada corte siga teniendo el suyo.
     if (cristal) { planos.push(null); continue; }
-    const cristales = calculados.filter((c) => c.cristal && c.grupo.toldos.some((ct) => grupo.toldos.some((t) => !t.soloBamba && t.letra === ct.letra)))
+    const cristales = calculados.filter((c) => perteneceCristal(c, grupo))
       .map((c) => ({ material: c.grupo.material, anchoRollo: c.grupo.anchoRollo, corte: c.conSacos, codigoTela: c.grupo.codigoTela }));
     const geometria = dibujarPlano(grupo, corte, trozoSeparado, cristales);
     const solapas = grupo.toldos.every((t) => t.solapas);
@@ -161,11 +184,11 @@ export function generarCorteLona(order, { ajustes = {}, ofStockSacos } = {}) {
     }).map(([k, v]) => [k, textoSeguro(v)]));
     for (const h of geometria.hojas) h.cajetin.OF = textoSeguro(h.cajetin.OF);
     planos.push({ codigoTela: grupo.codigoTela, material: grupo.material, geometria,
-      ...escribirPlanoImpreso(geometria, datos), codificacion: 'utf8', cristales: cristales.map((c) => c.codigoTela) });
+      ...(grupo.sinAnidar ? { sinAnidar: true } : {}), ...escribirPlanoImpreso(geometria, datos), codificacion: 'utf8', cristales: cristales.map((c) => c.codigoTela) });
   }
   calculados.forEach(({ grupo, cristal }, i) => {
     if (!cristal) return;
-    const suyo = planos.find((p) => p?.cristales?.includes(grupo.codigoTela));
+    const suyo = planos[calculados.findIndex((c) => !c.cristal && perteneceCristal(calculados[i], c.grupo))];
     planos[i] = { ...suyo, codigoTela: grupo.codigoTela, material: grupo.material, incluidoEn: suyo.codigoTela };
   });
   return { modelos: [...modelos], cortes: { conSacos, trozoSeparado: trozos.length ? trozos : null }, plano: planos, avisos, sinOf };

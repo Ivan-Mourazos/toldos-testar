@@ -1,5 +1,5 @@
 import { resolveFabric } from './fabricCatalog.js';
-import { telaConCorte } from './corteReadiness.js';
+import { faldonCortaConDisco, telaValidaFaldon } from './corteReadiness.js';
 import { roundFabricMeters } from './reservationFabrics.js';
 import { normalizeFaldon, faldonIssues } from './faldonConfiguration.js';
 import { bordeDeLado, geometriaFaldon } from './faldonGeometria.js';
@@ -7,14 +7,6 @@ import { bordeDeLado, geometriaFaldon } from './faldonGeometria.js';
 export { normalizeFaldon, faldonIssues } from './faldonConfiguration.js';
 export const CRISTAL_FALDON = Object.freeze({ code: 'CRISTATP140650', ancho: 140, description: 'CRISTAL 650 MICRAS 140' });
 const EMPATE_CM = 2;
-
-export function faldonCortaConDisco(fabric) {
-  return telaConCorte(fabric) || /^PVC\b/i.test(fabric?.material ?? '');
-}
-
-export function telaValidaFaldon(fabric) {
-  return faldonCortaConDisco(fabric) || /^ACR(?:$|[ IÍ])/i.test(fabric?.material ?? '');
-}
 
 /** Iván, 09/12/2026: el taller empata en vertical; la oficina no parte la pieza. */
 export function mlTelaFaldon(caja, anchoRolloCm) {

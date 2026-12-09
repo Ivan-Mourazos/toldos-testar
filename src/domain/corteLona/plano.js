@@ -264,9 +264,9 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
     // El corte del bot tal cual (flujo del DWG, 25/10/2026): lo que hay en el recuadro CORTE es lo que se manda, con su
     // rótulo de tela y OF, los restos y, si hay dos opciones, el «ELEGIR SOLO UNA». Sin él (pruebas), el de las piezas.
     const corte = opcion.dibujo ?? { ...dibujo(opcion.colocadas, anchoRollo * 10, { of: '', tela: '' }), textos: [] };
-    const largoTotal = Math.max(...opcion.colocadas.map(p => p.x + p.ancho)) / 10;
+    const largoTotal = (opcion.sinAnidar ? opcion.largo : Math.max(...opcion.colocadas.map(p => p.x + p.ancho))) / 10;
     const textosCorte = opcion.dibujo ? [...corte.textos] : [...dibujo(opcion.colocadas, anchoRollo * 10, { of: '', tela: '' }).textos.filter((t) => !t.valor.includes(' · OF ')), ...(opcion.textosExtra || [])];
-    let altoTitulo = anchoRollo + 85;
+    let altoTitulo = Math.max(anchoRollo, (opcion.altoTrazado ?? 0) / 10) + 85;
     if (trozoSeparado && !tituloCristal && opcion.dibujo) {
       // Como lo apila el DXF del bot (opcionesArchivo.js): encima de todo lo del rollo.
       const alcance = (t) => t.giro ? anchoArial(t.valor, t.h) : t.h;
@@ -293,9 +293,9 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
         : `OPCIÓN 2 · TROZO SEPARADO · ${metros(opcion.largo)} M + RESTOS ${metros(opcion.largoRestos)} M`;
     // En «cotas»: se imprime, pero no va al bot.
     texto(titulo, largoTotal / 2, yRollo + altoTitulo, 14, 0, 'cotas', largoTotal * 0.98);
-    const usadoOpcion = Math.max(...opcion.colocadas.map(p => p.y + p.hueco)) / 10;
+    const usadoOpcion = (opcion.sinAnidar ? opcion.altoTrazado : Math.max(...opcion.colocadas.map(p => p.y + p.hueco))) / 10;
     // Agarrada a la columna de la pieza que llega más arriba, para medir bordes de verdad.
-    const alta = opcion.colocadas.reduce((p, q) => (q.y + q.hueco > p.y + p.hueco ? q : p)).x / 10;
+    const alta = opcion.sinAnidar ? 0 : opcion.colocadas.reduce((p, q) => (q.y + q.hueco > p.y + p.hueco ? q : p)).x / 10;
     // Cotas del corte grandes, que se lean al imprimir (Iván, 22/10/2026, como en las puertas).
     cota('cotas', alta, yRollo, alta, yRollo + usadoOpcion, usadoOpcion, -30 - alta, 'XERA 20');
     cota('cotas', 0, yRollo, opcion.largo / 10, yRollo, opcion.largo / 10, -25, 'XERA 20');
@@ -303,7 +303,7 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
   }
   const largoRollo = corteRollo.largo / 10;
   // Ancho real que ocupan las piezas, no el del rollo (Iván).
-  const usado = Math.max(...colocadas.map((p) => p.y + p.hueco)) / 10;
+  const usado = (corteRollo.sinAnidar ? corteRollo.altoTrazado : Math.max(...colocadas.map((p) => p.y + p.hueco))) / 10;
   const caja = (ls, ts, qs, arcos = []) => {
     const puntos = ls.flatMap(l => [[l.x1, l.y1], [l.x2, l.y2]]);
     for (const a of arcos) {

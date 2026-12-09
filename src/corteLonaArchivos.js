@@ -64,7 +64,7 @@ export async function prepararArchivosCorte({ order, corteLona, settings, oda, t
   const files = [];
   // El plano del cristal de una cortina es el de su lona (`incluidoEn`): se escribe una vez.
   const propios = resultado.plano.filter((p) => !p.incluidoEn);
-  const sufijo = (c, i) => propios.length > 1 ? ` (${segmento(c.codigoTela)}-${resultado.cortes.conSacos[i].anchoRollo})` : '';
+  const sufijo = (c, i) => propios.length > 1 ? ` (${segmento(c.codigoTela)}-${resultado.cortes.conSacos[i].anchoRollo}${c.sinAnidar ? '-faldones' : ''})` : '';
   if (tipo === 'bot') {
     const archivo = archivoCorte(resultado.cortes, pedido);
     if (archivo) files.push({ type: 'corte-lona', filename: archivo.filename, savedPath: path.join(directory, archivo.filename), contents: Buffer.from(archivo.dxf, 'latin1') });

@@ -28,7 +28,7 @@ describe('Auditoría general', () => {
     for (const familia of ['BAMBALINAS', 'Portanova Enrollable', 'Portanova Plegable', 'Portanova Apilable', 'Portanova Autorreparable', 'Araujo', 'Santa Pau', 'System Dock', 'REMOLCAR_ECONOMICO', 'REMOLCAR_ESTANDAR', 'CAL_MEDIDAS', 'ASSA'])
       expect(corpus.muestras.some(p => p.familia.includes(familia)), familia).toBe(true);
     expect(corpus.muestras.every(p => p.fuente && p.dxf.includes('AC1032'))).toBe(true);
-    expect(corpus.excluidas.map(e => e.familia)).toContain('FALDONES');
+    expect(corpus.excluidas.map(e => e.familia)).not.toContain('FALDONES');
   });
 });
 

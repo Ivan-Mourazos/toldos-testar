@@ -1,6 +1,7 @@
 import { piezasCortina } from './cortina.js';
 import { piezasSolapas } from './solapas.js';
 import { piezasEmbudo } from './embudo.js';
+import { piezasFaldon } from './faldon.js';
 import { altoTiraCm, bastillasTira, BASTILLAS_TIRA, HOLGURA_ONDA_MM, largoTiraCm } from './bambalina.js';
 
 // Estudio DXF: piezas de la lona de PVC de un toldo de fachada y su colocación en el rollo.
@@ -48,8 +49,15 @@ export const despiecesPorModelo = Object.freeze({
   SOLAPAS: (datos) => piezasSolapas(datos),
   EMBUDO: (datos) => piezasEmbudo(datos),
   // La bambalina suelta: solo la tira, como la bamba de un toldo.
-  BAMBALINA: (datos) => piezasFachada({ ...datos, soloBamba: true })
+  BAMBALINA: (datos) => piezasFachada({ ...datos, soloBamba: true }),
+  'FALDON LATERAL': despieceFaldon,
+  'FALDON FRONTAL': despieceFaldon
 });
+
+function despieceFaldon(datos) {
+  const partes = piezasFaldon(datos);
+  return datos.soloCristal ? partes.slice(1) : partes.slice(0, 1);
+}
 
 function piezasFachada({ letra, frenteTela, caidaTela, bamba, soloBamba = false, anchoRollo, ajustes = {}, onda = null }) {
   const a = validarAjustes({ ...AJUSTES_POR_DEFECTO, ...ajustes }, anchoRollo);
