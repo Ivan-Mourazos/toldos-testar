@@ -33,8 +33,8 @@ it('muestra las dos medidas de solapa y los datos editables de velcro', () => {
   const input = { ...emptyLona(), puertaLateral: { ...puertaLateral, anchoVelcro: 5, colorVelcro: 'Blanco' } };
   const formulario = renderToStaticMarkup(<FormularioLona input={input} materiales={[]} onChange={() => {}} />);
   expect(formulario).toContain('Largo terminado de solapas (cm)');
-  expect(formulario).toMatch(/name="puertaLateral.solapas.largo"[^>]+value="40"/);
-  expect(formulario).toMatch(/name="puertaLateral.solapas.ancho"[^>]+value="12,5"/);
+  expect(formulario).toMatch(/name="puertaLateral.solapas.largo"[^>]+value="44"/);
+  expect(formulario).toMatch(/name="puertaLateral.solapas.ancho"[^>]+value="11,5"/);
   expect(formulario).toMatch(/name="puertaLateral.anchoVelcro"[^>]+value="5"/);
   expect(formulario).toMatch(/name="puertaLateral.colorVelcro"[^>]+value="Blanco"/);
   const sinVelcro = renderToStaticMarkup(<FormularioLona input={{ ...input, puertaLateral }} materiales={[]} onChange={() => {}} />);

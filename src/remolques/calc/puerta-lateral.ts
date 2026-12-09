@@ -30,13 +30,16 @@ export type PuertaLateral = PuertaLateralInput & Required<Pick<PuertaLateralInpu
 export const VELCRO_PUERTA_POR_DEFECTO = { anchoVelcro: 5, colorVelcro: "Blanco" };
 export const AVISO_VELCRO_PUERTA = "Indica el ancho y el color del velcro de la puerta.";
 
-// Como en ganado, el taller recibe las medidas terminadas. AR2605060:
-// largo igual al de la jamba, ancho terminado de 12,5 y doblez de 1 por borde.
-export const DOBLEZ_SOLAPA_PUERTA = 1;
-export const medidasSolapasPuerta = (p: PuertaLateralInput) => ({
-  largo: p.solapas?.largo ?? p.alto ?? 0,
-  ancho: p.solapas?.ancho ?? 12.5,
-});
+// Santaballa AR2602777: corte de 60 × 12,5 para una jamba de 55 (+5), doblez de 0,5 por borde.
+// AR2600267 dio +3,5 de largo. El ganado de Jebla (AR2605060) dobla 1 cm por borde.
+export const DOBLEZ_SOLAPA_PUERTA = 0.5;
+export function medidasSolapasPuerta(p: PuertaLateralInput) {
+  const doblezAmbosBordes = 2 * DOBLEZ_SOLAPA_PUERTA;
+  return {
+    largo: p.solapas?.largo ?? (p.alto == null ? 0 : p.alto + 5 - doblezAmbosBordes),
+    ancho: p.solapas?.ancho ?? 12.5 - doblezAmbosBordes,
+  };
+}
 
 export function textoVelcroPuerta(p: PuertaLateralInput) {
   const color = typeof p.colorVelcro === "string" ? p.colorVelcro.trim().replace(/\s+/g, " ") : "";

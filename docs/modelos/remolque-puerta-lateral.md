@@ -136,8 +136,8 @@ confirmó el cierre con velcro. El recuento
 de ollaos que aparece entre las otras líneas del correo acompaña a la
 lona anterior.
 
-**Comprobación para Iván.** El largo y ancho de las solapas y el ancho y
-color de velcro son propuestas editables, justificadas al final.
+Iván confirmó las medidas iniciales de las solapas según el precedente de
+Santaballa. El ancho y el color del velcro son propuestas editables.
 
 ## Propuesta de la fase 1
 
@@ -195,13 +195,18 @@ las marcas del bot y las líneas de corte. Las medidas de la tabla son mm.
 | AR2604569, Francisco de la Torre, OF 0232233 | El plano coloca el velcro en bordes del morro, cuerpo y frente. El bot `77A–77D` tiene un rectángulo de **500 × 350 de la ventana**. No se asignó a la puerta un corte ni una pareja de solapas independientes en este bot. | `263DF/263E0` rotulan **velcro blanco de 5 cm**, bravo cosido por revés y suave por derecho en los tramos dibujados. Se toma como evidencia del ancho y color, porque esa receta de caras difiere del montaje de solapas del 1847. |
 | AR2601847, Remolcar, OF 0227492 | Las bandas de cierre son referencias de montaje. El bot `43B–43E` dibuja el rectángulo de la ventana de **500 × 300**. La puerta queda integrada en la diagonal del morro. | Oficina `F34F–F354/F392–F397`: dos rectángulos de **560 × 145** en esta zona del DWG. La ficha de `calc/ganado.ts` dice **580 × 145** de corte; esas dos fuentes difieren en el largo. Sí coinciden el **ancho terminado de 125** y la confección. `F358/F39B` dicen «Velcro suave revés» en ambas solapas y `F38C` «Velcro bravo dereito» en el paño que recibe. El bot no permite atribuir de forma segura una pareja de 580 × 145 a esta revisión. |
 
-Para el **5916** se copian las **dos jambas completas con T de 20 mm**
-del AR2602777. El largo extra de las solapas de Santaballa difiere entre
-los dos pedidos, así que la web propone el **largo terminado igual al
-alto de puerta, 40 cm**, y **12,5 cm de ancho terminado**. El criterio de
-AR2605060 y `ganado/recogidas.ts` añade **1 cm de doblez por cada borde**.
-El resultado inicial son **dos piezas de 42 × 14,5 cm de corte**.
-Los dos campos de solapa son editables. El **velcro blanco de 5 cm** es
+Para el **5916**, Iván confirmó el criterio del **AR2602777**, el más
+reciente de Santaballa. De ese DXF salen las **dos jambas completas con T
+de 20 mm** y el tamaño de las solapas, **60 × 12,5 cm de corte para una
+jamba de 55 cm**, con **0,5 cm de doblez por borde**. El otro pedido de
+Santaballa, AR2600267, suma 3,5 cm al alto. En ganado, Jebla AR2605060
+dobla 1 cm por borde.
+
+La web propone **largo de corte igual al alto de la puerta más 5 cm** y
+**ancho de corte de 12,5 cm**. Descontado el doblez, los campos editables
+del formulario parten de **alto más 4 cm de largo** y **11,5 cm de ancho**.
+Para el 5916 salen **dos solapas de 44 × 11,5 cm terminados y 45 × 12,5 cm
+de corte**. El **velcro blanco de 5 cm** es
 un valor inicial editable, acreditado por AR2604569 y por las notas de
 otra lona del AR2602777. Si falta la medida o el color, la web avisa.
 

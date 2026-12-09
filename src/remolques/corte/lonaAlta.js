@@ -129,7 +129,7 @@ function cortarSolapasPuerta(puerta, letra, primera) {
     const notas = [
       `${id} · ${extremo} · coser a la ${coser}`,
       `${especificacion} · suave al revés en la solapa`,
-      `Bravo al derecho en la ${pegar} · doblar ${DOBLEZ_SOLAPA_PUERTA} cm alrededor`,
+      `Bravo al derecho en la ${pegar} · doblar ${fmtCm(DOBLEZ_SOLAPA_PUERTA * 10)} cm alrededor`,
     ];
     p.textos = notas.map((valor, k) => ({
       valor, x: p.w / 2, y: p.h * (3 - k) / 4,

@@ -77,7 +77,7 @@ function notasVelcroPlano(L, puerta, x, y) {
   if (puerta?.cierre !== 'velcro') return;
   const { largo, ancho } = medidasSolapasPuerta(puerta);
   const velcro = textoVelcroPuerta(puerta);
-  L.texto(`DOS SOLAPAS TERMINADAS DE ${coma(largo)} × ${coma(ancho)} CM · DOBLAR ${DOBLEZ_SOLAPA_PUERTA} CM ALREDEDOR`, x, y, 5);
+  L.texto(`DOS SOLAPAS TERMINADAS DE ${coma(largo)} × ${coma(ancho)} CM · DOBLAR ${coma(DOBLEZ_SOLAPA_PUERTA)} CM ALREDEDOR`, x, y, 5);
   SOLAPAS_PUERTA_VELCRO.forEach(({ numero, extremo, coser, pegar }, k) =>
     L.texto(`SOLAPA PUERTA ${numero} · ${extremo} · COSER A LA ${coser} Y PEGAR EN LA ${pegar} · BRAVO AL DERECHO EN LA ${pegar}`,
       x, y + (k + 1) * 8, 5));
