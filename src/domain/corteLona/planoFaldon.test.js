@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { generarCorteLona } from './index.js';
+import { pedidoFaldon } from './fixtures/pedidoFaldon.js';
+import { corteDelPlano, entidadesBot } from '../../flujoDwg/corteDwg.js';
+import { cortesDelDxf } from '../../cadPaginas/cortesDxf.ts';
+
+describe('plano de faldones', () => {
+  it('rótulos y cotas del frontal AR2602384 B', () => {
+    const r = generarCorteLona(pedidoFaldon(), { ofStockSacos: '0230811' });
+    const [{ dxf, geometria }] = r.plano;
+    for (const rotulo of ['E.T. FALDÓN', 'B.N.(4)', 'B.N.(1) + VELCRO SUAVE REVÉS', 'E.T. FALDÓN + B.N.(4)', 'FALDÓN B · FRONTAL']) {
+      expect(dxf.includes(rotulo), rotulo).toBe(true);
+    }
+    expect(geometria.cotas.map(c => c.valor)).toEqual(expect.arrayContaining([337, 204, 342, 214, 20, 70, 109]));
+    expect(geometria.hojas.map(h => h.nombre)).toEqual(['FALDÓN B']);
+    expect(geometria.polilineas).toContainEqual(expect.objectContaining({ capa: 'referencias', tipoLinea: 'JIS_02_1.0' }));
+    expect(dxf.includes('TRANSPARENTE 650 MI')).toBe(true);
+    const corte = corteDelPlano(dxf);
+    expect(corte.error).toBeNull();
+    expect(entidadesBot(corte.entidades).lineas.filter(l => l.capa === 'ROTULADOR')).toHaveLength(12);
+    const vista = cortesDelDxf(dxf).flatMap(c => c.vista).filter(e => e.tipo === 'linea');
+    expect(vista.filter(e => e.capa === 'ROTULADOR')).toHaveLength(12);
+    expect(vista.filter(e => e.capa === 'DISCO1')).toHaveLength(4);
+    for (const medida of ['337', '204', '342', '214']) expect(dxf.includes(medida), medida).toBe(true);
+  });
+});

@@ -333,7 +333,11 @@ export function escribirDxfPlano(plano, cabecera) {
   }
   for (const p of polilineas) {
     const entidad = ent('LWPOLYLINE', p.capa, 'AcDbPolyline', ` 90\n${String(p.puntos.length).padStart(6)}\n 70\n${p.cerrada ? '     1' : '     0'}\n 43\n0.0\n${p.puntos.map(([x, y], i) => ` 10\n${n(x)}\n 20\n${n(y)}\n${p.curvas ? ` 42\n${n(p.curvas[i] ?? 0)}\n` : ''}`).join('')}`);
-    modelo += p.color == null ? entidad : entidad.replace('100\nAcDbPolyline', ` 62\n${p.color}\n100\nAcDbPolyline`);
+    const estilo = [
+      p.color == null ? '' : ` 62\n${p.color}\n`,
+      p.tipoLinea ? `  6\n${p.tipoLinea}\n 48\n${n(p.escalaLinea ?? 1)}\n` : ''
+    ].join('');
+    modelo += entidad.replace('100\nAcDbPolyline', `${estilo}100\nAcDbPolyline`);
   }
   for (const b of [...(plano.inserciones ?? []), ...(corte.inserciones ?? [])]) {
     modelo += ent('INSERT', b.capa, 'AcDbBlockReference', `  2\n${b.nombre}\n 10\n${n(b.x)}\n 20\n${n(b.y)}\n 30\n0.0\n 41\n${n(b.sx ?? 1)}\n 42\n1.0\n 43\n1.0\n 50\n${n(b.giro ?? 0)}\n`);

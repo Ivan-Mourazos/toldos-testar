@@ -173,14 +173,15 @@ export function generarCorteLona(order, { ajustes = {}, ofStockSacos } = {}) {
     const geometria = dibujarPlano(grupo, corte, trozoSeparado, cristales);
     const solapas = grupo.toldos.every((t) => t.solapas);
     const cortinas = grupo.toldos.every((t) => t.cortina);
-    const subtituloTipo = grupo.toldos.every((t) => t.embudo) ? 'EMBUDO DE DESCARGA'
+    const subtituloTipo = grupo.sinAnidar ? 'FALDÓN'
+      : grupo.toldos.every((t) => t.embudo) ? 'EMBUDO DE DESCARGA'
       : grupo.toldos.every((t) => t.modelo === 'BAMBALINA') ? 'BAMBALINA' : solapas ? 'SOLAPA CON VELCRO'
       : cortinas ? (grupo.toldos.every((t) => t.cortina?.cambio) ? 'CAMBIO DE TELA · CORTINA' : 'CORTINA')
       : grupo.toldos.every((t) => t.cambioTela) ? 'CAMBIO DE TELA'
       : grupo.toldos.some((t) => t.cambioTela) ? 'TOLDO Y CAMBIO DE TELA' : 'TOLDO DE FACHADA';
     const datos = Object.fromEntries(Object.entries({ ...cabecera,
-      tituloCorte: `CORTE · ${grupo.material} · ROLLO DE ${grupo.anchoRollo / 10} · ${((corte.largoMaterial ?? corte.largo) / 1000).toLocaleString('es-ES')} M${corte.repeticiones > 1 ? ` · REPETIR X${corte.repeticiones}` : ''}`,
-      subtitulo: `MEDIDAS EN CM · ${/SOLTIS/i.test(grupo.codigoTela) ? 'SOLTIS' : 'LONA DE PVC'} · ${subtituloTipo}`
+      tituloCorte: grupo.sinAnidar ? `CORTE · ${grupo.material} · PIEZAS ENTERAS` : `CORTE · ${grupo.material} · ROLLO DE ${grupo.anchoRollo / 10} · ${((corte.largoMaterial ?? corte.largo) / 1000).toLocaleString('es-ES')} M${corte.repeticiones > 1 ? ` · REPETIR X${corte.repeticiones}` : ''}`,
+      subtitulo: `MEDIDAS EN CM · ${/SOLTIS/i.test(grupo.codigoTela) ? 'SOLTIS' : grupo.sinAnidar && !grupo.toldos[0].esPvc ? 'ACRÍLICO' : 'LONA DE PVC'} · ${subtituloTipo}`
     }).map(([k, v]) => [k, textoSeguro(v)]));
     for (const h of geometria.hojas) h.cajetin.OF = textoSeguro(h.cajetin.OF);
     planos.push({ codigoTela: grupo.codigoTela, material: grupo.material, geometria,

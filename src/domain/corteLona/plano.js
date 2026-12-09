@@ -9,6 +9,9 @@ import { anchoArial } from './texto.js';
 import { piezasCortina, REGLAS_CORTINA } from './cortina.js';
 import { separacionCorte } from './presentacion.js';
 import { normalizeEmbudo, etiquetasEmbudo } from '../embudoConfiguration.js';
+import { etiquetaRemate, medidasTerminado } from '../faldonConfiguration.js';
+import { bordeDeLado, geometriaFaldon } from '../faldonGeometria.js';
+import { NOMBRE_CRISTAL_FALDON } from './faldon.js';
 
 // Corte y rotulador van en las capas del bot (DISCO1, ROTULADOR, texto), que ya trae la plantilla;
 // «cortes - lona», «MARCA» o «corte» son antiguas (Iván, 19/10/2026). Se añaden las que no cortan:
@@ -42,7 +45,7 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
   const grupos = [];
   for (const t of datos.toldos) {
     const g = grupos.at(-1);
-    if (g && !t.embudo && !g.some(p => p.embudo) && tamano([...g, t]) <= TAMANO_HOJA) g.push(t); else grupos.push([t]);
+    if (g && !t.embudo && !t.faldon && !g.some(p => p.embudo || p.faldon) && tamano([...g, t]) <= TAMANO_HOJA) g.push(t); else grupos.push([t]);
   }
   let escalaTexto = 1;
   const ajustar = (valor, h, max) => (max ? Math.min(h * escalaTexto, max / anchoArial(valor, 1)) : h * escalaTexto);
@@ -87,6 +90,10 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
       hojas.push({ toldos: g, x0: x, T: T.length, Q: Q.length });
     }
     dibujos.push({ toldos: [t], x0: x, T: T.length, Q: Q.length });
+    if (t.faldon) {
+      x += alzadoFaldon(t, x, { linea, P, texto, cota }) + ENTRE_TOLDOS;
+      continue;
+    }
     if (t.embudo) {
       x += alzadoEmbudo(t, x, { linea, P, texto, cota }) + ENTRE_TOLDOS;
       continue;
@@ -351,7 +358,7 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
     // Cada presentación con su nombre («TOLDO A», «TOLDOS C, D + E») y sus OF en el cajetín; el corte, en todas.
     hojas: dibujos.map((h, i) => {
       const letras = [...new Set(h.toldos.map((t) => t.letra))];
-      const tipo = h.toldos.every((t) => t.embudo) ? 'EMBUDO' : h.toldos.every((t) => t.solapas) ? 'SOLAPA' : h.toldos.every((t) => t.cortina) ? 'CORTINA' : 'TOLDO';
+      const tipo = h.toldos.every((t) => t.faldon) ? 'FALDÓN' : h.toldos.every((t) => t.embudo) ? 'EMBUDO' : h.toldos.every((t) => t.solapas) ? 'SOLAPA' : h.toldos.every((t) => t.cortina) ? 'CORTINA' : 'TOLDO';
       return {
         nombre: letras.length === 1 ? `${tipo} ${letras[0]}` : `${tipo}S ${letras.slice(0, -1).join(', ')} + ${letras.at(-1)}`,
         zona: zona({ x0: h.x0 - 60, x1: h.x1 + 60, y0: -30, y1: arriba(h.T, h.Q) }),
@@ -505,6 +512,63 @@ function alzadoCortina(t, piezas, x0, { linea, rect, texto, cota, mini, S }) {
  * medidas al corte y sus etiquetas de velcro en los lados largos. El empate, solo en la que el corte parte: las
  * rectas, aunque pasen del ancho del rollo, van acostadas y enteras (Iván, 27/10/2026).
  */
+function alzadoFaldon(t, x, { linea, P, texto, cota }) {
+  const f = t.faldon;
+  const g = geometriaFaldon(f, { esPvc: t.esPvc });
+  const { ancho, alto } = g.caja;
+  const { ancho: frente, izq, der } = medidasTerminado(f);
+  const xDer = x + ancho;
+  const [pi, pd, sd, si] = g.terminado;
+  const contorno = (capa, puntos, estilo = {}) =>
+    P.push({ capa, puntos: puntos.map(([a, b]) => [x + a, b]), cerrada: true, ...estilo });
+
+  contorno('referencias', g.terminado, { tipoLinea: 'JIS_02_1.0', escalaLinea: 0.06 });
+  contorno('corte', g.corte);
+  for (const l of [...g.rayas, ...(g.puerta ?? [])]) linea('ROTULADOR', x + l.x1, l.y1, x + l.x2, l.y2);
+
+  cota('cotas', x + pi[0], pi[1], x + pd[0], pd[1], frente, -12);
+  cota('cotas', x + pi[0], pi[1], x + si[0], si[1], izq, -27);
+  cota('cotas', x + pd[0], pd[1], x + sd[0], sd[1], der, 27);
+  cota('cotas', x, alto, xDer, alto, ancho, 21);
+  cota('cotas', x, 0, x, alto, alto, -49);
+  const lados = ['abajo', 'derecha', 'arriba', 'izquierda'];
+  for (const [i, lado] of lados.entries()) {
+    const [a, b] = [g.terminado[i], g.terminado[(i + 1) % lados.length]];
+    const horizontal = i % 2 === 0;
+    const extremo = horizontal ? i === 0 ? -1 : 1 : i === 1 ? 1 : -1;
+    const cx = x + (a[0] + b[0]) / 2 + (horizontal ? 0 : extremo * 12);
+    const cy = (a[1] + b[1]) / 2 + (horizontal ? extremo * 10 : 0);
+    texto(etiquetaRemate(f.remates[bordeDeLado(f, lado)]), cx, cy, 7, horizontal ? 0 : 90,
+      'texto', Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.9);
+  }
+  if (g.ventana) {
+    contorno('referencias', g.ventana);
+    const [[a, y], [b], [, techo]] = g.ventana;
+    cota('cotas', x + pi[0], y, x + a, y, f.ventana.izquierda, 12);
+    cota('cotas', x + b, y, x + pd[0], y, f.ventana.derecha, 12);
+    cota('cotas', x + a, Math.max(pi[1], pd[1]), x + a, y, f.ventana.abajo, 12);
+    cota('cotas', x + b, y, x + b, techo, f.ventana.alto, -12);
+  }
+  if (g.puerta) {
+    const [a, b] = g.puerta;
+    cota('cotas', x + a.x2, a.y2, x + b.x2, b.y2, f.puerta.ancho, 13);
+    if (f.puerta.desdeIzquierda > 0) cota('cotas', x + pi[0], a.y2, x + a.x2, a.y2, f.puerta.desdeIzquierda, 13);
+    cota('cotas', x + b.x1, b.y1, x + b.x2, b.y2, f.puerta.alto, 10);
+  }
+
+  const centro = x + ancho / 2, repeticion = t.unidades > 1 ? ` · ${t.unidades} UDS` : '';
+  texto(`FALDÓN ${t.letra} · ${f.mano || 'FRONTAL'}`, centro, alto + 65, 12, 0, 'texto', ancho);
+  texto(`${f.cara} · ${t.tela} · OF ${t.of}${repeticion}`, centro, alto + 44, 8, 0, 'texto', ancho);
+  if (!g.cristal) return ancho;
+
+  const inicio = ancho + 100, fin = inicio + g.cristal.ancho, h = g.cristal.alto;
+  contorno('corte', [[inicio, 0], [fin, 0], [fin, h], [inicio, h]]);
+  texto(NOMBRE_CRISTAL_FALDON, x + (inicio + fin) / 2, h / 2, 8, 0, 'texto', g.cristal.ancho);
+  cota('cotas', x + inicio, h, x + fin, h, g.cristal.ancho, 15);
+  cota('cotas', x + fin, 0, x + fin, h, h, 22);
+  return fin;
+}
+
 function alzadoEmbudo(t, x0, { linea, P, texto, cota }) {
   const e = normalizeEmbudo(t.embudo), etiquetas = etiquetasEmbudo(e);
   const c2 = e.forma === 'RECTO' ? e.contornoArriba : e.contornoAbajo;
