@@ -4,7 +4,7 @@ import type { GanadoInput, GanadoResult } from "../calc/ganado.ts";
 import type { PlanteamientoRecord, TipoPlanteamiento } from "../store/types.ts";
 import { nombrePerfil } from "../calc/params.ts";
 import { datosGeometriaPdf } from "./datos-geometria.ts";
-import { cierrePuertaLateral } from "../calc/puerta-lateral.ts";
+import { cierrePuertaLateral, textoVelcroPuerta } from "../calc/puerta-lateral.ts";
 
 // Textos de cada casilla de la hoja de taller. Copiado de la web vieja de remolques
 // (Remolques-TGM/src/lib/pdf/datos-hoja.ts, commit a7ffef0); `paridad-hoja.test.ts` comprueba
@@ -131,7 +131,8 @@ export function hojaLona(i: LonaInput, r: LonaResult): CuerpoHoja {
             valores: r.puertaLateral
               ? [`${r.puertaLateral.lado.toUpperCase()} · ${fmt(r.puertaLateral.ancho)} × ${fmt(r.puertaLateral.alto)} CM`,
                 `A ${fmt(r.puertaLateral.distancia)} CM DE ${r.puertaLateral.desde === "delante" ? "DELANTE" : "DETRÁS"}`,
-                cierrePuertaLateral(i.puertaLateral).toUpperCase()]
+                (i.puertaLateral.cierre === "velcro" ? textoVelcroPuerta(i.puertaLateral) ?? "Velcro pendiente de concretar"
+                  : cierrePuertaLateral(i.puertaLateral)).toUpperCase()]
               : ["MIRAR EL CROQUIS"],
           }] : []),
           // Fase 4: la bastilla cambia el corte y la hoja vieja no la decía.

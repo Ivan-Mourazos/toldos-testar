@@ -13,7 +13,10 @@ import { avanzarConIntro } from '../avanzarConIntro';
 import { MODOS_OLLAOS, opcionesConEtiqueta } from './opciones';
 import { AvisoOllaosAdaptados } from './AvisoOllaosAdaptados';
 import { conAguasDelPedido, sinAltoDelPedido } from '../../remolques/calc/alto-sin-aguas.ts';
-import { CIERRES_PUERTA_LATERAL, esCierrePuertaLateral, type PuertaLateralInput } from '../../remolques/calc/puerta-lateral.ts';
+import {
+  AVISO_VELCRO_PUERTA, CIERRES_PUERTA_LATERAL, esCierrePuertaLateral, medidasSolapasPuerta,
+  textoVelcroPuerta, VELCRO_PUERTA_POR_DEFECTO, type PuertaLateralInput,
+} from '../../remolques/calc/puerta-lateral.ts';
 
 // Formulario de la lona de remolque: los mismos campos, opciones, orden y avisos que el de la
 // web de remolques (`FormularioLona.tsx`). Sin «Realizado por»: lo pone «Soy» al crear la línea.
@@ -48,6 +51,11 @@ function CamposPuertaLateral({ puerta, cambiar, errores }: {
   const id = useId();
   const editar = <K extends keyof PuertaLateralInput,>(campo: K, valor: PuertaLateralInput[K]) =>
     cambiar({ ...puerta, [campo]: valor });
+  const elegirCierre = (v: string) => {
+    if (v === 'velcro') cambiar({ ...VELCRO_PUERTA_POR_DEFECTO, ...puerta, cierre: v });
+    else editar('cierre', esCierrePuertaLateral(v) ? v : undefined);
+  };
+  const solapas = puerta?.cierre === 'velcro' ? medidasSolapasPuerta(puerta) : null;
   return (
     <div className="rem-span-4">
       <label className="rem-puerta-interruptor">
@@ -74,7 +82,18 @@ function CamposPuertaLateral({ puerta, cambiar, errores }: {
               error={errores['puertaLateral.alto']} onChange={(v) => editar('alto', v || undefined)} />
             <CampoSelect name="puertaLateral.cierre" label="Cierre de la puerta" value={puerta.cierre ?? ''}
               opciones={CIERRES_PUERTA} error={errores['puertaLateral.cierre']}
-              onChange={(v) => editar('cierre', esCierrePuertaLateral(v) ? v : undefined)} />
+              onChange={elegirCierre} />
+            {solapas && <>
+              <CampoNum name="puertaLateral.solapas.largo" label="Largo terminado de solapas (cm)" value={solapas.largo}
+                error={errores['puertaLateral.solapas.largo']} onChange={(v) => editar('solapas', { ...puerta.solapas, largo: v })} />
+              <CampoNum name="puertaLateral.solapas.ancho" label="Ancho terminado de solapas (cm)" value={solapas.ancho}
+                error={errores['puertaLateral.solapas.ancho']} onChange={(v) => editar('solapas', { ...puerta.solapas, ancho: v })} />
+              <CampoNum name="puertaLateral.anchoVelcro" label="Ancho del velcro (cm)" value={puerta.anchoVelcro ?? 0}
+                onChange={(v) => editar('anchoVelcro', v)} />
+              <CampoTexto name="puertaLateral.colorVelcro" label="Color del velcro" value={puerta.colorVelcro ?? ''}
+                onChange={(v) => editar('colorVelcro', v)} />
+              {!textoVelcroPuerta(puerta) && <p className="field-hint-warn rem-span-2" role="status">{AVISO_VELCRO_PUERTA}</p>}
+            </>}
           </div>
         )}
       </div>

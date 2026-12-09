@@ -113,13 +113,9 @@ exporta el ancho como `1665`. El plano acota **166 cm de ancho terminado**,
   cintas requieren una instrucción de taller para automatizar esta
   variante. Los ollaos del borde inferior mantienen su reparto en los
   cortes históricos, con revisión si interfieren con el montaje elegido.
-- **Velcro.** En estos precedentes de lona alta falta una confección
-  lateral confirmada. Para el 5916, la web coloca las seis marcas y
-  deja el acabado y las tiras para taller. En ganado, `ganado/recogidas.ts`
-  distingue el ancho del velcro y las medidas de las solapas. La ficha de
-  `calc/ganado.ts` documenta solapas de 58 × 14,5 cm de corte, con velcro
-  suave al revés en la solapa y bravo al derecho en el cuerpo. Es una
-  referencia de montaje que requiere confirmación para lona alta.
+- **Velcro.** La revisión posterior de AR2602777 encontró una lona alta de
+  Santaballa con dos jambas marcadas y dos solapas. Véase la comparación
+  con ganado y la confección confirmada para el 5916 al final del informe.
 
 ## Lectura del croquis AR.26.05916
 
@@ -140,9 +136,8 @@ confirmó el cierre con velcro. El recuento
 de ollaos que aparece entre las otras líneas del correo acompaña a la
 lona anterior.
 
-**Comprobación de confección para Iván.** ¿Qué solapa, tiras de velcro y
-sujeción superior lleva esta puerta? Las dimensiones y el montaje quedan
-a cargo del taller hasta confirmar esos datos.
+**Comprobación para Iván.** El largo y ancho de las solapas y el ancho y
+color de velcro son propuestas editables, justificadas al final.
 
 ## Propuesta de la fase 1
 
@@ -182,13 +177,47 @@ componentes de Coordina en escritorio, claro y oscuro.
 ## Decisiones de la fase 2
 
 El corte usa dos rayas con travesaño para las cremalleras del 6 y del 9.
-Para solo recogida, velcro o cierre sin elegir usa las seis marcas de
-posición del AR2502410. Con cierre pendiente se puede calcular el corte
-y aparece el aviso «Puerta lateral: falta el cierre, revisar». Para el
-5916 se aplican las seis marcas con el aviso específico «Puerta lateral
-con velcro: confección y tiras de velcro en taller, revisar». En el plano
-figura «PUERTA LATERAL CON VELCRO». Las tiras, la solapa y los ollaos de
-arriba se deciden en taller.
+Para solo recogida o cierre sin elegir usa las seis marcas del AR2502410.
+El cierre sin elegir genera un aviso junto a las marcas de posición.
+
+### Confección confirmada con dos solapas de velcro
+
+Se copiaron los cinco DWG de `Oficina Tecnica/2026/` y cinco cortes de
+`ARCHIVOS DXF - MAQUINA NUEVA`. Las copias y sus listados están en
+`tmp/5916/ganado/`. La comparación distingue las cotas del plano,
+las marcas del bot y las líneas de corte. Las medidas de la tabla son mm.
+
+| Pedido | Marca del hueco y corte del lateral | Solapas, velcro y rótulos |
+| --- | --- | --- |
+| AR2602777, Santaballa. Lona alta verde, OF 0229188 | Plano `1D18C–1D18F` y bot `35D–35F/452`, `ROTULADOR`: dos jambas de 550 con T de 20. Separación real **960**. La cota del plano de 1.000 arranca en la esquina y los primeros 40 llegan a la jamba próxima (`1DB5B/1E0A8`). El lateral sale entero de máquina. | Dos piezas de **600 × 125** en el plano (`27074/27075`, `DISCO1`) y en el bot (`437/43A/43D/43E`, con borde compartido). El plano superpone ambas a las jambas (`1D190–1D193/1D19C–1D19F`), con «Coser», «Velcro revés» y «Doblez (0,5)». En la otra OF negra del mismo pedido hay referencias de velcro de puerta y cortes de 700 × 125 (`1B826/1B866` en la preparación). Sus medidas pertenecen a esa otra lona. |
+| AR2600267, Santaballa, OF 0224512 | Oficina `1B085–1B088` en `ROTULADOR`: dos jambas de 500 a 800 entre sí, con T de 20 arriba. En el bot, `3E21/3E23–3E25` acreditan travesaños y extremos de 20, con el lateral entero. | Dos **535 × 125 de corte**, `1B23A/1B23B` en la preparación de oficina, bot `3EFF/3F00/3F01/3F04`. Sobre la puerta, el plano rotula «Coser», «Velcro revés» y «Doblez (0,5)» junto a ambas (`1B0B8–1B0BA/1B0F0–1B0F2`). |
+| AR2605060, Jebla Bierzo, OF 0233047 | El plano acota la puerta del morro **840 × 600**. En el bot, `6DC/6DD` en `ROTULADOR` miden 600 y marcan sus dos jambas, con copias casi coincidentes `6E2/6E3`. La diagonal del paño conserva el borde continuo. | Dos **620 × 145 de corte** (`2112D/2112E` en el plano; `89F/8C5/8C6` en el bot), que dejan **600 × 125 terminados**. Las notas `20A79/20A7A/20A7C` indican coser, suave al revés y doblar 1 cm alrededor. |
+| AR2604569, Francisco de la Torre, OF 0232233 | El plano coloca el velcro en bordes del morro, cuerpo y frente. El bot `77A–77D` tiene un rectángulo de **500 × 350 de la ventana**. No se asignó a la puerta un corte ni una pareja de solapas independientes en este bot. | `263DF/263E0` rotulan **velcro blanco de 5 cm**, bravo cosido por revés y suave por derecho en los tramos dibujados. Se toma como evidencia del ancho y color, porque esa receta de caras difiere del montaje de solapas del 1847. |
+| AR2601847, Remolcar, OF 0227492 | Las bandas de cierre son referencias de montaje. El bot `43B–43E` dibuja el rectángulo de la ventana de **500 × 300**. La puerta queda integrada en la diagonal del morro. | Oficina `F34F–F354/F392–F397`: dos rectángulos de **560 × 145** en esta zona del DWG. La ficha de `calc/ganado.ts` dice **580 × 145** de corte; esas dos fuentes difieren en el largo. Sí coinciden el **ancho terminado de 125** y la confección. `F358/F39B` dicen «Velcro suave revés» en ambas solapas y `F38C` «Velcro bravo dereito» en el paño que recibe. El bot no permite atribuir de forma segura una pareja de 580 × 145 a esta revisión. |
+
+Para el **5916** se copian las **dos jambas completas con T de 20 mm**
+del AR2602777. El largo extra de las solapas de Santaballa difiere entre
+los dos pedidos, así que la web propone el **largo terminado igual al
+alto de puerta, 40 cm**, y **12,5 cm de ancho terminado**. El criterio de
+AR2605060 y `ganado/recogidas.ts` añade **1 cm de doblez por cada borde**.
+El resultado inicial son **dos piezas de 42 × 14,5 cm de corte**.
+Los dos campos de solapa son editables. El **velcro blanco de 5 cm** es
+un valor inicial editable, acreditado por AR2604569 y por las notas de
+otra lona del AR2602777. Si falta la medida o el color, la web avisa.
+
+Iván confirma cómo orientar las solapas para proteger la entrada de aire.
+Se conserva la orientación física del vehículo con cualquiera de las dos
+referencias de medida.
+
+- **Solapa 1, detrás.** Coser a la puerta y pegar sobre la lona. Suave al
+  revés en la solapa y bravo al derecho en la lona.
+- **Solapa 2, delante.** Coser a la lona y pegar sobre la puerta. Suave al
+  revés en la solapa y bravo al derecho en la puerta.
+
+El plano da las tres cotas reales del hueco, rotula el cierre y recoge
+las notas completas de montaje. Las dos piezas de lona se aprovechan en
+restos, con su rótulo y nota por pieza. Las cintas de velcro se indican
+como material de confección.
 
 ## Cómo reproducir las medidas
 

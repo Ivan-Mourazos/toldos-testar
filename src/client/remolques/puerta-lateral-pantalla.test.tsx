@@ -27,3 +27,16 @@ it('abre los campos y recupera las medidas y el cierre guardados', () => {
   const anterior = renderToStaticMarkup(<FormularioLona input={emptyLona()} materiales={[]} onChange={() => {}} />);
   expect(anterior).not.toContain('Ancho puerta (cm)');
 });
+
+it('muestra las dos medidas de solapa y los datos editables de velcro', () => {
+  const puertaLateral = { lado: 'derecho', desde: 'delante', distancia: 4, ancho: 90, alto: 40, cierre: 'velcro' } as const;
+  const input = { ...emptyLona(), puertaLateral: { ...puertaLateral, anchoVelcro: 5, colorVelcro: 'Blanco' } };
+  const formulario = renderToStaticMarkup(<FormularioLona input={input} materiales={[]} onChange={() => {}} />);
+  expect(formulario).toContain('Largo terminado de solapas (cm)');
+  expect(formulario).toMatch(/name="puertaLateral.solapas.largo"[^>]+value="40"/);
+  expect(formulario).toMatch(/name="puertaLateral.solapas.ancho"[^>]+value="12,5"/);
+  expect(formulario).toMatch(/name="puertaLateral.anchoVelcro"[^>]+value="5"/);
+  expect(formulario).toMatch(/name="puertaLateral.colorVelcro"[^>]+value="Blanco"/);
+  const sinVelcro = renderToStaticMarkup(<FormularioLona input={{ ...input, puertaLateral }} materiales={[]} onChange={() => {}} />);
+  expect(sinVelcro).toContain('Indica el ancho y el color del velcro de la puerta.');
+});

@@ -26,11 +26,15 @@ import { recorteDelantero, aguasLongitudinales } from '../calc/lona.ts';
 import { errorChaflanConAguas, esquinaChaflan } from '../geometry/chaflan.ts';
 import { anchoArial } from '../../domain/corteLona/texto.js';
 import { buscarColocacion, PRESUPUESTO_TETRIS } from '../../domain/corteLona/colocacionTetris.ts';
-import { cierrePuertaLateral } from '../calc/puerta-lateral.ts';
+import {
+  AVISO_VELCRO_PUERTA, cierrePuertaLateral, DOBLEZ_SOLAPA_PUERTA, medidasSolapasPuerta,
+  SOLAPAS_PUERTA_VELCRO, textoVelcroPuerta,
+} from '../calc/puerta-lateral.ts';
 
 const ROLLO = 2500, BORDE = 45, R_OLLAO = 2.5;
 // La rosa de terminado de las cabezas va 1 cm por dentro del corte de arriba (plano.js); la ventana, 5 cm por debajo.
 const TERMINADO_ARRIBA = 10, VENTANA_AL_TERMINADO = 50;
+const fmtCm = (mm) => (mm / 10).toLocaleString('es-ES', { maximumFractionDigits: 3 });
 const r1 = (v) => Math.round(v * 10) / 10;
 const completas = (eje, guardadas) => (eje && eje.n > guardadas.length ? Array.from({ length: eje.n }, (_, i) => r1(guardadas[0] + eje.dist * i)) : guardadas);
 // Los puentes con corte detrás. ESVA: 190 mm de rebaje en 44 de los 52 cortes de NORTE (30/10/2026).
@@ -77,10 +81,14 @@ export function soportada(el) {
 export function notasPuertaCorte(el) {
   const puerta = el.result.puertaLateral;
   if (!puerta) return [];
-  if (puerta.cierre === 'velcro') return [
-    `${el.of}: Puerta lateral con velcro: confección y tiras de velcro en taller, revisar.`,
-    `${el.of}: Puerta lateral: revisar en taller si lleva solapa y ollaos arriba.`,
-  ];
+  if (puerta.cierre === 'velcro') {
+    const { largo, ancho } = medidasSolapasPuerta(puerta);
+    const extra = DOBLEZ_SOLAPA_PUERTA * 2;
+    return [
+      `${el.of}: Puerta lateral con velcro: jambas marcadas y dos solapas de ${fmtCm((largo + extra) * 10)} × ${fmtCm((ancho + extra) * 10)} cm de corte.`,
+      ...(textoVelcroPuerta(puerta) ? [] : [`${el.of}: ${AVISO_VELCRO_PUERTA}`]),
+    ];
+  }
   return [
     puerta.cierre ? `${el.of}: Puerta lateral: ${cierrePuertaLateral(puerta)}.` : `${el.of}: Puerta lateral: falta el cierre, revisar.`,
     `${el.of}: Puerta lateral: revisar en taller si lleva solapa y ollaos arriba.`,
@@ -106,6 +114,30 @@ const rotular = (p, texto, sitio = [15, 15], marcar = true) => {
 };
 const seg = (p, x1, y1, x2, y2) => p.lineas.push([x1, y1, x2, y2]);
 const marca = (p, x1, y1, x2, y2) => p.rot.push([x1, y1, x2, y2]);
+const perimetro = (puntos) => puntos.map((p, k) => [...p, ...puntos[(k + 1) % puntos.length]]);
+
+function cortarSolapasPuerta(puerta, letra, primera) {
+  const { largo, ancho } = medidasSolapasPuerta(puerta);
+  const extra = DOBLEZ_SOLAPA_PUERTA * 2;
+  const especificacion = textoVelcroPuerta(puerta) ?? 'Velcro';
+  return SOLAPAS_PUERTA_VELCRO.map(({ numero, extremo, coser, pegar }) => {
+    const p = pieza((largo + extra) * 10, (ancho + extra) * 10);
+    const nombre = letra && `${letra}${primera + numero - 1}`;
+    const id = `SOLAPA PUERTA ${numero}${nombre ? ` (${nombre})` : ''}`;
+    p.lineas = perimetro([[0, 0], [p.w, 0], [p.w, p.h], [0, p.h]]);
+    p.deRestos = `${id} ${fmtCm(p.w)} × ${fmtCm(p.h)}`;
+    const notas = [
+      `${id} · ${extremo} · coser a la ${coser}`,
+      `${especificacion} · suave al revés en la solapa`,
+      `Bravo al derecho en la ${pegar} · doblar ${DOBLEZ_SOLAPA_PUERTA} cm alrededor`,
+    ];
+    p.textos = notas.map((valor, k) => ({
+      valor, x: p.w / 2, y: p.h * (3 - k) / 4,
+      h: Math.min(25, p.h / 6, p.w * 0.9 / anchoArial(valor.toUpperCase(), 1)),
+    }));
+    return p;
+  });
+}
 
 function forma(i, demasiaLonaHecha = 1) {
   const tipo = aguasLongitudinales(i) ? 'TIPO 01' : i.tipoPerfil;
@@ -312,7 +344,7 @@ function cabeza(f, w, h, oreja, ollaos, hecha, ventana, cremallera = false, puen
     // corte de arriba: a 6 del corte (Iván, 28/10/2026; antes, 4 del corte).
     const [va, vh] = ventana, xa = x0 + (w - va) / 2;
     const arriba = Math.min(encima(xa), encima(xa + va)) - VENTANA_AL_TERMINADO - TERMINADO_ARRIBA;
-    for (const [a, b, c, d] of [[xa, arriba - vh, xa + va, arriba - vh], [xa + va, arriba - vh, xa + va, arriba], [xa + va, arriba, xa, arriba], [xa, arriba, xa, arriba - vh]]) marca(p, a, b, c, d);
+    p.rot.push(...perimetro([[xa, arriba - vh], [xa + va, arriba - vh], [xa + va, arriba], [xa, arriba]]));
   }
   return { p, altoOreja, hombro };
 }
@@ -323,10 +355,13 @@ function marcarPuerta(pieza, puerta, punto, ladoEmpate) {
   if (!puerta) return;
   const { inicio, fin, alto, distancia, desde, cierre } = puerta;
   const u0 = inicio * 10, u1 = fin * 10, h = alto * 10;
+  const hueco = [punto(u0, 0), punto(u0, h), punto(u1, h), punto(u1, 0)];
   const marcas = [];
   const raya = (u, v, uu, vv) => marcas.push([...punto(u, v), ...punto(uu, vv)]);
   for (const u of [u0, u1]) {
-    if (cierre === 'cremallera6' || cierre === 'cremallera9') raya(u, 0, u, h);
+    // Santaballa AR2602777: para coser las solapas, se marcan las jambas
+    // enteras y su remate, como en la cremallera lateral de Yagüe.
+    if (cierre === 'velcro' || cierre === 'cremallera6' || cierre === 'cremallera9') raya(u, 0, u, h);
     else {
       raya(u, 0, u, 20);
       raya(u, h, u, h - 20);
@@ -335,8 +370,7 @@ function marcarPuerta(pieza, puerta, punto, ladoEmpate) {
   }
   const jamba = desde === 'delante' ? u0 : u1;
   pieza.puerta = {
-    ...puerta, marcas, ladoEmpate,
-    hueco: [punto(u0, 0), punto(u0, h), punto(u1, h), punto(u1, 0)],
+    ...puerta, marcas, ladoEmpate, hueco,
     esquina: punto(jamba + (desde === 'delante' ? -1 : 1) * distancia * 10, 0),
   };
 }
@@ -742,6 +776,7 @@ export function cortarLonasAltas(elementos, x0 = 0, letras = null, extras = [], 
     const longitudinal = aguasLongitudinales(el.input);
     if (longitudinal && soportada(el)) throw Error(soportada(el));
     const i = el.input;
+    const puerta = el.result.puertaLateral;
     const { d, t, ventana, marcasHombro, marcasAtras, rebajeLado, puentes, hebillas, ganchos } = cabezasLona(el);
     if (ventana) out.avisos.push(`${el.of}: ventana marcada con rotulador y su tapa de ${ventana[0] / 10 + 3} × ${ventana[1] / 10 + 3}; revisar la altura de la ventana.`);
     out.avisos.push(...notasPuertaCorte(el));
@@ -779,15 +814,17 @@ export function cortarLonasAltas(elementos, x0 = 0, letras = null, extras = [], 
         }
         out.avisos.push(`${el.of}: el contorno no cabe en el rollo: empate de 2 cm a lo largo y tira entera de ${entera.tira.w / 10} × ${entera.tira.h / 10} cm.`);
       }
-      // Tapa de la ventana: la ventana + 3 cm, una por ventana (Iván, 20/10/2026). Es la pieza siguiente (B4, o B5 si
-      // hay tira empatada) y lleva «VENTANA» debajo de su nombre, o «VENT» si no cabe (Iván, 22/10/2026).
+      const primeraTapa = soldado ? 6 : emp || entera ? 5 : 4;
       if (ventana) {
-        const tapa = pieza(ventana[0] + 30, ventana[1] + 30); seg(tapa, 0, 0, tapa.w, 0); seg(tapa, tapa.w, 0, tapa.w, tapa.h); seg(tapa, tapa.w, tapa.h, 0, tapa.h); seg(tapa, 0, tapa.h, 0, 0);
-        const nombre = L && `${L}${soldado ? 6 : emp || entera ? 5 : 4}`;
+        const tapa = pieza(ventana[0] + 30, ventana[1] + 30);
+        tapa.lineas = perimetro([[0, 0], [tapa.w, 0], [tapa.w, tapa.h], [0, tapa.h]]);
+        const nombre = L && `${L}${primeraTapa}`;
         tapa.deRestos = `TAPA DE VENTANA ${ventana[0] / 10 + 3} × ${ventana[1] / 10 + 3}${L ? ` (${nombre})` : ''}`;
         tapa.subtitulo = anchoArial('VENTANA', 100) <= Math.min(tapa.w, tapa.h) * 0.9 ? 'VENTANA' : 'VENT';
-        // Sin el nombre en rotulador: en la tapa no hace falta (Iván, 29/10/2026, AR2605291); en grande, sí.
         tapas.push(rotular(tapa, nombre, undefined, false));
+      }
+      if (puerta?.cierre === 'velcro') {
+        tapas.push(...cortarSolapasPuerta(puerta, L, primeraTapa + Number(Boolean(ventana))));
       }
     }
   }

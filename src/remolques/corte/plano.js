@@ -8,7 +8,10 @@ import { MODELOS_GANADO } from '../calc/ganado.ts';
 import { aguasArquilladas, caidaCorteAguas, DOBLEZ_BASTILLA, esquinasChaflan, marcaOrejaPuentes, piezasLona } from './lonaAlta.js';
 import { escribirDxfPlano, separacionCorte } from '../../domain/corteLona/presentacion.js';
 import { presentarGanadoA4 } from './presentacionGanado.js';
-import { cierrePuertaLateral } from '../calc/puerta-lateral.ts';
+import {
+  AVISO_VELCRO_PUERTA, cierrePuertaLateral, DOBLEZ_SOLAPA_PUERTA, medidasSolapasPuerta,
+  SOLAPAS_PUERTA_VELCRO, textoVelcroPuerta,
+} from '../calc/puerta-lateral.ts';
 
 const ORIGEN_M = 100;   // como en toldos: lejos del origen del CAD
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -68,6 +71,18 @@ function dibujarPuerta(L, puerta, transformar, girada, carril) {
     L.texto(rotulo, x, b[1] + 8, 4);
     if (puerta.cierre !== 'velcro') L.texto(cierre, x, b[1] + 14, 4);
   }
+}
+
+function notasVelcroPlano(L, puerta, x, y) {
+  if (puerta?.cierre !== 'velcro') return;
+  const { largo, ancho } = medidasSolapasPuerta(puerta);
+  const velcro = textoVelcroPuerta(puerta);
+  L.texto(`DOS SOLAPAS TERMINADAS DE ${coma(largo)} × ${coma(ancho)} CM · DOBLAR ${DOBLEZ_SOLAPA_PUERTA} CM ALREDEDOR`, x, y, 5);
+  SOLAPAS_PUERTA_VELCRO.forEach(({ numero, extremo, coser, pegar }, k) =>
+    L.texto(`SOLAPA PUERTA ${numero} · ${extremo} · COSER A LA ${coser} Y PEGAR EN LA ${pegar} · BRAVO AL DERECHO EN LA ${pegar}`,
+      x, y + (k + 1) * 8, 5));
+  L.texto(velcro ? `${velcro} · SUAVE AL REVÉS EN LAS DOS SOLAPAS` : `SUAVE AL REVÉS EN LAS DOS SOLAPAS · ${AVISO_VELCRO_PUERTA}`,
+    x, y + 24, 5);
 }
 
 // Un gancho corazón (como el bloque «GANCHO CORAZON (alzado)» de la plantilla): la placa sobre la raya y la nariz
@@ -186,6 +201,7 @@ function confeccionLona(L, el, X, Y, letras = ['']) {
   const conLetra = letras.filter(Boolean);
   const titulo = `${conLetra.length ? `${conLetra.join(', ')} · ` : ''}LONA ALTA ${i.largo} × ${i.ancho} × ${i.altoDelante}${i.altoAtras && i.altoAtras !== i.altoDelante ? `/${i.altoAtras}` : ''}${letras.length > 1 ? ` × ${letras.length}` : ''} · ${PERFILES[i.tipoPerfil] ?? i.tipoPerfil} · OF ${el.of}${rotuloSinOllaos(i)}`;
   L.texto(titulo, (X + xCon + B) / 2, Y + Math.max(H, A) + 40, 12);
+  notasVelcroPlano(L, r.puertaLateral, (X + xCon + B) / 2, Y + Math.max(H, A) + 55);
 
   // El rótulo de cada pieza, con todas las unidades: «A2 · B2».
   const R = (n) => letras.map((l) => `${l || 'A'}${n}`).join(' · ');
@@ -400,7 +416,10 @@ function confeccionLona(L, el, X, Y, letras = ['']) {
     L.cota('vent-pre-noimpr', xb(0), Y, xb(0) + b, Y, r1(b), -16, 6);
     L.cota('vent-pre-noimpr', xt(0) - b, Y, xt(0), Y, r1(b), -16, 6);
   }
-  return { ancho: xCon + B - X + (P.c.puerta && !puertaDerecha ? 25 : 0), alto: Math.max(H, A) };
+  return {
+    ancho: xCon + B - X + (P.c.puerta && !puertaDerecha ? 25 : 0),
+    alto: Math.max(H, A) + (r.puertaLateral?.cierre === 'velcro' ? 12 : 0),
+  };
 }
 
 // Aguas hacia delante y atrás: cinco paños y ninguna partición en los laterales.
@@ -446,6 +465,7 @@ function confeccionLonaSoldada(L, el, P, X, Y, letras) {
   pintarPano(P.t.p, xTra, Y + fila, 'TRASERO', 3);
   L.texto(`EL TECHO MONTA ENCIMA DEL LATERAL HASTA LA MARCA ROJA · SOLAPE ${coma(g.solape)} CM`, X + ancho / 2, Y + alto + 18, 7);
   L.texto(`LONA ALTA · AGUAS HACIA DELANTE Y ATRÁS · OF ${el.of}${rotuloSinOllaos(el.input)}`, X + ancho / 2, Y + alto + 40, 10);
+  notasVelcroPlano(L, el.result.puertaLateral, X + ancho / 2, Y + alto + 55);
   return { ancho: ancho + 35, alto: alto + 50 };
 }
 
