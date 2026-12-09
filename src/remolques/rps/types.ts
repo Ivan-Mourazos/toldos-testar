@@ -1,4 +1,5 @@
 import type { ModeloGanado } from "../calc/ganado.ts";
+import type { PuertaLateralInput } from "../calc/puerta-lateral.ts";
 
 export interface ClienteRps {
   codigo: string;
@@ -29,6 +30,7 @@ export interface LineaPedidoRps {
   aguas: number | null;
   baqueton: number | null;
   ventana: boolean;
+  puertaLateral?: Pick<PuertaLateralInput, "lado">;
   /** true/false si RPS lo dice explícitamente; null si no aporta el dato. */
   rotulacion: boolean | null;
   tipoRotulacion: string | null;

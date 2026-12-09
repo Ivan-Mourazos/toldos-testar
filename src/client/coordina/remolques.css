@@ -903,3 +903,14 @@
 .rem-pedido-guardado .rem-lectura, .rem-pedido-guardado .rem-lectura .rem-elementos { margin-top: 0; }
 /* Desglose de una opción simple: cada marca con su código y su stock en Arzúa. */
 .fabric-option .rem-material-marca { display: block; font-family: var(--font-mono), monospace; }
+.rem-puerta-interruptor {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text);
+  font-size: 0.75rem;
+}
+
+.rem-puerta-campos {
+  margin-block-start: 0.5rem;
+}

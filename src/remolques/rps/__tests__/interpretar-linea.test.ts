@@ -16,6 +16,14 @@ const fila = (comment: string, extra: Partial<FilaLineaRps> = {}): FilaLineaRps 
 });
 
 describe("interpretarLineaRps", () => {
+  it("reconoce la puerta lateral y solo traslada el lado explícito", () => {
+    const medidas = "LONA REMOLQUE DE MEDIDAS 300 X 162 X 82 CM";
+    expect(interpretarLineaRps(fila(`${medidas}, CON VENTANA DELANTE Y PUERTA LATERAL LADO DERECHO`))?.puertaLateral)
+      .toEqual({ lado: "derecho" });
+    expect(interpretarLineaRps(fila(`${medidas}, CON PUERTA LATERAL IZQUIERDA`))?.puertaLateral).toEqual({ lado: "izquierdo" });
+    expect(interpretarLineaRps(fila(`${medidas}, CON PUERTA LATERAL`))?.puertaLateral).toEqual({});
+    expect(interpretarLineaRps(fila(`${medidas}, SIN PUERTA LATERAL`))?.puertaLateral).toBeUndefined();
+  });
   it("extrae una lona alta, cantidad, OF, ventana, recogida y material", () => {
     const linea = interpretarLineaRps(fila(
       "LONA REMOLQUE DE MEDIDAS 261 X 163 X 88 CM, CON SISTEMA DE RECOGIDA TRASERO Y VENTANA DELANTERA, FABRICADA EN PVC 580 G/M², COLOR GRIS 7037.",

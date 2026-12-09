@@ -6,6 +6,17 @@ import { calcLona } from "../../calc/lona.ts";
 import { construirEscena } from "../index.ts";
 import { escenaLona, lonaPrueba } from "./casos.ts";
 
+it("dibuja la puerta del 5916 en la cara elegida y acota el lateral", () => {
+  const medidas = { largo: 300, ancho: 162, altoDelante: 82, altoAtras: 82, aguas: 14, ventana: true, ventanaAncho: 50, ventanaAlto: 35 };
+  for (const [lado, signo] of [["derecho", 1], ["izquierdo", -1]] as const) {
+    const e = escenaLona({ ...medidas, puertaLateral: { lado, desde: "delante", distancia: 4, ancho: 90, alto: 40 } })!;
+    const x = 81.5 * signo;
+    expect(e.ventana).not.toBeNull();
+    expect(e.puertaLateral).toEqual({ lado, puntos: [[x, 0, 297], [x, 40, 297], [x, 40, 207], [x, 0, 207]] });
+    expect(e.cotas.filter(c => c.vistas.includes("lateral")).map(c => c.texto)).toEqual(expect.arrayContaining(["90", "4", "40"]));
+  }
+});
+
 describe("cierres de las esquinas", () => {
   it("reconoce cada recogida", () => {
     expect(["NO", "", "GOMA", "GANCHOS CORAZON", "CREMALLERA", "VELCRO", "PUENTES ESVA", "PUENTES HIJOS DE PEDRO LOPEZ", "CORREAS"].map(tipoCierre))

@@ -7,7 +7,7 @@ import { estirarAlBorde } from '../../domain/corteLona/estirarAlBorde.js';
 import { ofElemento, OF_PROVISIONAL } from './of.js';
 import { cabeEnRollo, cortarBaquetones, piezasBaqueton } from './baqueton.js';
 import { descripcionGanado, piezasGanado, soportadaGanado } from './ganado.js';
-import { cortarLonasAltas, soportada, R_OLLAO } from './lonaAlta.js';
+import { cortarLonasAltas, notasPuertaCorte, soportada, R_OLLAO } from './lonaAlta.js';
 import { escribirPlanoRemolques } from './plano.js';
 import { sacosDeStock } from './sacos.js';
 import { refuerzosDeStock } from './refuerzos.js';
@@ -165,6 +165,8 @@ export function generarCorteRemolques(pedido, { ofStockSacos, largoMinimoRefuerz
       textos.push({ capa: 'texto', x: 0, y: arriba + 300, h: 100, valor: corto });
       textos.push({ capa: 'texto', x: 0, y: arriba + 120, h: 100, valor: 'DERECHO' });
       if (opcion) textos.push({ capa: 'texto', x: 0, y: arriba + 500, h: 120, valor: opcion });
+      lonas.flatMap(notasPuertaCorte).forEach((valor, k) =>
+        textos.push({ capa: 'texto', x: 0, y: arriba + 680 + 100 * k, h: 70, valor }));
       const entidades = {
         lineas: [...lineas, ...la.rot.map(([x1, y1, x2, y2]) => ({ capa: 'ROTULADOR', x1, y1, x2, y2 }))],
         textos,

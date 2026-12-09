@@ -8,6 +8,7 @@ import { MODELOS_GANADO } from '../calc/ganado.ts';
 import { aguasArquilladas, caidaCorteAguas, DOBLEZ_BASTILLA, esquinasChaflan, marcaOrejaPuentes, piezasLona } from './lonaAlta.js';
 import { escribirDxfPlano, separacionCorte } from '../../domain/corteLona/presentacion.js';
 import { presentarGanadoA4 } from './presentacionGanado.js';
+import { cierrePuertaLateral } from '../calc/puerta-lateral.ts';
 
 const ORIGEN_M = 100;   // como en toldos: lejos del origen del CAD
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -32,12 +33,41 @@ function lienzo() {
 // Pinta una pieza (mm, local) en el plano (cm): corte, ollaos y rotulador. `t` pasa de mm locales a cm del plano.
 function pintar(L, p, t) {
   for (const [a, b, c, d] of p.lineas) { const [x1, y1] = t(a, b), [x2, y2] = t(c, d); L.linea('DISCO1', x1, y1, x2, y2); }
-  for (const [a, b, c, d] of p.rot) { const [x1, y1] = t(a, b), [x2, y2] = t(c, d); L.linea('ROTULADOR', x1, y1, x2, y2); }
+  for (const [a, b, c, d] of [...p.rot, ...(p.puerta?.marcas ?? [])]) { const [x1, y1] = t(a, b), [x2, y2] = t(c, d); L.linea('ROTULADOR', x1, y1, x2, y2); }
   // La raya de la cremallera, entera en el plano (en el corte va recortada: el arranque y una T).
   for (const [a, b, c, d] of p.cremallera ?? []) { const [x1, y1] = t(a, b), [x2, y2] = t(c, d); L.linea('ROTULADOR', x1, y1, x2, y2); }
   for (const [a, b] of p.ollaos) { const [x, y] = t(a, b); L.g.circulos.push({ capa: 'ROTULADOR', x, y, r: 0.25 }); }
   // Arcos del corte (esquinas del arquillado): `t` no gira, así que los ángulos se quedan como están.
   for (const a of p.arcos) { const [x, y] = t(a.x, a.y); L.g.arcos.push({ capa: 'DISCO1', x, y, r: a.r / 10, desde: a.desde, hasta: a.hasta }); }
+}
+
+function dibujarPuerta(L, puerta, transformar, girada, carril) {
+  if (!puerta) return;
+  const [a, b, c, d] = puerta.hueco.map(p => transformar(...p));
+  const esquina = transformar(...puerta.esquina);
+  const cercana = puerta.desde === 'delante' ? a : d;
+  const cota = ([x1, y1], [x2, y2], giro, d, valor) =>
+    L.g.cotas.push({ capa: 'cotas', estilo: 'XERAL 5', x1, y1, x2, y2, giro, d, valor });
+  L.g.polilineas.push({ capa: 'referencia-1', puntos: [a, b, c, d], cerrada: true });
+  const rotulo = puerta.cierre === 'velcro' ? 'PUERTA LATERAL CON VELCRO' : 'PUERTA LATERAL';
+  const cierre = cierrePuertaLateral(puerta);
+  if (girada) {
+    const lado = puerta.lado === 'derecho' ? 1 : -1;
+    cota(a, d, 90, carril, puerta.ancho);
+    cota(esquina, cercana, 90, carril, puerta.distancia);
+    const y = (a[1] + d[1]) / 2;
+    cota(a, b, 0, y, puerta.alto);
+    const x = (b[0] + c[0]) / 2;
+    L.texto(rotulo, x + lado * 8, y, 4, 90);
+    if (puerta.cierre !== 'velcro') L.texto(cierre, x + lado * 14, y, 4, 90);
+  } else {
+    cota(a, d, 0, carril, puerta.ancho);
+    cota(esquina, cercana, 0, carril, puerta.distancia);
+    cota(a, b, 90, (a[0] + d[0]) / 2, puerta.alto);
+    const x = (b[0] + c[0]) / 2;
+    L.texto(rotulo, x, b[1] + 8, 4);
+    if (puerta.cierre !== 'velcro') L.texto(cierre, x, b[1] + 14, 4);
+  }
 }
 
 // Un gancho corazón (como el bloque «GANCHO CORAZON (alzado)» de la plantilla): la placa sobre la raya y la nariz
@@ -132,9 +162,9 @@ export function escaleraCabeza(n) {
   return { abajo: true, bajan: 6 + PASO_ESCALERA * Math.max(n - 1, 0) + 2, textoDesde: 4.5 };
 }
 // Escalera vertical (laterales del contorno): línea base en y = yb (arriba), ollaos en x; hacia la derecha.
-function escaleraV(L, yb, x, posiciones) {
+function escaleraV(L, yb, x, posiciones, sentido = 1) {
   [...posiciones].sort((a, b) => a - b).forEach((p, k) => {
-    L.g.cotas.push({ capa: 'cotas', estilo: 'XERAL 5', x1: x, y1: yb, x2: x, y2: yb - p, giro: 90, d: x + 6 + PASO_ESCALERA * k, valor: p });
+    L.g.cotas.push({ capa: 'cotas', estilo: 'XERAL 5', x1: x, y1: yb, x2: x, y2: yb - p, giro: 90, d: x + sentido * (6 + PASO_ESCALERA * k), valor: p });
   });
 }
 
@@ -267,6 +297,8 @@ function confeccionLona(L, el, X, Y, letras = ['']) {
   // Paño contorno, a lo ancho: x = a lo largo del contorno, y = a lo largo de la lona (atrás arriba).
   const tc = (u, v) => [xCon + v / 10, Y + u / 10];
   pintar(L, P.c, tc);
+  const puertaDerecha = P.c.puerta?.lado === 'derecho';
+  dibujarPuerta(L, P.c.puerta, tc, true, puertaDerecha ? xCon - 40 : xCon + B + 16);
   // Terminado: 3,5 cm por dentro en los laterales (inclinados si va en trapecio) y, en las puntas, donde empieza
   // y acaba la lona hecha (1 cm en una lona normal; 6 con bastilla de enfundar, como en AR2603438; con los
   // puentes de HPL, 3,5 delante y 1 antes del rebaje). Ahí empieza la escalera de los ollaos.
@@ -333,7 +365,7 @@ function confeccionLona(L, el, X, Y, letras = ['']) {
     L.texto(`EMPATE 2 CM · TIRA DE ${coma(A - 250 + 2)} EN DOS (${R(4)} Y ${R(5)})`, xCon + B / 2, yE - 7, 6, 0, 'cotas');
   }
   // Laterales: línea base arriba (atrás, donde empieza la lona hecha), escalera hacia dentro del paño.
-  escaleraV(L, Y + uA / 10, xb(uA) + 4.5, P.ollaos.laterales);
+  escaleraV(L, Y + uA / 10, puertaDerecha ? xt(uA) - 4.5 : xb(uA) + 4.5, P.ollaos.laterales, puertaDerecha ? -1 : 1);
   if (i.bastillaEnfundar) {
     // Bastilla de enfundar: el doblez entero, de lado a lado a 10 cm de cada punta, como en AR2603438 (en el
     // corte solo van sus extremos). Sin marcas de hombro, no hay cota de la oreja.
@@ -368,7 +400,7 @@ function confeccionLona(L, el, X, Y, letras = ['']) {
     L.cota('vent-pre-noimpr', xb(0), Y, xb(0) + b, Y, r1(b), -16, 6);
     L.cota('vent-pre-noimpr', xt(0) - b, Y, xt(0), Y, r1(b), -16, 6);
   }
-  return { ancho: xCon + B - X, alto: Math.max(H, A) };
+  return { ancho: xCon + B - X + (P.c.puerta && !puertaDerecha ? 25 : 0), alto: Math.max(H, A) };
 }
 
 // Aguas hacia delante y atrás: cinco paños y ninguna partición en los laterales.
@@ -383,6 +415,7 @@ function confeccionLonaSoldada(L, el, P, X, Y, letras) {
   const pintarPano = (p, x, y, nombre, n, nominal) => {
     const t = (a, b) => [x + a / 10, y + b / 10];
     pintar(L, p, t);
+    dibujarPuerta(L, p.puerta, t, false, y - 5);
     for (const [a, b, valor, giro] of p.numeros) {
       const [px, py] = t(a, b);
       L.g.textos.push({ capa: 'ROTULADOR', x: px, y: py, h: 1, valor, giro, centrado: true });

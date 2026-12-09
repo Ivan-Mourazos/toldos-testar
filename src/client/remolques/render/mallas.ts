@@ -43,6 +43,12 @@ export function construirMallas(escena: EscenaRemolque, materiales: Materiales, 
   const cierres = piezasCierres(escena.cierres);
   cierres.piezas.forEach(anadir);
   if (escena.ventana) piezasVentana(escena.ventana).forEach(anadir);
+  if (escena.puertaLateral) {
+    const { lado, puntos } = escena.puertaLateral;
+    const fuera = lado === 'derecho' ? 0.4 : -0.4;
+    const jambasYDintel = puntos.map(([x, y, z]) => new THREE.Vector3(x + fuera, y, z));
+    anadir({ geometria: tuboPoligonal(jambasYDintel, 0.45), material: 'oscuro' });
+  }
 
   // Con bastilla, el dobladillo cubre los ollaos del borde de abajo: el aro va encima y el hueco delante.
   const bastilla = escena.cuerpo.tipo === 'lona' ? escena.cuerpo.bastilla : 0;

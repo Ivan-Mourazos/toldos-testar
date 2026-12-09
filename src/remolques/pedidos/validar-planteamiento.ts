@@ -1,10 +1,12 @@
 import { errorChaflanConAguas } from "../geometry/chaflan.ts";
-import { aguasLongitudinales, recorteDelantero, errorContornoSoldado, contornoAutomatico, contornoSesgado, type LonaInput } from "../calc/lona.ts";
+import { aguasLongitudinales, recorteDelantero, errorContornoSoldado, contornoAutomatico, contornoSesgado, altoParedLateral, largoLonaHecha, type LonaInput } from "../calc/lona.ts";
 import type { BaquetonInput } from "../calc/baqueton.ts";
 import { esModeloGanado, type GanadoInput } from "../calc/ganado.ts";
 import { calcularMedidasCal } from "../ganado/medidas.ts";
 import { erroresGanchos, medidasRemolque } from "../calc/ganchos.ts";
 import { PASO_MINIMO_OLLAOS, sinPosiciones } from "../calc/ollaos.ts";
+import { DEFAULT_PARAMS } from "../calc/params.ts";
+import { erroresPuertaLateral } from "../calc/puerta-lateral.ts";
 
 export interface ErrorPlanteamiento {
   campo: string;
@@ -17,7 +19,7 @@ const pasoValido = (valor: number | null | undefined) => Number.isFinite(valor) 
 /** El remolque de ganado se distingue por su modelo de plantilla (`ganado`), igual que el baquetón por `baqueton`. */
 export const esGanado = (input: LonaInput | BaquetonInput | GanadoInput): input is GanadoInput => "ganado" in input;
 
-export function erroresPlanteamiento(input: LonaInput | BaquetonInput | GanadoInput): ErrorPlanteamiento[] {
+export function erroresPlanteamiento(input: LonaInput | BaquetonInput | GanadoInput, demasiaLonaHecha = DEFAULT_PARAMS.demasiaLonaHecha): ErrorPlanteamiento[] {
   const errores: ErrorPlanteamiento[] = [];
   const agregar = (condicion: boolean, campo: string, mensaje: string) => {
     if (condicion) errores.push({ campo, mensaje });
@@ -65,6 +67,9 @@ export function erroresPlanteamiento(input: LonaInput | BaquetonInput | GanadoIn
     agregar(!input.recogeDelante, "recogeDelante", "Indica la recogida de delante.");
     agregar(!input.recogeAtras, "recogeAtras", "Indica la recogida de atrás.");
     agregar(input.ventana == null, "ventana", "Indica si lleva ventana.");
+    if (input.puertaLateral) {
+      errores.push(...erroresPuertaLateral(input.puertaLateral, largoLonaHecha(input, demasiaLonaHecha), altoParedLateral(input)));
+    }
     agregar(input.bastillaEnfundar == null, "bastillaEnfundar", "Indica si lleva bastilla de enfundar.");
     agregar(
       ["TIPO 02", "TIPO 03"].includes(input.tipoPerfil) && !positivo(input.aguas),
@@ -152,8 +157,8 @@ export function erroresPlanteamiento(input: LonaInput | BaquetonInput | GanadoIn
   return errores;
 }
 
-export function errorPlanteamientoIncompleto(input: LonaInput | BaquetonInput | GanadoInput): string | null {
-  return erroresPlanteamiento(input)[0]?.mensaje ?? null;
+export function errorPlanteamientoIncompleto(input: LonaInput | BaquetonInput | GanadoInput, demasiaLonaHecha?: number): string | null {
+  return erroresPlanteamiento(input, demasiaLonaHecha)[0]?.mensaje ?? null;
 }
 
 export function planteamientoGenerable(input: LonaInput | BaquetonInput | GanadoInput): boolean {

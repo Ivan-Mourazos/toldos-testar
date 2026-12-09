@@ -113,6 +113,10 @@ export interface ChasisEscena {
 export interface RotuloEscena { vistas: Vista[]; punto: Vec3; texto: "DELANTE" | "DETRÁS"; alinear: "start" | "middle" | "end" }
 
 export interface VentanaEscena { centro: Vec3; ancho: number; alto: number }
+export interface PuertaLateralEscena {
+  lado: "derecho" | "izquierdo";
+  puntos: [Vec3, Vec3, Vec3, Vec3];
+}
 
 /** Línea de cota, con las vistas en que se enseña. */
 export interface CotaEscena {
@@ -140,6 +144,7 @@ export interface EscenaRemolque {
   gomas: Goma[];
   cierres: CierreEsquina[];
   ventana: VentanaEscena | null;
+  puertaLateral?: PuertaLateralEscena;
   cotas: CotaEscena[];
   etiquetas: EtiquetaEscena[];
   /** Se ven siempre, con o sin cotas. */

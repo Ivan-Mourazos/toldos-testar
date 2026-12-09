@@ -1,5 +1,5 @@
 import { errorChaflanConAguas, esquinaChaflan } from "../../remolques/geometry/chaflan.ts";
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import type { AskForConfirmation } from '../components/NotificationCenter';
 import { aguasLongitudinales, CONTORNO_LONGITUDINAL_PENDIENTE, contornoAutomatico, solapeSoldadura, type LonaInput } from '../../remolques/calc/lona.ts';
 import type { Material } from '../../remolques/calc/materiales-seed.ts';
@@ -13,6 +13,7 @@ import { avanzarConIntro } from '../avanzarConIntro';
 import { MODOS_OLLAOS, opcionesConEtiqueta } from './opciones';
 import { AvisoOllaosAdaptados } from './AvisoOllaosAdaptados';
 import { conAguasDelPedido, sinAltoDelPedido } from '../../remolques/calc/alto-sin-aguas.ts';
+import { CIERRES_PUERTA_LATERAL, esCierrePuertaLateral, type PuertaLateralInput } from '../../remolques/calc/puerta-lateral.ts';
 
 // Formulario de la lona de remolque: los mismos campos, opciones, orden y avisos que el de la
 // web de remolques (`FormularioLona.tsx`). Sin «Realizado por»: lo pone «Soy» al crear la línea.
@@ -34,6 +35,52 @@ const ETIQUETAS_RADIO = {
   radioChaflanArriba: 'Radio arriba',
 } as const;
 const PERFILES_VISIBLES = PERFILES.map(({ value, label }) => ({ value, label }));
+const CIERRES_PUERTA = [
+  { value: '', label: 'Sin elegir' },
+  ...Object.entries(CIERRES_PUERTA_LATERAL).map(([value, label]) => ({ value, label })),
+];
+
+function CamposPuertaLateral({ puerta, cambiar, errores }: {
+  puerta?: PuertaLateralInput;
+  cambiar: (v: PuertaLateralInput | undefined) => void;
+  errores: Record<string, string>;
+}) {
+  const id = useId();
+  const editar = <K extends keyof PuertaLateralInput,>(campo: K, valor: PuertaLateralInput[K]) =>
+    cambiar({ ...puerta, [campo]: valor });
+  return (
+    <div className="rem-span-4">
+      <label className="rem-puerta-interruptor">
+        <span>Puerta lateral</span>
+        <input type="checkbox" role="switch" name="puertaLateral" checked={Boolean(puerta)}
+          aria-controls={id} onChange={(e) => cambiar(e.target.checked ? {} : undefined)} />
+      </label>
+      <div id={id} className="rem-puerta-campos" hidden={!puerta}>
+        {puerta && (
+          <div className="rem-rejilla rem-rejilla-3" role="group" aria-label="Medidas y cierre de la puerta lateral">
+            <CampoSelect name="puertaLateral.lado" label="Lado visto desde atrás" value={puerta.lado ?? ''}
+              opciones={[{ value: 'derecho', label: 'Derecho (cuneta)' }, { value: 'izquierdo', label: 'Izquierdo' }]}
+              sinElegir="Elige el lado" error={errores['puertaLateral.lado']}
+              onChange={(v) => editar('lado', v === 'derecho' ? 'derecho' : 'izquierdo')} />
+            <CampoSelect name="puertaLateral.desde" label="Medir desde" value={puerta.desde ?? ''}
+              opciones={[{ value: 'delante', label: 'Delante' }, { value: 'detras', label: 'Detrás' }]}
+              sinElegir="Elige la esquina" error={errores['puertaLateral.desde']}
+              onChange={(v) => editar('desde', v === 'delante' ? 'delante' : 'detras')} />
+            <CampoNum name="puertaLateral.distancia" label="Distancia desde la esquina (cm)" value={puerta.distancia ?? 0}
+              error={errores['puertaLateral.distancia']} onChange={(v) => editar('distancia', v || undefined)} />
+            <CampoNum name="puertaLateral.ancho" label="Ancho puerta (cm)" value={puerta.ancho ?? 0}
+              error={errores['puertaLateral.ancho']} onChange={(v) => editar('ancho', v || undefined)} />
+            <CampoNum name="puertaLateral.alto" label="Alto puerta (cm)" value={puerta.alto ?? 0}
+              error={errores['puertaLateral.alto']} onChange={(v) => editar('alto', v || undefined)} />
+            <CampoSelect name="puertaLateral.cierre" label="Cierre de la puerta" value={puerta.cierre ?? ''}
+              opciones={CIERRES_PUERTA} error={errores['puertaLateral.cierre']}
+              onChange={(v) => editar('cierre', esCierrePuertaLateral(v) ? v : undefined)} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export function FormularioLona({ input, materiales, params, errores = {}, metrosTela = 0, ofsPedido, delCliente = [], onChange, onCampoTocado, onConfirm }: {
   input: LonaInput;
@@ -325,6 +372,7 @@ export function FormularioLona({ input, materiales, params, errores = {}, metros
         {/* Después de la ventana y sus medidas, como en la web de remolques de antes (orden de tabulación). */}
         <CampoSiNo name="rotulacion" delCliente={dc('rotulacion')} label="Rotulación" error={errores.rotulacion}
           value={input.rotulacion} onChange={(v) => set('rotulacion', v)} />
+        <CamposPuertaLateral puerta={input.puertaLateral} errores={errores} cambiar={(puerta) => set('puertaLateral', puerta)} />
         {/* Por líneas, como las observaciones de tela de los toldos (Iván, 30/09/2026); se guardan en un
             solo texto, una línea por renglón. Solo aquí: el dibujo ya no tiene su propia casilla. */}
         <div className="rem-span-4">

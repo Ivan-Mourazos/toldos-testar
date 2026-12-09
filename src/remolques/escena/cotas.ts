@@ -1,6 +1,7 @@
 import { excelRound } from "../calc/redondeo.ts";
+import type { PuertaLateral } from "../calc/puerta-lateral.ts";
 import { ANCHO_CREMALLERA, CREMALLERA_A_ESQUINA, SEPARACION_COTA, SEPARACION_COTA_VENTANA, SEPARACION_ETIQUETA } from "./constantes.ts";
-import type { CotaEscena, CuerpoBaqueton, CuerpoLona, EtiquetaEscena, Gancho, LadoBorde, Marca, Perfil2D, VentanaEscena, Vista } from "./tipos.ts";
+import type { CotaEscena, CuerpoBaqueton, CuerpoLona, EtiquetaEscena, Gancho, LadoBorde, Marca, Perfil2D, Vec3, VentanaEscena, Vista } from "./tipos.ts";
 
 const fmt = (n: number) => n.toLocaleString("es-ES", { maximumFractionDigits: 1 });
 const r1 = (v: number) => excelRound(v, 1);
@@ -114,6 +115,18 @@ export function cotasVentana(ventana: VentanaEscena | null, perfil?: Perfil2D, {
         },
       } : {}),
     },
+  ];
+}
+
+export function cotasPuertaLateral(p: PuertaLateral, largo: number, punto: (distancia: number, alto: number) => Vec3): CotaEscena[] {
+  const delante = p.desde === "delante";
+  const jamba = delante ? p.inicio : p.fin;
+  const medio = (p.inicio + p.fin) / 2;
+  const nivel = p.alto + 6;
+  return [
+    { vistas: ["lateral"], desde: punto(p.inicio, nivel), hasta: punto(p.fin, nivel), texto: fmt(p.ancho) },
+    { vistas: ["lateral"], desde: punto(delante ? 0 : largo, nivel), hasta: punto(jamba, nivel), texto: fmt(p.distancia) },
+    { vistas: ["lateral"], desde: punto(medio, 0), hasta: punto(medio, p.alto), texto: fmt(p.alto) },
   ];
 }
 

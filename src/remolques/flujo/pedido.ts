@@ -73,7 +73,7 @@ export function elementosAprobacion(pedido: Pick<PedidoRemolques, "elementos">) 
 
 export function resumenElementos(elementos: ElementoGuardado[]): ResumenElemento[] {
   return elementos.map((elemento, indice) => {
-    const falta = errorPlanteamientoIncompleto(elemento.input);
+    const falta = errorPlanteamientoIncompleto(elemento.input, elemento.paramsSnapshot?.demasiaLonaHecha);
     return {
       letter: awningLetter(indice),
       model: modeloElemento(elemento),

@@ -72,7 +72,7 @@ export function prepararPedidoHoja(elementos: unknown, params: CalcParams): Dato
     throw new ErrorPedidoHoja("Hay dos elementos con la misma versión en el pedido.");
   }
   const calculados = lista.map((e): ElementoHoja => {
-    const error = errorPlanteamientoIncompleto(e.input);
+    const error = errorPlanteamientoIncompleto(e.input, params.demasiaLonaHecha);
     if (error) throw new ErrorPedidoHoja(`${nombreElementoPedido(e.version, e.tipo)}: ${error}`);
     if (e.tipo === "lona") {
       const input = e.input as LonaInput;

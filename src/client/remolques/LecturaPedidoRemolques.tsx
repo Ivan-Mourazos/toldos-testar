@@ -63,8 +63,9 @@ export function LecturaPedidoRemolques({ pedido, versionInicial, datosElemento }
     [pedido],
   );
   const estadosLinea = useMemo(
-    () => Object.fromEntries(lineas.map((linea) => [linea.version, estadoLinea(linea)])),
-    [lineas],
+    () => Object.fromEntries(lineas.map((linea, k) => [linea.version, estadoLinea(linea,
+      pedido.params?.demasiaLonaHecha ?? pedido.elementos[k].paramsSnapshot?.demasiaLonaHecha)])),
+    [lineas, pedido],
   );
   const [elegida, setElegida] = useState<string | null>(versionInicial ?? null);
   const contenidoFluido=useContenidoFluido<HTMLElement>(elegida??'');

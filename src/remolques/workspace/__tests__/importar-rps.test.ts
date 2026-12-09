@@ -51,6 +51,12 @@ const aMano = (version: string, cambios: Partial<LonaInput> = {}): LineaPedido =
 describe("lineasDesdePedidoRps", () => {
   const cuatro = pedido([baqueton(1), lineaRps(2, { aguas: 8 }), lineaRps(3), baqueton(4)]);
 
+  it("deja la puerta lateral sin medidas y remite al croquis", () => {
+    const [lona] = lineasDesdePedidoRps(pedido([lineaRps(4, { puertaLateral: { lado: "derecho" } })]), opciones);
+    expect(lona.input).toMatchObject({ puertaLateral: { lado: "derecho" } });
+    expect(lona.origenRps?.avisos).toContain("Puerta lateral: mirar el croquis para completar la posición y las medidas.");
+  });
+
   it("una línea del pedido por cada línea de RPS, en su orden, lona o baquetón según el artículo", () => {
     const lineas = lineasDesdePedidoRps(cuatro, opciones);
     expect(lineas.map((l) => [l.version, l.tipo])).toEqual([

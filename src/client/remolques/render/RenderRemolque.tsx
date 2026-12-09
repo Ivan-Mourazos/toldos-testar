@@ -87,7 +87,8 @@ export default function RenderRemolque({ escena, vista, conCotas, onFallo, nota 
     const d = datos.current;
     m.controles?.dispose();
     m.controles = null;
-    const camara = crearCamara(d.vista, d.escena.caja, m.ancho / m.alto);
+    const vistaCamara = d.vista === 'lateral' && d.escena.puertaLateral?.lado === 'izquierdo' ? 'lateral-izquierdo' : d.vista;
+    const camara = crearCamara(vistaCamara, d.escena.caja, m.ancho / m.alto);
     if (m.grupo) {
       const puntos = d.escena.rotulos.filter((r) => r.vistas.includes(d.vista)).map((r) => aMundo(r.punto));
       if (d.conCotas) {
@@ -101,7 +102,7 @@ export default function RenderRemolque({ escena, vista, conCotas, onFallo, nota 
     }
     m.renderer.domElement.setAttribute('aria-label', `Render ${d.escena.cuerpo.tipo === 'lona' ? 'de la lona' : 'del baquetón'} sobre el remolque, vista ${NOMBRE_VISTA[d.vista]}`);
     m.camara = camara;
-    colocarSol(m.sol, d.escena.caja, d.vista);
+    colocarSol(m.sol, d.escena.caja, vistaCamara);
     // Desde arriba la sombra del suelo sale como una losa gris pegada a un lado del remolque; en
     // las vistas de frente el suelo queda de canto y no se ve. Solo la 3/4 lo necesita para asentarse.
     m.suelo.visible = d.vista !== 'arriba';

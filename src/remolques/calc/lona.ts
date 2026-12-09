@@ -6,6 +6,7 @@ import { calcOllaos, sinPosiciones, type ModoOllaos, type OllaosResult, type Rep
 import { ollaosSegunGanchos, sinReves, type LadosAlReves } from "./ganchos.ts";
 import type { OllaosAdaptados } from "../clientes/adaptar-ollaos.ts";
 import { desarrolloContornoSoldado, type DesarrolloContornoSoldado } from "../geometry/aguas-soldadas.ts";
+import { calcularPuertaLateral, type PuertaLateral, type PuertaLateralInput } from "./puerta-lateral.ts";
 
 // El paño trasero usa la columna DELANTE de la recogida, igual que el Excel
 // (G11 y RPS D7). Confirmado por Iván el 2026-07-17: es el comportamiento
@@ -74,6 +75,7 @@ export interface LonaInput extends DefinicionChaflan {
   /** Medidas exteriores de la ventana en cm. */
   ventanaAncho?: number;
   ventanaAlto?: number;
+  puertaLateral?: PuertaLateralInput;
   /** Solo se indica si va rotulado; el contenido no forma parte del
    *  planteamiento. null = sin elegir. */
   rotulacion: boolean | null;
@@ -120,9 +122,18 @@ export interface LonaResult {
   metrosTela: number;
   recogeDelanteTexto: string; recogeAtrasTexto: string;
   notas: string[];
+  puertaLateral?: PuertaLateral;
 }
 
 const r1 = (v: number) => excelRound(v, 1);
+
+export const largoLonaHecha = (input: LonaInput, demasia: number) =>
+  r1(input.largo + (input.demasiaLonaHecha ?? demasia));
+
+export function altoParedLateral(input: LonaInput) {
+  const atras = !input.traseraPorArriba && input.altoAtras > 0 ? input.altoAtras : input.altoDelante;
+  return Math.min(input.altoDelante, atras) - (input.aguas ?? 0);
+}
 
 export const aguasLongitudinales = (input: Pick<LonaInput, "tipoPerfil" | "direccionAguas">): boolean =>
   input.tipoPerfil === "TIPO 02" && input.direccionAguas === "delante-atras";
@@ -211,7 +222,7 @@ export function calcLona(input: LonaInput, params: CalcParams): LonaResult {
   // la ficha: los paños crecen lo mismo que la lona hecha, sin ensanchar las orejas.
   const deltaDemasia = demasia - params.demasiaLonaHecha;
   const lonaHecha = {
-    largo: r1(input.largo + demasia),
+    largo: largoLonaHecha(input, demasia),
     ancho: r1(input.ancho + demasia),
     anchoAtras: r1(anchoAtras + demasia),
   };
@@ -373,5 +384,6 @@ export function calcLona(input: LonaInput, params: CalcParams): LonaResult {
     recogeDelanteTexto: recDel.nombre,
     recogeAtrasTexto: recAtr.nombre,
     notas,
+    ...(input.puertaLateral ? { puertaLateral: calcularPuertaLateral(input.puertaLateral, lonaHecha.largo, altoParedLateral(input)) } : {}),
   };
 }

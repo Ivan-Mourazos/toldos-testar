@@ -18,6 +18,7 @@ const DIRECCION_SOL: Record<VistaCamara, Vec3> = {
   delante: [0.4, 1, 1.2],
   detras: [-0.4, 1, -1.2],
   lateral: [1.2, 1, -0.4],
+  'lateral-izquierdo': [-1.2, 1, 0.4],
   arriba: [0.9, 1.1, 0.7],
 };
 

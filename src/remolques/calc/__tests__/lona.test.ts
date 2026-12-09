@@ -43,6 +43,22 @@ describe("calcLona — caso real AR2602796", () => {
   });
 });
 
+describe("puerta lateral en lona alta", () => {
+  const puerta = { lado: "derecho", desde: "delante", distancia: 4, ancho: 90, alto: 40 } as const;
+  const lona = { ...base, largo: 300, ancho: 162, altoDelante: 82, altoAtras: 82, aguas: 14 };
+
+  it("ubica la puerta del 5916 sobre la lona terminada", () => {
+    const r = calcLona({ ...lona, puertaLateral: puerta }, DEFAULT_PARAMS);
+    expect(r.puertaLateral).toMatchObject({ lado: "derecho", inicio: 4, fin: 94, alto: 40 });
+    expect(r.reparto).toEqual(calcLona(lona, DEFAULT_PARAMS).reparto);
+  });
+
+  it("puede medir desde detrás y elegir el lateral opuesto", () => {
+    expect(calcLona({ ...lona, puertaLateral: { ...puerta, lado: "izquierdo", desde: "detras", distancia: 207 } }, DEFAULT_PARAMS)
+      .puertaLateral).toMatchObject({ lado: "izquierdo", inicio: 4, fin: 94 });
+  });
+});
+
 describe("calcLona — variantes", () => {
   it("bastilla de enfundar suma 13 al paño contorno", () => {
     const res = calcLona({ ...base, bastillaEnfundar: true }, DEFAULT_PARAMS);

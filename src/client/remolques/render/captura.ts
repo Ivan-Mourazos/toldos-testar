@@ -124,9 +124,10 @@ export function crearCapturador(): Capturador {
       if (gl.drawingBufferWidth !== ancho || gl.drawingBufferHeight !== alto) {
         throw new Error(`El navegador no deja dibujar la vista a ${ancho} × ${alto} píxeles (da ${gl.drawingBufferWidth} × ${gl.drawingBufferHeight}).`);
       }
-      const camara = crearCamara(vista, escena.caja, ancho / alto, esRecta(vista) ? reservaAbajo / alto : 0);
+      const vistaCamara = vista === 'lateral' && escena.puertaLateral?.lado === 'izquierdo' ? 'lateral-izquierdo' : vista;
+      const camara = crearCamara(vistaCamara, escena.caja, ancho / alto, esRecta(vista) ? reservaAbajo / alto : 0);
       if (camara instanceof THREE.PerspectiveCamera && actual) ajustarAlRemolque(camara, actual.grupo, ancho, alto);
-      colocarSol(base.sol, escena.caja, vista);
+      colocarSol(base.sol, escena.caja, vistaCamara);
       renderer.render(base.escena, camara);
       comprobarContexto();
       const png = lienzo.toDataURL('image/png');

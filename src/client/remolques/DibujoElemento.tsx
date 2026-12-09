@@ -1,5 +1,6 @@
 import React from 'react';
-import { recorteDelantero } from '../../remolques/calc/lona.ts';
+import { altoParedLateral, recorteDelantero } from '../../remolques/calc/lona.ts';
+import { cierrePuertaLateral } from '../../remolques/calc/puerta-lateral.ts';
 import type { CalcParams } from '../../remolques/calc/params.ts';
 import type { ElementoEscena } from '../../remolques/escena/tipos.ts';
 import { DibujoRemolque } from './DibujoRemolque';
@@ -12,10 +13,14 @@ import { Escena3D } from './Escena3D';
 export function DibujoElemento({ elemento, params }: { elemento: ElementoEscena; params: CalcParams }) {
   if (elemento.tipo === 'lona') {
     const { input: lona, res } = elemento;
+    const puerta = res.puertaLateral;
+    const largo = res.lonaHecha.largo;
+    const pared = altoParedLateral(lona);
+    const fmt = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 2 });
     return (
       <DibujoRemolque tipo="lona" input={lona} res={res} params={params}
         respaldo={(
-          <Escena3D modo="lona" medidasHechas={res.lonaHecha} largo={lona.largo} ancho={lona.ancho} anchoAtras={lona.anchoAtras}
+          <><Escena3D modo="lona" medidasHechas={res.lonaHecha} largo={lona.largo} ancho={lona.ancho} anchoAtras={lona.anchoAtras}
             delanteraDesde={recorteDelantero(lona)}
             altoDelante={lona.altoDelante} altoAtras={lona.traseraPorArriba ? 0 : lona.altoAtras}
             aguas={lona.aguas} direccionAguas={lona.direccionAguas} radioCumbrera={lona.radioCumbrera} radioHombro={lona.radioHombro}
@@ -27,6 +32,20 @@ export function DibujoElemento({ elemento, params }: { elemento: ElementoEscena;
             tipoPerfil={lona.tipoPerfil} ventana={lona.ventana}
             ventanaAncho={lona.ventanaAncho} ventanaAlto={lona.ventanaAlto}
             material={lona.material} />
+            {puerta && (
+              <figure>
+                <svg role="img" aria-label={`Puerta en el lateral ${puerta.lado}`} width="100%" height="90"
+                  viewBox={`-2 -2 ${largo + 4} ${pared + 4}`} fill="none" stroke="currentColor">
+                  <rect width={largo} height={pared} />
+                  <path d={`M${puerta.inicio} ${pared} V${pared - puerta.alto} H${puerta.fin} V${pared}`} strokeWidth="2" />
+                </svg>
+                <figcaption className="rem-nota">
+                  Delante a la izquierda · Lateral {puerta.lado} · {fmt(puerta.ancho)} × {fmt(puerta.alto)} cm
+                  · A {fmt(puerta.distancia)} cm de {puerta.desde === 'delante' ? 'delante' : 'detrás'} · {cierrePuertaLateral(puerta)}
+                </figcaption>
+              </figure>
+            )}
+          </>
         )} />
     );
   }

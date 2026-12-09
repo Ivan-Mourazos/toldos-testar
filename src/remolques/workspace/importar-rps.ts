@@ -30,6 +30,7 @@ export function avisosLineaRps(linea: LineaPedidoRps, conBobina: boolean): strin
   if (linea.rotulacion === null && !linea.tipoRotulacion) avisos.push("RPS no indica si lleva rotulación.");
   if (linea.recogidaDelante) avisos.push("RPS menciona una recogida delante: elige de qué tipo.");
   if (linea.recogidaAtras) avisos.push("RPS menciona una recogida detrás: elige de qué tipo.");
+  if (linea.puertaLateral) avisos.push("Puerta lateral: mirar el croquis para completar la posición y las medidas.");
   if (linea.textoRotulacion) avisos.push(`Texto de rotulación en RPS: «${linea.textoRotulacion}».`);
   return avisos;
 }

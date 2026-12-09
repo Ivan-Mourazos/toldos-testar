@@ -23,6 +23,15 @@ const lonaValida = () => ({
 });
 
 describe("validación previa al guardado y PDF", () => {
+  it("valida la pared sin aguas y el largo terminado y permite el cierre pendiente", () => {
+    const lona = { ...lonaValida(), largo: 300, ancho: 162, altoDelante: 82, aguas: 14, tipoPerfil: "TIPO 02" as const };
+    const puerta = { lado: "derecho", desde: "delante", distancia: 4, ancho: 90, alto: 40 } as const;
+    expect(erroresPlanteamiento({ ...lona, puertaLateral: puerta })).toEqual([]);
+    expect(erroresPlanteamiento({ ...lona, puertaLateral: { ...puerta, alto: 69, ancho: 298 } }).map(e => e.campo))
+      .toEqual(["puertaLateral.ancho", "puertaLateral.alto"]);
+    expect(erroresPlanteamiento({ ...lona, puertaLateral: {} }).map(e => e.campo))
+      .toEqual(["puertaLateral.lado", "puertaLateral.desde", "puertaLateral.distancia", "puertaLateral.ancho", "puertaLateral.alto"]);
+  });
   it("rechaza las medidas y datos de producción vacíos", () => {
     const campos = erroresPlanteamiento(emptyLona()).map((error) => error.campo);
     expect(campos).toEqual(expect.arrayContaining([

@@ -26,6 +26,7 @@ import { recorteDelantero, aguasLongitudinales } from '../calc/lona.ts';
 import { errorChaflanConAguas, esquinaChaflan } from '../geometry/chaflan.ts';
 import { anchoArial } from '../../domain/corteLona/texto.js';
 import { buscarColocacion, PRESUPUESTO_TETRIS } from '../../domain/corteLona/colocacionTetris.ts';
+import { cierrePuertaLateral } from '../calc/puerta-lateral.ts';
 
 const ROLLO = 2500, BORDE = 45, R_OLLAO = 2.5;
 // La rosa de terminado de las cabezas va 1 cm por dentro del corte de arriba (plano.js); la ventana, 5 cm por debajo.
@@ -49,6 +50,7 @@ const HOLGURA_TRAPECIO = 10;
 
 export function soportada(el) {
   const i = el.input, r = el.result;
+  if (i.puertaLateral && !r.puertaLateral) return 'completa el lado y las medidas de la puerta lateral';
   if (aguasLongitudinales(i)) {
     if (!r.contornoSoldado) return 'faltan medidas del contorno con soldaduras';
     if (/PUENTES/.test(`${i.recogeDelante} ${i.recogeAtras}`)) return 'recogida con puentes en contorno soldado';
@@ -70,6 +72,19 @@ export function soportada(el) {
   if (PUENTES_CON_CORTE.test(i.recogeAtras ?? '') && Math.max(c.alto, c.altoAtras ?? 0) * 10 > ROLLO && c.ancho * 10 > ROLLO
     && c.ancho * 10 - ROLLO + EMPATE <= rebajePuentes(el) + EMPATE) return 'el rebaje de los puentes cae en el empate';
   return null;
+}
+
+export function notasPuertaCorte(el) {
+  const puerta = el.result.puertaLateral;
+  if (!puerta) return [];
+  if (puerta.cierre === 'velcro') return [
+    `${el.of}: Puerta lateral con velcro: confección y tiras de velcro en taller, revisar.`,
+    `${el.of}: Puerta lateral: revisar en taller si lleva solapa y ollaos arriba.`,
+  ];
+  return [
+    puerta.cierre ? `${el.of}: Puerta lateral: ${cierrePuertaLateral(puerta)}.` : `${el.of}: Puerta lateral: falta el cierre, revisar.`,
+    `${el.of}: Puerta lateral: revisar en taller si lleva solapa y ollaos arriba.`,
+  ];
 }
 
 // Pieza en coordenadas propias (mm): base en y = 0, ancho w, alto h.
@@ -302,6 +317,30 @@ function cabeza(f, w, h, oreja, ollaos, hecha, ventana, cremallera = false, puen
   return { p, altoOreja, hombro };
 }
 
+// AR2502410: dos arranques de 20 mm en el pie, dos en el dintel mirando
+// hacia el hueco y dos travesaños de 20 mm centrados en las jambas.
+function marcarPuerta(pieza, puerta, punto, ladoEmpate) {
+  if (!puerta) return;
+  const { inicio, fin, alto, distancia, desde, cierre } = puerta;
+  const u0 = inicio * 10, u1 = fin * 10, h = alto * 10;
+  const marcas = [];
+  const raya = (u, v, uu, vv) => marcas.push([...punto(u, v), ...punto(uu, vv)]);
+  for (const u of [u0, u1]) {
+    if (cierre === 'cremallera6' || cierre === 'cremallera9') raya(u, 0, u, h);
+    else {
+      raya(u, 0, u, 20);
+      raya(u, h, u, h - 20);
+    }
+    raya(u - 10, h, u + 10, h);
+  }
+  const jamba = desde === 'delante' ? u0 : u1;
+  pieza.puerta = {
+    ...puerta, marcas, ladoEmpate,
+    hueco: [punto(u0, 0), punto(u0, h), punto(u1, h), punto(u1, 0)],
+    esquina: punto(jamba + (desde === 'delante' ? -1 : 1) * distancia * 10, 0),
+  };
+}
+
 // Contorno: u a lo largo de la lona (de delante a detrás), v a lo largo del contorno. Con el remolque distinto
 // detrás va en trapecio: delante mide `alto` y detrás `altoAtras`, con los lados inclinados por igual y una
 // holgura a cada lado. `rebajeLado` (puentes de HPL): detrás, el techo queda REBAJE_PUENTES más corto que los
@@ -327,6 +366,11 @@ function contorno(el, marcasHombro, rebajeLado = 0, marcasAtras = marcasHombro, 
   // el rebaje, acaba 1 cm antes que el techo y empieza 3,5 cm detrás de la punta de delante (AR2604800, AR2605078).
   const uAtras = reb ? A - reb - 10 : A - (A - r.lonaHecha.largo * 10) / 2, uDelante = uAtras - r.lonaHecha.largo * 10;
   p.geo = { A, B, Bt, H, yb, yt, reb, rebajeLado, uAtras, uDelante };
+  const esDerecho = r.puertaLateral?.lado === 'derecho';
+  marcarPuerta(p, r.puertaLateral, (s, h) => {
+    const u = uDelante + s;
+    return [u, esDerecho ? yb(u) + 35 + h : yt(u) - 35 - h];
+  }, esDerecho ? 0 : 1);
   for (const pos of lat) { const u = uAtras - pos * 10; p.ollaos.push([u, yb(u) + BORDE], [u, yt(u) - BORDE]); }
   // Hebillas de las correas: en cada punta que recoja con correas, una raya de 1 a 3 cm de la punta en los dos
   // laterales, a la altura de la cinta del paño (AR2504631: 18,5 y 56 cm del borde).
@@ -413,6 +457,7 @@ export function contornoConEmpate(c, n = 1, pre = '') {
     else if (v1 < B / 2) marca(tiras[0], v1, u1 - desde, v2, u2 - desde);
     else if (v1 > B / 2) marca(tiras[1], v1 - dv[1], u1 - desde, v2 - dv[1], u2 - desde);
   }
+  repartirMarcasPuerta(c, grande, tiras[c.puerta?.ladoEmpate], desde, dv[c.puerta?.ladoEmpate]);
   // La grande se une a las tiras por arriba (y = 2500) y ellas a la grande por abajo (y = 0, que es u = desde);
   // las tiras, entre sí por su lado corto. Cada número, el mismo en las dos piezas: a 1 cm del borde (en medio de
   // los 2 cm de empate) y a 1 cm de la punta (Iván, 22/10/2026: «no a 4 cm, ponlas a 1 cm»).
@@ -446,6 +491,7 @@ export function contornoConTiraEntera(c, n = 1, pre = '') {
     if (u1 <= ROLLO) marca(grande, v1, u1, v2, u2);
     else marca(tira, v1, u1 - desde, v2, u2 - desde);
   }
+  repartirMarcasPuerta(c, grande, tira, desde);
   const m = EMPATE / 2, punta = 10, union = `${pre}${n}`;
   numero(grande, punta, ROLLO - m, union); numero(grande, B - punta, ROLLO - m, union);
   numero(tira, punta, m, union); numero(tira, B - punta, m, union);
@@ -470,6 +516,18 @@ function recortarSeg([x1, y1, x2, y2], u0, u1, v0, v1) {
   return [x1 + t0 * dx, y1 + t0 * dy, x1 + t1 * dx, y1 + t1 * dy];
 }
 
+// El paño grande conserva las marcas hasta su borde de 2.500 mm. En la
+// tira se continúa a partir de ese borde, por fuera de los 20 mm de unión.
+function repartirMarcasPuerta(c, grande, tira, desde, dv = 0) {
+  for (const l of c.puerta?.marcas ?? []) {
+    const a = recortarSeg(l, 0, ROLLO, -Infinity, Infinity);
+    if (a) marca(grande, a[1], a[0], a[3], a[2]);
+    if (Math.max(l[0], l[2]) <= ROLLO) continue;
+    const b = recortarSeg(l, ROLLO, c.w, -Infinity, Infinity);
+    if (b) marca(tira, b[1] - dv, b[0] - desde, b[3] - dv, b[2] - desde);
+  }
+}
+
 // Trozo del contorno entre u0..u1 y v0..v1, en las coordenadas de las piezas del empate (x = v − v0, y = u − u0),
 // con los cortes nuevos `cierres` ([u1, v1, u2, v2] en coordenadas del contorno).
 function trozoContorno(c, u0, u1, v0, v1, cierres) {
@@ -492,6 +550,7 @@ function trapecioConEmpate(c, n, pre, entera) {
     for (const [u1, v1, u2, v2] of c.rot) {
       if (u1 <= ROLLO) marca(grande, v1, u1, v2, u2); else marca(tira, v1, u1 - desde, v2, u2 - desde);
     }
+    repartirMarcasPuerta(c, grande, tira, desde);
     numero(tira, g.yb(uu) + punta, uu - desde, u(0)); numero(tira, g.yt(uu) - punta, uu - desde, u(0));
     return { grande, tira };
   }
@@ -511,6 +570,7 @@ function trapecioConEmpate(c, n, pre, entera) {
     else if (v1 < H / 2) marca(tiras[0], v1, u1 - desde, v2, u2 - desde);
     else if (v1 > H / 2) marca(tiras[1], v1 - dv, u1 - desde, v2 - dv, u2 - desde);
   }
+  repartirMarcasPuerta(c, grande, tiras[c.puerta?.ladoEmpate], desde, c.puerta?.ladoEmpate ? dv : 0);
   numero(tiras[0], g.yb(uu) + punta, uu - desde, u(0)); numero(tiras[0], mitad - m, s / 2, u(2), 90);
   numero(tiras[1], g.yt(uu) - punta - dv, uu - desde, u(1)); numero(tiras[1], m, s / 2, u(2), 90);
   return { grande, tiras };
@@ -523,7 +583,7 @@ function colocar(p, x, y, giro) {
   const t = media ? (u, v) => [x + p.w - u, y + p.h - v] : giro ? (u, v) => [x + v, y + p.w - u] : (u, v) => [x + u, y + v];
   const grados = media ? 180 : giro ? 90 : 0;
   const lineas = p.lineas.map(([a, b, c, d]) => [...t(a, b), ...t(c, d)]);
-  const rot = p.rot.map(([a, b, c, d]) => [...t(a, b), ...t(c, d)]);
+  const rot = [...p.rot, ...(p.puerta?.marcas ?? [])].map(([a, b, c, d]) => [...t(a, b), ...t(c, d)]);
   const ollaos = p.ollaos.map(([a, b]) => t(a, b));
   const arcos = p.arcos.map((a) => { const [cx, cy] = t(a.x, a.y); return { x: cx, y: cy, r: a.r, desde: (a.desde - grados + 360) % 360, hasta: (a.hasta - grados + 360) % 360 || 360 }; });
   const numeros = (p.numeros ?? []).map(([a, b, n, g, tipo]) => {
@@ -684,6 +744,7 @@ export function cortarLonasAltas(elementos, x0 = 0, letras = null, extras = [], 
     const i = el.input;
     const { d, t, ventana, marcasHombro, marcasAtras, rebajeLado, puentes, hebillas, ganchos } = cabezasLona(el);
     if (ventana) out.avisos.push(`${el.of}: ventana marcada con rotulador y su tapa de ${ventana[0] / 10 + 3} × ${ventana[1] / 10 + 3}; revisar la altura de la ventana.`);
+    out.avisos.push(...notasPuertaCorte(el));
     if (puentes) out.avisos.push(`${el.of}: ${i.recogeAtras}: rebaje de ${rebajePuentes(el) / 10} cm detrás en el contorno y orejas sin ollaos; revisarlo.`);
     for (let u = 0; u < (i.cantidad || 1); u++) {
       const L = letras?.get(el)?.[u] ?? '';
@@ -921,6 +982,13 @@ function piezasContornoSoldado(el, n = 1, pre = '') {
       arcos: p.arcos };
   };
   laterales[1] = espejo(laterales[1]);
+  const puerta = r.puertaLateral;
+  const puertaDerecha = puerta?.lado === 'derecho';
+  const panoPuerta = laterales[puertaDerecha ? 0 : 1];
+  marcarPuerta(panoPuerta, puerta, (s, h) => {
+    const u = g.lateral.desdeDelante * 10 + s;
+    return [puertaDerecha ? u : panoPuerta.w - u, g.lateral.desdeAbajo * 10 + h];
+  });
   return { techo, laterales };
 }
 

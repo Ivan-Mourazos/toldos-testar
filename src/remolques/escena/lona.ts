@@ -5,10 +5,10 @@ import { colorBaseMaterial } from "../geometry/color-lona.ts";
 import { perfilForma, type PerfilOpts } from "../geometry/perfil.ts";
 import { cierresLona, tipoCierre } from "./cierres.ts";
 import { cajaDe, chasisDe, rotulosDe } from "./chasis.ts";
-import { cajonDe, gomasDe, marcasGanchos, marcasOllaos, posicionesGanchos } from "./comun.ts";
+import { cajonDe, gomasDe, marcasGanchos, marcasOllaos, posicionesGanchos, semiancho } from "./comun.ts";
 import { ALTO_CAJON, BASTILLA } from "./constantes.ts";
-import { cotasAguas, cotasCuerpo, cotasPlanoSuperior, cotasVentana, etiquetasMarcas } from "./cotas.ts";
-import type { CuerpoLona, EscenaRemolque, Perfil2D } from "./tipos.ts";
+import { cotasAguas, cotasCuerpo, cotasPlanoSuperior, cotasPuertaLateral, cotasVentana, etiquetasMarcas } from "./cotas.ts";
+import type { CuerpoLona, EscenaRemolque, Perfil2D, PuertaLateralEscena, Vec3 } from "./tipos.ts";
 import { ventanaLona } from "./ventana.ts";
 
 /** El mismo criterio que el dibujo técnico: sin la forma decidida y sus medidas no hay nada que dibujar. */
@@ -91,6 +91,15 @@ export function escenaLona(input: LonaInput, res: LonaResult, params: CalcParams
   const chasis = chasisDe(cajon);
   const caja = cajaDe(Math.max(wD, wA) / 2, Math.max(hD, hA), largo, chasis);
   const ventana = ventanaLona(input, cuerpo);
+  const puerta = res.puertaLateral;
+  const puntoPuerta = (distancia: number, alto: number): Vec3 => {
+    const z = largo - distancia;
+    return [(puerta?.lado === "derecho" ? 1 : -1) * semiancho(medidas, z), alto, z];
+  };
+  const puertaLateral: PuertaLateralEscena | undefined = puerta && {
+    lado: puerta.lado,
+    puntos: [puntoPuerta(puerta.inicio, 0), puntoPuerta(puerta.inicio, puerta.alto), puntoPuerta(puerta.fin, puerta.alto), puntoPuerta(puerta.fin, 0)],
+  };
   const conAguas = input.tipoPerfil === "TIPO 02" || input.tipoPerfil === "TIPO 03" || (input.tipoPerfil === "TIPO 04" && input.modoChaflan === "plano-aguas");
   return {
     cuerpo,
@@ -99,12 +108,14 @@ export function escenaLona(input: LonaInput, res: LonaResult, params: CalcParams
     gomas: gomasDe(ollaos, ganchos),
     cierres: cierresLona(input, cuerpo, params, cajon, ganchos),
     ventana,
+    ...(puertaLateral ? { puertaLateral } : {}),
     cotas: [
       ...cotasCuerpo(cuerpo, chasis.suelo),
       ...(input.tipoPerfil === "TIPO 04" && input.modoChaflan === "plano-aguas"
         ? cotasPlanoSuperior(cuerpo, input.anchoPlanoSuperior!, { delante: hD, atras: hA }) : []),
       ...(conAguas ? cotasAguas(cuerpo, input.aguas ?? 0, { delante: hD, atras: hA }) : []),
       ...cotasVentana(ventana, cuerpo.perfilDelante, { cremallera: tipoCierre(input.recogeDelante) === "CREMALLERA" }),
+      ...(puerta ? cotasPuertaLateral(puerta, largo, puntoPuerta) : []),
     ],
     etiquetas: etiquetasMarcas(ollaos, ganchos),
     rotulos: rotulosDe(caja),

@@ -46,8 +46,8 @@ export function nombreLinea(linea: LineaPedido): string {
  * vengan: una línea con `id` no está lista «por definición», porque la base de
  * datos contiene registros incompletos.
  */
-export function estadoLinea(linea: LineaPedido): EstadoLinea {
-  const errores = erroresPlanteamiento(linea.input);
+export function estadoLinea(linea: LineaPedido, demasiaLonaHecha?: number): EstadoLinea {
+  const errores = erroresPlanteamiento(linea.input, demasiaLonaHecha);
   return { lista: errores.length === 0, falta: errores[0]?.mensaje ?? null };
 }
 

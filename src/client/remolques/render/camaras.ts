@@ -7,7 +7,7 @@ const FOV = 30;
 
 /** Las vistas de la pantalla y la segunda 3/4 de la hoja de taller, desde detrás en diagonal:
  *  entre las dos 3/4 se ven los cuatro cierres. */
-export type VistaCamara = Vista | 'tres-cuartos-detras';
+export type VistaCamara = Vista | 'tres-cuartos-detras' | 'lateral-izquierdo';
 
 /**
  * La escena describe el remolque como es (x < 0 a su izquierda mirando hacia delante), pero
@@ -41,6 +41,7 @@ const DIRECCION: Record<VistaCamara, Vec3> = {
   delante: [0, 0, 1],
   detras: [0, 0, -1],
   lateral: [1, 0, 0],
+  'lateral-izquierdo': [-1, 0, 0],
   arriba: [0, 1, 0],
 };
 

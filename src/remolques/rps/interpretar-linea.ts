@@ -75,6 +75,9 @@ export function interpretarLineaRps(fila: FilaLineaRps): LineaPedidoRps | null {
     : /\bECONOMICO\b/.test(texto) ? "REMOLCAR_ECONOMICO" as const
     : referenciaEstandar ? "REMOLCAR_ESTANDAR" as const : null;
   const esBaqueton = !modeloGanado && altoBase !== null && altoBase <= 25 && altoAtras === null && altoExtra === null;
+  const puertaLateral = codigoArticulo !== "LONAREMGANA" && !esBaqueton
+    && /\bPUERTA\s+LATERAL\b/.test(texto) && !/\b(?:SIN|NO\s+LLEVA)\s+PUERTA\s+LATERAL\b/.test(texto);
+  const ladoPuerta = texto.match(/\bPUERTA\s+LATERAL\s+(?:(?:EN\s+(?:EL\s+)?)?LADO\s+)?(DERECH[OA]|DCH[OA]|IZQUIERD[OA]|IZQ)\b/)?.[1];
   const cantidadRaw = Number(fila.Quantity ?? 1);
   const cantidad = Number.isFinite(cantidadRaw) && cantidadRaw > 0 ? cantidadRaw : 1;
   const rotulacionNegativa = /(?:NO\s+INCLUYE|SIN|NO\s+LLEVA)\s+ROTUL|NO\s+ROTULAD/.test(texto);
@@ -99,6 +102,7 @@ export function interpretarLineaRps(fila: FilaLineaRps): LineaPedidoRps | null {
     aguas: !esBaqueton ? altoExtra : null,
     baqueton: esBaqueton ? altoBase : null,
     ventana: texto.includes("VENTANA"),
+    ...(puertaLateral ? { puertaLateral: ladoPuerta ? { lado: ladoPuerta.startsWith("IZQ") ? "izquierdo" : "derecho" } : {} } : {}),
     rotulacion: rotulacionRps ?? (rotulacionNegativa ? false : rotulacionPositiva ? true : null),
     tipoRotulacion: fila.TipoRotulacion?.trim() || null,
     textoRotulacion: fila.TextoRotulacion?.trim() || null,

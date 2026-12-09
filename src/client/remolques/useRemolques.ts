@@ -424,14 +424,14 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
   const resLona = useMemo(() => calcLona(lona, params), [lona, params]);
   const resBaq = useMemo(() => calcBaqueton(baq, params), [baq, params]);
   const erroresActuales = useMemo(
-    () => (input ? erroresPlanteamiento(input) : []),
-    [input],
+    () => (input ? erroresPlanteamiento(input, params.demasiaLonaHecha) : []),
+    [input, params.demasiaLonaHecha],
   );
   const erroresVisibles = calcularErroresVisibles(erroresActuales, validacionIntentada, camposTocados);
   const medidasSuficientes = input ? calcularMedidasSuficientes(input) : false;
   const estadosLinea = useMemo(
-    () => Object.fromEntries(lineas.map((linea) => [linea.version, estadoLinea(linea)])),
-    [lineas],
+    () => Object.fromEntries(lineas.map((linea) => [linea.version, estadoLinea(linea, params.demasiaLonaHecha)])),
+    [lineas, params.demasiaLonaHecha],
   );
 
   /** Un campo abandonado ya puede enseñar su error, sin esperar a completar. */
@@ -820,7 +820,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
    */
   const guardar = useCallback(async (regenerar = false) => {
     const actual = estadoRef.current;
-    const estados = Object.fromEntries(actual.lineas.map((linea) => [linea.version, estadoLinea(linea)]));
+    const estados = Object.fromEntries(actual.lineas.map((linea) => [linea.version, estadoLinea(linea, params.demasiaLonaHecha)]));
     const falta = faltaParaPdf(actual.lineas, estados);
     if (falta) {
       notificar.current.notify(`Para guardar falta: ${falta}`, { tone: 'warning', title: 'Faltan datos' });

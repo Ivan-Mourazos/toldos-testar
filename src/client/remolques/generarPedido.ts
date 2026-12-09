@@ -13,7 +13,7 @@ import { faltaParaPdf } from './vistaPrevia';
 export function opcionesCorteRemolques(pedido: PedidoRemolques, vista?: { cortes: unknown[] }) {
   const sinOf = elementosSinOf(pedido).length > 0;
   const falta = sinOf ? 'Falta la OF de algún elemento' : faltaParaPdf(pedido.elementos,
-    Object.fromEntries(pedido.elementos.map(e => [e.version, estadoLinea(e)])));
+    Object.fromEntries(pedido.elementos.map(e => [e.version, estadoLinea(e, pedido.params?.demasiaLonaHecha ?? e.paramsSnapshot?.demasiaLonaHecha)])));
   const aplica = Boolean(pedido.corteConfirmado || pedido.corteSimulado ||
     (vista ? vista.cortes.length : pedido.elementos.length));
   return { falta, aplica };
