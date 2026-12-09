@@ -1,0 +1,780 @@
+[
+  {
+    "dxf": "0133-AR2602384",
+    "pieza": "A",
+    "tela": "ACRILI2170P120",
+    "faldon": {
+      "tipo": "LATERAL",
+      "mano": "MFI",
+      "medidaDesdePared": 245.6,
+      "alturaAtras": 309,
+      "alturaDelante": 207.5,
+      "remates": {
+        "pared": {
+          "tipo": "BN",
+          "bastilla": 4
+        },
+        "delante": {
+          "tipo": "BN_VELCRO",
+          "bastilla": 1,
+          "velcro": "SUAVE",
+          "velcroCara": "DERECHO"
+        },
+        "abajo": {
+          "tipo": "BN_TIRA"
+        }
+      },
+      "ventana": {
+        "alto": 109
+      }
+    },
+    "cuerpo": {
+      "entidades": [
+        "422F",
+        "4230",
+        "4231",
+        "4232",
+        "4233",
+        "4234",
+        "4235",
+        "4236",
+        "4237",
+        "4238",
+        "4239",
+        "423A",
+        "4247",
+        "4248",
+        "4249",
+        "424A"
+      ],
+      "contorno": [
+        "4230",
+        "4233",
+        "4234",
+        "4236",
+        "4238",
+        "4239",
+        "423A"
+      ],
+      "causa": "Fuera de ficha · recorte de tubo, círculo y prolongación junto al bajo; el corte histórico está girado.",
+      "giro": -90
+    },
+    "cristal": {
+      "entidades": [
+        "424F",
+        "4251",
+        "424E"
+      ],
+      "contorno": [
+        "424F",
+        "4251"
+      ],
+      "causa": "Fuera de ficha · cristal contiguo a B y lado largo compartido. El extracto carece de cierre inferior.",
+      "giro": 0
+    },
+    "fuente": "Medidas hechas y remates de la auditoría. Ventana 109 en el DXF, márgenes de partida."
+  },
+  {
+    "dxf": "0133-AR2602384",
+    "pieza": "B",
+    "tela": "ACRILI2170P120",
+    "faldon": {
+      "tipo": "FRONTAL",
+      "frente": 337,
+      "alturaIzq": 204,
+      "alturaDer": 204,
+      "remates": {
+        "izquierda": {
+          "tipo": "BN_VELCRO",
+          "bastilla": 1,
+          "velcro": "SUAVE",
+          "velcroCara": "REVÉS"
+        },
+        "derecha": {
+          "tipo": "BN",
+          "bastilla": 4
+        }
+      },
+      "ventana": {
+        "alto": 109
+      }
+    },
+    "cuerpo": {
+      "entidades": [
+        "423B",
+        "423C",
+        "423D",
+        "423E",
+        "423F",
+        "4240",
+        "4241",
+        "4242",
+        "4243",
+        "4244",
+        "4245",
+        "4246"
+      ],
+      "contorno": [
+        "423B",
+        "423D",
+        "423F",
+        "4241"
+      ],
+      "causa": "Frontal de control. Cualquier diferencia de líneas es un fallo de la web.",
+      "giro": 0
+    },
+    "cristal": {
+      "entidades": [
+        "424D",
+        "424E",
+        "424F"
+      ],
+      "contorno": [
+        "424D",
+        "424F"
+      ],
+      "causa": "Fuera de ficha · cristal contiguo a A y lado largo compartido. El extracto carece de cierre inferior.",
+      "giro": 0
+    },
+    "fuente": "La mano de los remates se toma del DXF de máquina (BN1 izquierda, BN4 derecha), como en el caso de control. La auditoría lee los lados al revés en la otra cara."
+  },
+  {
+    "dxf": "0143-AR2603365",
+    "pieza": "A",
+    "tela": "ACRILI2170P120",
+    "faldon": {
+      "tipo": "LATERAL",
+      "mano": "MFD",
+      "medidaDesdePared": 377,
+      "alturaAtras": 373,
+      "alturaDelante": 214,
+      "remates": {
+        "pared": {
+          "tipo": "ET"
+        },
+        "delante": {
+          "tipo": "BN_VELCRO",
+          "bastilla": 1,
+          "velcro": "SUAVE",
+          "velcroCara": "REVÉS"
+        },
+        "abajo": {
+          "tipo": "BN_TIRA"
+        }
+      },
+      "saliente": 4,
+      "ventana": {
+        "alto": 140
+      }
+    },
+    "cuerpo": {
+      "entidades": [
+        "300",
+        "301",
+        "302",
+        "303",
+        "304",
+        "305",
+        "306",
+        "307",
+        "308",
+        "309",
+        "30A",
+        "30B",
+        "30C",
+        "30D",
+        "30E",
+        "30F",
+        "310",
+        "344",
+        "345",
+        "346",
+        "347"
+      ],
+      "contorno": [
+        "300",
+        "301",
+        "302",
+        "303",
+        "304",
+        "305",
+        "306",
+        "307",
+        "30B",
+        "30D",
+        "30E"
+      ],
+      "causa": "Fuera de ficha · encuentro con tubo, fleje con cambio de remate y tira. Discrepancia de revisión en la altura de ventana.",
+      "giro": 0
+    },
+    "cristal": {
+      "entidades": [
+        "328",
+        "329"
+      ],
+      "contorno": [
+        "328",
+        "329"
+      ],
+      "causa": "Fuera de ficha · bordes largos unidos al trazado de los otros cristales.",
+      "giro": 0
+    },
+    "fuente": "Hoja escaneada 377 menos saliente 4, ventana 140. PDF 138 y CAD posterior 133. Se usa ET como remate representable del tramo de pared con fleje."
+  },
+  {
+    "dxf": "0143-AR2603365",
+    "pieza": "B1",
+    "tela": "ACRILI2170P120",
+    "faldon": {
+      "tipo": "FRONTAL",
+      "frente": 420,
+      "alturaIzq": 211,
+      "alturaDer": 208,
+      "remates": {
+        "abajo": {
+          "tipo": "ET_BN",
+          "bastilla": 4.5
+        },
+        "izquierda": {
+          "tipo": "BN",
+          "bastilla": 4
+        },
+        "derecha": {
+          "tipo": "BN_VELCRO",
+          "bastilla": 1,
+          "velcro": "BRAVO",
+          "velcroCara": "DERECHO"
+        }
+      },
+      "ventana": {
+        "alto": 129,
+        "abajo": 69
+      },
+      "puerta": {
+        "ancho": 90,
+        "desdeIzquierda": 320,
+        "alto": 188
+      }
+    },
+    "cuerpo": {
+      "entidades": [
+        "311",
+        "312",
+        "313",
+        "314",
+        "315",
+        "316",
+        "317",
+        "318",
+        "319",
+        "31A",
+        "31B",
+        "348",
+        "349",
+        "34A",
+        "34B"
+      ],
+      "contorno": [
+        "311",
+        "313",
+        "314",
+        "315"
+      ],
+      "causa": "Fuera de ficha · prolongación junto a la unión. Discrepancias de trazado y de referencia en las rayas del bajo y la puerta.",
+      "giro": 0
+    },
+    "cristal": {
+      "entidades": [
+        "329",
+        "32F",
+        "32B"
+      ],
+      "contorno": [
+        "329",
+        "32F"
+      ],
+      "causa": "Fuera de ficha · lado largo compartido con B2 y cierre inferior ausente en el extracto.",
+      "giro": 0
+    },
+    "fuente": "Ancho y alturas de la hoja. BN4,5 en el bajo por el +10,5 de la auditoría. Puerta de 90 con 10 al borde derecho según plano, alto estimado en máquina."
+  },
+  {
+    "dxf": "0143-AR2603365",
+    "pieza": "B2",
+    "tela": "ACRILI2170P120",
+    "faldon": {
+      "tipo": "FRONTAL",
+      "frente": 282,
+      "alturaIzq": 208,
+      "alturaDer": 212,
+      "remates": {
+        "abajo": {
+          "tipo": "ET_BN",
+          "bastilla": 4.5
+        },
+        "izquierda": {
+          "tipo": "BN_VELCRO",
+          "bastilla": 1,
+          "velcro": "SUAVE",
+          "velcroCara": "REVÉS"
+        },
+        "derecha": {
+          "tipo": "BN_VELCRO",
+          "bastilla": 1,
+          "velcro": "BRAVO",
+          "velcroCara": "DERECHO"
+        }
+      },
+      "ventana": {
+        "alto": 129,
+        "abajo": 69
+      }
+    },
+    "cuerpo": {
+      "entidades": [
+        "31C",
+        "31D",
+        "31E",
+        "31F",
+        "320",
+        "321",
+        "322",
+        "323",
+        "324",
+        "325",
+        "34C",
+        "34D",
+        "34E",
+        "34F"
+      ],
+      "contorno": [
+        "31C",
+        "31E",
+        "31F",
+        "320"
+      ],
+      "causa": "Fuera de ficha · prolongación de la unión B1/B2. Discrepancia entre la raya de extremo y el remate BN1 documentado.",
+      "giro": 0
+    },
+    "cristal": {
+      "entidades": [
+        "32F",
+        "32D",
+        "32B"
+      ],
+      "contorno": [
+        "32F",
+        "32D"
+      ],
+      "causa": "Fuera de ficha · lado largo compartido con B1 y cierre inferior ausente en el extracto.",
+      "giro": 0
+    },
+    "fuente": "Ancho y alturas de la hoja. Los dos velcros son BN1 según la auditoría. La prolongación observada no se introduce como una bastilla. El alto de ventana se lee en las marcas del DXF."
+  },
+  {
+    "dxf": "0144-AR2603626_faldon",
+    "pieza": "MFI",
+    "tela": "STPLUSMA13P300",
+    "faldon": {
+      "tipo": "LATERAL",
+      "mano": "MFI",
+      "medidaDesdePared": 260,
+      "alturaAtras": 385,
+      "alturaDelante": 257,
+      "remates": {
+        "pared": {
+          "tipo": "ET"
+        },
+        "delante": {
+          "tipo": "BN",
+          "bastilla": 4
+        },
+        "abajo": {
+          "tipo": "BN_TIRA"
+        }
+      },
+      "ventana": {
+        "alto": 123.3,
+        "izquierda": 10,
+        "derecha": 10,
+        "abajo": 90
+      }
+    },
+    "cuerpo": {
+      "entidades": [
+        "20CB",
+        "20CC",
+        "20CD",
+        "20CE",
+        "20CF",
+        "20D0",
+        "20D1",
+        "20D2",
+        "20D3",
+        "20D4",
+        "20D5",
+        "20D6",
+        "20D7",
+        "20D8",
+        "20D9",
+        "20EA",
+        "20EE",
+        "20EF",
+        "2169",
+        "216A",
+        "216F"
+      ],
+      "contorno": [
+        "20CE",
+        "20CF",
+        "20D0",
+        "20EF",
+        "2169",
+        "216A",
+        "216F"
+      ],
+      "causa": "Fuera de ficha · recorte de tubo, bandas y contorno compartido. Orientación de máquina por el revés.",
+      "giro": 0
+    },
+    "cristal": {
+      "entidades": [
+        "2160",
+        "2162",
+        "215B",
+        "215D"
+      ],
+      "contorno": [
+        "2160",
+        "2162"
+      ],
+      "causa": "Fuera de ficha · cristales contiguos con lados largos compartidos.",
+      "giro": 0
+    },
+    "fuente": "Hoja y auditoría. Ventana 123,3 deducida de los 1.273 mm de cristal de máquina y 4 cm de solape de ficha. Se asigna el cuerpo por su ancho de corte y el rótulo común REVÉS. La comparación conserva la orientación de máquina.",
+    "extras": {
+      "ids": [
+        "20F9",
+        "20FA",
+        "20FC",
+        "2163",
+        "2164",
+        "2165",
+        "2166",
+        "2170",
+        "2171",
+        "2172",
+        "2173",
+        "2174",
+        "2175",
+        "2176",
+        "2177",
+        "2178",
+        "2179",
+        "217A",
+        "217B",
+        "217C",
+        "217D",
+        "217E",
+        "217F",
+        "2180",
+        "2181",
+        "2182",
+        "2183",
+        "2184",
+        "2185",
+        "2186",
+        "2187",
+        "2188",
+        "2189",
+        "218A"
+      ],
+      "causa": "Fuera de ficha · solapas, bandas y tramos comunes de las dos manos guardados en el mismo DXF."
+    }
+  },
+  {
+    "dxf": "0144-AR2603626_faldon",
+    "pieza": "MFD",
+    "tela": "STPLUSMA13P300",
+    "faldon": {
+      "tipo": "LATERAL",
+      "mano": "MFD",
+      "medidaDesdePared": 259,
+      "alturaAtras": 374,
+      "alturaDelante": 252,
+      "remates": {
+        "pared": {
+          "tipo": "ET"
+        },
+        "delante": {
+          "tipo": "BN",
+          "bastilla": 4
+        },
+        "abajo": {
+          "tipo": "BN_TIRA"
+        }
+      },
+      "ventana": {
+        "alto": 123.3,
+        "izquierda": 10,
+        "derecha": 10,
+        "abajo": 90
+      }
+    },
+    "cuerpo": {
+      "entidades": [
+        "20DA",
+        "20DB",
+        "20DC",
+        "20DD",
+        "20DE",
+        "20DF",
+        "20E0",
+        "20E1",
+        "20E2",
+        "20E3",
+        "20E4",
+        "20E5",
+        "20E6",
+        "20E7",
+        "20E8",
+        "20EB",
+        "20F1",
+        "216D",
+        "216E",
+        "216F"
+      ],
+      "contorno": [
+        "20E0",
+        "20E1",
+        "20E2",
+        "216D",
+        "216E",
+        "216F"
+      ],
+      "causa": "Fuera de ficha · cuerpo con contorno recortado y bandas, con tramo común con el otro lateral. Orientación de máquina por el revés.",
+      "giro": 0
+    },
+    "cristal": {
+      "entidades": [
+        "215B",
+        "215C",
+        "215D",
+        "2160"
+      ],
+      "contorno": [
+        "215C",
+        "2160"
+      ],
+      "causa": "Fuera de ficha · cristales contiguos con lados largos compartidos.",
+      "giro": 0
+    },
+    "fuente": "Hoja y auditoría. Ventana 123,3 deducida de los 1.273 mm de cristal de máquina y 4 cm de solape de ficha. Se asigna el cuerpo por su ancho de corte y el rótulo común REVÉS. La comparación conserva la orientación de máquina."
+  },
+  {
+    "dxf": "0147-AR2603868",
+    "pieza": "Lateral",
+    "tela": "SOLTIS96VAINP267",
+    "faldon": {
+      "tipo": "LATERAL",
+      "mano": "MFD",
+      "medidaDesdePared": 240,
+      "alturaAtras": 300,
+      "alturaDelante": 200,
+      "remates": {
+        "pared": {
+          "tipo": "BN",
+          "bastilla": 4.5
+        },
+        "delante": {
+          "tipo": "BN",
+          "bastilla": 4.5
+        },
+        "abajo": {
+          "tipo": "BN_TIRA"
+        }
+      },
+      "cara": "REVÉS"
+    },
+    "cuerpo": {
+      "entidades": [
+        "422D",
+        "422E",
+        "422F",
+        "4230",
+        "4231",
+        "4232",
+        "4233",
+        "4234"
+      ],
+      "contorno": [
+        "422E",
+        "4230",
+        "4231",
+        "4232",
+        "4233",
+        "4234"
+      ],
+      "causa": "Fuera de ficha · recorte de tubo y tira camuflada. El contorno de máquina no es el trapecio sin recortes.",
+      "giro": -90
+    },
+    "cristal": null,
+    "fuente": "240/300/200 de hoja, BN4,5 medidos en los dos lados de la auditoría. La mano MFD se deduce tras girar el trazado de máquina, con la pared alta a la derecha."
+  },
+  {
+    "dxf": "0108-AR2601308",
+    "pieza": "A",
+    "tela": "ACRILI2170P120",
+    "faldon": {
+      "tipo": "LATERAL",
+      "mano": "MFD",
+      "medidaDesdePared": 127,
+      "alturaAtras": 145,
+      "alturaDelante": 107.8,
+      "remates": {
+        "pared": {
+          "tipo": "BN",
+          "bastilla": 4
+        },
+        "delante": {
+          "tipo": "BN",
+          "bastilla": 4
+        },
+        "abajo": {
+          "tipo": "ET"
+        }
+      },
+      "ventana": {
+        "alto": 105.2,
+        "izquierda": 20,
+        "derecha": 31,
+        "abajo": 20
+      }
+    },
+    "cuerpo": {
+      "entidades": [
+        "3F03",
+        "3F04",
+        "3F05",
+        "3F06",
+        "3F07",
+        "3F08",
+        "3F09",
+        "3F0A",
+        "3F0B",
+        "3F0C",
+        "3F0D",
+        "3F0E",
+        "3F0F",
+        "3F10",
+        "3F11",
+        "3F12",
+        "3F13",
+        "3F14",
+        "3F15"
+      ],
+      "contorno": [
+        "3F04",
+        "3F06",
+        "3F08",
+        "3F09",
+        "3F0A",
+        "3F0B",
+        "3F0C",
+        "3F0F",
+        "3F11"
+      ],
+      "causa": "Fuera de ficha · escalón y recorte de tubo. Fallo de la web en el borde alto de la ventana, que debe seguir la pendiente.",
+      "giro": 0
+    },
+    "cristal": {
+      "entidades": [
+        "3F16",
+        "3F17"
+      ],
+      "contorno": [
+        "3F16",
+        "3F17"
+      ],
+      "causa": "Fallo de la web · cristal rectangular donde el diseño pide seguir la pendiente. El extracto conserva un trazado inclinado abierto.",
+      "giro": 0
+    },
+    "fuente": "Dimensiones de auditoría. En ventana se mide el lado alto visible del DXF (105,2), los márgenes desde el terminado y la altura del bajo."
+  },
+  {
+    "dxf": "0108-AR2601308",
+    "pieza": "B",
+    "tela": "ACRILI2170P120",
+    "faldon": {
+      "tipo": "LATERAL",
+      "mano": "MFI",
+      "medidaDesdePared": 126,
+      "alturaAtras": 152,
+      "alturaDelante": 115.7,
+      "remates": {
+        "pared": {
+          "tipo": "BN",
+          "bastilla": 4
+        },
+        "delante": {
+          "tipo": "BN",
+          "bastilla": 4
+        },
+        "abajo": {
+          "tipo": "ET"
+        }
+      },
+      "ventana": {
+        "alto": 115.7,
+        "izquierda": 20,
+        "derecha": 20,
+        "abajo": 20
+      },
+      "cara": "REVÉS"
+    },
+    "cuerpo": {
+      "entidades": [
+        "3EEA",
+        "3EEB",
+        "3EEC",
+        "3EED",
+        "3EEE",
+        "3EEF",
+        "3EF0",
+        "3EF1",
+        "3EF2",
+        "3EF3",
+        "3EF4",
+        "3EF5",
+        "3EF6",
+        "3EF7",
+        "3EF8",
+        "3EF9"
+      ],
+      "contorno": [
+        "3EEB",
+        "3EED",
+        "3EEF",
+        "3EF1",
+        "3EF3",
+        "3EF4",
+        "3EF5"
+      ],
+      "causa": "Fuera de ficha · recorte de tubo. Fallo de la web en el borde alto de la ventana, que debe seguir la pendiente.",
+      "giro": 0
+    },
+    "cristal": {
+      "entidades": [
+        "3EFA",
+        "3EFB",
+        "3EFC"
+      ],
+      "contorno": [
+        "3EFA",
+        "3EFC"
+      ],
+      "causa": "Fallo de la web · cristal rectangular donde el diseño pide seguir la pendiente. El extracto conserva un trazado inclinado abierto.",
+      "giro": 0
+    },
+    "fuente": "Dimensiones de auditoría. En ventana se mide el lado alto visible del DXF (115,7). El DXF lo rotula por el revés."
+  }
+]
