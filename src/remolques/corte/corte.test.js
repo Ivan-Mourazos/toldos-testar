@@ -322,6 +322,41 @@ describe('generarCorteRemolques', () => {
       .toEqual([hombro, B / 2, B - hombro]);
   });
 
+  it('trasera más larga: hasta 20 cm, oreja hasta abajo; con más, recorte y la oreja desde los laterales (Iván, 09/12/2026)', () => {
+    const base = AR2605158.elementos[0];
+    const trasero = (altoAtras) => {
+      const input = { ...base.input, altoDelante: 80, altoAtras, traseraPorArriba: true };
+      return piezasLona({ ...base, of: '0233203', input, result: calcLona(input, DEFAULT_PARAMS) });
+    };
+    // 20 cm justos: la oreja baja hasta el borde de abajo del paño, como siempre.
+    const veinte = trasero(100);
+    expect(veinte.t.p.lineas).toContainEqual([0, 0, veinte.t.p.w, 0]);
+    expect(veinte.t.p.lineas).toContainEqual([0, 0, 0, veinte.t.altoOreja]);
+    // 25 cm: abajo solo el perfil; a 25 cm, el escalón hasta la oreja, que sube hasta su alto de siempre.
+    const P = trasero(105);
+    const { w } = P.t.p, o = P.oreja;
+    expect(P.t.p.lineas).not.toContainEqual([0, 0, w, 0]);
+    expect(P.t.p.lineas).toContainEqual([o, 0, w - o, 0]);
+    for (const [borde, perfil] of [[0, o], [w, w - o]]) {
+      expect(P.t.p.lineas).toContainEqual([perfil, 0, perfil, 250]);
+      expect(P.t.p.lineas).toContainEqual([perfil, 250, borde, 250]);
+      expect(P.t.p.lineas).toContainEqual([borde, 250, borde, P.t.altoOreja]);
+    }
+    // Los ollaos de la oreja, en su borde de abajo (a la altura del borde de los laterales).
+    expect(P.t.p.ollaos).toContainEqual([45, 250 + 45]);
+    expect(P.t.p.ollaos).not.toContainEqual([45, 45]);
+    // El delantero, sin cambios.
+    expect(P.d.p.lineas).toContainEqual([0, 0, P.d.p.w, 0]);
+    // El plano acota el recorte (25) y la oreja desde él.
+    const pedido = structuredClone(AR2605158);
+    const input = { ...base.input, altoDelante: 80, altoAtras: 105, traseraPorArriba: true };
+    Object.assign(pedido.elementos[0], { input, result: calcLona(input, DEFAULT_PARAMS) });
+    const cotas = registrosDxf(generarCorteRemolques(pedido).archivo.plano.dxf)
+      .filter((r) => r.tipo === 'DIMENSION').map((r) => Math.round(numero(r, 42) * 10) / 10);
+    expect(cotas).toContain(25);
+    expect(cotas).toContain(Math.round((P.t.altoOreja - 250)) / 10);
+  });
+
   it('las marcas del hombro del contorno solo van en la punta que cierra con orejas (AR2605088, AR2605132)', () => {
     // Iván, 21/10/2026: «solo se hacen si el paño cierra con oreja o similar». AR2605088 recoge detrás con
     // cremallera, sin orejas: a mano, en las dos puntas, solo la marca del centro.

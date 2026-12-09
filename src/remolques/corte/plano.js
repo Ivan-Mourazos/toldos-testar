@@ -208,9 +208,10 @@ function confeccionLona(L, el, X, Y, letras = ['']) {
 
   // Las orejas de una cabeza (si cierra con goma, ganchos…): su línea de referencia, su ancho terminado abajo y
   // su alto de corte al lado.
-  const orejas = (x0, ancho, oreja, alto, bajan, marcaDesdeHecha) => {
+  // `desde` (mm): con recorte, dónde empieza la oreja (AR2605589); se acota el recorte y la oreja desde él.
+  const orejas = (x0, ancho, oreja, alto, bajan, marcaDesdeHecha, desde = 0) => {
     if (!oreja) return;
-    for (const xo of [30, ancho * 10 - 30]) { const [a, b] = enPlano(x0, Y)(xo, 35), [c, d] = enPlano(x0, Y)(xo, alto); L.g.polilineas.push({ capa: 'referencias', puntos: [[a, b], [c, d]], cerrada: false }); }
+    for (const xo of [30, ancho * 10 - 30]) { const [a, b] = enPlano(x0, Y)(xo, desde + 35), [c, d] = enPlano(x0, Y)(xo, alto); L.g.polilineas.push({ capa: 'referencias', puntos: [[a, b], [c, d]], cerrada: false }); }
     if (marcaDesdeHecha != null) {
       // NORTE: desde el borde exterior hasta la hecha y desde esta hasta la marca (10 + 10).
       const margen = oreja + 1;
@@ -222,7 +223,8 @@ function confeccionLona(L, el, X, Y, letras = ['']) {
       L.cota('cotas', x0 + 3, Y, x0 + oreja + 1, Y, oreja - 2, -12 - bajan);
       L.cota('cotas', x0 + ancho - oreja - 1, Y, x0 + ancho - 3, Y, oreja - 2, -12 - bajan);
     }
-    L.cota('vent-pre-noimpr', x0 + ancho, Y, x0 + ancho, Y + alto / 10, r1(alto / 10), 12);
+    if (desde > 0) L.cota('vent-pre-noimpr', x0 + ancho, Y, x0 + ancho, Y + desde / 10, r1(desde / 10), 12);
+    L.cota('vent-pre-noimpr', x0 + ancho, Y + desde / 10, x0 + ancho, Y + alto / 10, r1((alto - desde) / 10), 12);
   };
 
   // Correas (AR2504631): cada cinta de 2,5 cm cosida en el paño, sin llegar a la oreja, y saliendo 2,5 cm por
@@ -298,7 +300,7 @@ function confeccionLona(L, el, X, Y, letras = ['']) {
   ganchosCabeza(xTra, P.t.p, Wt, Ht, o);
   rosaCabeza(L, P.f, P.oreja, P.anchoPerfilTra, Ht * 10, enPlano(xTra, Y));
   const eT = escaleraCabeza(P.ollaos.atras.length);
-  orejas(xTra, Wt, o, P.t.altoOreja, eT.bajan, P.puentes ? marcaOrejaPuentes(el.paramsSnapshot, i.recogeAtras) : undefined);
+  orejas(xTra, Wt, o, P.t.altoOreja, eT.bajan, P.puentes ? marcaOrejaPuentes(el.paramsSnapshot, i.recogeAtras) : undefined, P.t.orejaDesde);
   correas(xTra, Wt, o, P.t.p.correas, 20);
   L.cota('cotas', xTra + o + 1, Y, xTra + Wt - o - 1, Y, hecha.anchoAtras ?? hecha.ancho, -12 - eT.bajan);
   L.cota('vent-pre-noimpr', xTra, Y, xTra + Wt, Y, Wt, -26 - eT.bajan);

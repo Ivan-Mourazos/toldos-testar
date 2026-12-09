@@ -32,6 +32,8 @@ import {
 } from '../calc/puerta-lateral.ts';
 
 const ROLLO = 2500, BORDE = 45, R_OLLAO = 2.5;
+// Lo que una cabeza puede bajar más que el remolque con la oreja hasta abajo; con más, recorte (mm).
+const MAX_OREJA_HASTA_ABAJO = 200;
 // La rosa de terminado de las cabezas va 1 cm por dentro del corte de arriba (plano.js); la ventana, 5 cm por debajo.
 const TERMINADO_ARRIBA = 10, VENTANA_AL_TERMINADO = 50;
 const fmtCm = (mm) => (mm / 10).toLocaleString('es-ES', { maximumFractionDigits: 3 });
@@ -244,7 +246,9 @@ export function posicionesGanchos(desde, hasta) {
 // Los del contorno, a mitad de camino entre los del paño: el cordón va en zig-zag (17,7 y 43,5… en 0214565).
 export const ganchosIntermedios = (ys) => ys.slice(1).map((y, k) => r1((ys[k] + y) / 2));
 
-function cabeza(f, w, h, oreja, ollaos, hecha, ventana, cremallera = false, puentes = false, marcaDesdeHecha, correas = false, ganchos = false, sinOllaos = false) {
+// `orejaDesde` (mm): el paño baja más que el remolque y lleva el recorte; abajo, solo el perfil, y la oreja
+// empieza a esa altura, donde acaban los laterales (AR2605589; Iván, 09/12/2026).
+function cabeza(f, w, h, oreja, ollaos, hecha, ventana, cremallera = false, puentes = false, marcaDesdeHecha, correas = false, ganchos = false, sinOllaos = false, orejaDesde = 0) {
   const W = w + 2 * oreja, p = pieza(W, h);
   const ag = f.tipo === 'TIPO 03' ? aguasArquilladas(f, w, h) : null;
   const ch = f.tipo === 'TIPO 04' ? esquinasChaflan(f, w, h) : null;
@@ -259,11 +263,15 @@ function cabeza(f, w, h, oreja, ollaos, hecha, ventana, cremallera = false, puen
   // En el recto con aguas, la oreja sigue a `aguas` + 6 cm del pico (53,5 con 72,5 y 13 en AR2505086 a mano).
   const altoOreja = curva ? hombro : f.tipo === 'TIPO 02' ? h - f.aguas - 60 : ag || ch ? hombro - 60 : h - (puentes ? 60 : 50);
   const x0 = oreja, x1 = oreja + w;
-  seg(p, 0, 0, W, 0);
-  // Lados: oreja (si hay) y lado del perfil hasta el hombro.
+  const y0 = oreja && orejaDesde > 0 && orejaDesde < altoOreja ? orejaDesde : 0;
+  if (y0) seg(p, x0, 0, x1, 0);
+  else seg(p, 0, 0, W, 0);
+  // Lados: oreja (si hay) y lado del perfil hasta el hombro; con recorte, el perfil abajo y el escalón a la oreja.
   for (const [borde, perfil] of [[W, x1], [0, x0]]) {
-    if (oreja) { seg(p, borde, 0, borde, altoOreja); seg(p, borde, altoOreja, perfil, altoOreja); seg(p, perfil, altoOreja, perfil, hombro); }
-    else seg(p, perfil, 0, perfil, hombro);
+    if (oreja) {
+      if (y0) { seg(p, perfil, 0, perfil, y0); seg(p, perfil, y0, borde, y0); }
+      seg(p, borde, y0, borde, altoOreja); seg(p, borde, altoOreja, perfil, altoOreja); seg(p, perfil, altoOreja, perfil, hombro);
+    } else seg(p, perfil, 0, perfil, hombro);
   }
   if (f.tipo === 'TIPO 01') seg(p, x0, h, x1, h);
   if (f.tipo === 'TIPO 02') { seg(p, x0, hombro, x0 + w / 2, h); seg(p, x0 + w / 2, h, x1, hombro); }
@@ -293,7 +301,7 @@ function cabeza(f, w, h, oreja, ollaos, hecha, ventana, cremallera = false, puen
   // Ollaos sobre la lona hecha, centrada en el perfil; en las orejas, dos más (si el remolque lleva ollaos).
   const off = x0 + (w - hecha * 10) / 2;
   for (const pos of ollaos) p.ollaos.push([off + pos * 10, BORDE]);
-  if (oreja && !puentes && !correas && !ganchos && !sinOllaos) for (const d of [45, 115]) if (d < oreja) p.ollaos.push([d, BORDE], [W - d, BORDE]);
+  if (oreja && !puentes && !correas && !ganchos && !sinOllaos) for (const d of [45, 115]) if (d < oreja) p.ollaos.push([d, y0 + BORDE], [W - d, y0 + BORDE]);
   if (oreja && ganchos) {
     // Ganchos corazón: la oreja, sin ollaos; la raya C.S. de la lona hecha (3,5 cm sobre la base) hasta lo alto de
     // la oreja, entera en el plano (`p.ganchosCs`) y en el corte sus dos puntas, como la cremallera.
@@ -346,7 +354,7 @@ function cabeza(f, w, h, oreja, ollaos, hecha, ventana, cremallera = false, puen
     const arriba = Math.min(encima(xa), encima(xa + va)) - VENTANA_AL_TERMINADO - TERMINADO_ARRIBA;
     p.rot.push(...perimetro([[xa, arriba - vh], [xa + va, arriba - vh], [xa + va, arriba], [xa, arriba]]));
   }
-  return { p, altoOreja, hombro };
+  return { p, altoOreja, hombro, orejaDesde: y0 };
 }
 
 // AR2502410: dos arranques de 20 mm en el pie, dos en el dintel mirando
@@ -911,20 +919,23 @@ function cabezasLona(el) {
   const sinOllaos = i.modoOllaos === 'SIN OLLAOS';
   const correasDel = esCorreas(i.recogeDelante) && orejaDelante > 0, correasAtr = esCorreas(i.recogeAtras) && oreja > 0;
   const ganchosDel = esGanchosCorazon(i.recogeDelante) && orejaDelante > 0, ganchosAtr = esGanchosCorazon(i.recogeAtras) && oreja > 0;
+  const bajaDelantera = recorteDelantero(i) * 10;
+  // Se recupera el alto completo de delante: las dos cabezas pueden ir recortadas por separado.
+  // Negativa si el trasero es más largo que el remolque (AR2605589: 17 cm más abajo; Iván, 09/12/2026): su oreja
+  // cae en el contorno lo que el trasero baja de más, más arriba desde su borde.
+  const bajaTrasera = i.traseraPorArriba ? (del.alto + bajaDelantera / 10 - tra.alto) * 10 : 0;
+  // Trasero más largo que el remolque: hasta 20 cm, la oreja baja hasta abajo; con más, recorte y la oreja desde
+  // donde acaban los laterales (Iván, 09/12/2026).
+  const recorteOrejaAtras = Math.round(-bajaTrasera) > MAX_OREJA_HASTA_ABAJO ? -bajaTrasera : 0;
   const d = cabeza(f, anchoPerfil, del.alto * 10, orejaDelante, ollaosDel, hecha.ancho, ventana, /CREMALLERA/.test(i.recogeDelante ?? ''), false, undefined, correasDel, ganchosDel, sinOllaos);
   const t = cabeza(f, anchoPerfilTra, tra.alto * 10, oreja, ollaosAtr, hecha.anchoAtras ?? hecha.ancho, null, /CREMALLERA/.test(i.recogeAtras ?? ''), puentes && oreja > 0,
-    puentes && oreja > 0 ? marcaOrejaPuentes(el.paramsSnapshot, i.recogeAtras) : undefined, correasAtr, ganchosAtr, sinOllaos);
+    puentes && oreja > 0 ? marcaOrejaPuentes(el.paramsSnapshot, i.recogeAtras) : undefined, correasAtr, ganchosAtr, sinOllaos, recorteOrejaAtras);
   // Marcas del hombro en cada punta del contorno, solo si esa cabeza cierra con orejas (Iván, 21/10/2026: «solo
   // se hacen si el paño cierra con oreja o similar»; si no, solo la del centro, como a mano en AR2605088 con
   // cremallera), a la altura de su oreja: delante la del delantero y detrás la del trasero (AR2605158: 81,5 con
   // la trasera 4 cm más corta, no 85,5). También en el recto (AR2605129).
   // Con la trasera a la línea por arriba el trasero acaba más arriba que el contorno, que llega hasta el fondo: su
   // oreja cae en el contorno lo que se queda corto más arriba (AR2605158: 81,5 + 4 = 85,5; Iván, 21/10/2026).
-  const bajaDelantera = recorteDelantero(i) * 10;
-  // Se recupera el alto completo de delante: las dos cabezas pueden ir recortadas por separado.
-  // Negativa si el trasero es más largo que el remolque (AR2605589: 17 cm más abajo; Iván, 09/12/2026): su oreja
-  // cae en el contorno lo que el trasero baja de más, más arriba desde su borde.
-  const bajaTrasera = i.traseraPorArriba ? (del.alto + bajaDelantera / 10 - tra.alto) * 10 : 0;
   const marcasHombro = orejaDelante > 0 ? d.altoOreja + bajaDelantera : null;
   const marcasAtras = oreja > 0 && t.altoOreja + bajaTrasera > 0 ? t.altoOreja + bajaTrasera : null;
   // Lados del rebaje de los puentes, desde cada borde del contorno: iguales que las orejas del trasero (Iván,
