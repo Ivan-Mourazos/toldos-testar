@@ -17,6 +17,7 @@ import {
   resolveGeneratedReviewFile,
   resolveGeneratedReviewFiles,
   resolveDirectoryTemplate,
+  reviewSummary,
   rpsPlanteamientoFilename,
   waitForDirectories,
   workflowReadiness
@@ -24,6 +25,7 @@ import {
 import { buildOrderReviewPdf } from './domain/reviewPdf.js';
 import { buildOrderPlanteamientoPdf } from './domain/planteamientoPdf.js';
 import { entregasPedido } from './entregas.js';
+import { pedidoFaldon } from './domain/corteLona/fixtures/pedidoFaldon.js';
 import { leerPdfParaActualizarDatos } from './workflow.js';
 import pdfLib from 'pdf-lib';
 
@@ -35,6 +37,10 @@ afterEach(async () => {
 });
 
 describe('flujo de revisión y producción', () => {
+  it('muestra en Pedidos el corte pendiente del faldón acrílico', () => {
+    const order = pedidoFaldon();
+    expect(reviewSummary({ order, orderCode: order.orderCode }).corteLonaEstado).toBe('falta');
+  });
   it('registrar un reenvío conserva las páginas del PDF de la entrega, aunque la copia anual tenga otras OF', async () => {
     const raiz = await fs.mkdtemp(path.resolve('tmp/entrega-pdf-registro-'));
     temporaryDirectories.push(raiz);
