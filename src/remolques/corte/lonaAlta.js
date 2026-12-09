@@ -814,6 +814,8 @@ export function cortarLonasAltas(elementos, x0 = 0, letras = null, extras = [], 
         }
         out.avisos.push(`${el.of}: el contorno no cabe en el rollo: empate de 2 cm a lo largo y tira entera de ${entera.tira.w / 10} × ${entera.tira.h / 10} cm.`);
       }
+      // Tapa de la ventana: la ventana + 3 cm, una por ventana (Iván, 20/10/2026). Es la pieza siguiente (B4, o B5 si
+      // hay tira empatada) y lleva «VENTANA» debajo de su nombre, o «VENT» si no cabe (Iván, 22/10/2026).
       const primeraTapa = soldado ? 6 : emp || entera ? 5 : 4;
       if (ventana) {
         const tapa = pieza(ventana[0] + 30, ventana[1] + 30);
@@ -821,6 +823,7 @@ export function cortarLonasAltas(elementos, x0 = 0, letras = null, extras = [], 
         const nombre = L && `${L}${primeraTapa}`;
         tapa.deRestos = `TAPA DE VENTANA ${ventana[0] / 10 + 3} × ${ventana[1] / 10 + 3}${L ? ` (${nombre})` : ''}`;
         tapa.subtitulo = anchoArial('VENTANA', 100) <= Math.min(tapa.w, tapa.h) * 0.9 ? 'VENTANA' : 'VENT';
+        // Sin el nombre en rotulador: en la tapa no hace falta (Iván, 29/10/2026, AR2605291); en grande, sí.
         tapas.push(rotular(tapa, nombre, undefined, false));
       }
       if (puerta?.cierre === 'velcro') {

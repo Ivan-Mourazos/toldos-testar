@@ -18,13 +18,13 @@ it('abre los campos y recupera las medidas y el cierre guardados', () => {
   const lona = recuperada.input as LonaInput;
   expect(lona.puertaLateral).toEqual(puertaLateral);
   const formulario = renderToStaticMarkup(<FormularioLona input={lona} materiales={[]} onChange={() => {}} />);
-  expect(formulario).toContain('role="switch"');
-  expect(formulario).toContain('checked=""');
+  expect(formulario).toMatch(/aria-label="Puerta lateral"[^>]*><button[^>]+aria-pressed="false">No<\/button><button[^>]+aria-pressed="true">Sí<\/button>/);
   expect(formulario).toContain('Cremallera del 9');
   expect(formulario).toContain('Izquierdo');
   expect(formulario).toContain('Detrás');
   expect(formulario).toContain('value="90"');
   const anterior = renderToStaticMarkup(<FormularioLona input={emptyLona()} materiales={[]} onChange={() => {}} />);
+  expect(anterior).toMatch(/aria-label="Puerta lateral"[^>]*><button[^>]+aria-pressed="true">No<\/button><button[^>]+aria-pressed="false">Sí<\/button>/);
   expect(anterior).not.toContain('Ancho puerta (cm)');
 });
 

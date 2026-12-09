@@ -1,5 +1,5 @@
 import { errorChaflanConAguas, esquinaChaflan } from "../../remolques/geometry/chaflan.ts";
-import React, { useId, useState } from 'react';
+import React, { useState } from 'react';
 import type { AskForConfirmation } from '../components/NotificationCenter';
 import { aguasLongitudinales, CONTORNO_LONGITUDINAL_PENDIENTE, contornoAutomatico, solapeSoldadura, type LonaInput } from '../../remolques/calc/lona.ts';
 import type { Material } from '../../remolques/calc/materiales-seed.ts';
@@ -48,7 +48,6 @@ function CamposPuertaLateral({ puerta, cambiar, errores }: {
   cambiar: (v: PuertaLateralInput | undefined) => void;
   errores: Record<string, string>;
 }) {
-  const id = useId();
   const editar = <K extends keyof PuertaLateralInput,>(campo: K, valor: PuertaLateralInput[K]) =>
     cambiar({ ...puerta, [campo]: valor });
   const elegirCierre = (v: string) => {
@@ -57,13 +56,10 @@ function CamposPuertaLateral({ puerta, cambiar, errores }: {
   };
   const solapas = puerta?.cierre === 'velcro' ? medidasSolapasPuerta(puerta) : null;
   return (
-    <div className="rem-span-4">
-      <label className="rem-puerta-interruptor">
-        <span>Puerta lateral</span>
-        <input type="checkbox" role="switch" name="puertaLateral" checked={Boolean(puerta)}
-          aria-controls={id} onChange={(e) => cambiar(e.target.checked ? {} : undefined)} />
-      </label>
-      <div id={id} className="rem-puerta-campos" hidden={!puerta}>
+    <div className="rem-rejilla rem-rejilla-4 rem-span-4">
+      <CampoSiNo name="puertaLateral" label="Puerta lateral" value={Boolean(puerta)}
+        onChange={(v) => cambiar(v ? puerta ?? {} : undefined)} />
+      <div className="rem-span-4" hidden={!puerta}>
         {puerta && (
           <div className="rem-rejilla rem-rejilla-3" role="group" aria-label="Medidas y cierre de la puerta lateral">
             <CampoSelect name="puertaLateral.lado" label="Lado visto desde atrás" value={puerta.lado ?? ''}
