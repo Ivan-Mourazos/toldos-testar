@@ -20,6 +20,7 @@ import { calculateCambioTela } from './cambioTelaRules.js';
 import { calculateBambalina, calculateCambioAntica, calculateCambioCortina, calculateEnrollable } from './fabricOnlyRules.js';
 import { calculateSolapas } from './solapasRules.js';
 import { calculateEmbudo } from './embudoRules.js';
+import { calculateFaldon } from './faldonRules.js';
 import { normalizeOrder } from './validation.js';
 import { getRequiredDimensions } from './modelBehavior.js';
 import { avisoLetrasPedido, letraToldo, describeMissing, getMissingFields, getMissingFabricWidths } from './awningCompleteness.js';
@@ -56,7 +57,9 @@ const implementedRules = new Map([
   ['BAMBALINA', calculateBambalina],
   ['ENROLLABLE', calculateEnrollable],
   ['SOLAPAS', calculateSolapas],
-  ['EMBUDO', calculateEmbudo]
+  ['EMBUDO', calculateEmbudo],
+  ['FALDON LATERAL', calculateFaldon],
+  ['FALDON FRONTAL', calculateFaldon]
 ]);
 
 // Iván, 25/09/2026: el aviso de una excepción técnica tiene que decir lo que de verdad

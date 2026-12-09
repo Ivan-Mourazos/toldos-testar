@@ -56,6 +56,32 @@ export type EmbudoConfiguration = {
   largoCintaCorta?: number | null;
 };
 
+export type RemateFaldon = {
+  tipo: 'ET' | 'ET_BN' | 'BN' | 'BN_OLLAOS' | 'BN_VELCRO' | 'BN_SOLAPA' | 'BN_TIRA' | 'AL_CORTE';
+  bastilla?: number | null;
+  velcro?: 'BRAVO' | 'SUAVE';
+  velcroCara?: 'DERECHO' | 'REVÉS';
+  anchoVelcro?: 3 | 5;
+  pasoOllaos?: number | null;
+};
+
+export type FaldonConfiguration = {
+  tipo: 'LATERAL' | 'FRONTAL';
+  mano?: 'MFI' | 'MFD' | null;
+  medidaDesdePared?: number | null;
+  saliente?: number | null;
+  alturaAtras?: number | null;
+  alturaDelante?: number | null;
+  diagonal?: number | null;
+  frente?: number | null;
+  alturaIzq?: number | null;
+  alturaDer?: number | null;
+  cara?: 'DERECHO' | 'REVÉS';
+  ventana?: { alto: number | null; izquierda: number | null; derecha: number | null; abajo: number | null } | null;
+  puerta?: { ancho: number | null; desdeIzquierda: number | null; alto: number | null } | null;
+  remates?: Record<string, RemateFaldon>;
+};
+
 export type Awning = {
   letra?: string;
   id: string;
@@ -146,6 +172,7 @@ export type Awning = {
   sideFinish?: 'BASTILLA' | 'AL CORTE';
   solapas?: SolapaItem[];
   embudo?: EmbudoConfiguration;
+  faldon?: FaldonConfiguration;
   curtainFabricWidthDiscountCm: number | null;
   curtainRollTubeDiscountCm: number | null;
   curtainLoadProfileDiscountCm: number | null;

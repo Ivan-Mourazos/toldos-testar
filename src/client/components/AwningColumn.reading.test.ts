@@ -25,6 +25,10 @@ const noop = () => undefined;
 // AwningColumn los lee sin comprobar antes (normalizeBoxDevice, valanceFabric.trim()):
 // sin valor por defecto la muestra a medias (Partial<Awning>) hacía saltar un TypeError.
 const extraSamples: Record<string, Partial<Awning>> = {
+  'FALDON LATERAL': { of: '0000006', model: 'FALDON LATERAL', workType: 'FABRIC_ONLY', units: 1, device: '', valanceFabric: '',
+    faldon: { tipo: 'LATERAL', mano: 'MFD', medidaDesdePared: 377, saliente: 4, alturaAtras: 373, alturaDelante: 214 } },
+  'FALDON FRONTAL': { of: '0000007', model: 'FALDON FRONTAL', workType: 'FABRIC_ONLY', units: 1, device: '', valanceFabric: '',
+    faldon: { tipo: 'FRONTAL', frente: 337, alturaIzq: 204, alturaDer: 204 } },
   EMBUDO: { of: '0000005', model: 'EMBUDO', workType: 'FABRIC_ONLY', units: 2, device: '', valanceFabric: '',
     embudo: { forma: 'CÓNICO', alto: 90, contornoArriba: 88, contornoAbajo: 76, cierre: 3,
       remateArriba: 'REFUERZO 10', remateAbajo: 'BASTILLA', bastillaArriba: 10, bastillaAbajo: 9,
@@ -446,8 +450,8 @@ function expectFabricsShown(model: string, awning: Awning, sameFabric: boolean) 
 describe('tarjeta de lectura: salen todos los datos (rediseño §5)', () => {
   const models = [...fullAwningModelNames, ...fabricOnlyModelNames];
 
-  it('cubre los 24 modelos', () => {
-    expect(models).toHaveLength(24);
+  it('cubre los 26 modelos', () => {
+    expect(models).toHaveLength(26);
     for (const model of models) expect(samplesFor(model).length, model).toBeGreaterThan(0);
   }, 20000);
 

@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+import { calculateFaldon, mlTelaFaldon, mlCristalFaldon } from './faldonRules.js';
+
+describe('reserva de faldones', () => {
+  it('paños verticales: AR2602384 A, 250,6 × 327,1 en acrílico de 120 → 3 paños × 3,271 = 9,81 → 10 (RPS 10)', () => {
+    expect(mlTelaFaldon({ ancho: 250.6, alto: 327.1 }, 120)).toBe(10);
+  });
+  it('frontal AR2602384 B, 342 × 214 → 3 × 2,14 = 6,42 → 6,5', () => {
+    expect(mlTelaFaldon({ ancho: 342, alto: 214 }, 120)).toBe(6.5);
+  });
+  it('PVC de 300 que cabe en un paño', () => {
+    expect(mlTelaFaldon({ ancho: 268, alto: 400 }, 300)).toBe(4);
+  });
+  it('cristal: la ventana a lo ancho del rollo de 140 si cabe', () => {
+    expect(mlCristalFaldon({ ancho: 301, alto: 113 })).toBe(3.5); // 3,01 → 3,5
+  });
+  it('reserva los ollaos N14 de la bastilla a 20 cm de los extremos y con paso de 50 cm', () => {
+    const r = calculateFaldon({
+      order: { fabric: 'ACRILI2170P120' },
+      awning: { model: 'FALDON LATERAL', units: 2,
+        faldon: { tipo: 'LATERAL', mano: 'MFI', medidaDesdePared: 200, alturaAtras: 240, alturaDelante: 150 } }
+    });
+    expect(r.materials).toContainEqual(expect.objectContaining({ code: 'OLLAOLPN14', quantity: 10 }));
+  });
+
+  it('calculateFaldon avisa si falta una medida', () => {
+    const r = calculateFaldon({ order: { sameFabric: false }, awning: { id: 'a', of: '0000001', model: 'FALDON LATERAL', faldon: { tipo: 'LATERAL' } } });
+    expect(r.diagnostics.some((d) => d.level === 'error')).toBe(true);
+  });
+});

@@ -15,6 +15,7 @@ import { curtainWindowDrawingHeight, isConfiguredCurtain } from './curtainConfig
 import { getIrisWindow } from './irisWindow.js';
 import { solapaCompletenessIssues } from './solapasRules.js';
 import { embudoIssues } from './embudoConfiguration.js';
+import { faldonIssues } from './faldonConfiguration.js';
 import { resolverDelanteEnrollable, resolverTipoEnrollable } from './enrollableOpciones.js';
 
 const windowDimensions = [
@@ -125,6 +126,11 @@ export function getMissingFields(awning, order = null) {
   }
   if (model === 'SOLAPAS') {
     for (const { field, label } of solapaCompletenessIssues(awning)) add(field, label);
+  }
+  if (model.startsWith('FALDON ')) {
+    const tipo = model === 'FALDON FRONTAL' ? 'FRONTAL' : 'LATERAL';
+    for (const { field, label } of faldonIssues({ ...awning.faldon, tipo })) add(field, label);
+    if (order && !resolveFabric(order.sameFabric !== false ? order.fabric : awning.fabric)) add('fabric', 'tela');
   }
   if (model === 'EMBUDO') {
     for (const { field, label } of embudoIssues(awning.embudo)) add(field, label);

@@ -4,7 +4,7 @@ import { normalizeFaldon, medidasTerminado, aumentoRemate, rayaRemate } from './
 const LADOS = ['abajo', 'derecha', 'arriba', 'izquierda'];
 
 /** Qué borde de la ficha es cada lado del dibujo. */
-function bordeDeLado(f, lado) {
+export function bordeDeLado(f, lado) {
   if (f.tipo === 'FRONTAL' || lado === 'abajo' || lado === 'arriba') return lado;
   const paredIzq = f.mano !== 'MFD';
   return (lado === 'izquierda') === paredIzq ? 'pared' : 'delante';

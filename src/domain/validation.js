@@ -33,6 +33,7 @@ import { inferHeraVariant, normalizeHeraJoin } from './heraParameters.js';
 import { collectFabricMaterialKeys, roundFabricMeters } from './reservationFabrics.js';
 import { normalizeSolapas } from './solapasRules.js';
 import { normalizeEmbudo } from './embudoConfiguration.js';
+import { normalizeFaldon } from './faldonConfiguration.js';
 import { resolverDelanteEnrollable, resolverTipoEnrollable } from './enrollableOpciones.js';
 
 export function normalizeOrder(payload) {
@@ -202,6 +203,9 @@ function normalizeAwning(awning, _index, legacyOrder = {}) {
       : '',
     solapas: model === 'SOLAPAS' ? normalizeSolapas(awning?.solapas, awning?.bastilla) : [],
     ...(model === 'EMBUDO' ? { embudo: normalizeEmbudo(awning?.embudo) } : {}),
+    ...(model.startsWith('FALDON ') ? {
+      faldon: normalizeFaldon({ ...awning?.faldon, tipo: model === 'FALDON FRONTAL' ? 'FRONTAL' : 'LATERAL' })
+    } : {}),
     sideFinish: awning?.sideFinish === 'AL CORTE' ? 'AL CORTE' : 'BASTILLA',
     bastilla: model === 'SOLAPAS' && awning?.bastilla === true,
     curtainFabricWidthDiscountCm: nullableNumber(awning?.curtainFabricWidthDiscountCm),

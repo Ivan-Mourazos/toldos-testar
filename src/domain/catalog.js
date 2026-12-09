@@ -22,7 +22,9 @@ export const models = [
   { code: 'BAMBALINA', family: '', subtype: '', ruleSheet: 'BAMBALINA', supportsMultipleArms: false },
   { code: 'CAMBIO ANTICA', family: '', subtype: '', ruleSheet: 'CAM. ANTICA', supportsMultipleArms: false },
   { code: 'SOLAPAS', family: '', subtype: '', ruleSheet: 'SOLAPAS', supportsMultipleArms: false },
-  { code: 'EMBUDO', family: '', subtype: '', ruleSheet: 'EMBUDO', supportsMultipleArms: false }
+  { code: 'EMBUDO', family: '', subtype: '', ruleSheet: 'EMBUDO', supportsMultipleArms: false },
+  { code: 'FALDON LATERAL', family: '', subtype: '', ruleSheet: 'FALDON', supportsMultipleArms: false },
+  { code: 'FALDON FRONTAL', family: '', subtype: '', ruleSheet: 'FALDON', supportsMultipleArms: false }
 ];
 
 // `family` es la categoría comercial con la que la oficina agrupa su catálogo,

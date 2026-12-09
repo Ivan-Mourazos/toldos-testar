@@ -1,0 +1,68 @@
+import { resolveFabric } from './fabricCatalog.js';
+import { telaConCorte } from './corteReadiness.js';
+import { roundFabricMeters } from './reservationFabrics.js';
+import { normalizeFaldon, faldonIssues } from './faldonConfiguration.js';
+import { bordeDeLado, geometriaFaldon } from './faldonGeometria.js';
+
+export { normalizeFaldon, faldonIssues } from './faldonConfiguration.js';
+export const CRISTAL_FALDON = Object.freeze({ code: 'CRISTATP140650', ancho: 140, description: 'CRISTAL 650 MICRAS 140' });
+const EMPATE_CM = 2;
+
+export function faldonCortaConDisco(fabric) {
+  return telaConCorte(fabric) || /^PVC\b/i.test(fabric?.material ?? '');
+}
+
+export function telaValidaFaldon(fabric) {
+  return faldonCortaConDisco(fabric) || /^ACR(?:$|[ IÍ])/i.test(fabric?.material ?? '');
+}
+
+/** Iván, 09/12/2026: el taller empata en vertical; la oficina no parte la pieza. */
+export function mlTelaFaldon(caja, anchoRolloCm) {
+  const panos = Math.ceil(caja.ancho / (anchoRolloCm - EMPATE_CM) - 1e-9);
+  return roundFabricMeters(panos * caja.alto / 100);
+}
+
+export function mlCristalFaldon(cristal) {
+  const largo = cristal.alto <= CRISTAL_FALDON.ancho ? cristal.ancho : cristal.alto;
+  return roundFabricMeters(largo / 100);
+}
+
+export function calculateFaldon({ order, awning }) {
+  const f = normalizeFaldon(awning.faldon), fabric = resolveFabric(order.sameFabric !== false ? order.fabric : awning.fabric);
+  const diagnostics = [], error = (message) => diagnostics.push({ level: 'error', awningId: awning.id, message });
+  if (!telaValidaFaldon(fabric)) error('Elige una tela acrílica, PVC o Soltis del catálogo para el faldón.');
+  const issues = faldonIssues(f);
+  if (issues.length) error(`FALDÓN incompleto en OF ${awning.of}: indica ${issues.map((i) => i.label).join(', ')}.`);
+  const materials = [];
+  let g = null, ml = 0;
+  if (!diagnostics.length && fabric.width > EMPATE_CM) {
+    g = geometriaFaldon(f, { esPvc: faldonCortaConDisco(fabric) });
+    const uds = Number(awning.units) || 1;
+    ml = mlTelaFaldon(g.caja, fabric.width) * uds;
+    materials.push({ code: fabric.code, quantity: ml, description: fabric.description });
+    if (g.cristal) materials.push({ code: CRISTAL_FALDON.code, quantity: mlCristalFaldon(g.cristal) * uds, description: CRISTAL_FALDON.description });
+  }
+  if (g) {
+    // OLLAOLPN14 aparece en las imputaciones de faldones (AR2602384 A).
+    const lados = ['abajo', 'derecha', 'arriba', 'izquierda'];
+    const ollaos = lados.reduce((cantidad, lado, i) => {
+      const remate = f.remates[bordeDeLado(f, lado)];
+      if (remate.tipo !== 'BN_OLLAOS' || !(remate.pasoOllaos > 0)) return cantidad;
+      const [x1, y1] = g.terminado[i];
+      const [x2, y2] = g.terminado[(i + 1) % lados.length];
+      const entreExtremos = Math.max(0, Math.hypot(x2 - x1, y2 - y1) - 40);
+      return cantidad + Math.ceil(entreExtremos / remate.pasoOllaos) + 1;
+    }, 0);
+    if (ollaos) materials.push({ code: 'OLLAOLPN14', quantity: ollaos * (Number(awning.units) || 1), description: 'OLLAO :LATON PULIDO :N14' });
+  } else if (!diagnostics.length) {
+    error('Indica un ancho de rollo válido para el faldón.');
+  }
+  const ancho = g?.caja.ancho ?? 0, alto = g?.caja.alto ?? 0;
+  return { of: awning.of, description: `FALDÓN ${f.tipo}${f.mano ? ` ${f.mano}` : ''}`, materials, despiece: null, diagnostics,
+    calculation: { model: awning.model, valid: diagnostics.length === 0, minimumLine: 0,
+      width: ancho, projection: alto, fabricWidth: ancho, fabricDrop: alto, fabricRollWidth: fabric?.width || 0,
+      fabricCode: fabric?.code || '', fabricDescription: fabric?.description || '', fabricMl: ml, totalFabricMl: ml,
+      mainFabricMl: ml, fabricPanels: 1, mainFabricPanels: 1, valanceFabricCode: '', valanceFabricDescription: '',
+      valanceFabricWidth: 0, valanceFabricMl: 0, valanceFabricPanels: 0, valanceDrop: 0, structureLength: 0, stockLength: 0,
+      reservedFabricMl: ml, totalReservedFabricMl: ml } };
+}
