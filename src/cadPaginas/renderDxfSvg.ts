@@ -653,7 +653,8 @@ export function renderizarPaginasDxf(entrada: string | Uint8Array, opciones: { s
         const my = escala > 0 ? alto / escala / 2 : 0;
         const ex = Math.abs(mx * c) + Math.abs(my * s);
         const ey = Math.abs(mx * s) + Math.abs(my * c);
-        const congeladas = new Set(values(r, 341).map(h => capaPorHandle.get(h)).filter((x): x is string => Boolean(x)));
+        // 331 es el código estándar (lo que devuelve ODA al leer el DWG); 341, el que escribe la web (AR2605940).
+        const congeladas = new Set([...values(r, 331), ...values(r, 341)].map(h => capaPorHandle.get(h)).filter((x): x is string => Boolean(x)));
         return {
           id: number(r, 69, 0),
           escala,

@@ -153,7 +153,7 @@ export function leerPlanoTexto(src) {
     const giro = n(r, 51), a = giro * Math.PI / 180, [c, s] = [Math.cos(a), Math.sin(a)], [vx, vy] = [n(r, 12), n(r, 22)];
     const modelo = [n(r, 17) + vx * c + vy * s, n(r, 27) - vx * s + vy * c];
     const [mx, my] = [ancho / escala / 2, alto / escala / 2], [ex, ey] = [Math.abs(mx * c) + Math.abs(my * s), Math.abs(mx * s) + Math.abs(my * c)];
-    return { id: n(r, 69), escala, centro, modelo, ancho, alto, giro, congeladas: todos(r, 341).map(h => [...capas].find(([, c]) => c.handle === h)?.[0]),
+    return { id: n(r, 69), escala, centro, modelo, ancho, alto, giro, congeladas: [...todos(r, 331), ...todos(r, 341)].map(h => [...capas].find(([, c]) => c.handle === h)?.[0]),
       zona: { x0: modelo[0] - ex, x1: modelo[0] + ex, y0: modelo[1] - ey, y1: modelo[1] + ey }, handle: valor(r, 5) };
   });
   const ventanas = ventanasDe(entidades.filter(r => valor(r, 67) === '1'));

@@ -239,6 +239,22 @@ function rotulosPieza(
   const tope = pieza.clase === 'pano' && cortoMm >= 2000 ? 300 : 200;
   const alto = Math.floor(Math.min(tope, maxPorCorto, maxPorLargo) * 10) / 10;
 
+  // Sacos y cristales (Iván, 10/12/2026, AR2605940): los textos repartidos en fila a lo largo, uno a la izquierda y
+  // otro a la derecha, no uno encima del otro: en el saco en dos se pisaban con los de la otra mitad y, repartidos,
+  // salen más grandes. Los sacos siempre; los cristales, si así la letra sale más grande (no en ventanas pequeñas).
+  const tramo = largoMm / lineasTexto.length;
+  const enFila = Math.floor(Math.min(200, cortoMm * .65, ...lineasTexto.map(v => tramo * .82 / Math.max(1, anchoArial(v, 1)))) * 10) / 10;
+  if (lineasTexto.length > 1 && (pieza.clase === 'saco' || (pieza.clase === 'cristal' && enFila > alto))) {
+    const h = enFila;
+    lineasTexto.forEach((valor, i) => {
+      const a = tramo * (i + .5);
+      entidades.textos.push(vertical
+        ? { capa: 'texto', x: cx, y: y + a, h, valor: valor.toUpperCase(), giro: 90, centrado: true }
+        : { capa: 'texto', x: x + a, y: cy, h, valor: valor.toUpperCase(), centrado: true });
+    });
+    return;
+  }
+
   lineasTexto.forEach((valor, i) => {
     const d = (i - (lineasTexto.length - 1) / 2) * alto * 1.5;
     entidades.textos.push(

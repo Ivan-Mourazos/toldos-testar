@@ -147,6 +147,23 @@ describe('renderizarPaginasDxf', () => {
     expect(paginas[1].svg).toContain('HOJA DOS');
   });
 
+  // AR2605940 (Iván, 10/12/2026): el DWG pasado por ODA guarda las capas congeladas de cada ventana con el código 331
+  // (el estándar), no con el 341 que escribe la web; sin leerlo, los textos del corte salían dos veces al imprimir.
+  it.each(['331', '341'])('no dibuja en la ventana las capas congeladas con el código %s', (codigo) => {
+    const src = dxfConPresentaciones({
+      entidades: [
+        '0', 'MTEXT', '8', 'texto', '10', '1', '20', '0.5', '40', '0.2', '71', '5', '1', 'TEXTO DEL MODELO',
+        '0', 'LINE', '8', 'CUTTER', '10', '0', '20', '1', '11', '2', '21', '1',
+        '0', 'VIEWPORT', '5', 'VP1', '67', '1', '69', '1', '68', '1', '10', '148.5', '20', '105', '40', '300', '41', '220', '45', '220',
+        '0', 'VIEWPORT', '5', 'VP2', '67', '1', '69', '2', '68', '2', '10', '100', '20', '100', '40', '120', '41', '80', '12', '1', '22', '0.5', '17', '0', '27', '0', '45', '4', '51', '0', codigo, 'L4'
+      ],
+      objetos: ['0', 'LAYOUT', '1', 'TOLDO A', '71', '1', '330', 'BR_P0', '331', 'VP1', '10', '0', '20', '0', '11', '297', '21', '210']
+    });
+    const [pagina] = renderizarPaginasDxf(src);
+    expect(pagina.svg).toContain('stroke="#00a552"');
+    expect(pagina.svg).not.toContain('TEXTO DEL MODELO');
+  });
+
   it('renderiza un plano real generado por generarCorteLona con sus presentaciones y sin entidades desconocidas', () => {
     const calcular = generarCorteLona as (o: unknown, opciones: unknown) => { plano: Array<{ dxf: string }> };
     const res = calcular({ ...pedidoVariasTelas(), orderCode: 'AR2600096' }, { ofStockSacos: '0230811' });

@@ -428,6 +428,11 @@ export function dibujarAlzadoTaller(p: Puerta, letra: string, identificar = fals
       const sobreVentanal = ventanales.some(v => v.tramo === i);
       const marcaEt = y + (sobreVentanal ? a / 2 : -a / 2);
       linea(l, 'ejes', 0, y, F, y);
+      // Con ventanal no hay contorno de la puerta: cada E.T. se cierra en sus dos cabezas (Iván, 10/12/2026, AR2605940).
+      if (ventanales.length) {
+        const d = desfaseCintas(e, F);
+        for (const x of [-d, F + d]) linea(l, 'DISCO1', x, y - a / 2, x, y + a / 2);
+      }
       if (!r.uniones.some(u => u.tubo === i + 1)) {
         const borde = y + (sobreVentanal ? -a / 2 : a / 2);
         linea(l, 'borrar', 0, borde, F, borde);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { apilableVentanal } from './__fixtures__/apilableVentanal.ts';
 import { pedidoDe } from './__fixtures__/ejemplos.ts';
-import { calcularPuerta, huecosEntrada, yEnTramo } from './calcular.ts';
+import { alturasTubos, calcularPuerta, desfaseCintas, huecosEntrada, yEnTramo } from './calcular.ts';
 import { geometriaAlzado } from './alzado.ts';
 import { generarCortePuertas } from './corte.ts';
 import { leerPedidoPuertas } from './pedido.ts';
@@ -112,6 +112,39 @@ describe('Ventanal de apilable y saco amarillo', () => {
     expect(alzado.filter(f => f.tipo === 'texto' && f.lineas.join(' ').includes('DELANTERA Y TRASERA'))).toHaveLength(2);
     const plano = dibujarAlzadoTaller(p, 'A').lienzo;
     expect(plano.textos.filter(t => t.valor.includes('DELANTERA Y TRASERA'))).toHaveLength(2);
+  });
+
+  // Iván, 10/12/2026 (AR2605940): con ventanal no hay contorno de la puerta que cierre las E.T.; cada una se cierra
+  // en sus dos cabezas con una raya del ancho de la E.T.
+  it('cierra cada E.T. en sus dos cabezas', () => {
+    const p = apilableVentanal(), F = p.frente, H = p.alto, tubos = alturasTubos(p);
+    const plano = dibujarAlzadoTaller(p, 'A').lienzo;
+    const cerca = (a: number, b: number) => Math.abs(a - b) < 1e-6;
+    for (const [i, e] of p.entradas.entries()) {
+      const y = -H + (tubos[i] ?? e.altura), d = desfaseCintas(e, F);
+      for (const x of [-d, F + d]) {
+        expect(plano.lineas.some(l => l.capa === 'DISCO1' && cerca(l.x1, x) && cerca(l.x2, x)
+          && cerca(Math.min(l.y1, l.y2), y - e.alto / 2) && cerca(Math.max(l.y1, l.y2), y + e.alto / 2)), `E.T. ${i + 1} en ${x}`).toBe(true);
+      }
+    }
+  });
+
+  // Iván, 10/12/2026 (AR2605940): en sacos y cristales, los textos en fila a lo largo (nombre a un lado y OF al otro),
+  // no uno encima del otro, para que salgan más grandes y no se pisen en el saco en dos.
+  it('rotula sacos y cristal en fila a lo largo', () => {
+    const p = apilableVentanal();
+    for (const c of generarCortePuertas(pedidoDe('MUESTRA', p)).cortes) {
+      for (const t of c.colocadas.filter(t => ['saco', 'cristal'].includes(t.pieza.clase))) {
+        const w = (t.girada ? t.pieza.alto : t.pieza.ancho) * 10, h = (t.girada ? t.pieza.ancho : t.pieza.alto) * 10;
+        const textos = c.entidades.textos.filter(x => x.capa === 'texto' && x.x > t.x && x.x < t.x + w && x.y > t.y && x.y < t.y + h);
+        const nombre = textos.find(x => / · (SACO|CRISTAL)/.test(x.valor))!, of = textos.find(x => x.valor === p.of)!;
+        expect(nombre, t.pieza.nombre).toBeTruthy();
+        expect(of, t.pieza.nombre).toBeTruthy();
+        // En fila: mismo eje a lo ancho de la pieza, el nombre antes que la OF a lo largo.
+        if (t.girada) { expect(nombre.x).toBeCloseTo(of.x, 6); expect(nombre.y).toBeLessThan(of.y); }
+        else { expect(nombre.y).toBeCloseTo(of.y, 6); expect(nombre.x).toBeLessThan(of.x); }
+      }
+    }
   });
 
   it('mantiene una sola E.T. entre dos tramos con ventanas individuales', () => {

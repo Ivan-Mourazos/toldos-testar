@@ -14,12 +14,12 @@ const hash = (x: unknown) => createHash('sha256').update(typeof x === 'string' ?
 // 06/11/2026: el corte de las puertas sin «· CORTE» y con «CORTAR POR EL REVÉS» (Iván, AR2605429).
 // ARAUJO: actualizadas con la colocación legible del 04/11; el cálculo y las rayas del bot se conservan.
 const casos = [
-  ['5036', () => puertaPlanoReal('AR2605036'), 'e0a6c2dfe354225aa32b3478d67cc45ae4f0c16ececa321938756f569bade942', 'a6a23dc5c586eebe2c8d8a924e3f4e30ab75e52e4056e66271634c1631f427b1'],
-  ['apilable300', apilable, '347414fad4f0c65a3325a1ab70aa61897fcaf6621e3d8ece2cf51b33c5932172', 'aba390c4b60879d58e7fca98be13125576f44d4bcb622be2468ab1168e1f1ecc'],
-  ['apilable600', () => ({ ...apilable(), frente: 600 }), '0561adb7594a5ff26fdbba3201cd09afc1be0ee8f7c2944977ffdbd24abf63b4', '6b8fbc8bfeaed1be94417924c1b6d544d9b29992d48daf6e5b19a21d104a7194'],
+  ['5036', () => puertaPlanoReal('AR2605036'), 'aa04a1e720ff8e1ce2336aa25c50269ef2f36db365b6dca6b39c28a200f6a1ef', 'b0b65c6894a6f0b8f36f82b5db3a556c6087f1661c56f45f4809a37948b2d2a5'],
+  ['apilable300', apilable, 'b90c75e5826ea613adda24b36116b1ac81037dd52f80f63cc728fad331011c4c', 'b8e66660a7555938eb7c3096c1b8093bb50ffcf2908ee6017843fd7d046b1f1b'],
+  ['apilable600', () => ({ ...apilable(), frente: 600 }), '3bd39d257f47afc17a042c6d6d3d5f1d8a0fc34a068a13e1bc84f26eb23c46cf', '12278e26ff20dd211f37046b0d05b69b0b2dbaf9bc58f55218d8720f0676a030'],
   // 19/11/2026: el cálculo de la enrollable de ejemplo lleva el aviso ET_FALTA (una sola E.T.); bot y plano, iguales.
-  ['enrollable', puerta4638, '8f214e1aa4c00f15e956d146870504cae5486ec727ec7c2cf253754db3849319', '9ce02b80e3990e29839f58c8b7a38d61f68297a50b7ba2b6f0b68170ee258ed9'],
-  ['autorreparable', autorreparable, '41767652fb31c1f4491ff003c43664c9ecfaf7bc41a41df6db5117dd8344e344', '63412d67292406654da9cffd6630e38ebe3dc4f434f184bbe4966f5f72277846'],
+  ['enrollable', puerta4638, 'a3ff4fc68377b8ede7231847f24ac21ac58a647433ffaa922ceeb5a7c049774d', 'e335b5af072fbbbbaaa03b3f1e316b834a14ecdda13eeb2ca1a53c830273609b'],
+  ['autorreparable', autorreparable, '705db0a936fc4b44f0aa55e1ad74ec92b0b117fb5328a7f5dc0f9a0f27b7d60f', '53705d10c9ed29011ec1fdb56f3bc1edcde6d95b4d6b25ad726f744ded79a355'],
   ['araujo5365', araujo5365, 'b8829583cd5c41ed9ba1c134de92c9f5debb7ed401d63088c87285e17493b648', '1c38a9a287a6cbedd1402b02c131aae5adbde61c690c4ae4bd7a23b1135df180'],
   ['araujo5733', araujo5733, 'ac0df5d734e0055d8c2157ef504ff41590b2faff32bd0113bd087c973b48bb8d', '37317a5f38aba560097c6507ec2b4f05e9959a18bc926785893a274f5793811b'],
 ] as const;
