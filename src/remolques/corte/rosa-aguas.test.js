@@ -42,21 +42,29 @@ describe('rosa del terminado en el recto con aguas (TIPO 02)', () => {
     const puntos = (r) => { const xs = r.pares.filter(([c]) => c === 10).map(([, v]) => Number(v)); const ys = r.pares.filter(([c]) => c === 20).map(([, v]) => Number(v)); return xs.map((x, k) => [x, ys[k]]); };
     const rosas = regs.filter(r => r.tipo === 'LWPOLYLINE' && valor(r, 8) === 'referencias').map(puntos).filter(p => p.length === 5);
     expect(rosas.length).toBe(2);
+    // Con la caja abierta cada cabeza va girada: se mide con distancias, que no dependen del giro.
+    const dist = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
     for (const [base, esquina, pico, esquinaDcha] of rosas) {
       // En el plano, 1 unidad = 1 m: aguas de 13 cm y lado de 65 cm, al milímetro.
-      expect(pico[1] - esquina[1]).toBeCloseTo(0.13, 3);
-      expect(pico[1] - esquinaDcha[1]).toBeCloseTo(0.13, 3);
-      expect(esquina[1] - base[1]).toBeCloseTo(0.65, 3);
-      expect(esquinaDcha[0] - esquina[0]).toBeCloseTo(1.39, 4);
+      const ancho = dist(esquina, esquinaDcha);
+      const aguas = Math.abs((esquinaDcha[0] - esquina[0]) * (pico[1] - esquina[1]) - (esquinaDcha[1] - esquina[1]) * (pico[0] - esquina[0])) / ancho;
+      expect(aguas).toBeCloseTo(0.13, 3);
+      expect(dist(pico, esquina)).toBeCloseTo(dist(pico, esquinaDcha), 4);
+      expect(dist(base, esquina)).toBeCloseTo(0.65, 3);
+      expect(ancho).toBeCloseTo(1.39, 4);
       // Lado + pendiente + pendiente + lado = el contorno que calcula la web.
-      const perimetro = 2 * (esquina[1] - base[1]) + 2 * Math.hypot(pico[0] - esquina[0], pico[1] - esquina[1]);
+      const perimetro = 2 * dist(base, esquina) + 2 * dist(pico, esquina);
       expect(perimetro * 100).toBeCloseTo(result.contornoIntroducido, 1);
     }
     // El corte, paralelo al terminado y 1 cm por fuera en perpendicular: baja 13 × 141 / 139 en la mitad del paño.
     const cortes = regs.filter(r => r.tipo === 'LINE' && valor(r, 8) === 'DISCO1')
       .map(r => [[Number(valor(r, 10)), Number(valor(r, 20))], [Number(valor(r, 11)), Number(valor(r, 21))]]);
-    const pendientes = cortes.filter(([a, b]) => Math.abs(Math.abs(b[0] - a[0]) - 0.705) < 1e-6 && Math.abs(b[1] - a[1]) > 0.1);
-    expect(pendientes.length).toBeGreaterThan(0);
-    for (const [a, b] of pendientes) expect(Math.abs(b[1] - a[1])).toBeCloseTo(0.13 * 141 / 139, 4);
+    // [a lo ancho, lo que baja] de cada línea, sea cual sea el giro de la cabeza.
+    const tramos = cortes.flatMap(([a, b]) => {
+      const [dx, dy] = [Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])];
+      return [[dx, dy], [dy, dx]].filter(([u, v]) => Math.abs(u - 0.705) < 1e-6 && v > 0.1);
+    });
+    expect(tramos.length).toBeGreaterThan(0);
+    for (const [, baja] of tramos) expect(baja).toBeCloseTo(0.13 * 141 / 139, 4);
   });
 });

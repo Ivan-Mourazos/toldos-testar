@@ -50,7 +50,7 @@ function conPerfilRenombrado(hoja: DatosHoja): DatosHoja {
 function sinAnadidos(hoja: DatosHoja): DatosHoja {
   return {
     ...hoja,
-    grupos: hoja.grupos.map((grupo) => ({ ...grupo, datos: grupo.datos.filter((dato) => dato.etiqueta !== "BASTILLA ENFUNDAR") })),
+    grupos: hoja.grupos.map((grupo) => ({ ...grupo, datos: grupo.datos.filter((dato) => !["BASTILLA ENFUNDAR", "REFUERZOS"].includes(dato.etiqueta)) })),
   };
 }
 

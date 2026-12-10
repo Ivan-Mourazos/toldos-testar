@@ -26,7 +26,8 @@ import { exigirOfsCorte } from "../corte/of.js";
 import { validarParams } from "../calc/validar-params.ts";
 import { ErrorPedidoHoja, prepararPedidoHoja } from "../hoja/pedido.ts";
 import { metrosCortePorElemento, type VistaCorteMetros } from "../hoja/metros-corte.ts";
-import type { DatosHojaPedido } from "../hoja/tipos.ts";
+import type { DatosHojaPedido, DibujoCadHoja } from "../hoja/tipos.ts";
+import { normalizeOf } from "../../reviewRules.js";
 import { archivarPdfRemolques, destinosPdfRemolques, ErrorArchivoPdf, mensajeCarpetaNoDisponible, type CarpetasRemolques } from "../salida/archivo.ts";
 import { nombrePdf } from "../salida/nombre-pdf.ts";
 import { adjuntarDatosPedido } from "./adjunto.ts";
@@ -90,6 +91,8 @@ export interface CorteRemolques {
   prepararDxf?(pedido: PedidoRemolques): { filename: string; contents: Uint8Array }[] | Promise<{ filename: string; contents: Uint8Array }[]>;
   /** Flujo del DWG: el plano de una carpeta en DXF (el DWG pasado por ODA). */
   leer?(ruta: string): Promise<string>;
+  /** El dibujo de cada remolque para su hoja de taller, por OF: del DWG revisado si se da su ruta, o de la web. */
+  dibujos?(pedido: PedidoRemolques, rutaRevisada?: string): Promise<Record<string, DibujoCadHoja>>;
   leerContenido?(fichero: { filename: string; contenido: Uint8Array }): Promise<string>;
 }
 
@@ -203,15 +206,40 @@ const sinContenido = ({ contenido: _contenido, ...fichero }: ArchivoCorte): Fich
  * puede calcular, la hoja sale igual, sin los ML: no se para un PDF por eso.
  */
 async function conMetrosCorte(datos: DatosHojaPedido, corte: CorteRemolques | undefined, pedido: () => PedidoRemolques,
-  registrar: (mensaje: string) => void): Promise<DatosHojaPedido> {
+  registrar: (mensaje: string) => void, rutaRevisada?: string): Promise<DatosHojaPedido> {
   if (!corte) return datos;
+  let conMetros = datos;
   try {
-    return { ...datos, metrosCorte: metrosCortePorElemento(await corte.vista(pedido()) as VistaCorteMetros | null) };
+    conMetros = { ...datos, metrosCorte: metrosCortePorElemento(await corte.vista(pedido()) as VistaCorteMetros | null) };
   } catch (error) {
     registrar(`No se pudieron calcular los ML del corte para la hoja: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  return conDibujos(conMetros, corte, pedido, registrar, rutaRevisada);
+}
+
+/**
+ * La hoja con el dibujo de confección de cada remolque (Iván, 10/12/2026): el de su presentación del DWG revisado si
+ * lo hay, o el del plano de la web. Si no se puede, la hoja sale sin él, como antes.
+ */
+export async function conDibujos(datos: DatosHojaPedido, corte: CorteRemolques | undefined, pedido: () => PedidoRemolques,
+  registrar: (mensaje: string) => void, rutaRevisada?: string): Promise<DatosHojaPedido> {
+  if (!corte?.dibujos) return datos;
+  try {
+    const porOf = await corte.dibujos(pedido(), rutaRevisada);
+    const dibujosCad: Record<string, DibujoCadHoja> = {};
+    for (const el of datos.elementos) {
+      const of = normalizeOf(el.input.cabecera?.ordenFabricacion ?? "");
+      if (of && porOf[of]) dibujosCad[el.version] = porOf[of];
+    }
+    return Object.keys(dibujosCad).length ? { ...datos, dibujosCad } : datos;
+  } catch (error) {
+    registrar(`No se pudo sacar el dibujo del plano para la hoja: ${error instanceof Error ? error.message : String(error)}`);
     return datos;
   }
 }
+
+/** El plano revisado de un pedido, para sacar de él el dibujo de la hoja. */
+const rutaPlanoRevisado = (pedido: PedidoRemolques) => (pedido.corteConfirmado ? planosDe(pedido.corteConfirmado)[0]?.plano : undefined);
 
 async function prepararCorte(corte: CorteRemolques, pedido: PedidoRemolques, registrar: (mensaje: string) => void) {
   try {
@@ -618,7 +646,7 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
       const usuario = (cuerpo as { savedBy?: string } | null)?.savedBy;
       if (usuario && deps.tecnicos.includes(usuario) && generado.production) generado.production.createdBy = usuario;
       generado = cerrarEntrega(generado, materiales);
-      const pdf = await adjuntarDatosPedido(await deps.hacerPdf(await conMetrosCorte(datos, deps.corte, () => calculadoEntrega, registrar)),(cuerpo as { soloPdf?: boolean })?.soloPdf ? { ...pedido, production: generado.production } : generado);
+      const pdf = await adjuntarDatosPedido(await deps.hacerPdf(await conMetrosCorte(datos, deps.corte, () => calculadoEntrega, registrar, rutaPlanoRevisado(pedido))),(cuerpo as { soloPdf?: boolean })?.soloPdf ? { ...pedido, production: generado.production } : generado);
       const finalizar = async () => {
         const actual = await obtener(orderCode);
         await deps.almacen.guardar({ ...generado, enviosCorte: actual.enviosCorte });
@@ -724,6 +752,20 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
     return deps.corte.vista(pedido);
   }
 
+  /** El dibujo de cada remolque para la vista previa de la hoja desde el formulario (el del plano de la web). */
+  async function dibujosDeLaPantalla(cuerpo: unknown, datos: DatosHojaPedido): Promise<DatosHojaPedido> {
+    if (!deps.corte?.dibujos) return datos;
+    try {
+      const c = (cuerpo ?? {}) as { clienteRps?: unknown };
+      const pedido = crearPedidoRemolques({ datos, autoria: { technician: datos.elementos[0].input.cabecera.realizadoPor || "", reviewer: "" },
+        existente: null, ahora: ahora(), clienteRps: validarClienteRps(c.clienteRps) });
+      return await conDibujos(datos, deps.corte, () => pedido, registrar);
+    } catch (error) {
+      registrar(`No se pudo sacar el dibujo del plano para la vista previa: ${error instanceof Error ? error.message : String(error)}`);
+      return datos;
+    }
+  }
+
   /** Los ML del corte para la vista previa de la hoja desde el formulario; sin corte, nada. */
   async function metrosCorteDeLaPantalla(cuerpo: unknown): Promise<Record<string, string> | undefined> {
     if (!deps.corte) return undefined;
@@ -741,7 +783,7 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
       ...prepararPedidoHoja(elementosPedidoHoja(pedidoEntrega(pedido)), pedido.params),
       revisadoPor: pedido.status === "PRODUCED" ? pedido.reviewedBy : "",
     };
-    const conMetros = await conMetrosCorte(datos, deps.corte, () => conResultadosDeLaHoja(pedidoEntrega(pedido), datos), registrar);
+    const conMetros = await conMetrosCorte(datos, deps.corte, () => conResultadosDeLaHoja(pedidoEntrega(pedido), datos), registrar, rutaPlanoRevisado(pedido));
     return { pdf: await adjuntarDatosPedido(await deps.hacerPdf(conMetros), pedido), nombre: pedido.entregaActual ? `${codigoEntrega(pedido)}.pdf` : nombrePdf(pedido.numeroPedido) };
   }
 
@@ -877,5 +919,5 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
     return pedido.corteConfirmado ? prepararPlanoProduccion({ confirmado: pedido.corteConfirmado }) : planoCorte(codigo, cuerpo);
   }
 
-  return { guardarPlano, produccion, propuestaStockLona, actualizarStockLona, listar, obtener, guardar, gestionar, borradorCorte, confirmarCorte, estadoCorte, enlacesCorte, generar, vistaPrevia, archivo, buscar, corte, vistaPreviaCorte, metrosCorteDeLaPantalla, planoCorte, enviarCorte, descargarCorte };
+  return { guardarPlano, produccion, propuestaStockLona, actualizarStockLona, listar, obtener, guardar, gestionar, borradorCorte, confirmarCorte, estadoCorte, enlacesCorte, generar, vistaPrevia, archivo, buscar, corte, vistaPreviaCorte, metrosCorteDeLaPantalla, dibujosDeLaPantalla, planoCorte, enviarCorte, descargarCorte };
 }

@@ -438,7 +438,7 @@ function construirSvg(primitivas: Primitiva[], zona: Zona, trazo: number, prefij
  * Renderiza todas las presentaciones (layouts de espacio papel) de un DXF en páginas SVG sobre fondo blanco.
  * Si el DXF no tiene presentaciones de papel, devuelve una página «Modelo» encuadrada a su dibujo.
  */
-export function renderizarPaginasDxf(entrada: string | Uint8Array): PaginaCadSvg[] {
+export function renderizarPaginasDxf(entrada: string | Uint8Array, opciones: { soloVentana?: boolean } = {}): PaginaCadSvg[] {
   const src = typeof entrada === 'string' ? entrada : textoDxf(entrada);
   const dxf = leerDxf(src);
 
@@ -722,7 +722,9 @@ export function renderizarPaginasDxf(entrada: string | Uint8Array): PaginaCadSvg
       ? dxf.entities.filter(r => value(r, 67) === '1')
       : (bloques.get(h.bloque)?.entidades ?? []);
     const ventanas = ventanasDe(regs, h.hoja);
-    const papel = extraerPrimitivas(regs.filter(r => r.type !== 'VIEWPORT')).filter(imprime);
+    // `soloVentana`: solo lo que enseña la ventana de la presentación, recortado a ella y sin lo del papel (marco,
+    // cajetín): el dibujo de un remolque para meterlo en su hoja de taller (Iván, 10/12/2026).
+    const papel = opciones.soloVentana ? [] : extraerPrimitivas(regs.filter(r => r.type !== 'VIEWPORT')).filter(imprime);
     const primitivas: Primitiva[] = [...papel];
 
     for (const v of ventanas) {
@@ -739,13 +741,17 @@ export function renderizarPaginasDxf(entrada: string | Uint8Array): PaginaCadSvg
       }
     }
 
-    const anchoMm = Math.round((h.zona.x1 - h.zona.x0) * 10) / 10;
-    const altoMm = Math.round((h.zona.y1 - h.zona.y0) * 10) / 10;
+    const v0 = ventanas[0];
+    const zonaPapel = opciones.soloVentana && v0
+      ? { x0: v0.centro[0] - v0.ancho / 2, x1: v0.centro[0] + v0.ancho / 2, y0: v0.centro[1] - v0.alto / 2, y1: v0.centro[1] + v0.alto / 2 }
+      : h.zona;
+    const anchoMm = Math.round((zonaPapel.x1 - zonaPapel.x0) * 10) / 10;
+    const altoMm = Math.round((zonaPapel.y1 - zonaPapel.y0) * 10) / 10;
     return {
       nombre: h.nombre,
       anchoMm,
       altoMm,
-      svg: construirSvg(primitivas, h.zona, 0.2, `p${indice}`),
+      svg: construirSvg(primitivas, zonaPapel, 0.2, `p${indice}`),
       sinDibujar
     };
   });

@@ -37,6 +37,9 @@ export function cotasCuerpo(cuerpo: CuerpoLona | CuerpoBaqueton, suelo: number):
       { vistas: ["delante", "tres-cuartos"], desde: [-wD / 2 - S, delanteDesde, L], hasta: [-wD / 2 - S, altoD, L], texto: fmt(r1(altoD - delanteDesde)) },
       { vistas: ["lateral"], desde: [wD / 2, 0, L + S], hasta: [wD / 2, altoD, L + S], texto: fmt(altoD) },
       { vistas: ["detras"], desde: [wA / 2 + S, desde, 0], hasta: [wA / 2 + S, altoA, 0], texto: fmt(r1(altoA - desde)) },
+      // Trasera que baja más que la delantera (AR2605589: 97 con 80): lo que baja de más, al otro lado, para que se vea
+      // que no son iguales (Iván, 10/12/2026).
+      ...(desde < 0 ? [{ vistas: ["detras"] as Vista[], desde: [-wA / 2 - S, desde, 0] as Vec3, hasta: [-wA / 2 - S, 0, 0] as Vec3, texto: fmt(r1(-desde)) }] : []),
       { vistas: ["lateral"], desde: [wA / 2, 0, -S], hasta: [wA / 2, altoA, -S], texto: fmt(altoA) },
     ];
   }

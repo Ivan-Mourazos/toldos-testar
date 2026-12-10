@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { EscenaRemolque } from '../../../remolques/escena/tipos.ts';
-import { crearCamara, encuadre, espejar } from './camaras';
+import { aMundo, crearCamara, encuadre, espejar } from './camaras';
 import { colocarSol, montarEscenaBase } from './escenaBase';
 import { construirMallas, liberarGrupo } from './mallas';
 import { crearMaterialesImpresion, liberarMateriales } from './materiales';
@@ -36,6 +36,8 @@ const esRecta = (vista: VistaHoja): vista is 'delante' | 'detras' | 'lateral' =>
 
 /** Aire alrededor del remolque en las 3/4, por cada lado, en proporción del dibujo. */
 const AIRE_TRES_CUARTOS = 0.04;
+/** Con cotas, algo más de aire: sus números van por fuera de sus líneas. */
+const AIRE_CON_COTAS = 0.1;
 
 /**
  * Las 3/4 de la hoja van sin cotas: el encuadre de la pantalla deja sitio a las cotas y a la caja
@@ -43,7 +45,8 @@ const AIRE_TRES_CUARTOS = 0.04;
  * (`setViewOffset`) a lo que ocupan de verdad los vértices del remolque en la imagen, con algo de
  * aire, sin mover la cámara: misma perspectiva, más grande.
  */
-function ajustarAlRemolque(camara: THREE.PerspectiveCamera, grupo: THREE.Object3D, ancho: number, alto: number) {
+function ajustarAlRemolque(camara: THREE.PerspectiveCamera, grupo: THREE.Object3D, ancho: number, alto: number,
+  puntosCotas: THREE.Vector3[] = []) {
   grupo.updateMatrixWorld(true);
   camara.updateMatrixWorld();
   let x0 = Infinity; let x1 = -Infinity; let y0 = Infinity; let y1 = -Infinity;
@@ -59,14 +62,21 @@ function ajustarAlRemolque(camara: THREE.PerspectiveCamera, grupo: THREE.Object3
       y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y);
     }
   });
+  // Las cotas de la 3/4 (largo, ancho y alto; Iván, 10/12/2026) también caben en el recorte.
+  for (const p of puntosCotas) {
+    v.copy(p).project(camara);
+    x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x);
+    y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y);
+  }
   if (!Number.isFinite(x0) || x1 <= x0 || y1 <= y0) return;
+  const aire = puntosCotas.length ? AIRE_CON_COTAS : AIRE_TRES_CUARTOS;
   // De coordenadas normalizadas (−1…1, y hacia arriba) a píxeles de la captura (y hacia abajo).
   const izquierda = ((x0 + 1) / 2) * ancho;
   const derecha = ((x1 + 1) / 2) * ancho;
   const arriba = ((1 - y1) / 2) * alto;
   const abajo = ((1 - y0) / 2) * alto;
-  let w = (derecha - izquierda) * (1 + 2 * AIRE_TRES_CUARTOS);
-  let h = (abajo - arriba) * (1 + 2 * AIRE_TRES_CUARTOS);
+  let w = (derecha - izquierda) * (1 + 2 * aire);
+  let h = (abajo - arriba) * (1 + 2 * aire);
   if (w / h > ancho / alto) h = w / (ancho / alto);
   else w = h * (ancho / alto);
   camara.setViewOffset(ancho, alto, (izquierda + derecha) / 2 - w / 2, (arriba + abajo) / 2 - h / 2, w, h);
@@ -126,16 +136,21 @@ export function crearCapturador(): Capturador {
       }
       const vistaCamara = vista === 'lateral' && escena.puertaLateral?.lado === 'izquierdo' ? 'lateral-izquierdo' : vista;
       const camara = crearCamara(vistaCamara, escena.caja, ancho / alto, esRecta(vista) ? reservaAbajo / alto : 0);
-      if (camara instanceof THREE.PerspectiveCamera && actual) ajustarAlRemolque(camara, actual.grupo, ancho, alto);
+      // La 3/4 de delante, con sus cotas de largo, ancho y alto (Iván, 10/12/2026); la de detrás, sin ellas.
+      const conCotas = esRecta(vista) || vista === 'tres-cuartos';
+      const puntosCotas = vista === 'tres-cuartos'
+        ? escena.cotas.filter((c) => c.vistas.includes(vista)).flatMap((c) => [aMundo(c.desde), aMundo(c.hasta)])
+        : [];
+      if (camara instanceof THREE.PerspectiveCamera && actual) ajustarAlRemolque(camara, actual.grupo, ancho, alto, puntosCotas);
       colocarSol(base.sol, escena.caja, vistaCamara);
       renderer.render(base.escena, camara);
       comprobarContexto();
       const png = lienzo.toDataURL('image/png');
-      if (!esRecta(vista)) return { png, ancho, alto, cotas: null, rotulos: [] };
+      if (!conCotas) return { png, ancho, alto, cotas: null, rotulos: [] };
       return {
         png, ancho, alto,
         cotas: cotasVisibles(escena, vista, camara, ancho, alto),
-        rotulos: rotulosVisibles(escena, vista, camara, ancho, alto),
+        rotulos: esRecta(vista) ? rotulosVisibles(escena, vista, camara, ancho, alto) : [],
       };
     },
     liberar() {

@@ -141,7 +141,7 @@ describe("datos del baquetón en la hoja", () => {
       .toEqual(["PAÑOS A CORTAR", "MEDIDA LONA HECHA", "BAQUETÓN"]);
     expect(hoja.banda[2].notas).toEqual(["EN LÍNEA"]);
     const etiquetas = hoja.grupos.flatMap((grupo) => grupo.datos.map((dato) => dato.etiqueta));
-    expect(etiquetas).toEqual(["CLIENTE ESPECÍFICO", "ROTULACIÓN"]);
+    expect(etiquetas).toEqual(["CLIENTE ESPECÍFICO", "REFUERZOS", "ROTULACIÓN"]);
     expect(etiquetas).not.toContain("PERFIL");
     expect(etiquetas).not.toContain("VENTANA");
   });

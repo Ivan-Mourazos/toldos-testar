@@ -795,7 +795,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2604390",
-      "dxf": "3dffc45fbfbd8ffffc3c8e46d76b6ca761fc01eca56c4db118ca7d6cf055b043",
+      "dxf": "3731584c6227b823a705afed1b4fc4d7c30085e5590e1df163fb0cdace0470d5",
       "geometria": "d34b72d5e1c26eb2ff4d6cf1b4babf58021ed92cc091f8212887f71105a11dda",
       "textosFijos": "0877986c372e137de0dc4bc33fd3d0c46997b84099d5d6f31d1c92d5ac04fb74",
       "textos": "b388649eace85fa34434c7722430788f2882f72a5ce61a08c7d12938054ee66c",
@@ -815,7 +815,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2604412",
-      "dxf": "75737b77fe220c1c8f7af9da952c5e9b4c6bd8100e73ae7c9d5ee525f7331123",
+      "dxf": "3d55f6a87b200c1855f02f34b84b02aaa84fc1d96d1d950596212f90c9cf4ab0",
       "geometria": "60ccb7ebecc99810f51d007a5b2f7589eeb51104e43e80f0b8a16f41d58a8137",
       "textosFijos": "ae5255d713ac0ad45a73e5b7dde5aaeab2251ff5b4dc27f8f9d8158b265ebefd",
       "textos": "519d4f52fa86e60b56980b4aeb0246541403fbe8897a290c526d190e528ad408",
@@ -836,7 +836,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2604800",
-      "dxf": "8185c7815eb55182af072f275aecb8db4ff177a7217cb13422f1ae2d148bfb7b",
+      "dxf": "56e10698fc385b49b247695fb8b0fbe27526af2793aacddf7c2142f3554fb743",
       "geometria": "8e62673173bb3b4c66bfcbec153cfe7fb475d867192b0ebea23eaeb8f3d7e128",
       "textosFijos": "6bcba4acf3547e0e0f2a1afafc4472b5d8579e84e6f1ec0ff349d839c4955500",
       "textos": "705971f6abd99ca910c5c799f1dac5d35599db50297e9072c9ff0d128d24b077",
@@ -857,7 +857,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2604802",
-      "dxf": "5ea71d2443a258723a40c9407b2a827da32f01b19ed33719dbd41beb6d6b7ee3",
+      "dxf": "99977d0c51ac836f73d600110d650f1b8b3f7cba55a1aab2116f2f7c724fb0e2",
       "geometria": "71ee4c6c056400e2a2c48319fc662dc1579e37faee198ecf5ed5fa402dd61c38",
       "textosFijos": "b283208ded41e8aa46e80dac2d2c0d0a59c0e96d1e7110033a79a0632afaf3b5",
       "textos": "f6a30932ae1a44b9892b2ec8483d911704fe353cea768d11d234321e454806dc",
@@ -877,7 +877,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2604990",
-      "dxf": "7bff862ffb3f4c84e30d0c2342507c086a69094918025d63120e823aaf3a6d6d",
+      "dxf": "cb7bc9d037577622fac3b1cfa32c7a3e0e7df327bda5aa12232134429a52295d",
       "geometria": "978e78d1b867ad9c499486909070e0c331937e58a3fd50e0d5d6bacec902c1cc",
       "textosFijos": "3207327bdf55e65aef5394f88aa023df674f2b5cb93dfb899317e8b68e3e8cee",
       "textos": "2eebd264ff35b6d3044db9798a0ff56e729c17be2a6b4d220c46e4d9e3fc6e7f",
@@ -897,7 +897,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605000",
-      "dxf": "b9c0ec2cf711b2f3d7e346ff69e762012a1e2c45cb8d8d1ee01e77e43b39a743",
+      "dxf": "7cdba5cd9bcbaca882004214fa64a527b1f0d85a638a3ba65d36482127a74a2d",
       "geometria": "37c4bdf2947401b20f1ada5a3755fe9787278cd26f94e4e32f07708f98d527d1",
       "textosFijos": "958a1db28fa3412ceeb84327fbc5965de1c7715cf26b9cc3346b69e84a3c005c",
       "textos": "09279bbb497f0e3c905da54fe5dcf74f484426aab2a0523b772a0e30d8ecd6cc",
@@ -917,7 +917,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605023",
-      "dxf": "9454d9d1cef50280335332d3201147cbdea08f6ab94b9b1efa5daf51fab068c9",
+      "dxf": "9488715e16aa87694737c08be93fa54579598e4ab7c52e13a5d06e2710b55c71",
       "geometria": "93ac677b53b876bb5cbe96e5dbc677565ae7b1e748c14baaddeb82ffade7d263",
       "textosFijos": "a906ee2c812bb947abfa4188635e3d9ca3f3778867d44e8185fa9a86712502ff",
       "textos": "dc8d53e7ec51b2603f7b1ac3c656885ead713109481a6dc4abcbd23a3ea7a527",
@@ -941,7 +941,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605071",
-      "dxf": "9e044b761f5b0817501d28bf3e30d3dd80e9ca00dacc2314feb3f61a1d612148",
+      "dxf": "9fa11013a2e6b4d8cf836c0169876f49db77e79c19145be0c181adc2f3e39b20",
       "geometria": "9f2bec2d90a40646cd024cc8705f83c3e94b842152eff8c3d6e9185d4ade867f",
       "textosFijos": "26d5372d7dc5c8fc39472c61eb93192fe3f23b6229dcd935cbbe4c6997dc7181",
       "textos": "ffb880b0f49d7af6bcfab45934717874c9c2ed08376cb6452efe4f5acaa72d35",
@@ -964,7 +964,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605078",
-      "dxf": "5eb0d48ca10454201a2761a9be75f50be08a2bdd8b0ba74dbf99d1a4179e5486",
+      "dxf": "f6701bbea59bfd4947706d549fb3fee38ee625d2788b549a244d47f9e603b95b",
       "geometria": "41c1d155d04c82a8e5d788289721f36b939d79d7576d74d52f2a54b78de57cae",
       "textosFijos": "c634debd15d498202914614e0df76759e58dafd25c255cfbfca87d769455c12f",
       "textos": "7cfaba3e6c971cda5b6f5027bbb0464eb2bccd89b8356a4a3af17302ba8c773b",
@@ -997,7 +997,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605079",
-      "dxf": "891e45e3589d84ab419ac2c2fad210cfb4f1afcf9159f0bb99cfdf3e2f1fc9a1",
+      "dxf": "f334fed08a4e460dfc767b8ea9e0e8dd1507e6c49140178e5ba44f844555d266",
       "geometria": "5d088ae80970114cd772b57a106edcdb6f52a389b6413e856a348cf555672d04",
       "textosFijos": "b493cb2535d53f39842da8aef3164b6914dcf800641144e0025c222bac0b38d4",
       "textos": "01eb0329b55faae97f1f34a18fa288d5aafb647b1ebb1deee9de3d8ee8489172",
@@ -1038,7 +1038,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605088",
-      "dxf": "97503e6231494f7d21fb2650fb7e15c41e4f7b730521139479db173fae1bb8f6",
+      "dxf": "17842ab4a6e5e834c6250c8bfff18ddfecd68ae41ee68cb96eff0b6ae1a73dbc",
       "geometria": "d4f39cee8f45b5edb611bd145fbc8bece2c020003b1ae6564c050f2f3ca265f7",
       "textosFijos": "f043f31d72fcd64cd7b72821e79695ad989ad7d64864c8c2e62163137aa62cbc",
       "textos": "d5b00e1ebe4a636e7d9d49ed05efcef82aae5bf73992d9ff520f6301e38e1f1e",
@@ -1160,7 +1160,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605120",
-      "dxf": "8fa511b1a9cfff977265ac77f1f9deab1cf9a8532f33b462bbfec2e4d9cbf24e",
+      "dxf": "d31ed34c794fac33601bd8e15af8d2423f11ab1e8092672e12306bbd64287980",
       "geometria": "6f4a0fc1ddbd0a3cef234ae400d5e09dc546ec7c835f3d5305ff0b591c8398c7",
       "textosFijos": "18f9eb7d636d2a76d6d0495b5c1388b3f8c110a08498900735c9673d454d8543",
       "textos": "0410a922dea33a888cc830ff563826050dda16ef118b01d79b286fd9463500d3",
@@ -1184,7 +1184,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605129",
-      "dxf": "a510c90fb1f45473a97f2bb0f465ce9694a024c57d6f39bf0f99ab137543e8d0",
+      "dxf": "8383d98ef1b6735e49c5d1784921af9adeb8ee898eacc016cb30e8d5f5e5e406",
       "geometria": "d64db1aabd2408e81c16a71734f92cec7e049e49f25470bd7a7ddc464ce91a64",
       "textosFijos": "6d233b04497c2c372677aeaa41f3a1830f95c80d90e42c56a5f38c1692afc35b",
       "textos": "5c55a7ac87e9ad7e62a082d7514ff373f66ee43e603439f1011b64f9ff9d8a42",
@@ -1235,7 +1235,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605132",
-      "dxf": "8559e28daa2a7121cc31d4e1edd3d8ce5cb78ab5c147b4ab9dafe9a58579a0a5",
+      "dxf": "96ed33e96d9f51dbc12727dd2634dfee0338eb7cfed19a1796706861acec25ea",
       "geometria": "52fff80bca17445f374fbf0cd15f6212fd17b2c85391feb7cd831b06cc9cdd9d",
       "textosFijos": "44405b9172c21348bdc7e1028171f40980ceca288aa562edf175fb5cf34e3066",
       "textos": "412bc24cac66e5be2068d85e7e139ed008852a9633dd03575b2c14fcaf6ecf12",
@@ -1286,7 +1286,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605158",
-      "dxf": "89f5ee564241cf2d056304f6df3bcbbb445072e7aee4189b0ce4d24a73ea4fe8",
+      "dxf": "052bff1a0a149b8ce179af03b63eef395af6da0c9b3ef80823df9e3b59449aa5",
       "geometria": "ec9dd85bdbb3cf0f98a319a71c19cbed83a562cb4e61e3ca7166617c32eb8ecf",
       "textosFijos": "11d0d061d44b20c4d86f4ea935e492367365a7acfabe5c1f4d2912dfadb6cc8d",
       "textos": "a76b7c35b72f5686a5686954427739e129a84b292efa29f50c000b03245dfcc6",
@@ -1307,7 +1307,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605192",
-      "dxf": "2cb992826d44524d0e9336e59142214df80521691f85c7fd7af4df1afbf5a0d5",
+      "dxf": "bc9688524ed71b38554df85591c76fe6c675733fc155e8b04a0e033cce774a31",
       "geometria": "a9e8d3b7292c8f57ec2509ae280ce5960e63f3439dd16c052e13a91f23a30ac2",
       "textosFijos": "1cef513aec1e131297eb4cfd74e2c4b13c19a4a7650a3b2235486c825e6625bf",
       "textos": "2c40ab19a928b5563a041d89eba2f87ac241a173eaa3c808b8f101306ae57912",

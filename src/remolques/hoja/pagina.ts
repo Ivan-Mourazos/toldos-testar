@@ -39,6 +39,8 @@ export interface PaginaHojaDatos extends DatosHoja {
   notasVistas: { delante: string; detras: string } | null;
   /** Debajo del MATERIAL: los ML del corte de su lona (Iván, 16/11/2026). "" si no se sabe. */
   metrosCorte: string;
+  /** El dibujo de confección de su presentación del plano (Iván, 10/12/2026); sin él, la hoja de siempre. */
+  dibujoCad?: import("./tipos.ts").DibujoCadHoja | null;
   /** Remolque de ganado: su modelo y cantidad, para pintar el dibujo de la plantilla en vez de las vistas. */
   ganado?: { modelo: string; cantidad: number; medidasCal?: import("../ganado/medidas.ts").MedidasCal };
 }
@@ -160,7 +162,8 @@ function observacionesConSoldadura(elemento: ElementoHoja, observaciones: string
   return [...lineas, LINEA_SOLDADURA].join("\n");
 }
 
-export function paginaHoja(elemento: ElementoHoja, indice: number, total: number, params: CalcParams, revisadoPor = "", metrosCorte = ""): PaginaHojaDatos {
+export function paginaHoja(elemento: ElementoHoja, indice: number, total: number, params: CalcParams, revisadoPor = "", metrosCorte = "",
+  dibujoCad: import("./tipos.ts").DibujoCadHoja | null = null): PaginaHojaDatos {
   // El de ganado no reparte ollaos: van en su dibujo de confección y en el corte.
   if (elemento.tipo === "ganado") {
     return {
@@ -188,5 +191,6 @@ export function paginaHoja(elemento: ElementoHoja, indice: number, total: number
     notasVistas: elemento.tipo === "lona"
       ? { delante: notaRecogida(elemento.input.recogeDelante), detras: notaRecogida(elemento.input.recogeAtras) }
       : null,
+    dibujoCad,
   };
 }

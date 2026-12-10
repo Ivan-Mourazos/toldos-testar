@@ -27,4 +27,15 @@ export interface DatosHojaPedido {
   revisadoPor?: string;
   /** Por versión de elemento, los ML del corte de su lona (hoja/metros-corte.ts). Sin él, la hoja no los pone. */
   metrosCorte?: Record<string, string>;
+  /** Por versión de elemento, el dibujo de confección de su presentación del plano (corte/archivos.js, dibujos). */
+  dibujosCad?: Record<string, DibujoCadHoja>;
+}
+
+/** El dibujo de un remolque tal como se ve en la ventana de su presentación del plano, en SVG (mm de papel). */
+export interface DibujoCadHoja {
+  svg: string;
+  anchoMm: number;
+  altoMm: number;
+  /** De dónde sale: el DWG revisado o el plano que escribe la web. */
+  origen: "dwg" | "web";
 }

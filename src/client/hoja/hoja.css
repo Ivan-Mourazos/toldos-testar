@@ -191,6 +191,113 @@ body {
 .hoja-tabla .hoja-tabla-total { font-weight: 700; width: 12mm; }
 
 .hoja-error { font: 12pt Arial, sans-serif; padding: 10mm; }
+
+/* ── Con el dibujo de confección (Iván, 10/12/2026): datos 68 | vistas 84 | dibujo 121 (+ 2 huecos de 4 = 281). ── */
+.con-cad .hoja-cuerpo { grid-template-columns: 68mm 209mm; }
+/* La banda en una línea por celda deja sitio: el cuerpo (y con él el dibujo) se queda todo el alto que sobra. */
+.con-cad .hoja-cuerpo { flex: 1 1 auto; height: auto; min-height: 0; }
+.hoja-o-partir { overflow: visible; text-overflow: clip; }
+/* Columnas fijas: un texto largo no ensancha la suya ni aprieta las otras (se achica o se parte por los « · »). */
+/* La banda en cajas alineadas con las columnas de debajo: los paños, sobre los datos y las vistas (68 + 4 + 84);
+   la lona hecha y el contorno, sobre el dibujo (121 = 83 + 4 + 34). */
+.con-cad .hoja-banda { border-bottom: 0; gap: 4mm; grid-template-columns: 156mm minmax(0, 1fr) 34mm; padding-bottom: 0; }
+.hoja-dibujo-cad { flex-direction: row; gap: 4mm; height: 100%; min-height: 0; }
+.hoja-columna-vistas { display: flex; flex: none; flex-direction: column; gap: 3mm; width: 84mm; }
+.hoja-cad { display: flex; flex: 1 1 auto; flex-direction: column; margin: 0; min-height: 0; min-width: 0; }
+.hoja-cad figcaption {
+  color: var(--gris);
+  font-size: 6.5pt;
+  font-weight: 600;
+  height: 3.5mm;
+  letter-spacing: 0.08em;
+  line-height: 3.5mm;
+}
+.hoja-cad-marco { flex: 1 1 auto; min-height: 0; outline: 0.2mm solid var(--filete); }
+.hoja-cad-marco svg { display: block; height: 100%; width: 100%; }
+/* Con la columna de vistas más estrecha, el número de una cota del borde puede salir un poco del recuadro: se deja
+   ver entero en vez de cortarlo (sobra el hueco de al lado). */
+.con-cad .hoja-cotas { overflow: visible; }
+/* Columna de datos ordenada (Iván, 10/12/2026): etiquetas de 25 mm (cabe «RECOGE DELANTE») y todos los valores
+   empezando en el mismo sitio, en mayúsculas; el material entero, en dos líneas si hace falta. */
+.con-cad .hoja-dato { align-items: baseline; grid-template-columns: 21mm 1fr; }
+.con-cad .hoja-dato dt { font-size: 6.3pt; line-height: 1.15; padding-top: 0; }
+.con-cad .hoja-dato dd { font-size: 8pt; text-transform: uppercase; }
+.con-cad .hoja-material-entero { font-size: 8.5pt; line-height: 1.2; overflow-wrap: anywhere; }
+/* Cada grupo en su caja, con el título en una banda y un dato por fila, como una lista (Iván, 10/12/2026: «cajas con
+   sus datos en modo lista»). En gris claro y filetes finos: se imprime en blanco y negro. */
+.con-cad .hoja-columna { border-right: 0; padding-right: 0; }
+.con-cad .hoja-columna .hoja-grupo { border: 0.25mm solid var(--filete); border-radius: 1mm; margin-bottom: 2.5mm; overflow: hidden; }
+.con-cad .hoja-columna .hoja-grupo > .hoja-rotulo {
+  background: #ececec;
+  border-bottom: 0.2mm solid var(--filete);
+  color: var(--tinta);
+  margin: 0;
+  padding: 0.9mm 1.8mm;
+}
+.con-cad .hoja-grupo dl { padding: 0 1.8mm; }
+.con-cad .hoja-dato { border-bottom: 0.15mm solid #d6d6d6; margin: 0; padding: 1mm 0; }
+.con-cad .hoja-dato:last-child { border-bottom: 0; }
+.con-cad .hoja-columna .hoja-grupo > p,
+.con-cad .hoja-columna .hoja-grupo > ol { margin: 0; padding: 1.2mm 1.8mm; }
+.con-cad .hoja-columna .hoja-grupo > p + p { padding-top: 0; }
+
+/* La misma caja en toda la hoja (Iván, 10/12/2026: «el mismo tipo de cajas en todo el planteamiento e intenta
+   alinear»): banda de arriba, vistas, dibujo y tablas. */
+.con-cad .hoja-celda,
+.con-cad .hoja-vista,
+.con-cad .hoja-cad,
+.con-cad .hoja-tabla-bloque { border: 0.25mm solid var(--filete); border-radius: 1mm; overflow: hidden; }
+.con-cad .hoja-celda > .hoja-rotulo,
+.con-cad .hoja-vista figcaption,
+.con-cad .hoja-cad figcaption,
+.con-cad .hoja-tabla-bloque > .hoja-rotulo {
+  background: #ececec;
+  border-bottom: 0.2mm solid var(--filete);
+  color: var(--tinta);
+  font-size: 6.5pt;
+  font-weight: 600;
+  height: auto;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  margin: 0;
+  padding: 0.9mm 1.8mm;
+}
+/* Banda: cada celda, caja; su contenido con el mismo margen que las demás. */
+.con-cad .hoja-celda { padding: 0; }
+.con-cad .hoja-celda + .hoja-celda { border-left: 0.25mm solid var(--filete); }
+.con-cad .hoja-celda > :not(.hoja-rotulo) { padding: 0 1.8mm; }
+.con-cad .hoja-celda > :nth-child(2) { padding-top: 1mm; }
+.con-cad .hoja-celda > :last-child { padding-bottom: 1mm; }
+/* Las vistas no recortan lo que sobresale: el número de una cota del borde tiene que verse entero. */
+.con-cad .hoja-vista { overflow: visible; }
+.con-cad .hoja-vista figcaption { border-radius: 1mm 1mm 0 0; }
+/* Vistas y dibujo: el recuadro es la caja; dentro, la imagen sin su filete. */
+.con-cad .hoja-vista-marco,
+.con-cad .hoja-cad-marco { outline: 0; }
+/* Las tres columnas acaban a la misma altura: la última caja de cada una llega hasta abajo. */
+.con-cad .hoja-columna { display: flex; flex-direction: column; }
+.con-cad .hoja-columna .hoja-grupo { flex: none; }
+/* Crece hasta abajo pero no encoge: si no caben las observaciones, desborda la columna y se ve (HojaPedido.tsx). */
+.con-cad .hoja-columna .hoja-grupo:last-child { flex: 1 0 auto; margin-bottom: 0; }
+.con-cad .hoja-columna-vistas { height: 100%; }
+.con-cad .hoja-columna-vistas > .hoja-vista:last-child { display: flex; flex: 1 1 auto; flex-direction: column; }
+.con-cad .hoja-columna-vistas > .hoja-vista:last-child .hoja-vista-marco { margin-block: auto; }
+/* Cabecera también en cajas (Iván, 10/12/2026: «revisa la zona de datos de arriba por si podemos poner caja»): el logo
+   y el cliente sobre los paños (34 + 4 + 118 = 156) y el pedido sobre el dibujo (121). */
+.con-cad .hoja-cabecera { align-items: stretch; border-bottom: 0; gap: 4mm; grid-template-columns: 34mm 118mm 121mm; padding-bottom: 0; }
+.con-cad .hoja-logo { align-self: center; }
+.con-cad .hoja-cabecera > div:not(.hoja-logo) { border: 0.25mm solid var(--filete); border-radius: 1mm; overflow: hidden; }
+.con-cad .hoja-cabecera > div:not(.hoja-logo) > .hoja-rotulo {
+  background: #ececec;
+  border-bottom: 0.2mm solid var(--filete);
+  color: var(--tinta);
+  margin: 0;
+  padding: 0.9mm 1.8mm;
+}
+.con-cad .hoja-cabecera .hoja-cab-grande { margin: 0; padding: 1mm 1.8mm 0.6mm; }
+.con-cad .hoja-cabecera .hoja-cab-datos { padding: 0 1.8mm 1mm; }
+/* Tablas: en su caja, sin las rayas gruesas de arriba y abajo. */
+.con-cad .hoja-tabla { border-bottom: 0; border-top: 0; }
 /* Remolque de ganado: el dibujo de su plantilla ocupa el sitio de las vistas, en negro sobre blanco. */
 .hoja-ganado .hoja-cuerpo { height: 148mm; }
 .hoja-dibujo-ganado { min-height: 0; }
@@ -206,3 +313,19 @@ body {
 .hoja-dibujo-ganado .gan-cota line { stroke: #1f5f99; stroke-width: 0.6; }
 .hoja-dibujo-ganado .gan-cota text { fill: #1f5f99; font-size: 7px; }
 .hoja-dibujo-ganado .gan-texto { fill: #111; }
+/* Tablas de ollaos y ganchos solo bajo las vistas y el dibujo (Iván, 10/12/2026: «compacta la tabla de los ollaos para
+   tener espacio para las observaciones»): la columna de datos baja hasta el final y las observaciones crecen. */
+.hoja-derecha { display: flex; flex-direction: column; gap: 2mm; min-height: 0; min-width: 0; }
+.hoja-derecha > .hoja-dibujo-cad { flex: 1 1 auto; height: auto; }
+.hoja-derecha > .hoja-tabla-bloque { flex: none; }
+/* Nombre de fila más estrecho (dos líneas si es de ganchos «medido al revés») para que quepan los números. */
+.con-cad .hoja-tabla .hoja-tabla-nombre { font-size: 6.5pt; line-height: 1.1; white-space: normal; width: 56mm; }
+.con-cad .hoja-tabla .hoja-tabla-total { width: 10mm; }
+.con-cad .hoja-tabla th,
+.con-cad .hoja-tabla td { padding: 0.4mm 0.3mm; }
+/* El logo, del alto de las cajas de cliente y pedido (Iván, 10/12/2026: «ajusta el logo al alto de las tablas de datos»). */
+.con-cad .hoja-logo { align-self: stretch; position: relative; }
+/* Fuera del flujo: la imagen no estira la cabecera, se adapta a lo que miden las cajas. */
+.con-cad .hoja-logo img { height: 100%; inset: 0; object-fit: contain; object-position: left center; position: absolute; width: 100%; }
+/* La columna no crece con las observaciones: se recorta y HojaPedido.tsx la ve desbordar y baja la letra un punto. */
+.con-cad .hoja-columna { min-height: 0; }

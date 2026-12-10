@@ -308,7 +308,8 @@ export function escribirDxfPlano(plano, cabecera) {
     + (plano.presentacion.lineas ?? []).map(puntos => papel('LWPOLYLINE', 8, 'AcDbPolyline', ` 90\n     ${puntos.length}\n 70\n     0\n 43\n0.0\n${puntos.map(([x, y]) => ` 10\n${n(x)}\n 20\n${n(y)}\n`).join('')}`)).join('') : caj
     + papel('LWPOLYLINE', 8, 'AcDbPolyline', ` 90\n     2\n 70\n     0\n 43\n0.0\n${r.raya.map(([x, y]) => ` 10\n${n(x)}\n 20\n${n(y)}\n`).join('')}`)
     + papel('TEXT', 7, 'AcDbText', ` 10\n${n(rc.x0)}\n 20\n${n(rc.y1 + 2)}\n 30\n0.0\n 40\n${n(Math.min(2.2, (rc.x1 - rc.x0) / anchoArial(cabecera.tituloCorte || 'CORTE', 1)))}\n  1\n${cabecera.tituloCorte || 'CORTE'}\n  7\narial\n100\nAcDbText\n`);
-  const insercion = textosPapel(cajetin, repartos[0], hojas[0]);
+  // Una presentación solo con el dibujo (remolques: va entera a la hoja de taller, que ya lleva la cabecera) va sin cajetín.
+  const insercion = textosPapel(plano.sinCajetin ? '' : cajetin, repartos[0], hojas[0]);
   // Las demás hojas: solo lo del papel de la plantilla, con sus ventanas y su cajetín.
   const sinReactores = (t) => t.replace(/102\n\{ACAD_[A-Z]+\n(?:3[36]0\n[0-9A-F]+\n)*102\n\}\n/g, '').replace(/\n360\n[0-9A-F]+\n/g, '\n');
   const handleDe = (t) => /\n {2}5\n([0-9A-F]+)\n/.exec(t)?.[1];
@@ -317,7 +318,7 @@ export function escribirDxfPlano(plano, cabecera) {
   const papelHojas = hojas.slice(1).map((h, i) => {
     const vs = ventanasDe(h, repartos[i + 1]);
     return procesar(trozos.filter(t => delPapel.has(handleDe(t))), vs).join('') + ventanasExtra(vs).join('')
-      + textosPapel(insertarCajetin(PAPEL, valoresCajetin(h)), repartos[i + 1], h);
+      + textosPapel(plano.sinCajetin ? '' : insertarCajetin(PAPEL, valoresCajetin(h)), repartos[i + 1], h);
   });
 
   // Dibujo en el modelo.
@@ -479,10 +480,13 @@ export function geometriaCota(c) {
     : !c.posicionTexto && ancho < b - a - 2 * e.flecha;
   const tt = cabe ? c.d : c.d + (v ? -1 : 1) * e.texto * 0.8;
   const [tx, ty] = c.posicionTexto ?? xy(medio, tt);
+  // `fija`: líneas de referencia de largo fijo (DIMFXL), cortas junto a la línea de cota en vez de llegar hasta lo
+  // medido (escaleras de ollaos de remolques; Iván, 09/12/2026).
   const referencias = [[s1, t1], [s2, t2]].flatMap(([s, t]) => {
     if (Math.abs(c.d - t) <= SEPARA_COTA) return [];
     const signo = Math.sign(c.d - t);
-    return [[xy(s, c.d + signo * e.prolonga), xy(s, t + signo * SEPARA_COTA)]];
+    const desde = c.fija && Math.abs(c.d - t) > c.fija + SEPARA_COTA ? c.d - signo * c.fija : t + signo * SEPARA_COTA;
+    return [[xy(s, c.d + signo * e.prolonga), xy(s, desde)]];
   });
   const bases = cabe
     ? [[xy(a + e.flecha, c.d), xy(posicionS - ancho / 2, c.d)], [xy(posicionS + ancho / 2, c.d), xy(b - e.flecha, c.d)]]
@@ -520,7 +524,10 @@ function cotaDxf(c, numero, nuevo, ent) {
   const entidad = ent('DIMENSION', c.capa, 'AcDbDimension', `280\n     0\n  2\n${nombre}\n 10\n${n(dx)}\n 20\n${n(dy)}\n 30\n0.0\n 11\n${n(tx)}\n 21\n${n(ty)}\n 31\n0.0\n 70\n    ${(c.alineada ? 33 : 32) + (c.posicionTexto ? 128 : 0)}\n 71\n     5\n 42\n${n(mide)}\n${override}${c.giroTexto != null ? ` 53\n${n((c.giroTexto - (v ? 90 : 0) + 360) % 360)}\n` : c.textoHorizontal ? ' 53\n270.0\n' : c.textoGirado ? ' 53\n180.0\n' : ''}  3\n${c.estilo ?? 'XERAL'}\n100\nAcDbAlignedDimension\n 13\n${n(c.x1)}\n 23\n${n(c.y1)}\n 33\n0.0\n 14\n${n(c.x2)}\n 24\n${n(c.y2)}\n 34\n0.0\n${c.alineada ? '' : `${v ? ' 50\n90.0\n' : ''}100\nAcDbRotatedDimension\n`}`);
   const registroTabla = `  0\nBLOCK_RECORD\n  5\n${registro}\n330\n1\n100\nAcDbSymbolTableRecord\n100\nAcDbBlockTableRecord\n  2\n${nombre}\n340\n0\n 70\n     0\n280\n     1\n281\n     0\n`;
   // DIMTXT por entidad: el CAD conserva la altura al regenerar la cota, sin alterar su estilo compartido.
-  const altura = c.alturaTexto == null ? '' : `1001\nACAD\n1000\nDSTYLE\n1002\n{\n1070\n140\n1040\n${n(c.alturaTexto)}\n1002\n}\n`;
+  // Con `fija`, DIMFXLON (290) y DIMFXL (49) por entidad, para que el CAD la regenere igual.
+  const variables = (c.alturaTexto == null ? '' : `1070\n140\n1040\n${n(c.alturaTexto)}\n`)
+    + (c.fija ? `1070\n290\n1070\n1\n1070\n49\n1040\n${n(c.fija)}\n` : '');
+  const altura = variables ? `1001\nACAD\n1000\nDSTYLE\n1002\n{\n${variables}1002\n}\n` : '';
   return { entidad: entidad + altura, bloque, registro: registroTabla };
 }
 

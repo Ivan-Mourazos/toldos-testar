@@ -5,6 +5,7 @@ import type { CapturaVista, VistaHoja } from '../remolques/render/captura';
 import { CapaCotasHoja } from './CapaCotasHoja';
 import { DibujoGanado } from '../remolques/DibujoGanado';
 import { tamanoVista } from './medidas';
+import type { DibujoCadHoja } from '../../remolques/hoja/tipos.ts';
 
 // Una hoja de taller (A4 apaisado) de un elemento del pedido. Mismo contenido y orden que la hoja
 // de la web vieja, con el dibujo nuevo: arriba las dos 3/4 sin cotas, abajo las vistas rectas con
@@ -25,8 +26,8 @@ function DatoCabecera({ etiqueta, valor }: { etiqueta: string; valor: string }) 
   return <div className="hoja-cab-dato"><span>{etiqueta}</span><strong>{valor}</strong></div>;
 }
 
-function Vista({ vista, captura, nivel, nota }: { vista: VistaHoja; captura: CapturaVista | null; nivel: NivelVistas; nota: string | null }) {
-  const { ancho, alto } = tamanoVista(vista, nivel);
+function Vista({ vista, captura, nivel, nota, conDibujo = false }: { vista: VistaHoja; captura: CapturaVista | null; nivel: NivelVistas; nota: string | null; conDibujo?: boolean }) {
+  const { ancho, alto } = tamanoVista(vista, nivel, conDibujo);
   return (
     // El nombre va encima del recuadro, fuera: dentro pisaba los rótulos DELANTE / DETRÁS.
     <figure className={`hoja-vista hoja-vista-${vista}`} style={{ width: `${ancho}mm` }}>
@@ -41,6 +42,22 @@ function Vista({ vista, captura, nivel, nota }: { vista: VistaHoja; captura: Cap
         {/* La recogida de esa cara, en la franja que la captura deja libre al pie (Iván, 30/09/2026). */}
         {nota && <p className="hoja-vista-nota hoja-una-linea" data-letra-minima="6">{nota}</p>}
       </div>
+    </figure>
+  );
+}
+
+/** Cada número con su unidad, sin partir («0 CM», «DE 5 CM»): en la columna estrecha se partían. */
+const sinPartirMedidas = (texto: string) => texto.replace(/(\d) (?=(CM|MM|ML|M)\b)/gi, '$1\u00a0').replace(/ \u00d7 /g, '\u00a0\u00d7\u00a0');
+
+/** El SVG del plano, estirado a su recuadro (conserva la proporción: «meet»). */
+const svgAjustado = (svg: string) => svg.replace(/<svg([^>]*?) width="[^"]*" height="[^"]*"/, '<svg$1 width="100%" height="100%"');
+
+/** El dibujo de confección del remolque, tal como está en su presentación del plano (Iván, 10/12/2026). */
+function DibujoCad({ dibujo }: { dibujo: DibujoCadHoja }) {
+  return (
+    <figure className="hoja-cad">
+      <figcaption>DIBUJO DE CONFECCIÓN</figcaption>
+      <div className="hoja-cad-marco" dangerouslySetInnerHTML={{ __html: svgAjustado(dibujo.svg) }} />
     </figure>
   );
 }
@@ -80,10 +97,20 @@ export function PaginaHoja({ pagina, vistas }: { pagina: PaginaHojaDatos; vistas
   const { cabecera } = pagina;
   const nivel = nivelVistas(pagina);
   const nota = (v: VistaHoja) => (v === 'delante' ? pagina.notasVistas?.delante : v === 'detras' ? pagina.notasVistas?.detras : null) ?? null;
-  const vista = (v: VistaHoja) => <Vista vista={v} captura={vistas?.[v] ?? null} nivel={nivel} nota={nota(v)} />;
+  const conDibujo = Boolean(pagina.dibujoCad) && !pagina.ganado;
+  const vista = (v: VistaHoja) => <Vista vista={v} captura={vistas?.[v] ?? null} nivel={nivel} nota={nota(v)} conDibujo={conDibujo} />;
   const observaciones = lineasObservaciones(pagina.observaciones === '—' ? '' : pagina.observaciones);
+  const tablas = (
+    <>
+      {/* Sin ollaos, dicho: que nadie piense que falta la tabla. El de ganado los lleva en su dibujo. */}
+      {pagina.ollaos.filas.length > 0 ? <Tabla tabla={pagina.ollaos} /> : !pagina.ganado && (
+        <section className="hoja-tabla-bloque"><strong className="hoja-cab-grande">{pagina.ollaos.titulo}</strong></section>
+      )}
+      {pagina.ganchos && <Tabla tabla={pagina.ganchos} />}
+    </>
+  );
   return (
-    <article className={`hoja-pagina${['', ' con-ganchos', ' vistas-minimas'][nivel]}${pagina.ganado ? ' hoja-ganado' : ''}`} data-titulo={pagina.titulo}>
+    <article className={`hoja-pagina${['', ' con-ganchos', ' vistas-minimas'][nivel]}${pagina.ganado ? ' hoja-ganado' : ''}${conDibujo ? ' con-cad' : ''}`} data-titulo={pagina.titulo}>
       <header className="hoja-cabecera">
         <div className="hoja-logo"><img src="/logo-tgm-transparent.png" alt="TGM" /></div>
         <div>
@@ -110,7 +137,13 @@ export function PaginaHoja({ pagina, vistas }: { pagina: PaginaHojaDatos; vistas
         {pagina.banda.map((celda) => (
           <div key={celda.titulo} className="hoja-celda">
             <span className="hoja-rotulo">{celda.titulo}</span>
-            {celda.lineas.map((linea, i) => <strong key={i} className="hoja-celda-linea">{linea}</strong>)}
+            {conDibujo ? (
+              // Con el dibujo, cada celda en una línea (Iván, 10/12/2026: «algunos cogen en una línea»): el hueco que
+              // deja la banda es para el dibujo. Si ni con la letra a 9 pt cabe, parte solo por los « · ».
+              <strong className="hoja-celda-linea hoja-una-linea hoja-o-partir" data-letra-minima="9">
+                {celda.lineas.map((l) => l.replace(/ /g, '\u00a0')).join(' · ')}
+              </strong>
+            ) : celda.lineas.map((linea, i) => <strong key={i} className="hoja-celda-linea">{linea}</strong>)}
             {celda.notas.map((nota, i) => <span key={i} className="hoja-celda-nota">{nota}</span>)}
           </div>
         ))}
@@ -125,7 +158,7 @@ export function PaginaHoja({ pagina, vistas }: { pagina: PaginaHojaDatos; vistas
                 {grupo.datos.map((dato) => (
                   <div key={dato.etiqueta} className="hoja-dato">
                     <dt>{dato.etiqueta}</dt>
-                    <dd>{dato.valores.map((valor, i) => <span key={i}>{valor}</span>)}</dd>
+                    <dd>{dato.valores.map((valor, i) => <span key={i}>{conDibujo ? sinPartirMedidas(valor) : valor}</span>)}</dd>
                   </div>
                 ))}
               </dl>
@@ -134,7 +167,10 @@ export function PaginaHoja({ pagina, vistas }: { pagina: PaginaHojaDatos; vistas
           <div className="hoja-grupo">
             <span className="hoja-rotulo">MATERIAL</span>
             {/* En una línea: si no cabe, la letra baja hasta 7 pt y, si ni así, «…» (HojaPedido.tsx). */}
-            <p className="hoja-material hoja-una-linea" data-letra-minima="7">{pagina.material}</p>
+            {/* Con el dibujo, el material entero en dos líneas si hace falta: cortado con «…» se perdía (Iván, 10/12/2026). */}
+            {conDibujo
+              ? <p className="hoja-material hoja-material-entero">{pagina.material}</p>
+              : <p className="hoja-material hoja-una-linea" data-letra-minima="7">{pagina.material}</p>}
             {/* Debajo, en una línea, los ML del corte de su lona (Iván, 16/11/2026). */}
             {pagina.metrosCorte && <p className="hoja-material hoja-una-linea" data-letra-minima="7">{pagina.metrosCorte}</p>}
           </div>
@@ -153,6 +189,20 @@ export function PaginaHoja({ pagina, vistas }: { pagina: PaginaHojaDatos; vistas
         {/* El de ganado no tiene vistas 3D: el dibujo de confección de su plantilla. */}
         {pagina.ganado ? (
           <div className="hoja-dibujo hoja-dibujo-ganado"><DibujoGanado modelo={pagina.ganado.modelo} medidas={pagina.ganado.medidasCal} cantidad={pagina.ganado.cantidad} compacto /></div>
+        ) : conDibujo && pagina.dibujoCad ? (
+          // Con el dibujo de confección: las vistas con sus medidas en una columna y el dibujo, el resto del cuerpo.
+          // Las tablas, debajo y solo a ese ancho: la columna de datos baja hasta el final de la hoja y las
+          // observaciones largas tienen sitio (Iván, 10/12/2026: «compacta la tabla de los ollaos»).
+          <div className="hoja-derecha">
+            <div className="hoja-dibujo hoja-dibujo-cad">
+              <div className="hoja-columna-vistas">
+                <div className="hoja-fila">{vista('delante')}{vista('detras')}</div>
+                {vista('lateral')}
+              </div>
+              <DibujoCad dibujo={pagina.dibujoCad} />
+            </div>
+            {tablas}
+          </div>
         ) : (
           <div className="hoja-dibujo">
             <div className="hoja-fila">{vista('tres-cuartos')}{vista('tres-cuartos-detras')}</div>
@@ -161,11 +211,7 @@ export function PaginaHoja({ pagina, vistas }: { pagina: PaginaHojaDatos; vistas
         )}
       </section>
 
-      {/* Sin ollaos, dicho: que nadie piense que falta la tabla. El de ganado los lleva en su dibujo. */}
-      {pagina.ollaos.filas.length > 0 ? <Tabla tabla={pagina.ollaos} /> : !pagina.ganado && (
-        <section className="hoja-tabla-bloque"><strong className="hoja-cab-grande">{pagina.ollaos.titulo}</strong></section>
-      )}
-      {pagina.ganchos && <Tabla tabla={pagina.ganchos} />}
+      {!conDibujo && tablas}
     </article>
   );
 }

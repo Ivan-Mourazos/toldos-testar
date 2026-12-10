@@ -51,6 +51,24 @@ const MINIMAS: Record<VistaHoja, MedidaMm> = {
   lateral: { ancho: 101, alto: 31 },
 };
 
-export function tamanoVista(vista: VistaHoja, nivel: NivelVistas): MedidaMm {
+/** Con el dibujo de confección (Iván, 10/12/2026): las tres vistas rectas en una columna de 84 mm entre los datos y el
+ *  dibujo (arriba delante y detrás, una al lado de otra; debajo la lateral), con sus cotas; sin 3/4 («en vez de la 3/4,
+ *  las tres: lado, delante y atrás»). Caben en el cuerpo de siempre (113, 89 y 81 mm: dos filas, un hueco de 3 y dos
+ *  nombres de 3,5). hoja.css: `.con-cad`. */
+export const ANCHO_COLUMNA_VISTAS_MM = 84;
+const ANCHO_CARA_MM = (ANCHO_COLUMNA_VISTAS_MM - 3) / 2;
+const CON_DIBUJO: Record<NivelVistas, { caras: number; lateral: number }> = {
+  0: { caras: 48, lateral: 44 },
+  1: { caras: 38, lateral: 34 },
+  2: { caras: 34, lateral: 30 },
+};
+
+export function tamanoVista(vista: VistaHoja, nivel: NivelVistas, conDibujo = false): MedidaMm {
+  if (conDibujo) {
+    const altos = CON_DIBUJO[nivel];
+    if (vista === 'lateral') return { ancho: ANCHO_COLUMNA_VISTAS_MM, alto: altos.lateral };
+    // Las 3/4 no salen en esta hoja: se capturan pequeñas.
+    return { ancho: ANCHO_CARA_MM, alto: vista === 'delante' || vista === 'detras' ? altos.caras : 30 };
+  }
   return [NORMAL, CON_GANCHOS, MINIMAS][nivel][vista];
 }

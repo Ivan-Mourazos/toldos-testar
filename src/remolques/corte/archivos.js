@@ -6,6 +6,7 @@ import { generarCorteRemolques } from './index.js';
 import { elementosSinOf, exigirOfsCorte } from './of.js';
 import { OF_STOCK_POR_DEFECTO } from '../../ofStockSacos.js';
 import { cortesDelDxf } from '../../cadPaginas/cortesDxf.ts';
+import { renderizarPaginasDxf } from '../../cadPaginas/renderDxfSvg.ts';
 
 // El plano se guarda para revisar. El DXF se prepara aparte para descargarlo o enviarlo con su botón.
 // `aprovecharStock`: llenar los huecos del corte con sacos y tiras de refuerzo de stock. Apagado de entrada
@@ -68,6 +69,30 @@ export function crearCorteRemolques({ ajustes, oda, aprovecharStock = false, ofS
     }
   }
 
+  // El dibujo de cada remolque para su hoja de taller (Iván, 10/12/2026): la presentación de cada lona o baquetón
+  // (una por remolque, con su OF al final del nombre), recortada a su ventana. Del DWG revisado si lo hay, con lo
+  // que se haya cambiado a mano en ZWCAD; si no se puede leer o no trae presentaciones por remolque (los planos de
+  // antes), del plano que escribe la web. Por OF.
+  async function dibujos(pedido, rutaRevisada) {
+    const porOf = (dxf, origen) => {
+      /** @type {Record<string, import('../hoja/tipos.ts').DibujoCadHoja>} */
+      const salida = {};
+      for (const p of renderizarPaginasDxf(dxf, { soloVentana: true })) {
+        const of = /(\d{7})\s*$/.exec(p.nombre)?.[1];
+        if (of) salida[of] = { svg: p.svg, anchoMm: p.anchoMm, altoMm: p.altoMm, origen };
+      }
+      return salida;
+    };
+    if (rutaRevisada) {
+      try {
+        const revisado = porOf(await leer(rutaRevisada), 'dwg');
+        if (Object.keys(revisado).length) return revisado;
+      } catch { /* sin el DWG, el de la web */ }
+    }
+    const { archivo } = await generar(pedido);
+    return archivo?.plano?.dxf ? porOf(archivo.plano.dxf, 'web') : {};
+  }
+
   // Para la pantalla: lo que se va a cortar, sin los archivos (las entidades en mm, para dibujarlo).
   async function vista(pedido) {
     const { cortes, aMano, avisosStock, archivo } = await generar(pedido);
@@ -105,5 +130,5 @@ export function crearCorteRemolques({ ajustes, oda, aprovecharStock = false, ofS
     return (await generar(pedido)).archivo?.plano?.dxf ?? null;
   }
 
-  return { preparar, prepararDxf, escribir, vista, leer, leerContenido, planoDxf };
+  return { preparar, prepararDxf, escribir, vista, leer, leerContenido, planoDxf, dibujos };
 }

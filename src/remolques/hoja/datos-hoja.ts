@@ -87,21 +87,17 @@ export function hojaLona(i: LonaInput, r: LonaResult): CuerpoHoja {
         titulo: "MEDIDA LONA HECHA",
         lineas: [
           `${fmt(r.lonaHecha.largo)} × ${fmt(r.lonaHecha.ancho)}`,
-          // Con la delantera a la línea por arriba (AR2605589) va en la misma línea que el alto, como la
-          // trasera: en la banda solo caben tres renglones y una línea más desbordaba la hoja.
+          // Solo las medidas, sin «a la línea por arriba» (Iván, 10/12/2026: «no hace falta tanto detalle»): eso se ve
+          // en las vistas de delante y detrás, con lo que baja de más acotado.
           ...(aguasLongitudinales(i)
             ? [`ALTO CENTRO ${fmt(i.altoDelante)}`, delanteraHoja > 0
-              ? `EXTREMOS ${fmt(i.altoDelante - (i.aguas ?? 0))} · DELANTERA ${fmt(delanteraHoja)} A LA LÍNEA POR ARRIBA`
+              ? `EXTREMOS ${fmt(i.altoDelante - (i.aguas ?? 0))} · DEL. ${fmt(delanteraHoja)}`
               : `EXTREMOS ${fmt(i.altoDelante - (i.aguas ?? 0))}`]
             : [delanteraHoja > 0
-            ? i.traseraPorArriba && altoAtras !== i.altoDelante
-              ? `ALTO ${fmt(i.altoDelante)} · DELANTERA ${fmt(delanteraHoja)} Y TRASERA ${fmt(altoAtras)} A LA LÍNEA POR ARRIBA`
-              : `ALTO ${fmt(i.altoDelante)} · DELANTERA ${fmt(delanteraHoja)} A LA LÍNEA POR ARRIBA`
+            ? `ALTO ${fmt(i.altoDelante)} · DEL. ${fmt(delanteraHoja)} / TRAS. ${fmt(altoAtras)}`
             : altoAtras === i.altoDelante
             ? `ALTO ${fmt(i.altoDelante)}`
-            : i.traseraPorArriba
-              ? `ALTO ${fmt(i.altoDelante)} · TRASERA ${fmt(altoAtras)} A LA LÍNEA POR ARRIBA`
-              : `ALTO ${fmt(i.altoDelante)} DEL. / ${fmt(altoAtras)} TRAS.`]),
+            : `ALTO ${fmt(i.altoDelante)} DEL. / ${fmt(altoAtras)} TRAS.`]),
         ],
         notas: sesgado ? [`ANCHO ${fmt(i.ancho)} DEL. / ${fmt(i.anchoAtras!)} TRAS.`] : [],
       },
@@ -174,6 +170,9 @@ export function hojaBaqueton(i: BaquetonInput, r: BaquetonResult): CuerpoHoja {
         titulo: "ACABADOS",
         datos: [
           { etiqueta: "CLIENTE ESPECÍFICO", valores: [oRaya(i.clienteEspecifico)] },
+          // Los refuerzos de esquina, como en el corte (src/remolques/corte/index.js): lo marcado en el formulario o, sin
+          // marcar, sí para PAMILAKAN (Iván, 10/12/2026: «los baquetones con refuerzos no se indican en el PDF»).
+          { etiqueta: "REFUERZOS", valores: [(i.refuerzosEsquinas ?? /PAMILAKAN/i.test(i.cabecera?.cliente ?? "")) ? "SÍ · EN LAS ESQUINAS" : "NO"] },
           { etiqueta: "ROTULACIÓN", valores: [siNo(i.rotulacion)] },
         ],
       },

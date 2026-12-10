@@ -19,10 +19,13 @@ export function ajustarUnaLinea(raiz: ParentNode) {
   for (const el of Array.from(raiz.querySelectorAll<HTMLElement>('.hoja-una-linea'))) {
     const max = parseFloat(getComputedStyle(el).fontSize) * 0.75; // px → pt
     const min = Number(el.dataset.letraMinima ?? max);
-    const { pt } = letraQueCabe((prueba) => {
+    const { pt, cabe } = letraQueCabe((prueba) => {
       el.style.fontSize = `${prueba}pt`;
       return el.scrollWidth;
     }, el.clientWidth, max, Math.min(min, max));
     el.style.fontSize = `${pt}pt`;
+    // `.hoja-o-partir`: si ni con el mínimo cabe, en vez de cortarlo con «…» se parte en varias líneas (por donde
+    // deja: los espacios de dentro de cada dato van sin partir).
+    if (!cabe && el.classList.contains('hoja-o-partir')) el.style.whiteSpace = 'normal';
   }
 }

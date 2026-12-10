@@ -90,7 +90,7 @@ describe('cabezas a la línea por arriba, independientes', () => {
     expect(textos('detras')).toContain('97');
     expect(textos('lateral')).toEqual(expect.arrayContaining(['97']));
     expect(escena.cotas.map(c => c.texto).filter(t => /,/.test(t) && /^(79|96|62)/.test(t))).toEqual([]);
-    expect(hojaLona(el.input, el.result).banda[1].lineas[1]).toBe('ALTO 97 · DELANTERA 80 A LA LÍNEA POR ARRIBA');
+    expect(hojaLona(el.input, el.result).banda[1].lineas[1]).toBe('ALTO 97 · DEL. 80 / TRAS. 97');
   });
 
   it('AR2605589: en el corte la delantera acota 80 y la trasera 97, y cada número es lo que mide', () => {
@@ -102,7 +102,8 @@ describe('cabezas a la línea por arriba, independientes', () => {
       .filter((r) => r.tipo === 'DIMENSION');
     // Nunca un texto encima de la medida (salía 97 en una de 80 y 0 en una de 97).
     expect(dims.filter((r) => valor(r, 1) != null)).toEqual([]);
-    const altos = dims.filter((r) => valor(r, 8) === 'cotas' && numero(r, 13) === numero(r, 14))
+    // Con la caja abierta las cabezas van giradas: el alto es una cota vertical u horizontal según la pieza.
+    const altos = dims.filter((r) => valor(r, 8) === 'cotas' && (numero(r, 13) === numero(r, 14) || numero(r, 23) === numero(r, 24)))
       .map((r) => Math.round(numero(r, 42) * 10) / 10);
     expect(altos).toEqual(expect.arrayContaining([80, 97]));
   });
@@ -133,7 +134,7 @@ describe('cabezas a la línea por arriba, independientes', () => {
     const el = preparar({ delanteraPorArriba: true, delanteraRecorte: 17, traseraPorArriba: true, altoAtras: 83 });
     const hoja = hojaLona(el.input, el.result);
     expect(hoja.banda[1].lineas.join(' ')).toContain('ALTO 87');
-    expect(hoja.banda[1].lineas).toEqual(['185 × 121', 'ALTO 87 · DELANTERA 70 Y TRASERA 83 A LA LÍNEA POR ARRIBA']);
+    expect(hoja.banda[1].lineas).toEqual(['185 × 121', 'ALTO 87 · DEL. 70 / TRAS. 83']);
   });
 
   it('las orejas y las correas del dibujo empiezan con el paño delantero, 17 cm sobre la base', () => {

@@ -106,9 +106,10 @@ describe('puerta lateral en el corte y plano de lona alta', () => {
     const plano = leerPlanoTexto(con.archivo.plano.dxf).modelo.filter(p => p.tipo === 'texto').map(p => p.valor);
     expect(plano).toEqual(expect.arrayContaining([
       'PUERTA LATERAL CON VELCRO',
-      'DOS SOLAPAS TERMINADAS DE 44 × 11,5 CM · DOBLAR 0,5 CM ALREDEDOR',
-      expect.stringContaining('COSER A LA PUERTA Y PEGAR EN LA LONA'),
-      expect.stringContaining('COSER A LA LONA Y PEGAR EN LA PUERTA'),
+      // En sus cajitas junto a la puerta (Iván, 10/12/2026).
+      'DOS SOLAPAS DE 44 × 11,5 · DOBLAR 0,5 ALREDEDOR',
+      'COSER A LA PUERTA, PEGAR EN LA LONA',
+      'COSER A LA LONA, PEGAR EN LA PUERTA',
     ]));
   });
 

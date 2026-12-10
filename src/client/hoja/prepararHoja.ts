@@ -19,12 +19,13 @@ const conNota = (pagina: PaginaHojaDatos, vista: VistaHoja) =>
 export function prepararHoja(datos: DatosHojaPedido, capturador: Capturador): HojaPreparada[] {
   const total = datos.elementos.length;
   return datos.elementos.map((elemento, indice) => {
-    const pagina = paginaHoja(elemento, indice, total, datos.params, datos.revisadoPor ?? '', datos.metrosCorte?.[elemento.version] ?? '');
+    const pagina = paginaHoja(elemento, indice, total, datos.params, datos.revisadoPor ?? '', datos.metrosCorte?.[elemento.version] ?? '',
+      datos.dibujosCad?.[elemento.version] ?? null);
     const escena = construirEscena({ tipo: elemento.tipo, input: elemento.input, res: elemento.result } as ElementoEscena, datos.params);
     if (!escena) return { pagina, vistas: null };
     const vistas = {} as Record<VistaHoja, CapturaVista>;
     for (const vista of VISTAS_HOJA) {
-      const { ancho, alto } = tamanoVista(vista, nivelVistas(pagina));
+      const { ancho, alto } = tamanoVista(vista, nivelVistas(pagina), Boolean(pagina.dibujoCad));
       const reserva = conNota(pagina, vista) ? aPixeles(NOTA_VISTA_MM) : 0;
       vistas[vista] = capturador.capturar(escena, vista, aPixeles(ancho), aPixeles(alto), reserva);
     }
