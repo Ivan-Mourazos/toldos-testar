@@ -96,13 +96,14 @@ export function FaldonConfigurationFields({ value, onChange, onCopiarOtraMano, i
         const conVelcro = r.tipo === 'BN_VELCRO' || r.tipo === 'BN_SOLAPA' || r.tipo === 'UNION_FRONTAL';
         const entrada = !lateral && borde === 'abajo' ? 'ET_BN' : 'ET';
         const opciones = [entrada, 'ET_FLEJE', 'BN_OLLAOS', 'BN_VELCRO', 'BN_TIRA', 'BN_SOLAPA', 'TIRA_CON_OREJA', 'BN', 'AL_CORTE'];
-        if (!lateral && (borde === 'izquierda' || borde === 'derecha')) opciones.splice(1, 0, 'UNION_FRONTAL');
+        const admiteUnion = lateral ? borde === 'delante' : borde === 'izquierda' || borde === 'derecha';
+        if (admiteUnion) opciones.splice(1, 0, 'UNION_FRONTAL');
         const elegido = r.tiraConOreja && r.tipo === 'BN_TIRA' ? 'TIRA_CON_OREJA' : r.tipo;
         if (!opciones.includes(elegido)) opciones.unshift(elegido);
         return <div key={borde} className="faldon-remate">
           <div className="faldon-medidas">
             <SelectField label={`Remate ${borde}`} value={elegido} options={opciones}
-              optionLabel={(tipo) => remateLabels[tipo] ?? controlLabel(tipo)}
+              optionLabel={(tipo) => lateral && tipo === 'UNION_FRONTAL' ? 'Unión con el frontal' : remateLabels[tipo] ?? controlLabel(tipo)}
               onChange={(tipo) => remate(borde, tipo === 'TIRA_CON_OREJA' ? { tipo: 'BN_TIRA', tiraConOreja: true }
                 : { tipo: tipo as RemateFaldon['tipo'], tiraConOreja: false })} />
             {!['ET', 'ET_FLEJE', 'AL_CORTE'].includes(r.tipo) && medida(`bastilla_${borde}`, `Bastilla ${borde} (cm)`, r.bastilla,

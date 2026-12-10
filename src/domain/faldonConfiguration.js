@@ -25,7 +25,7 @@ export function normalizeFaldon(raw = {}) {
     const conVelcro = ['BN_VELCRO', 'BN_SOLAPA', 'UNION_FRONTAL'].includes(t);
     if (t.startsWith('BN') || t === 'ET_BN' || t === 'UNION_FRONTAL') rem.bastilla = numero(dado.bastilla) ?? (conVelcro ? 1 : 4);
     if (conVelcro) Object.assign(rem, { velcro: rem.velcro ?? 'SUAVE', velcroCara: rem.velcroCara ?? 'REVÉS', anchoVelcro: rem.anchoVelcro ?? 5 });
-    if (t === 'UNION_FRONTAL') rem.prolongacion = numero(dado.prolongacion) ?? 2.5;
+    if (t === 'UNION_FRONTAL') rem.prolongacion = numero(dado.prolongacion) ?? (tipo === 'LATERAL' ? 8 : 2.5);
     if (t === 'ET_FLEJE') Object.assign(rem, {
       flejeDesde: numero(dado.flejeDesde), flejeHasta: numero(dado.flejeHasta), desplazamientoFleje: numero(dado.desplazamientoFleje) ?? 0
     });
@@ -103,7 +103,8 @@ export function faldonIssues(raw = {}) {
     if (!REMATES_FALDON.includes(rem.tipo)) add(`remate_${borde}`, `remate de ${borde}`);
     if ((rem.tipo.startsWith('BN') || rem.tipo === 'ET_BN' || rem.tipo === 'UNION_FRONTAL') && !(rem.bastilla > 0)) add(`bastilla_${borde}`, `bastilla ${borde} (cm)`);
     if (rem.tipo === 'UNION_FRONTAL') {
-      if (f.tipo !== 'FRONTAL' || !['izquierda', 'derecha'].includes(borde)) add(`remate_${borde}`, 'unión en un extremo del frontal');
+      if (f.tipo === 'LATERAL' && borde !== 'delante') add(`remate_${borde}`, 'unión en el borde delantero del lateral');
+      if (f.tipo === 'FRONTAL' && !['izquierda', 'derecha'].includes(borde)) add(`remate_${borde}`, 'unión en un extremo del frontal');
       if (rem.prolongacion < 0) add(`prolongacion_${borde}`, `prolongación ${borde} de al menos 0 cm`);
     }
     if (rem.tipo === 'ET_FLEJE' && f.tipo === 'LATERAL' && borde === 'pared') {

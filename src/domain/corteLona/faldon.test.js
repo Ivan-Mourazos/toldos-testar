@@ -6,6 +6,17 @@ const AR2602384B = { tipo: 'FRONTAL', frente: 337, alturaIzq: 204, alturaDer: 20
 const por = (lineas, capa) => lineas.filter((l) => l.capa === capa);
 
 describe('piezasFaldon', () => {
+  it('AR2603365 A: la unión con el frontal lleva el corte a 392 cm sin ensanchar el cristal', () => {
+    const faldon = { tipo: 'LATERAL', mano: 'MFD', medidaDesdePared: 377, saliente: 4, separacion: 8,
+      alturaAtras: 373, alturaDelante: 214, ventana: { alto: 140 },
+      remates: { pared: { tipo: 'ET_FLEJE', flejeDesde: 65, desplazamientoFleje: 4 },
+        delante: { tipo: 'UNION_FRONTAL' }, abajo: { tipo: 'BN_TIRA' } } };
+    const [tela, ...cristales] = piezasFaldon({ faldon, letra: 'A', esPvc: false });
+    expect(tela.largo).toBeCloseTo(3920);
+    expect(tela.alto).toBeCloseTo(3848.6, 1);
+    expect(cristales.map(({ largo, alto }) => [largo, alto])).toEqual([[1440, 1400], [1440, 1400], [1440, 610]]);
+  });
+
   it('AR2603626: saca flejes de 19 × 372 y 19 × 361 separados en DISCO1', () => {
     const toldos = [[385, 260, 257, 'MFI'], [374, 259, 252, 'MFD']].map(([alturaAtras, medidaDesdePared, alturaDelante, mano], i) => ({
       letra: i ? 'B' : 'A', unidades: 1, esPvc: true, faldon: { tipo: 'LATERAL', mano, separacion: 0,

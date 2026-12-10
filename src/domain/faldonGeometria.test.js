@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { faldonIssues, normalizeFaldon } from './faldonConfiguration.js';
 import { geometriaFaldon } from './faldonGeometria.js';
 
 const r = (v) => Math.round(v * 10) / 10;
@@ -8,6 +9,23 @@ const AR2602384B = { tipo: 'FRONTAL', frente: 337, alturaIzq: 204, alturaDer: 20
   remates: { izquierda: { tipo: 'BN_VELCRO', bastilla: 1 }, derecha: { tipo: 'BN', bastilla: 4 } } };
 
 describe('geometriaFaldon', () => {
+  it.each([
+    ['A', 'MFI', 'derecha', 231, 269, 233, 25, 244.5],
+    ['B', 'MFD', 'izquierda', 225, 272, 234, 31, 238.5]
+  ])('AR2502825 %s añade 8 + BN1 al borde delantero con velcro suave revés',
+    (_, mano, lado, medidaDesdePared, alturaAtras, alturaDelante, separacion, ancho) => {
+      const delante = { tipo: 'UNION_FRONTAL' };
+      const f = { tipo: 'LATERAL', mano, medidaDesdePared, alturaAtras, alturaDelante, separacion,
+        remates: { pared: { tipo: 'BN_OLLAOS', bastilla: 4.5 }, delante } };
+      expect(normalizeFaldon(f).remates.delante).toMatchObject({ prolongacion: 8, bastilla: 1, velcro: 'SUAVE', velcroCara: 'REVÉS' });
+      expect(faldonIssues(f)).toEqual([]);
+      expect(geometriaFaldon(f, { esPvc: false }).caja.ancho).toBeCloseTo(ancho);
+
+      const editada = geometriaFaldon({ ...f, remates: { ...f.remates, delante: { ...delante, prolongacion: 10, bastilla: 2 } } }, { esPvc: false });
+      expect(editada.caja.ancho).toBeCloseTo(ancho + 3);
+      expect(editada.rayas.some(raya => raya.borde === lado)).toBe(false);
+    });
+
   it('un tramo de fleje conserva la bastilla inferior y su raya en ambas manos', () => {
     const f = { tipo: 'LATERAL', medidaDesdePared: 377, saliente: 4, separacion: 8, alturaAtras: 373,
       alturaDelante: 214, remates: { pared: { tipo: 'ET_FLEJE', flejeDesde: 65, desplazamientoFleje: 4 },

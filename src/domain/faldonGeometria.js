@@ -74,7 +74,12 @@ export function geometriaFaldon(raw, { esPvc }) {
     : [[-pIzq, tope - m.izq], [m.ancho + pDer, tope - m.der], [m.ancho + pDer, tope], [-pIzq, tope]];
   const aumentos = Object.fromEntries(LADOS.map((l) => [l, aumentoRemate(f.remates[bordeDeLado(f, l)], esPvc)]));
   const lados = LADOS.map((l, i) => [base[i], base[(i + 1) % 4]]);
-  const bordesCorte = LADOS.map((l, i) => desplazar(lados[i], aumentos[l]));
+  // La unión del lateral prolonga el corte desde el eje delantero. Las cotas de obra
+  // y los márgenes de ventana se siguen midiendo desde ese eje.
+  const bordesCorte = LADOS.map((lado, i) => {
+    const extra = bordeDeLado(f, lado) === 'delante' ? prolongacion('delante') : 0;
+    return desplazar(lados[i], aumentos[lado] + extra);
+  });
   const esquinas = LADOS.map((_, i) => cruce(bordesCorte[(i + 3) % 4], bordesCorte[i]));
   let corteSinMover = esquinas, centroTubo, arco, saltoArco, xPunta, yBase, paredFleje;
   if (lateral?.s != null) {

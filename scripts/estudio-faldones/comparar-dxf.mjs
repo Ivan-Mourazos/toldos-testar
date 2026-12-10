@@ -223,5 +223,5 @@ console.log([
   '',
   'La ventana inclinada de AR2601308 es un fallo de la web frente al diseño. El generador de geometría devuelve un hueco rectangular y, por su comprobación de altura, la ficha rechaza las dos piezas con las alturas observadas. Las líneas de esas dos piezas son un contraste en memoria de la geometría, sin afirmar que la web autorice sus archivos o su reserva.',
   '',
-  'En AR2603365 A el remate de pared se divide en E.T. con fleje y BN4 inferior. Queda fuera del cálculo la prolongación delantera parcial, que añade 8 cm junto al velcro en el CAD. El plano de AR2603626 ofrece una caja para el trazado compartido. Las cajas de máquina en esta tabla son parciales por mano.'
+  'En AR2603365 A el remate de pared se divide en E.T. con fleje y BN4 inferior. La unión delantera añade los 8 cm del CAD y conserva la referencia de la ventana. La pendiente se prolonga hasta el nuevo corte y el CAD tiene un escalón en esa esquina. El plano de AR2603626 ofrece una caja para el trazado compartido. Las cajas de máquina en esta tabla son parciales por mano.'
 ].join('\n'));

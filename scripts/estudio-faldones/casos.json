@@ -166,7 +166,7 @@
           "desplazamientoFleje": 4
         },
         "delante": {
-          "tipo": "BN_VELCRO",
+          "tipo": "UNION_FRONTAL",
           "bastilla": 1,
           "velcro": "SUAVE",
           "velcroCara": "REVÉS"
@@ -219,7 +219,7 @@
         "30D",
         "30E"
       ],
-      "causa": "Tramo de E.T. con fleje, escalón delantero y ventana de otra revisión.",
+      "causa": "La unión alcanza el ancho de oficina. Quedan el escalón delantero específico del CAD y la ventana de otra revisión.",
       "giro": 0,
       "espejo": true,
       "anclarDerecha": true
@@ -236,7 +236,7 @@
       "causa": "Revisión distinta. La hoja requiere tres paños y la máquina histórica cortó una sola pieza de 137 cm de alto.",
       "giro": 0
     },
-    "fuente": "Hoja p. 2, separación 8, desde pared 377, saliente 4, alturas 373 y 214. En CAD la E.T. arranca a 65 del bajo terminado, con referencia de pared desplazada 4. Ventana 140 solicitada, 138 en PDF y 133 en CAD/DXF. El escalón delantero de 8 cm junto al velcro se sigue haciendo según el plano.",
+    "fuente": "Hoja p. 2, separación 8, desde pared 377, saliente 4, alturas 373 y 214. En CAD la E.T. arranca a 65 del bajo terminado, con referencia de pared desplazada 4. Ventana 140 solicitada, 138 en PDF y 133 en CAD/DXF. La unión delantera suma 8 cm de prolongación y BN1 con velcro suave revés según CAD y DXF.",
     "antesCm": [
       380,
       386.08

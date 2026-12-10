@@ -18,7 +18,7 @@ node scripts/estudio-faldones/comparar-dxf.mjs > docs/modelos/faldones-validacio
 | AR2602384 A · cristal | DISCO1 | 4 | 3 | 2 | 0/0 | Fuera de ficha · cristal contiguo a B y lado largo compartido. El extracto carece de cierre inferior. |
 | AR2602384 B | ROTULADOR | 12 | 12 | 12 | 0/0 | Coincide |
 | AR2602384 B · cristal | DISCO1 | 4 | 3 | 2 | 0/0 | Fuera de ficha · cristal contiguo a A y lado largo compartido. El extracto carece de cierre inferior. |
-| AR2603365 A | ROTULADOR | 16 | 19 | 8 | 1/1 | Tramo de E.T. con fleje, escalón delantero y ventana de otra revisión. |
+| AR2603365 A | ROTULADOR | 16 | 19 | 9 | 1/1 | La unión alcanza el ancho de oficina. Quedan el escalón delantero específico del CAD y la ventana de otra revisión. |
 | AR2603365 A · cristal | DISCO1 | 12 | 2 | 0 | 0/0 | Revisión distinta. La hoja requiere tres paños y la máquina histórica cortó una sola pieza de 137 cm de alto. |
 | AR2603365 B1 | ROTULADOR | 14 | 14 | 9 | 0/0 | Marcas de bajo, ventana y puerta según el trazado específico de oficina. |
 | AR2603365 B1 · cristal | DISCO1 | 4 | 3 | 1 | 0/0 | Fuera de ficha · lado largo compartido con B2 y cierre inferior ausente en el extracto. |
@@ -52,9 +52,9 @@ node scripts/estudio-faldones/comparar-dxf.mjs > docs/modelos/faldones-validacio
 - **AR2602384 B · cristal · DISCO1.** Fuera de ficha · cristal contiguo a A y lado largo compartido. El extracto carece de cierre inferior.
   - Líneas web sin pareja en máquina · web 1 [0; 0 → 3010; 0], web 3 [3010; 1130 → 0; 1130].
   - Líneas de máquina sin pareja en la web · 424E [0; 1130 → 5106; 1130].
-- **AR2603365 A · ROTULADOR.** Tramo de E.T. con fleje, escalón delantero y ventana de otra revisión.
-  - Líneas web sin pareja en máquina · web 1 [0; 0 → 3780; 0], web 7 [3630; 3848,61 → 0; 2271,08], web 8 [0; 2271,08 → 0; 0], web 12 [3630; 3717,77 → 10; 2144,58], web 13 [210; 740 → 3540; 740], web 14 [3540; 740 → 3540; 2140], web 15 [3540; 2140 → 210; 2140], web 16 [210; 2140 → 210; 740].
-  - Líneas de máquina sin pareja en la web · 303 [10; 2274,84 → 3630; 3848,61], 305 [10; 2274,84 → 10; 2099,42], 306 [-80; 2099,42 → -80; 0], 307 [-80; 2099,42 → 10; 2099,42], 30A [33,92; 2154,39 → 3630; 3717,76], 30E [3780; 0 → -80; 0], 310 [3740; 200 → 10; 200], 344 [210,35; 739,94 → 210,35; 2069,94], 345 [210,35; 2069,94 → 3580; 2069,94], 346 [3580; 2069,94 → 3580; 739,94], 347 [3580; 739,94 → 210,35; 739,94].
+- **AR2603365 A · ROTULADOR.** La unión alcanza el ancho de oficina. Quedan el escalón delantero específico del CAD y la ventana de otra revisión.
+  - Líneas web sin pareja en máquina · web 7 [3710; 3848,61 → 0; 2236,31], web 8 [0; 2236,31 → 0; 0], web 12 [3710; 3717,77 → 90; 2144,58], web 13 [290; 740 → 3620; 740], web 14 [3620; 740 → 3620; 2140], web 15 [3620; 2140 → 290; 2140], web 16 [290; 2140 → 290; 740].
+  - Líneas de máquina sin pareja en la web · 303 [90; 2274,84 → 3710; 3848,61], 305 [90; 2274,84 → 90; 2099,42], 306 [0; 2099,42 → 0; 0], 307 [0; 2099,42 → 90; 2099,42], 30A [113,92; 2154,39 → 3710; 3717,76], 310 [3820; 200 → 90; 200], 344 [290,35; 739,94 → 290,35; 2069,94], 345 [290,35; 2069,94 → 3660; 2069,94], 346 [3660; 2069,94 → 3660; 739,94], 347 [3660; 739,94 → 290,35; 739,94].
   - Curvas web sin pareja · CIRCLE (R 40 mm).
 - **AR2603365 A · cristal · DISCO1.** Revisión distinta. La hoja requiere tres paños y la máquina histórica cortó una sola pieza de 137 cm de alto.
   - Líneas web sin pareja en máquina · web 1 [0; 0 → 1440; 0], web 2 [1440; 0 → 1440; 1400], web 3 [1440; 1400 → 0; 1400], web 4 [0; 1400 → 0; 0], web 5 [1940; 0 → 3380; 0], web 6 [3380; 0 → 3380; 1400], web 7 [3380; 1400 → 1940; 1400], web 8 [1940; 1400 → 1940; 0], web 9 [3880; 0 → 5320; 0], web 10 [5320; 0 → 5320; 610], web 11 [5320; 610 → 3880; 610], web 12 [3880; 610 → 3880; 0].
@@ -124,7 +124,7 @@ node scripts/estudio-faldones/comparar-dxf.mjs > docs/modelos/faldones-validacio
 | --- | ---: | ---: | ---: | ---: | ---: |
 | AR2602384 A | 250,6 × 321,15 | 250,6 × 327,08 | 250,6 × 327,1 | 0 × -0,02 | 250,6 × 327,08 |
 | AR2602384 B | 342 × 214 | 342 × 214 | 342 × 214 | 0 × 0 | 342 × 214 |
-| AR2603365 A | 380 × 386,08 | 384 × 384,86 | 392 × 384,9 | -8 × -0,04 | 392 × 384,86 |
+| AR2603365 A | 380 × 386,08 | 392 × 384,86 | 392 × 384,9 | 0 × -0,04 | 392 × 384,86 |
 | AR2603365 B1 | 425 × 221,53 | 427,5 × 221,53 | 427,5 × 221,5 | 0 × 0,03 | 427,5 × 221,5 |
 | AR2603365 B2 | 284 × 222,51 | 289,5 × 222,56 | 289,5 × 222,5 | 0 × 0,06 | 289,5 × 222,5 |
 | AR2603626 MFI | 270,5 × 399,44 | 270,5 × 397,24 | — | — | 270,5 × 274,16 |
@@ -149,7 +149,7 @@ node scripts/estudio-faldones/comparar-dxf.mjs > docs/modelos/faldones-validacio
 
 - **AR2602384 A.** Hoja p. 2, separación 12, pared 245,6 y altura de faldón 309 atrás. Altura de carga 207,5 y desfase de bajo 6,29 del plano -10 y de E9D8/E9EB en DWG.
 - **AR2602384 B.** La mano de los remates se toma del DXF de máquina (BN1 izquierda, BN4 derecha), como en el caso de control. La auditoría lee los lados al revés en la otra cara.
-- **AR2603365 A.** Hoja p. 2, separación 8, desde pared 377, saliente 4, alturas 373 y 214. En CAD la E.T. arranca a 65 del bajo terminado, con referencia de pared desplazada 4. Ventana 140 solicitada, 138 en PDF y 133 en CAD/DXF. El escalón delantero de 8 cm junto al velcro se sigue haciendo según el plano.
+- **AR2603365 A.** Hoja p. 2, separación 8, desde pared 377, saliente 4, alturas 373 y 214. En CAD la E.T. arranca a 65 del bajo terminado, con referencia de pared desplazada 4. Ventana 140 solicitada, 138 en PDF y 133 en CAD/DXF. La unión delantera suma 8 cm de prolongación y BN1 con velcro suave revés según CAD y DXF.
 - **AR2603365 B1.** Ancho y alturas de la hoja. BN4,5 en el bajo por el +10,5 de la auditoría. Puerta de 90 con 10 al borde derecho según plano, alto estimado en máquina.
 - **AR2603365 B2.** Ancho y alturas de la hoja. Los dos velcros son BN1 según la auditoría. La prolongación observada no se introduce como una bastilla. El alto de ventana se lee en las marcas del DXF. La junta añade 2,5 y se usa BN4 en el extremo exterior según el CAD y el DXF, cuya raya está a 8.
 - **AR2603626 MFI.** Hoja y auditoría. Ventana 123,3 deducida de los 1.273 mm de cristal de máquina y 4 cm de solape de ficha. Se asigna el cuerpo por su ancho de corte y el rótulo común REVÉS. La comparación conserva la orientación de máquina. La separación viene en blanco. La oficina sitúa el círculo sobre la referencia de pared y el recorte de máquina de 13,5 confirma separación 0 con E.T. de 6,5.
@@ -164,4 +164,4 @@ La ficha escaneada de AR2603365 A produce un cristal de 337 × 144 cm. La web sa
 
 La ventana inclinada de AR2601308 es un fallo de la web frente al diseño. El generador de geometría devuelve un hueco rectangular y, por su comprobación de altura, la ficha rechaza las dos piezas con las alturas observadas. Las líneas de esas dos piezas son un contraste en memoria de la geometría, sin afirmar que la web autorice sus archivos o su reserva.
 
-En AR2603365 A el remate de pared se divide en E.T. con fleje y BN4 inferior. Queda fuera del cálculo la prolongación delantera parcial, que añade 8 cm junto al velcro en el CAD. El plano de AR2603626 ofrece una caja para el trazado compartido. Las cajas de máquina en esta tabla son parciales por mano.
+En AR2603365 A el remate de pared se divide en E.T. con fleje y BN4 inferior. La unión delantera añade los 8 cm del CAD y conserva la referencia de la ventana. La pendiente se prolonga hasta el nuevo corte y el CAD tiene un escalón en esa esquina. El plano de AR2603626 ofrece una caja para el trazado compartido. Las cajas de máquina en esta tabla son parciales por mano.
