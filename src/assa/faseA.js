@@ -6,9 +6,10 @@ import { CODIGO_VIERTEAGUAS, familiaTunel, medidasTunel, VIERTEAGUAS } from './t
 export const esTecho = familia => ['430125', '430127', '430129'].includes(familia);
 
 export function fechaLote(fecha) {
-  if (typeof fecha !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) throw new Error('Elige un sábado de entrega.');
+  if (typeof fecha !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) throw new Error('Elige la fecha de entrega.');
+  // Cualquier día: Producción ya no entrega solo en sábado (Iván, 10/12/2026).
   const d = new Date(fecha + 'T12:00:00Z');
-  if (!Number.isFinite(d.getTime()) || d.toISOString().slice(0, 10) !== fecha || d.getUTCDay() !== 6) throw new Error('La fecha de entrega debe ser un sábado válido.');
+  if (!Number.isFinite(d.getTime()) || d.toISOString().slice(0, 10) !== fecha) throw new Error('La fecha de entrega no es válida.');
   return `LOTE ${fecha.slice(8)}-${fecha.slice(5, 7)}`;
 }
 

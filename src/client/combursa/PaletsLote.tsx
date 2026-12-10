@@ -39,7 +39,7 @@ export function PaletsLote({ lote, ocupado, sueltas, onPalet, onSueltas }: Props
     if (desplazamiento.current) desplazamiento.current.scrollTop = 0;
   };
 
-  if (!lote.lineas.length) return <section className="glass-panel combursa-vacio"><h2>Sin líneas para esta entrega</h2><p>Elige otro sábado para consultar RPS.</p></section>;
+  if (!lote.lineas.length) return <section className="glass-panel combursa-vacio"><h2>Sin líneas para esta entrega</h2><p>Elige otra fecha para consultar RPS.</p></section>;
 
   return <div className="combursa-reparto">
     <nav className="glass-panel combursa-selector-palets" aria-label="Palets del lote">

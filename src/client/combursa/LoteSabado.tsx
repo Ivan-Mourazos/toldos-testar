@@ -8,9 +8,9 @@ import { HojaCortador } from './HojaCortador';
 import { PaletsLote } from './PaletsLote';
 import type { Lote } from './tipos';
 
-function proximoSabado() {
+// La entrega puede caer cualquier día (Iván, 10/12/2026): se parte de hoy.
+function hoy() {
   const d = new Date();
-  d.setDate(d.getDate() + (6 - d.getDay() + 7) % 7);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 const numero = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 1 });
@@ -18,7 +18,7 @@ const numero = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits:
 export default function LoteSabado({ onCerrar }: { onCerrar: () => void }) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const [vista, setVista] = useState<'lineas' | 'corte' | 'papel'>('lineas');
-  const [fecha, setFecha] = useState(proximoSabado);
+  const [fecha, setFecha] = useState(hoy);
   const [sueltas, setSueltas] = useState<Record<string, boolean>>({});
   // El palet lo pone el técnico a mano, del correo de Producción (Iván, 28/10/2026).
   const [palets, setPalets] = useState<Record<string, number>>({});
@@ -79,11 +79,11 @@ export default function LoteSabado({ onCerrar }: { onCerrar: () => void }) {
     <dialog ref={dialogo} className="combursa-dialogo" aria-labelledby="combursa-titulo" onCancel={e => { e.preventDefault(); if (!ocupado) onCerrar(); }}>
       <div className="combursa-pagina">
         <header className="glass-header combursa-cabecera">
-          <div><span className="combursa-cliente">COMBURSA · ASSA ABLOY</span><h1 id="combursa-titulo">{lote?.nombre ?? 'Lote del sábado'}</h1></div>
+          <div><span className="combursa-cliente">COMBURSA · ASSA ABLOY</span><h1 id="combursa-titulo">{lote?.nombre ?? 'Lote de entrega'}</h1></div>
           <button className="ghost-button" type="button" disabled={ocupado} onClick={onCerrar}><ArrowLeft size={16} aria-hidden="true" /> Volver</button>
         </header>
         <form className="glass-panel combursa-fecha" onSubmit={e => { e.preventDefault(); void cargar(); }}>
-          <label><CalendarDays size={17} aria-hidden="true" /> Sábado de entrega<input type="date" value={fecha} disabled={ocupado} required onChange={e => { setFecha(e.target.value); setLote(null); setSueltas({}); setPalets({}); invalidar(); }} /></label>
+          <label><CalendarDays size={17} aria-hidden="true" /> Fecha de entrega<input type="date" value={fecha} disabled={ocupado} required onChange={e => { setFecha(e.target.value); setLote(null); setSueltas({}); setPalets({}); invalidar(); }} /></label>
           <button className="ghost-button" type="submit" disabled={ocupado}>{ocupado ? 'Preparando…' : 'Leer lote de RPS'}</button>
           {lote && <dl className="combursa-resumen">
             <div><dt>Pedidos</dt><dd>{new Set(lote.lineas.map(l => l.CodOrder)).size}</dd></div>
@@ -113,7 +113,7 @@ export default function LoteSabado({ onCerrar }: { onCerrar: () => void }) {
             <button type="button" className="ghost-button" disabled={ocupado || !abierto} onClick={() => void confirmar()}>Confirmar corte</button>
             <button type="button" className="primary-button" disabled={ocupado || !confirmado || Boolean(envio)} onClick={() => void enviar()}>Enviar prueba al bot</button>
           </footer>
-        </> : <div className="glass-panel combursa-vacio"><CalendarDays size={30} aria-hidden="true" /><h2>Prepara la próxima entrega</h2><p>Elige un sábado para ver los pedidos, las cantidades y sus OF.</p></div>}
+        </> : <div className="glass-panel combursa-vacio"><CalendarDays size={30} aria-hidden="true" /><h2>Prepara la próxima entrega</h2><p>Elige la fecha de entrega para ver los pedidos, las cantidades y sus OF.</p></div>}
       </div>
     </dialog>
     <NotificationCenter toasts={n.toasts} dialog={n.dialog} onDismissToast={n.dismissToast} onResolveDialog={n.resolveDialog} />

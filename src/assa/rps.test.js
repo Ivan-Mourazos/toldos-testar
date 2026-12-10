@@ -18,7 +18,7 @@ it('lee los tres clientes con SELECT y fecha parametrizada, sin filtrar familias
 it('rechaza una fecha inválida antes de consultar y detecta líneas duplicadas', async () => {
   const query = vi.fn().mockResolvedValue({ recordset: [{ IDOrderLine: 'a' }, { IDOrderLine: 'a' }] });
   const pool = { request: () => ({ input() { return this; }, query }) };
-  await expect(leerLoteRps('2026-10-30', { pool, company: '001' })).rejects.toThrow(/sábado/);
+  await expect(leerLoteRps('2026-02-31', { pool, company: '001' })).rejects.toThrow(/fecha/);
   expect(query).not.toHaveBeenCalled();
   await expect(leerLoteRps('2026-10-31', { pool, company: '001' })).rejects.toThrow(/duplicadas/);
 });

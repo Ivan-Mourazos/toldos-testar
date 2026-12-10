@@ -3,7 +3,7 @@ import { generarPanos420150 } from './generar420150.js';
 import { compararOperaciones, operacionesGeneradas } from './comparar.js';
 import { esTecho, piezaConAlto } from './faseA.js';
 
-// Los pedidos se contrastan por sábado y referencia; no por distancia en el dibujo.
+// Los pedidos se contrastan por fecha de entrega y referencia; no por distancia en el dibujo.
 export function validarLineasLote(lineas, programas, { toleranciaMm = 1, generar = generarPanos420150 } = {}) {
   if (new Set(lineas.map(l => l.IDOrderLine)).size !== lineas.length) throw new Error('Hay líneas RPS duplicadas.');
   const lineasPorLote = Map.groupBy(lineas, l => `${l.entregaSolicitada}|${codigoAssa(l.CodArticle)}`);

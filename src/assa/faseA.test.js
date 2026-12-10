@@ -4,9 +4,11 @@ import { calcularFamilia, calleDeCorte, fechaLote, generarProgramas, piezaDePlan
 const linea = { CodArticle: 'H0K420102-0034', descripcion: 'NH=3200-200 NT=600 SCHWARZ', cantidad: 8, of_: '0232434', CodOrder: 'AR.26.04704', IDOrderLine: 'linea' };
 
 describe('lote del sábado: reglas de fase A', () => {
-  it('admite solo fechas reales de sábado sin depender de la zona horaria', () => {
+  it('admite cualquier fecha real de entrega sin depender de la zona horaria', () => {
     expect(fechaLote('2026-10-31')).toBe('LOTE 31-10');
-    for (const f of ['2026-10-30', '2026-02-31', '31-10-2026', '', null]) expect(() => fechaLote(f)).toThrow();
+    // Iván, 10/12/2026: Producción ya no entrega solo en sábado (el del 11/12 es viernes).
+    expect(fechaLote('2026-12-11')).toBe('LOTE 11-12');
+    for (const f of ['2026-02-31', '31-10-2026', '', null]) expect(() => fechaLote(f)).toThrow();
   });
   it('descuenta NH una sola vez en un lateral y distingue terminado y corte', () => {
     const g = calcularFamilia(linea);
