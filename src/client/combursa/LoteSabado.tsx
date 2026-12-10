@@ -6,6 +6,7 @@ import { NotificationCenter, useNotifications } from '../components/Notification
 import { VistaCorte } from './VistaCorte';
 import { HojaCortador } from './HojaCortador';
 import { PaletsLote } from './PaletsLote';
+import type { NuevaLineaManual } from './LineaManual';
 import type { Lote } from './tipos';
 
 // La entrega puede caer cualquier día (Iván, 10/12/2026): se parte de hoy.
@@ -14,6 +15,7 @@ function hoy() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 const numero = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+type Manual = { id: string; referencia: string; descripcion: string; cantidad: number; of: string };
 
 export default function LoteSabado({ onCerrar }: { onCerrar: () => void }) {
   const dialogo = useRef<HTMLDialogElement>(null);
@@ -22,6 +24,9 @@ export default function LoteSabado({ onCerrar }: { onCerrar: () => void }) {
   const [sueltas, setSueltas] = useState<Record<string, boolean>>({});
   // El palet lo pone el técnico a mano, del correo de Producción (Iván, 28/10/2026).
   const [palets, setPalets] = useState<Record<string, number>>({});
+  // Líneas metidas a mano (Iván, 10/12/2026): se suman a las de RPS o, si RPS falla, van solas.
+  const [manuales, setManuales] = useState<Manual[]>([]);
+  const [sinRps, setSinRps] = useState(false);
   const [lote, setLote] = useState<Lote | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
@@ -32,16 +37,17 @@ export default function LoteSabado({ onCerrar }: { onCerrar: () => void }) {
   useEffect(() => { dialogo.current?.showModal(); }, []);
   const usuario = () => localStorage.getItem('toldos-testar-usuario') || '';
   const invalidar = () => { setAbierto(false); setConfirmado(false); setEnvio(''); };
-  const post = async (accion: string, opciones = sueltas, porLinea = palets) => {
+  const post = async (accion: string, opciones = sueltas, porLinea = palets, lineas = manuales, soloManual = sinRps) => {
     const respuesta = await fetch(`/api/assa/lote/${accion}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fecha, sueltas: opciones, palets: porLinea, savedBy: usuario() }) });
+      body: JSON.stringify({ fecha, sueltas: opciones, palets: porLinea, manuales: lineas, sinRps: soloManual, savedBy: usuario() }) });
     const datos = await respuesta.json();
     if (!respuesta.ok) throw new Error(datos.error || 'No se pudo preparar el lote.');
     return datos;
   };
-  const cargar = async (opciones = sueltas, porLinea = palets) => {
-    setVista('lineas'); setOcupado(true); setSueltas(opciones); setPalets(porLinea); setError(''); invalidar();
-    try { setLote(await post('vista', opciones, porLinea) as Lote); }
+  const cargar = async (opciones = sueltas, porLinea = palets, lineas = manuales, soloManual = sinRps) => {
+    setVista('lineas'); setOcupado(true); setSueltas(opciones); setPalets(porLinea); setManuales(lineas); setSinRps(soloManual);
+    setError(''); invalidar();
+    try { setLote(await post('vista', opciones, porLinea, lineas, soloManual) as Lote); }
     catch (e) { setLote(null); setError(e instanceof Error ? e.message : 'No se pudo leer RPS.'); }
     finally { setOcupado(false); }
   };
@@ -49,7 +55,7 @@ export default function LoteSabado({ onCerrar }: { onCerrar: () => void }) {
     setOcupado(true); setConfirmado(false); setEnvio('');
     try {
       const ok = await abrirCorteDwg({ ruta: '/api/assa/lote/borrador', orderCode: lote!.nombre,
-        cuerpo: { fecha, sueltas, palets }, usuario: usuario(), preguntar: n.askForConfirmation, notify: n.notify });
+        cuerpo: { fecha, sueltas, palets, manuales, sinRps }, usuario: usuario(), preguntar: n.askForConfirmation, notify: n.notify });
       setAbierto(ok);
     } finally { setOcupado(false); }
   };
@@ -66,6 +72,16 @@ export default function LoteSabado({ onCerrar }: { onCerrar: () => void }) {
     finally { setOcupado(false); }
   };
   const validas = lote ? lote.lineas.length - lote.aMano : 0;
+  const anadirManual = (l: NuevaLineaManual) => {
+    const id = crypto.randomUUID();
+    void cargar(sueltas, { ...palets, [`manual-${id}`]: l.palet },
+      [...manuales, { id, referencia: l.referencia, descripcion: l.descripcion, cantidad: l.cantidad, of: l.of }]);
+  };
+  const quitarManual = (l: Lote['lineas'][number]) => {
+    const resto = { ...palets };
+    delete resto[l.IDOrderLine];
+    void cargar(sueltas, resto, manuales.filter(m => `manual-${m.id}` !== l.IDOrderLine));
+  };
   // Al poner el palet en una línea, las del mismo pedido que aún no lo tienen van al mismo; luego se cambian una a una.
   const conPalet = (l: Lote['lineas'][number], v: number | null) => {
     const siguiente = { ...palets };
@@ -82,18 +98,21 @@ export default function LoteSabado({ onCerrar }: { onCerrar: () => void }) {
           <div><span className="combursa-cliente">COMBURSA · ASSA ABLOY</span><h1 id="combursa-titulo">{lote?.nombre ?? 'Lote de entrega'}</h1></div>
           <button className="ghost-button" type="button" disabled={ocupado} onClick={onCerrar}><ArrowLeft size={16} aria-hidden="true" /> Volver</button>
         </header>
-        <form className="glass-panel combursa-fecha" onSubmit={e => { e.preventDefault(); void cargar(); }}>
-          <label><CalendarDays size={17} aria-hidden="true" /> Fecha de entrega<input type="date" value={fecha} disabled={ocupado} required onChange={e => { setFecha(e.target.value); setLote(null); setSueltas({}); setPalets({}); invalidar(); }} /></label>
+        <form className="glass-panel combursa-fecha" onSubmit={e => { e.preventDefault(); void cargar(sueltas, palets, manuales, false); }}>
+          <label><CalendarDays size={17} aria-hidden="true" /> Fecha de entrega<input type="date" value={fecha} disabled={ocupado} required onChange={e => { setFecha(e.target.value); setLote(null); setSueltas({}); setPalets({}); setManuales([]); setSinRps(false); invalidar(); }} /></label>
           <button className="ghost-button" type="submit" disabled={ocupado}>{ocupado ? 'Preparando…' : 'Leer lote de RPS'}</button>
           {lote && <dl className="combursa-resumen">
-            <div><dt>Pedidos</dt><dd>{new Set(lote.lineas.map(l => l.CodOrder)).size}</dd></div>
+            <div><dt>Pedidos</dt><dd>{new Set(lote.lineas.filter(l => !l.manual).map(l => l.CodOrder)).size}</dd></div>
             <div><dt>Líneas</dt><dd>{lote.lineas.length}</dd></div>
             <div><dt>Unidades</dt><dd>{numero(lote.totalUnidades)}</dd></div>
             <div><dt>Validadas</dt><dd>{validas}</dd></div>
             <div><dt>A mano</dt><dd>{lote.aMano}</dd></div>
           </dl>}
         </form>
-        {error && <p role="alert" className="combursa-aviso">{error}</p>}
+        {error && <div role="alert" className="combursa-aviso">{error}
+          {!lote && !sinRps && <p>Si RPS no responde, puedes preparar el lote metiendo las líneas a mano.
+            <button type="button" className="ghost-button" disabled={ocupado} onClick={() => void cargar(sueltas, palets, manuales, true)}>Seguir sin RPS</button></p>}
+        </div>}
         {lote ? <>
           <nav className="combursa-vistas tira-3d" aria-label="Vistas del lote">
             <button type="button" className={vista === 'lineas' ? 'pestana-activa' : undefined} aria-pressed={vista === 'lineas'} onClick={() => setVista('lineas')}>Palets</button>
@@ -103,7 +122,8 @@ export default function LoteSabado({ onCerrar }: { onCerrar: () => void }) {
           <div className="combursa-contenido" aria-busy={ocupado}>
           {vista === 'lineas' && <PaletsLote lote={lote} ocupado={ocupado} sueltas={sueltas}
             onPalet={(linea, palet) => void cargar(sueltas, conPalet(linea, palet))}
-            onSueltas={(codigo, suelta) => void cargar({ ...sueltas, [codigo]: suelta })} />}
+            onSueltas={(codigo, suelta) => void cargar({ ...sueltas, [codigo]: suelta })}
+            onAnadirManual={anadirManual} onQuitarManual={quitarManual} />}
           {vista === 'corte' && (lote.programas.length ? <VistaCorte programas={lote.programas} /> : <p className="combursa-ayuda">No hay programas de corte para estas líneas.</p>)}
           {vista === 'papel' && (lote.cortador.length ? <HojaCortador lote={lote} /> : <p className="combursa-ayuda">No hay cantidades para imprimir.</p>)}
           </div>

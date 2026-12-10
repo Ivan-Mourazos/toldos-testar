@@ -72,3 +72,27 @@ it('bloquea el envío si el DWG cambia después de confirmar o se eligen sueltas
   await fs.writeFile(dwg, cambiado);
   await expect(servicio.mandar(input)).rejects.toThrow(/DWG ha cambiado/);
 });
+
+it('añade las líneas a mano al lote de RPS y, si RPS falla, sigue solo con ellas cuando se pide', async () => {
+  let rpsCaido = false;
+  const leer = async () => { if (rpsCaido) throw new Error('RPS no responde'); return [linea]; };
+  const servicio = crearServicioLotes({ carpeta: raiz, leer, preparar: prepararLote,
+    oda: { disponible: true, convertir: async b => b } });
+  const manuales = [{ id: 'm1', referencia: '420150-0002', descripcion: 'ABDECKPLANE MIT REGENRINNE NT=600 NB=3450 NH=3600', cantidad: 3 }];
+  const input = { fecha: '2026-10-31', savedBy: 'IVÁN', sueltas: {}, palets: { a: 1, 'manual-m1': 2 }, manuales };
+  const conRps = await servicio.vista(input);
+  expect(conRps.lineas.map(l => l.IDOrderLine)).toEqual(['a', 'manual-m1']);
+  expect(conRps.lineas[1]).toMatchObject({ CodOrder: 'SIN RPS', palet: 2, estado: 'validado' });
+  rpsCaido = true;
+  await expect(servicio.vista(input)).rejects.toThrow(/RPS no responde/);
+  const sinRps = await servicio.vista({ ...input, sinRps: true });
+  expect(sinRps.lineas.map(l => l.IDOrderLine)).toEqual(['manual-m1']);
+  expect(sinRps.avisos[0]).toMatch(/sin RPS/i);
+  // El corte confirmado sin RPS deja de valer si se cambia una línea a mano.
+  const soloManual = { ...input, sinRps: true, palets: { 'manual-m1': 2 } };
+  await servicio.abrir(soloManual);
+  await servicio.confirmar(soloManual);
+  await expect(servicio.mandar({ ...soloManual, manuales: [{ ...manuales[0], cantidad: 4 }] })).rejects.toThrow(/opciones/);
+  expect((await servicio.mandar(soloManual)).ruta).toContain('LOTE 31-10');
+  await expect(servicio.vista({ ...input, manuales: [{ ...manuales[0], referencia: 'TOLDO' }] })).rejects.toThrow(/referencia/);
+});

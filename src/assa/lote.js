@@ -34,7 +34,10 @@ export function prepararLote(fecha, lineasRps, sueltas = {}, certificados, { pal
   if (new Set(lineasRps.map(l => l.IDOrderLine)).size !== lineasRps.length) throw new Error('Hay líneas duplicadas en el lote.');
   if (lineasRps.some(l => l.entregaSolicitada !== fecha)) throw new Error('Hay líneas de otra fecha de entrega.');
   const lineas = lineasRps.map(l => {
-    const g = certificados ? calcularConHistorico(l, certificados, fecha) : calcularDesdePlantilla(l);
+    // En las líneas metidas a mano la OF es opcional (Iván, 10/12/2026): se calcula como si la tuviera y en el
+    // listado sale «OF —». Las de RPS sin OF siguen a mano.
+    const calculable = l.manual && !String(l.of_ ?? '').trim() ? { ...l, of_: '—' } : l;
+    const g = certificados ? calcularConHistorico(calculable, certificados, fecha) : calcularDesdePlantilla(calculable);
     const { motivos } = g;
     return { ...l, codigo: g.codigo, familia: g.familia, estado: motivos.length ? 'a-mano' : 'validado', motivos: [...new Set(motivos)],
       avisos: g.avisos, terminadoMm: g.terminadoMm, corteMm: g.pieza?.medidasMm, canalon: g.canalon ?? null,
@@ -49,7 +52,8 @@ export function prepararLote(fecha, lineasRps, sueltas = {}, certificados, { pal
   }
   const validadas = lineas.filter(l => l.estado === 'validado');
   const reparto = validadas.map(l => ({ pedido: l.CodOrder, numeroLinea: l.NumLine, linea: l.IDOrderLine, referencia: l.CodArticle, of: l.of_, cantidad: l.cantidad, palet: l.palet }));
-  const orden = (a, b) => String(a.CodOrder).localeCompare(String(b.CodOrder)) || (a.NumLine ?? 0) - (b.NumLine ?? 0);
+  const orden = (a, b) => String(a.CodOrder).localeCompare(String(b.CodOrder)) ||
+    String(a.NumLine ?? 0).localeCompare(String(b.NumLine ?? 0), 'es', { numeric: true });
   const programas = [], entidades = entidadesVacias();
   const ofConMuestra = new Set();
   let x0 = 0;
@@ -130,7 +134,7 @@ export function prepararLote(fecha, lineasRps, sueltas = {}, certificados, { pal
       entidades.textos.push({ capa: 'texto', x: x0 - 1500 - GRANDE * 0.6 * numeros.length, y: y + 400, h: GRANDE, literal: true, valor: numeros });
     });
     entidades.textos.push({ capa: 'texto', x: x0, y: 2040 + 2500, h: GRANDE, literal: true, valor: palet ? `PALET ${palet}` : 'SIN PALET' });
-    const listado = ls.sort(orden).map(l => [`L${l.NumLine ?? '—'}`, l.CodArticle, `${l.cantidad} UDS`, l.CodOrder, `OF ${l.of_ || '—'}`,
+    const listado = ls.sort(orden).map(l => [l.manual ? l.NumLine : `L${l.NumLine ?? '—'}`, l.CodArticle, `${l.cantidad} UDS`, l.CodOrder, `OF ${l.of_ || '—'}`,
       l.estado === 'validado' ? '' : 'A MANO'].filter(Boolean).join('   '));
     const yLista = -(Math.max(filasConCorte.length, 1) - 1) * PASO_FILA - 2500;
     listado.forEach((valor, i) => entidades.textos.push({ capa: 'texto', x: x0, y: yLista - i * LISTA * 1.8, h: LISTA, literal: true, valor }));

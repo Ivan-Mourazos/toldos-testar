@@ -42,4 +42,21 @@ describe('PaletsLote', () => {
     expect(html).toContain('Corte conjunto · bultos en expedición');
     expect(html).not.toContain('reparto pendiente');
   });
+
+  it('marca las líneas a mano como «Sin RPS» con su botón para quitarlas', () => {
+    const lote = { ...loteMultiPalet, paletsOficina: null, lineas: [{ ...loteMultiPalet.lineas[0], IDOrderLine: 'manual-x',
+      CodOrder: 'SIN RPS', NumLine: 'M1', manual: true }] };
+    const html = renderToStaticMarkup(<PaletsLote lote={lote} ocupado={false} sueltas={{}} onPalet={() => {}}
+      onSueltas={() => {}} onAnadirManual={() => {}} onQuitarManual={() => {}} />);
+    expect(html).toContain('Sin RPS');
+    expect(html).toContain('Línea M1');
+    expect(html).toContain('Quitar');
+    expect(html).toContain('Añadir línea a mano');
+  });
+
+  it('en un lote vacío ofrece meter las líneas a mano', () => {
+    const html = renderToStaticMarkup(<PaletsLote lote={{ ...loteMultiPalet, lineas: [] }} ocupado={false} sueltas={{}}
+      onPalet={() => {}} onSueltas={() => {}} onAnadirManual={() => {}} />);
+    expect(html).toContain('Añadir línea a mano');
+  });
 });

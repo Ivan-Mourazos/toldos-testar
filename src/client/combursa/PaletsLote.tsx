@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Layers, Package } from 'lucide-react';
+import { LineaManual, type NuevaLineaManual } from './LineaManual';
 import type { LineaLote, Lote } from './tipos';
 
 const numero = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 3 });
@@ -12,10 +13,13 @@ type Props = {
   sueltas: Record<string, boolean>;
   onPalet: (linea: LineaLote, palet: number | null) => void;
   onSueltas: (codigo: string, sueltas: boolean) => void;
+  onAnadirManual?: (linea: NuevaLineaManual) => void;
+  onQuitarManual?: (linea: LineaLote) => void;
 };
 
-export function PaletsLote({ lote, ocupado, sueltas, onPalet, onSueltas }: Props) {
+export function PaletsLote({ lote, ocupado, sueltas, onPalet, onSueltas, onAnadirManual, onQuitarManual }: Props) {
   const [pedido, setPedido] = useState('');
+  const [anadiendo, setAnadiendo] = useState(false);
   const [grupo, setGrupo] = useState('todos');
   const desplazamiento = useRef<HTMLDivElement>(null);
   const pedidos = [...new Set(lote.lineas.map(l => l.CodOrder))];
@@ -39,7 +43,16 @@ export function PaletsLote({ lote, ocupado, sueltas, onPalet, onSueltas }: Props
     if (desplazamiento.current) desplazamiento.current.scrollTop = 0;
   };
 
-  if (!lote.lineas.length) return <section className="glass-panel combursa-vacio"><h2>Sin líneas para esta entrega</h2><p>Elige otra fecha para consultar RPS.</p></section>;
+  const formulario = onAnadirManual && anadiendo && <LineaManual ocupado={ocupado} onCancelar={() => setAnadiendo(false)}
+    onAnadir={l => { onAnadirManual(l); setAnadiendo(false); }} />;
+  const botonAnadir = onAnadirManual && !anadiendo && <button type="button" className="ghost-button" disabled={ocupado}
+    onClick={() => setAnadiendo(true)}>Añadir línea a mano</button>;
+
+  if (!lote.lineas.length) return <section className="glass-panel combursa-vacio">
+    <h2>Sin líneas para esta entrega</h2>
+    <p>Elige otra fecha para consultar RPS o mete las líneas a mano: referencia, cantidad y palet.</p>
+    {botonAnadir}{formulario}
+  </section>;
 
   return <div className="combursa-reparto">
     <nav className="glass-panel combursa-selector-palets" aria-label="Palets del lote">
@@ -68,7 +81,9 @@ export function PaletsLote({ lote, ocupado, sueltas, onPalet, onSueltas }: Props
           {seleccionado && seleccionado.palets.length > 1 && <small>Corte conjunto · bultos en expedición</small>}
         </div>
         {lote.paletsOficina && <span className="combursa-origen glass-chip">Plano de oficina</span>}
+        {botonAnadir}
       </header>
+      {formulario}
       <div className="combursa-tabla-scroll" role="region" aria-labelledby="combursa-listado-titulo" tabIndex={0} ref={desplazamiento}>
         <table className="combursa-lineas">
           <thead><tr>
@@ -82,7 +97,9 @@ export function PaletsLote({ lote, ocupado, sueltas, onPalet, onSueltas }: Props
             {g.lineas.map(l => {
               const identificador = `${l.CodArticle} ${l.CodOrder} línea ${l.NumLine ?? '—'}`;
               return <tr key={l.IDOrderLine}>
-                <th scope="row">{l.CodOrder}<small>Línea {l.NumLine ?? '—'}</small></th>
+                <th scope="row">{l.manual ? 'Sin RPS' : l.CodOrder}<small>Línea {l.NumLine ?? '—'}</small>
+                  {l.manual && onQuitarManual && <button type="button" className="combursa-quitar" disabled={ocupado}
+                    aria-label={`Quitar la línea a mano ${identificador}`} onClick={() => onQuitarManual(l)}>Quitar</button>}</th>
                 <td className="combursa-referencia">{l.CodArticle}</td>
                 <td>{l.descripcion}
                   {(l.corteMm || l.comentarioLinea) && <small>{[l.corteMm && `${l.corteMm.map(numero).join(' × ')} mm`, l.comentarioLinea].filter(Boolean).join(' · ')}</small>}

@@ -1012,6 +1012,10 @@ const sinCorteLocalizado = new Set([
   '410182-0038', '410185-0001', '410241-0014', '410242-0007',
 ]);
 
+/** Para proponer la descripción en las líneas metidas a mano. */
+export const codigosCortina410 = () => Object.keys(modelos);
+export const descripcionCortina410 = codigo => modelos[codigo]?.descripcion ?? null;
+
 export function calcularCortina410(linea, codigo) {
   const modelo = modelos[codigo];
   const familia = codigo.slice(0, 6);

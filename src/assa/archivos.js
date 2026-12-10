@@ -10,6 +10,7 @@ import { writeFileAtomic } from '../workflow.js';
 import { rutaParaTgmPedidos } from '../flujoDwg/rutaPc.js';
 import { escribirDocumentoLote } from './documentoLote.js';
 import { revisionOficinaDelLote } from './revisionesOficina.js';
+import { lineasManuales } from './lineasManuales.js';
 
 export const CARPETA_PRUEBAS_ASSA = '\\\\192.168.0.128\\Oftecnica\\Oficina Tecnica\\DXF PRUEBAS WEB';
 const error = mensaje => Object.assign(new Error(mensaje), { statusCode: 409 });
@@ -26,11 +27,14 @@ export function crearServicioLotes({ carpeta = path.resolve('tmp/combursa'), oda
   const pendientes = new Set();
   const obtener = async input => {
     fechaLote(input.fecha);
-    const lineas = await leer(input.fecha), sueltas = input.sueltas ?? {};
+    // Las líneas a mano se suman a las de RPS; si RPS falla, el técnico puede seguir solo con ellas (Iván, 10/12/2026).
+    const manuales = lineasManuales(input.manuales, input.fecha), sinRps = input.sinRps === true;
+    const lineas = [...sinRps ? [] : await leer(input.fecha), ...manuales], sueltas = input.sueltas ?? {};
     if (typeof sueltas !== 'object' || Array.isArray(sueltas) || Object.values(sueltas).some(v => typeof v !== 'boolean')) throw error('Las opciones por referencia deben ser casillas de sueltas.');
     const palets = input.palets ?? {};
     if (typeof palets !== 'object' || Array.isArray(palets) || Object.values(palets).some(v => !Number.isSafeInteger(v) || v < 1 || v > 99)) throw error('El palet de cada línea debe ser un número del 1 al 99.');
     const lote = preparar(input.fecha, lineas, sueltas, undefined, { palets });
+    if (sinRps) lote.avisos.unshift('Lote sin RPS: solo lleva las líneas metidas a mano.');
     const revision = revisionOficinaDelLote(lote);
     const ordenadas = o => Object.entries(o).sort(([a], [b]) => a.localeCompare(b));
     const firma = huella({ lineas, sueltas: ordenadas(sueltas), palets: ordenadas(palets), version: 4,

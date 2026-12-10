@@ -5,7 +5,7 @@ export type Entidades = {
   textos: Array<{ capa: string; x: number; y: number; h: number; valor: string }>;
 };
 export type Programa = { codigo: string; tipo?: 'canalon' | 'cortina'; palet?: number | null; canalones?: number; referencias?: string[]; panos: number; filas?: number; unidos?: boolean; repeticiones: number; largoMm: number; anchoOcupadoMm: number; entidades: Entidades; material?: string; anchoRolloMm?: number; gruposDePiezas?: number; nombrePiezas?: string };
-export type LineaLote = { IDOrderLine: string; CodOrder: string; NumLine?: number; CodArticle: string; descripcion: string;
+export type LineaLote = { IDOrderLine: string; CodOrder: string; NumLine?: number | string; manual?: boolean; CodArticle: string; descripcion: string;
   cantidad: number; of_: string | null; comentarioLinea: string | null; codigo: string | null;
   estado: 'validado' | 'a-mano'; motivos: string[]; avisos: string[]; corteMm?: number[]; terminadoMm?: number[]; palet?: number | null };
 /** Una fila del papel del cortador: lo que se corta de una referencia (o de un juego de canalones) en un palet. */
