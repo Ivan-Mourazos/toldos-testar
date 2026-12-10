@@ -6,6 +6,12 @@ const AR2602384B = { tipo: 'FRONTAL', frente: 337, alturaIzq: 204, alturaDer: 20
 const por = (lineas, capa) => lineas.filter((l) => l.capa === capa);
 
 describe('piezasFaldon', () => {
+  it('el arco acompaña al contorno de PVC y el círculo del tubo va en rotulador', () => {
+    const faldon = { tipo: 'LATERAL', mano: 'MFD', medidaDesdePared: 240, separacion: 9, alturaAtras: 300, alturaDelante: 200 };
+    const dibujo = dibujoFaldones([{ faldon, letra: 'A', unidades: 1, esPvc: true }]);
+    expect(dibujo.arcos).toEqual([expect.objectContaining({ capa: 'DISCO1', r: 100, desde: 180, hasta: 270 })]);
+    expect(dibujo.circulos).toEqual([expect.objectContaining({ capa: 'ROTULADOR', r: 40 })]);
+  });
   it('acrílico: contorno 3420 × 2140 mm en ROTULADOR y ningún DISCO1 en la tela', () => {
     const [tela] = piezasFaldon({ faldon: AR2602384B, letra: 'B', esPvc: false });
     expect([Math.round(tela.largo), Math.round(tela.alto)]).toEqual([3420, 2140]);

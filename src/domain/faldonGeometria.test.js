@@ -8,6 +8,36 @@ const AR2602384B = { tipo: 'FRONTAL', frente: 337, alturaIzq: 204, alturaDer: 20
   remates: { izquierda: { tipo: 'BN_VELCRO', bastilla: 1 }, derecha: { tipo: 'BN', bastilla: 4 } } };
 
 describe('geometriaFaldon', () => {
+  it.each([
+    ['AR2602384 A', 245.6, 12, 309, 207.5, 6.29, 4, 'BN', 4, 1, false, 250.6, 327.1, 7.77],
+    // El plano desplaza el bajo 4 cm respecto a la cota tomada a la mampara.
+    ['AR2601308 A', 127, 12, 149, 108.85, 0, 4, 'ET', 6, 4, false, 135, 163.1, 8.11],
+    ['AR2601308 B', 126, 12, 156, 112.69, 0, 4, 'ET', 6, 4, false, 134, 170, 8],
+    ['AR2603868', 240, 9, 300, 200, 12.64, 4.5, 'BN', 4.5, 4.5, true, 249, 325.6, 8.25],
+    ['AR2603365 A', 373, 8, 373, 214, 0, 6, 'BN', 4, 1, false, 380, 384.9, 7.86]
+  ])('%s conserva la altura de corte y la posición de la punta', (_, ancho, separacion, alturaAtras, alturaDelante,
+    desnivelBajo, pared, tipoBajo, bajo, frente, esPvc, anchoCorte, altoCorte, subida) => {
+    const remates = { pared: { tipo: pared === 6 ? 'ET' : 'BN', bastilla: pared },
+      abajo: { tipo: tipoBajo, bastilla: bajo }, delante: { tipo: 'BN', bastilla: frente } };
+    const g = geometriaFaldon({ tipo: 'LATERAL', mano: 'MFI', medidaDesdePared: ancho, separacion,
+      alturaAtras, alturaDelante, desnivelBajo, remates }, { esPvc });
+    expect(Math.abs(g.caja.alto - altoCorte)).toBeLessThan(0.1);
+    expect(g.caja.ancho).toBeCloseTo(anchoCorte, 1);
+    expect(Math.abs(g.caja.alto - g.tubo.y - subida)).toBeLessThan(0.1);
+    expect(g.arco.r).toBe(10);
+    expect(g.tubo.r).toBe(4);
+  });
+
+  it('traslada los bajos según las alturas de suelo y refleja el encuentro sin cambiar la caja', () => {
+    const f = { tipo: 'LATERAL', mano: 'MFI', medidaDesdePared: 240, separacion: 0,
+      alturaAtras: 300, alturaDelante: 212, alturaDesdeSueloAtras: 312, alturaDesdeSueloDelante: 212 };
+    const izquierda = geometriaFaldon(f, { esPvc: true });
+    const derecha = geometriaFaldon({ ...f, mano: 'MFD' }, { esPvc: true });
+    expect(izquierda.terminado[0][1] - izquierda.terminado[1][1]).toBeCloseTo(12);
+    expect(derecha.caja).toEqual(izquierda.caja);
+    expect(derecha.tubo.x + izquierda.tubo.x).toBeCloseTo(izquierda.caja.ancho);
+    expect([derecha.arco.desde, derecha.arco.hasta]).toEqual([180, 270]);
+  });
   it('frontal AR2602384 B: corte 342 × 214', () => {
     const g = geometriaFaldon(AR2602384B, { esPvc: false });
     expect(r(g.caja.ancho)).toBe(342);

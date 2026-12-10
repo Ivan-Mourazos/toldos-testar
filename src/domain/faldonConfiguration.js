@@ -32,6 +32,11 @@ export function normalizeFaldon(raw = {}) {
     tipo, mano: tipo === 'LATERAL' ? (['MFI', 'MFD'].includes(String(r.mano).toUpperCase()) ? String(r.mano).toUpperCase() : null) : null,
     medidaDesdePared: numero(r.medidaDesdePared), saliente: numero(r.saliente) ?? 0,
     alturaAtras: numero(r.alturaAtras), alturaDelante: numero(r.alturaDelante), diagonal: numero(r.diagonal),
+    encuentroTubo: r.encuentroTubo === 'MANUAL' ? 'MANUAL'
+      : r.encuentroTubo === 'ESTANDAR' || numero(r.separacion) != null ? 'ESTANDAR' : null,
+    separacion: numero(r.separacion), medidaCentroACentro: numero(r.medidaCentroACentro),
+    alturaDesdeSueloAtras: numero(r.alturaDesdeSueloAtras), alturaDesdeSueloDelante: numero(r.alturaDesdeSueloDelante),
+    desnivelBajo: numero(r.desnivelBajo),
     frente: numero(r.frente), alturaIzq: numero(r.alturaIzq), alturaDer: numero(r.alturaDer),
     cara: String(r.cara ?? 'DERECHO').toUpperCase().replace('REVES', 'REVÉS') === 'REVÉS' ? 'REVÉS' : 'DERECHO',
     ventana: v && typeof v === 'object' ? {
@@ -54,15 +59,36 @@ export function medidasTerminado(f) {
     : { ancho: f.frente ?? 0, izq: f.alturaIzq, der: f.alturaDer };
 }
 
+export function cotasLateral(f) {
+  const alcance = f.medidaDesdePared - f.saliente;
+  const desnivel = f.desnivelBajo ?? (f.alturaDesdeSueloAtras != null && f.alturaDesdeSueloDelante != null
+    ? (f.alturaDesdeSueloAtras - f.alturaAtras) - (f.alturaDesdeSueloDelante - f.alturaDelante) : 0);
+  return { alcance, desnivel, eje: f.alturaAtras + desnivel, carga: f.alturaDelante };
+}
+
+export function avisoCentroACentro(f) {
+  if (f.tipo !== 'LATERAL' || f.separacion == null || !(f.medidaCentroACentro > 0) || !(f.alturaAtras > 0) || !(f.alturaDelante > 0)) return null;
+  const { alcance, eje, carga } = cotasLateral(f);
+  if (alcance <= f.separacion) return null;
+  const prevista = Math.hypot(alcance - f.separacion, eje - carga);
+  if (Math.abs(prevista - f.medidaCentroACentro) <= 2) return null;
+  return `La medida desde centro a centro debería rondar ${prevista.toLocaleString('es-ES', { maximumFractionDigits: 1 })} cm con las cotas indicadas. Revisa los puntos de medida.`;
+}
+
 export function faldonIssues(raw = {}) {
   const f = normalizeFaldon(raw), out = [];
   const add = (field, label) => out.push({ field: `faldon_${field}`, label });
   if (f.tipo === 'LATERAL') {
     if (!f.mano) add('mano', 'mano (MFI o MFD)');
     if (!(f.medidaDesdePared > 0)) add('medidaDesdePared', 'medida desde pared (cm)');
-    if (!(f.alturaAtras > 0)) add('alturaAtras', 'altura atrás (cm)');
-    if (!(f.alturaDelante > 0)) add('alturaDelante', 'altura delante (cm)');
+    if (!(f.alturaAtras > 0)) add('alturaAtras', 'altura del faldón atrás (cm)');
+    if (!(f.alturaDelante > 0)) add('alturaDelante', 'altura del faldón delante (cm)');
     if (f.saliente < 0 || (f.medidaDesdePared > 0 && f.saliente >= f.medidaDesdePared)) add('saliente', 'saliente menor que la medida desde pared');
+    if (f.encuentroTubo === 'ESTANDAR' && f.separacion == null) add('separacion', 'separación (cm)');
+    else if (f.encuentroTubo === 'ESTANDAR' && (f.separacion < 0 || f.separacion + 7 >= cotasLateral(f).alcance
+      || f.separacion + aumentoRemate(f.remates.pared, false) < 3)) {
+      add('separacion', 'separación que deje sitio al recorte del tubo');
+    }
   } else {
     if (!(f.frente > 0)) add('frente', 'frente (cm)');
     if (!(f.alturaIzq > 0)) add('alturaIzq', 'altura izquierda (cm)');

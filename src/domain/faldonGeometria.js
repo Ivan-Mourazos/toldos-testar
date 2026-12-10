@@ -1,4 +1,4 @@
-import { normalizeFaldon, medidasTerminado, aumentoRemate, rayaRemate } from './faldonConfiguration.js';
+import { normalizeFaldon, medidasTerminado, aumentoRemate, rayaRemate, cotasLateral } from './faldonConfiguration.js';
 
 // Lados del polígono terminado en orden antihorario desde abajo-izquierda: abajo, derecha, arriba, izquierda.
 const LADOS = ['abajo', 'derecha', 'arriba', 'izquierda'];
@@ -21,19 +21,52 @@ function cruce([a, b], [c, d]) {
   return [a[0] + t * r[0], a[1] + t * r[1]];
 }
 
+function encuentroLateral(f) {
+  const { alcance, desnivel, eje, carga } = cotasLateral(f);
+  const s = f.separacion;
+  const estandar = f.encuentroTubo === 'ESTANDAR' && s != null && s >= 0 && s + 7 < alcance;
+  if (!estandar) return { desnivel, frente: carga, pared: eje };
+  const horizontal = alcance - s, vertical = eje - carga - 3;
+  // Tangente superior a un tubo de R4 que pasa 3 cm por encima del tornillo de carga.
+  const m = (horizontal * vertical + 4 * Math.sqrt(horizontal ** 2 + vertical ** 2 - 16)) / (horizontal ** 2 - 16);
+  return { desnivel, frente: carga + 3, pared: carga + 3 + m * alcance, eje, s };
+}
+
 export function geometriaFaldon(raw, { esPvc }) {
   const f = normalizeFaldon(raw), m = medidasTerminado(f);
   const tope = Math.max(m.izq, m.der);
-  // Lateral: abajo horizontal, arriba inclinado. Frontal: arriba horizontal (perfil de carga), abajo inclinado.
-  const base = f.tipo === 'LATERAL'
-    ? [[0, 0], [m.ancho, 0], [m.ancho, m.der], [0, m.izq]]
+  const lateral = f.tipo === 'LATERAL' ? encuentroLateral(f) : null;
+  const espejo = f.mano === 'MFD';
+  const orientar = ([x, y]) => [espejo ? m.ancho - x : x, y];
+  const baseLateral = lateral && [[0, lateral.desnivel], [m.ancho, 0], [m.ancho, lateral.frente], [0, lateral.pared]];
+  const base = baseLateral
+    ? (espejo ? [baseLateral[1], baseLateral[0], baseLateral[3], baseLateral[2]].map(orientar) : baseLateral)
     : [[0, tope - m.izq], [m.ancho, tope - m.der], [m.ancho, tope], [0, tope]];
   const aumentos = Object.fromEntries(LADOS.map((l) => [l, aumentoRemate(f.remates[bordeDeLado(f, l)], esPvc)]));
   const lados = LADOS.map((l, i) => [base[i], base[(i + 1) % 4]]);
-  const corteSinMover = LADOS.map((_, i) => cruce(desplazar(lados[(i + 3) % 4], aumentos[LADOS[(i + 3) % 4]]), desplazar(lados[i], aumentos[LADOS[i]])));
+  const bordesCorte = LADOS.map((l, i) => desplazar(lados[i], aumentos[l]));
+  const esquinas = LADOS.map((_, i) => cruce(bordesCorte[(i + 3) % 4], bordesCorte[i]));
+  let corteSinMover = esquinas, centroTubo, arco, saltoArco, xPunta, yBase;
+  if (lateral?.s != null) {
+    const { s, eje } = lateral;
+    centroTubo = orientar([s, eje]);
+    const [x, y] = orientar([s - 3, eje - 7]);
+    arco = { x, y, r: 10, desde: espejo ? 180 : 270, hasta: espejo ? 270 : 360 };
+    [xPunta] = orientar([s + 7, eje]);
+    yBase = eje - 17;
+    const punta = cruce(bordesCorte[2], [[xPunta, 0], [xPunta, 1]]);
+    const tangencias = [[xPunta, y], [x, yBase]];
+    const pared = [esquinas[espejo ? 2 : 3][0], yBase];
+    corteSinMover = espejo
+      ? [...esquinas.slice(0, 2), pared, ...tangencias.toReversed(), punta, esquinas[3]]
+      : [...esquinas.slice(0, 3), punta, ...tangencias, pared];
+    saltoArco = espejo ? 3 : 4;
+  }
   const x0 = Math.min(...corteSinMover.map((p) => p[0])), y0 = Math.min(...corteSinMover.map((p) => p[1]));
   const mover = (p) => [p[0] - x0, p[1] - y0];
   const terminado = base.map(mover), corte = corteSinMover.map(mover);
+  const tubo = centroTubo ? { x: centroTubo[0] - x0, y: centroTubo[1] - y0, r: 4 } : null;
+  if (arco) { arco.x -= x0; arco.y -= y0; }
   const rayas = [];
   LADOS.forEach((l, i) => {
     const borde = bordeDeLado(f, l);
@@ -41,7 +74,17 @@ export function geometriaFaldon(raw, { esPvc }) {
       // Raya paralela al lado terminado, hacia dentro, a (desdeCorte − aumento) del terminado; de esquina a esquina del terminado.
       const [a, b] = desplazar([terminado[i], terminado[(i + 1) % 4]], -(desdeCorte - aumentos[l]));
       const previo = [terminado[(i + 3) % 4], terminado[i]], siguiente = [terminado[(i + 1) % 4], terminado[(i + 2) % 4]];
-      const p1 = cruce([a, b], previo), p2 = cruce([a, b], siguiente);
+      let p1 = cruce([a, b], previo), p2 = cruce([a, b], siguiente);
+      if (arco && l === 'arriba') {
+        const x = xPunta - x0;
+        const extremo = cruce([a, b], [[x, 0], [x, 1]]);
+        if (espejo) p1 = extremo; else p2 = extremo;
+      }
+      if (arco && borde === 'pared') {
+        const y = yBase - y0;
+        const extremo = cruce([a, b], [[0, y], [1, y]]);
+        if (espejo) p2 = extremo; else p1 = extremo;
+      }
       rayas.push({ borde: l, distancia: desdeCorte, x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1] });
     }
   });
@@ -58,5 +101,6 @@ export function geometriaFaldon(raw, { esPvc }) {
     puerta = [{ x1: xa, y1: ya, x2: xa, y2: ya + f.puerta.alto }, { x1: xb, y1: ya, x2: xb, y2: ya + f.puerta.alto }];
   }
   const xs = corte.map((p) => p[0]), ys = corte.map((p) => p[1]);
-  return { terminado, corte, caja: { ancho: Math.max(...xs), alto: Math.max(...ys) }, rayas, ventana, cristal, puerta, aumentos };
+  return { terminado, corte, caja: { ancho: Math.max(...xs), alto: Math.max(...ys) }, rayas, ventana, cristal, puerta, aumentos,
+    arco, saltoArco, tubo };
 }

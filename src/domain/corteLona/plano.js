@@ -33,6 +33,7 @@ const ENTRE_HOJAS = 300;    // cm entre toldos de presentaciones distintas, para
 export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales = []) {
   const L = [], P = [], T = [], Q = [], S = [];   // en cm; se pasan a metros al final (Q: cotas; S: sombreados)
   const A = []; // Arcos del corte curvo de embudos, en cm.
+  const arcosAlzado = [], circulosAlzado = [], circulosRollo = [];
   const linea = (capa, x1, y1, x2, y2) => L.push({ capa, x1, y1, x2, y2 });
   const rect = (capa, x0, y0, x1, y1) => P.push({ capa, puntos: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], cerrada: true });
   // Cada texto se ajusta a su hueco: si a su altura no cabe en `max` cm, se reduce (Iván: en los
@@ -91,7 +92,7 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
     }
     dibujos.push({ toldos: [t], x0: x, T: T.length, Q: Q.length });
     if (t.faldon) {
-      x += alzadoFaldon(t, x, { linea, P, texto, cota }) + ENTRE_TOLDOS;
+      x += alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado }) + ENTRE_TOLDOS;
       continue;
     }
     if (t.embudo) {
@@ -287,6 +288,7 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
     yRollo -= altoTitulo - (anchoRollo + 85);
     for (const l of corte.lineas) linea(l.capa, l.x1 / 10, yRollo + l.y1 / 10, l.x2 / 10, yRollo + l.y2 / 10);
     for (const a of corte.arcos ?? []) A.push({ ...a, x: a.x / 10, y: yRollo + a.y / 10, r: a.r / 10 });
+    for (const c of corte.circulos ?? []) circulosRollo.push({ ...c, x: c.x / 10, y: yRollo + c.y / 10, r: c.r / 10 });
     for (const t of textosCorte) {
       // Los números de unión van en ROTULADOR y de 1 cm, como en el DXF del bot. Los rótulos, del tamaño del bot,
       // que ya los ajusta a su pieza (Iván, 24/10/2026: más grandes).
@@ -294,7 +296,7 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
     }
     // Solo se habla de opciones cuando hay dos; "con sacos" solo si de verdad lleva sacos.
     const conSacos = sacosStock.length ? ' · CON SACOS' : '';
-    const titulo = tituloCristal ? `${tituloCristal} · ${metros(opcion.largo)} M`
+    const titulo = opcion.manual ? 'CORTE A MANO' : tituloCristal ? `${tituloCristal} · ${metros(opcion.largo)} M`
       : !trozoSeparado ? `CORTE${conSacos} · ${metros(opcion.largoMaterial ?? opcion.largo)} M${opcion.repeticiones > 1 ? ` · REPETIR X${opcion.repeticiones}` : ''}`
       : i === 0 ? `OPCIÓN 1${opcion.largoRestos ? ' · BAMBALINAS DE RESTOS' : conSacos || ' · TODO SEGUIDO'} · ${metros(opcion.largo)} M`
         : `OPCIÓN 2 · TROZO SEPARADO · ${metros(opcion.largo)} M + RESTOS ${metros(opcion.largoRestos)} M`;
@@ -304,8 +306,10 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
     // Agarrada a la columna de la pieza que llega más arriba, para medir bordes de verdad.
     const alta = opcion.sinAnidar ? 0 : opcion.colocadas.reduce((p, q) => (q.y + q.hueco > p.y + p.hueco ? q : p)).x / 10;
     // Cotas del corte grandes, que se lean al imprimir (Iván, 22/10/2026, como en las puertas).
-    cota('cotas', alta, yRollo, alta, yRollo + usadoOpcion, usadoOpcion, -30 - alta, 'XERA 20');
-    cota('cotas', 0, yRollo, opcion.largo / 10, yRollo, opcion.largo / 10, -25, 'XERA 20');
+    if (!opcion.manual) {
+      cota('cotas', alta, yRollo, alta, yRollo + usadoOpcion, usadoOpcion, -30 - alta, 'XERA 20');
+      cota('cotas', 0, yRollo, opcion.largo / 10, yRollo, opcion.largo / 10, -25, 'XERA 20');
+    }
     yRollo -= anchoRollo + 280;
   }
   const largoRollo = corteRollo.largo / 10;
@@ -347,12 +351,14 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
     textos: ts.map((t) => ({ ...t, valor: t.literal ? String(t.valor) : String(t.valor).toUpperCase(), x: px(t.x + ox), y: py(t.y + oy), h: m(t.h) })),
     cotas: qs.map((q) => ({ ...q, x1: px(q.x1 + ox), y1: py(q.y1 + oy), x2: px(q.x2 + ox), y2: py(q.y2 + oy), d: q.giro ? px(q.d + ox) : py(q.d + oy) }))
   });
+  const curva = (a, ox = 0, oy = 0) => ({ ...a, x: px(a.x + ox), y: py(a.y + oy), r: m(a.r) });
   return {
     capas: CAPAS,
     ...convertir(L.slice(0, desde.L), P.slice(0, desde.P), T.slice(0, desde.T), Q.slice(0, desde.Q)),
+    arcos: arcosAlzado.map(a => curva(a)), circulos: circulosAlzado.map(c => curva(c)),
     sombreados: S.map((s) => ({ ...s, puntos: s.puntos.map(([a, b]) => [px(a), py(b)]) })),
     corte: { ...convertir(L.slice(desde.L), P.slice(desde.P), T.slice(desde.T), Q.slice(desde.Q), dx, dy),
-      arcos: A.map(a => ({ ...a, x: px(a.x + dx), y: py(a.y + dy), r: m(a.r) })) },
+      arcos: A.map(a => curva(a, dx, dy)), circulos: circulosRollo.map(c => curva(c, dx, dy)) },
     zonas: { toldos: zona(toldos), corte: zona({ x0: zonaCorte.x0 + dx, x1: zonaCorte.x1 + dx, y0: zonaCorte.y0 + dy, y1: zonaCorte.y1 + dy }),
       cortes: zonasRollo.map((z) => zona({ x0: z.x0 + dx, x1: z.x1 + dx, y0: z.y0 + dy, y1: z.y1 + dy })) },
     // Cada presentación con su nombre («TOLDO A», «TOLDOS C, D + E») y sus OF en el cajetín; el corte, en todas.
@@ -512,7 +518,7 @@ function alzadoCortina(t, piezas, x0, { linea, rect, texto, cota, mini, S }) {
  * medidas al corte y sus etiquetas de velcro en los lados largos. El empate, solo en la que el corte parte: las
  * rectas, aunque pasen del ancho del rollo, van acostadas y enteras (Iván, 27/10/2026).
  */
-function alzadoFaldon(t, x, { linea, P, texto, cota }) {
+function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado }) {
   const f = t.faldon;
   const g = geometriaFaldon(f, { esPvc: t.esPvc });
   const { ancho, alto } = g.caja;
@@ -523,12 +529,20 @@ function alzadoFaldon(t, x, { linea, P, texto, cota }) {
     P.push({ capa, puntos: puntos.map(([a, b]) => [x + a, b]), cerrada: true, ...estilo });
 
   contorno('referencias', g.terminado, { tipoLinea: 'JIS_02_1.0', escalaLinea: 0.06 });
-  contorno('corte', g.corte);
+  if (g.arco) {
+    g.corte.forEach(([a, b], i) => {
+      if (i === g.saltoArco) return;
+      const [c, d] = g.corte[(i + 1) % g.corte.length];
+      linea('corte', x + a, b, x + c, d);
+    });
+    arcosAlzado.push({ ...g.arco, x: x + g.arco.x, capa: 'corte' });
+    circulosAlzado.push({ ...g.tubo, x: x + g.tubo.x, capa: 'ROTULADOR' });
+  } else contorno('corte', g.corte);
   for (const l of [...g.rayas, ...(g.puerta ?? [])]) linea('ROTULADOR', x + l.x1, l.y1, x + l.x2, l.y2);
 
   cota('cotas', x + pi[0], pi[1], x + pd[0], pd[1], frente, -12);
-  cota('cotas', x + pi[0], pi[1], x + si[0], si[1], izq, -27);
-  cota('cotas', x + pd[0], pd[1], x + sd[0], sd[1], der, 27);
+  cota('cotas', x + pi[0], pi[1], x + si[0], pi[1] + izq, izq, -27);
+  cota('cotas', x + pd[0], pd[1], x + sd[0], pd[1] + der, der, 27);
   cota('cotas', x, alto, xDer, alto, ancho, 21);
   cota('cotas', x, 0, x, alto, alto, -49);
   const lados = ['abajo', 'derecha', 'arriba', 'izquierda'];

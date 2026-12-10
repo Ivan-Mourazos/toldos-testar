@@ -1,7 +1,7 @@
 import { resolveFabric } from './fabricCatalog.js';
 import { faldonCortaConDisco, telaValidaFaldon } from './corteReadiness.js';
 import { roundFabricMeters } from './reservationFabrics.js';
-import { normalizeFaldon, faldonIssues } from './faldonConfiguration.js';
+import { avisoCentroACentro, normalizeFaldon, faldonIssues } from './faldonConfiguration.js';
 import { bordeDeLado, geometriaFaldon } from './faldonGeometria.js';
 import { anchosCristal } from './corteLona/cristal.js';
 
@@ -52,9 +52,11 @@ export function calculateFaldon({ order, awning }) {
   } else if (!diagnostics.length) {
     error('Indica un ancho de rollo válido para el faldón.');
   }
+  const aviso = avisoCentroACentro(f);
+  if (aviso) diagnostics.push({ level: 'warn', awningId: awning.id, message: aviso });
   const ancho = g?.caja.ancho ?? 0, alto = g?.caja.alto ?? 0;
   return { of: awning.of, description: `FALDÓN ${f.tipo}${f.mano ? ` ${f.mano}` : ''}`, materials, despiece: null, diagnostics,
-    calculation: { model: awning.model, valid: diagnostics.length === 0, minimumLine: 0,
+    calculation: { model: awning.model, valid: Boolean(g), minimumLine: 0,
       width: ancho, projection: alto, fabricWidth: ancho, fabricDrop: alto, fabricRollWidth: fabric?.width || 0,
       fabricCode: fabric?.code || '', fabricDescription: fabric?.description || '', fabricMl: ml, totalFabricMl: ml,
       mainFabricMl: ml, fabricPanels: 1, mainFabricPanels: 1, valanceFabricCode: '', valanceFabricDescription: '',

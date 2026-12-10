@@ -41,6 +41,12 @@
 .awning-column .faldon-radio .faldon-casilla { display: inline-flex; }
 .faldon-casilla input { accent-color: var(--color-brand-400); }
 .faldon-remate + .faldon-remate { margin-block-start: 8px; }
+.faldon-encuentro { margin-block-end: 8px; }
+.faldon-aviso {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
 .faldon-remate .faldon-medidas + .faldon-medidas { margin-block-start: 6px; }
 .faldon-copiar {
   padding: 5px 0;

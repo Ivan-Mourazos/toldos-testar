@@ -14,7 +14,8 @@ const render = (value: FaldonConfiguration) => renderToStaticMarkup(
 describe('Ficha de faldones', () => {
   it('pide mano y medidas de pared en el lateral', () => {
     const html = render({ tipo: 'LATERAL', mano: 'MFD' });
-    for (const etiqueta of ['Medida desde pared (cm)', 'Altura atrás (cm)', 'Altura delante (cm)', 'MFI', 'MFD']) {
+    for (const etiqueta of ['Encuentro con el tubo', 'Separación (cm)', 'Medida desde pared (cm)', 'Medida desde centro a centro (cm)',
+      'Altura del faldón atrás (cm)', 'Altura del faldón delante (cm)', 'Altura desde suelo atrás (cm)', 'Altura desde suelo delante (cm)', 'MFI', 'MFD']) {
       expect(html).toContain(etiqueta);
     }
     expect(html.match(/type="radio"/g)).toHaveLength(2);

@@ -69,6 +69,12 @@ export type RemateFaldon = {
 export type FaldonConfiguration = {
   tipo: 'LATERAL' | 'FRONTAL';
   mano?: 'MFI' | 'MFD' | null;
+  encuentroTubo?: 'ESTANDAR' | 'MANUAL' | null;
+  separacion?: number | null;
+  medidaCentroACentro?: number | null;
+  alturaDesdeSueloAtras?: number | null;
+  alturaDesdeSueloDelante?: number | null;
+  desnivelBajo?: number | null;
   medidaDesdePared?: number | null;
   saliente?: number | null;
   alturaAtras?: number | null;

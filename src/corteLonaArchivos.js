@@ -64,12 +64,12 @@ export async function prepararArchivosCorte({ order, corteLona, settings, oda, t
   const files = [];
   // El plano del cristal de una cortina es el de su lona (`incluidoEn`): se escribe una vez.
   const propios = resultado.plano.filter((p) => !p.incluidoEn);
-  const sufijo = (c, i) => propios.length > 1 ? ` (${segmento(c.codigoTela)}-${resultado.cortes.conSacos[i].anchoRollo}${c.sinAnidar ? '-faldones' : ''})` : '';
+  const sufijo = (c) => propios.length > 1 ? ` (${segmento(c.codigoTela)}-${c.anchoRollo}${c.sinAnidar ? '-faldones' : ''}${c.manual ? '-manual' : ''})` : '';
   if (tipo === 'bot') {
     const archivo = archivoCorte(resultado.cortes, pedido);
     if (archivo) files.push({ type: 'corte-lona', filename: archivo.filename, savedPath: path.join(directory, archivo.filename), contents: Buffer.from(archivo.dxf, 'latin1') });
   } else {
-    for (const [i, plano] of resultado.plano.entries()) {
+    for (const plano of resultado.plano) {
       if (plano.incluidoEn) continue;
       let contents = Buffer.from(plano.dxf, 'utf8');
       let extension = 'dxf';
@@ -78,7 +78,7 @@ export async function prepararArchivosCorte({ order, corteLona, settings, oda, t
         catch (error) { if (!['ENOENT', 'EACCES'].includes(error.cause?.code)) throw error; }
       }
       if (extension === 'dxf') avisos.push('ODA no disponible: el plano se ha guardado en DXF 2018.');
-      const filename = `${pedido}${sufijo(plano, i)} (plano).${extension}`;
+      const filename = `${pedido}${sufijo(plano)} (plano).${extension}`;
       files.push({ type: 'plano-corte-lona', material: plano.codigoTela, filename, savedPath: path.join(directory, filename), contents });
     }
   }

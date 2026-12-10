@@ -29,6 +29,9 @@ export function corteReadiness(modelo) {
 
 export function motivoCorteManual(toldo) {
   const modelo = String(toldo.model || '').trim().toUpperCase();
+  if (modelo === 'FALDON LATERAL' && toldo.faldon?.encuentroTubo === 'MANUAL') {
+    return 'encuentro con el tubo: se corta a mano.';
+  }
   // La bamba con onda se corta con la forma de la plantilla de la oficina (corteLona/bambalina.js); la de la cortina,
   // todavía a mano.
   if ((toldo.hasValance || modelo === 'BAMBALINA') && toldo.valanceCurve && toldo.valanceCurve !== 'RECTA') {

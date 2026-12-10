@@ -1,5 +1,5 @@
 import React, { useId } from 'react';
-import { bordesFaldon, normalizeFaldon, VENTANA_POR_DEFECTO } from '../../domain/faldonConfiguration.js';
+import { avisoCentroACentro, bordesFaldon, normalizeFaldon, VENTANA_POR_DEFECTO } from '../../domain/faldonConfiguration.js';
 import type { FaldonConfiguration, RemateFaldon } from '../types';
 import { controlLabel, faldonLabels } from './controlLabels';
 import { NumberField } from './NumberField';
@@ -16,7 +16,8 @@ type Props = {
   'data-form-group'?: 'medidas';
 };
 
-const laterales = ['medidaDesdePared', 'alturaAtras', 'alturaDelante', 'saliente', 'diagonal'] as const;
+const laterales = ['separacion', 'medidaDesdePared', 'medidaCentroACentro', 'saliente',
+  'alturaAtras', 'alturaDelante', 'alturaDesdeSueloAtras', 'alturaDesdeSueloDelante', 'diagonal', 'desnivelBajo'] as const;
 const frontales = ['frente', 'alturaIzq', 'alturaDer'] as const;
 const remateLabels: Record<string, string> = {
   ET: 'Entrada faldón', ET_BN: 'Entrada faldón y bastilla', BN_OLLAOS: 'Ojal en bastilla',
@@ -29,10 +30,11 @@ export function FaldonConfigurationFields({ value, onChange, onCopiarOtraMano, i
   const manoId = useId();
   const f = normalizeFaldon(value) as FaldonConfiguration;
   const lateral = f.tipo === 'LATERAL';
+  const avisoMedida = avisoCentroACentro(f);
   const commit = (patch: Partial<FaldonConfiguration>) => onChange({ ...f, ...patch });
-  const medida = (key: string, label: string, value: number | null | undefined, change: (n: number | null) => void, min = 0.1) => (
+  const medida = (key: string, label: string, value: number | null | undefined, change: (n: number | null) => void, min: number | null = 0.1) => (
     <div key={label} data-faldon-campo={`faldon_${key}`}>
-      <NumberField label={label} value={value ?? null} min={min} step={0.1} missing={isMissing(`faldon_${key}`)} onChange={change} />
+      <NumberField label={label} value={value ?? null} min={min ?? undefined} step={0.1} missing={isMissing(`faldon_${key}`)} onChange={change} />
     </div>
   );
   const casilla = (label: string, checked: boolean, change: (checked: boolean) => void) => reading
@@ -53,10 +55,21 @@ export function FaldonConfigurationFields({ value, onChange, onCopiarOtraMano, i
       {!reading && f.mano && onCopiarOtraMano && <button className="faldon-copiar" type="button"
         onClick={() => onCopiarOtraMano({ ...f, mano: f.mano === 'MFI' ? 'MFD' : 'MFI' })}>Copiar a la otra mano</button>}
     </div>}
-    <div className="faldon-medidas">
-      {(lateral ? laterales : frontales).map((key) => medida(key, faldonLabels[key], f[key], (n) => commit({ [key]: n }),
-        key === 'saliente' ? 0 : 0.1))}
-    </div>
+    {lateral ? <fieldset className="faldon-bloque">
+      <legend>Cotas de obra</legend>
+      <div className="faldon-encuentro">
+        <SelectField label="Encuentro con el tubo" value={f.encuentroTubo ?? 'ESTANDAR'} options={['ESTANDAR', 'MANUAL']}
+          optionLabel={(tipo) => tipo === 'MANUAL' ? 'A mano' : 'Estándar'}
+          onChange={(tipo) => commit({ encuentroTubo: tipo as FaldonConfiguration['encuentroTubo'] })} />
+      </div>
+      <div className="faldon-medidas">
+        {laterales.map((key) => medida(key, faldonLabels[key], f[key], (n) => commit({ [key]: n }),
+          key === 'desnivelBajo' ? null : key === 'saliente' || key === 'separacion' ? 0 : 0.1))}
+      </div>
+      {avisoMedida && <p className="faldon-aviso" role="status">{avisoMedida}</p>}
+    </fieldset> : <div className="faldon-medidas">
+      {frontales.map((key) => medida(key, faldonLabels[key], f[key], (n) => commit({ [key]: n })))}
+    </div>}
     <fieldset className="faldon-bloque">
       <legend>Ventana</legend>
       {casilla('Con ventana', Boolean(f.ventana), (con) => commit({ ventana: con ? { ...VENTANA_POR_DEFECTO, alto: null } : null }))}

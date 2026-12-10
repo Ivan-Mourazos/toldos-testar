@@ -32,7 +32,6 @@ export function registrarRutasCorteLona(app, { workflowStore, ofStockSacos, oda,
         `El corte guardado usa la OF de sacos ${stock.of}; la OF actual es ${actual}. Se conserva la OF del técnico.`];
     }
     const resultado = generarCorteLona(order, { ajustes, ofStockSacos: stock.of });
-    resultado.plano = resultado.plano.map((p, i) => ({ ...p, anchoRollo: resultado.cortes.conSacos[i].anchoRollo }));
     const soloFaldones = resultado.cortes.conSacos.length > 0 && resultado.cortes.conSacos.every(c => c.sinAnidar);
     if (!soloFaldones) resultado.avisos.push(...stock.avisos);
     if (!guardado) corteLona = crearEstadoCorteLona(order, { ajustes, resultado, ofStockSacos: stock.of });
@@ -57,7 +56,7 @@ export function registrarRutasCorteLona(app, { workflowStore, ofStockSacos, oda,
           // Iván, 26/11/2026: el panel Corte enseña el recuadro CORTE del plano de cada tela que escribiría la web,
           // con sus cotas y en su orden. El plano ya está escrito en memoria; aquí solo se lee, sin tocar el DWG.
           // El cristal de la cortina va dentro del plano de su lona (`incluidoEn`).
-          cortesPlano: resultado.plano.filter((p) => p && !p.incluidoEn).flatMap((p) => cortesDelDxf(p.dxf).map((c) => ({ ...c, archivo: p.material }))) });
+          cortesPlano: resultado.plano.filter((p) => p && !p.incluidoEn && !p.manual).flatMap((p) => cortesDelDxf(p.dxf).map((c) => ({ ...c, archivo: p.material }))) });
       }
       // La vista previa sin OF se ve en la web, pero no se descarga: el archivo diría «SIN OF».
       if (resultado.sinOf.length) {
@@ -111,7 +110,7 @@ export function registrarRutasCorteLona(app, { workflowStore, ofStockSacos, oda,
   });
 }
 
-function idMaterial(item) { return `${item.codigoTela}|${item.anchoRollo ?? ''}${item.sinAnidar ? '|faldones' : ''}`; }
+function idMaterial(item) { return `${item.codigoTela}|${item.anchoRollo ?? ''}${item.sinAnidar ? '|faldones' : ''}${item.manual ? '|manual' : ''}`; }
 
 function elegirMaterial(lista, material) {
   if (!lista?.length) throw new Error('No hay corte disponible para esa opción.');

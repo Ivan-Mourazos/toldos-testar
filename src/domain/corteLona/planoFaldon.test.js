@@ -5,6 +5,17 @@ import { corteDelPlano, entidadesBot } from '../../flujoDwg/corteDwg.js';
 import { cortesDelDxf } from '../../cadPaginas/cortesDxf.ts';
 
 describe('plano de faldones', () => {
+  it('un encuentro a mano tiene plano y queda fuera del DXF de máquina', () => {
+    const pedido = pedidoFaldon();
+    pedido.awnings = [{ ...pedido.awnings[0], model: 'FALDON LATERAL',
+      faldon: { tipo: 'LATERAL', mano: 'MFD', medidaDesdePared: 272, alturaAtras: 295, alturaDelante: 206,
+        encuentroTubo: 'MANUAL' } }];
+    const resultado = generarCorteLona(pedido, { ofStockSacos: '0230811' });
+    expect(resultado.cortes.conSacos).toHaveLength(0);
+    expect(resultado.avisos.join(' ')).toMatch(/encuentro con el tubo.*a mano/i);
+    expect(resultado.plano[0].geometria.hojas.map(h => h.nombre)).toEqual(['FALDÓN B']);
+    expect(resultado.plano[0].dxf).toContain('ENCUENTRO CON EL TUBO A MANO');
+  });
   it('rótulos y cotas del frontal AR2602384 B', () => {
     const r = generarCorteLona(pedidoFaldon(), { ofStockSacos: '0230811' });
     const [{ dxf, geometria }] = r.plano;

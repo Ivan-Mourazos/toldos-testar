@@ -17,6 +17,15 @@ describe('reserva de faldones', () => {
   it('AR2603365 A: reserva tres largos de 144 cm para el cristal de 337 × 144', () => {
     expect(mlCristalFaldon({ ancho: 337, alto: 144 })).toBe(4.5);
   });
+
+  it('avisa de la discrepancia entre centros sin impedir la reserva', () => {
+    const r = calculateFaldon({ order: { fabric: 'ACRILI2170P120' },
+      awning: { model: 'FALDON LATERAL', faldon: { tipo: 'LATERAL', mano: 'MFI', medidaDesdePared: 245.6,
+        separacion: 0, alturaAtras: 309, alturaDelante: 207.5, medidaCentroACentro: 270 } } });
+    expect(r.calculation.valid).toBe(true);
+    expect(r.calculation.reservedFabricMl).toBeGreaterThan(0);
+    expect(r.diagnostics).toEqual([expect.objectContaining({ level: 'warn', message: expect.stringMatching(/desde centro a centro/) })]);
+  });
   it('reserva los ollaos N14 de la bastilla a 20 cm de los extremos y con paso de 50 cm', () => {
     const r = calculateFaldon({
       order: { fabric: 'ACRILI2170P120' },

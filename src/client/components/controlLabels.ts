@@ -70,8 +70,13 @@ const preferredLabels: Record<string, string> = {
 
 export const faldonLabels = {
   medidaDesdePared: 'Medida desde pared (cm)',
-  alturaAtras: 'Altura atrás (cm)',
-  alturaDelante: 'Altura delante (cm)',
+  separacion: 'Separación (cm)',
+  medidaCentroACentro: 'Medida desde centro a centro (cm)',
+  alturaAtras: 'Altura del faldón atrás (cm)',
+  alturaDelante: 'Altura del faldón delante (cm)',
+  alturaDesdeSueloAtras: 'Altura desde suelo atrás (cm)',
+  alturaDesdeSueloDelante: 'Altura desde suelo delante (cm)',
+  desnivelBajo: 'Desnivel del bajo, pared menos delante (cm)',
   saliente: 'Saliente a descontar (cm)',
   diagonal: 'Diagonal (apunte, cm)',
   frente: 'Frente (cm)',

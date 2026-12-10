@@ -10,8 +10,8 @@ function segmento(capa, [x1, y1], [x2, y2]) {
   return { capa, x1: x1 * 10, y1: y1 * 10, x2: x2 * 10, y2: y2 * 10 };
 }
 
-function contorno(capa, puntos) {
-  return puntos.map((punto, i) => segmento(capa, punto, puntos[(i + 1) % puntos.length]));
+function contorno(capa, puntos, salto) {
+  return puntos.flatMap((punto, i) => i === salto ? [] : [segmento(capa, punto, puntos[(i + 1) % puntos.length])]);
 }
 
 function pieza(nombre, caja, lineas, etiquetas, centro) {
@@ -26,13 +26,17 @@ function pieza(nombre, caja, lineas, etiquetas, centro) {
 
 export function piezasFaldon({ faldon, letra = 'A', esPvc = false, tela }) {
   const g = geometriaFaldon(faldon, { esPvc });
-  const lineas = contorno(esPvc ? 'DISCO1' : 'ROTULADOR', g.corte);
+  const capa = esPvc ? 'DISCO1' : 'ROTULADOR';
+  const lineas = contorno(capa, g.corte, g.saltoArco);
   for (const l of [...g.rayas, ...(g.puerta ?? [])]) {
     lineas.push(segmento('ROTULADOR', [l.x1, l.y1], [l.x2, l.y2]));
   }
   if (g.ventana) lineas.push(...contorno('ROTULADOR', g.ventana));
   const centro = g.terminado.reduce(([x, y], [a, b]) => [x + a / 4, y + b / 4], [0, 0]);
   const piezas = [pieza(letra, g.caja, lineas, [letra, tela].filter(Boolean), centro)];
+  const enMm = ({ x, y, r, ...curva }) => ({ ...curva, x: x * 10, y: y * 10, r: r * 10 });
+  if (g.arco) piezas[0].geometria.arcos.push(enMm({ ...g.arco, capa }));
+  if (g.tubo) piezas[0].geometria.circulos = [enMm({ ...g.tubo, capa: 'ROTULADOR' })];
   if (g.cristal) {
     const { ancho, alto } = g.cristal;
     const rollo = CRISTAL_FALDON.ancho;
@@ -49,7 +53,7 @@ export function piezasFaldon({ faldon, letra = 'A', esPvc = false, tela }) {
 }
 
 export function dibujoFaldones(toldos) {
-  const lineas = [], textos = [];
+  const lineas = [], textos = [], arcos = [], circulos = [];
   let x = 0, alto = 0;
   const piezas = toldos.map((t) => {
     const partes = piezasFaldon(t);
@@ -58,11 +62,13 @@ export function dibujoFaldones(toldos) {
       for (const p of seleccion) {
         lineas.push(...p.geometria.lineas.map((l) => ({ ...l, x1: l.x1 + x, x2: l.x2 + x })));
         textos.push(...p.geometria.textos.map((r) => ({ ...r, x: r.x + x })));
+        arcos.push(...p.geometria.arcos.map((a) => ({ ...a, x: a.x + x })));
+        circulos.push(...(p.geometria.circulos ?? []).map((c) => ({ ...c, x: c.x + x })));
         x += p.largo + SEPARACION_MM;
         alto = Math.max(alto, p.alto);
       }
     }
     return { letra: t.letra, of: t.of, unidades: t.unidades, piezas: seleccion };
   });
-  return { lineas, textos, piezas, largo: Math.max(0, x - SEPARACION_MM), alto };
+  return { lineas, textos, arcos, circulos, piezas, largo: Math.max(0, x - SEPARACION_MM), alto };
 }

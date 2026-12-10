@@ -645,6 +645,7 @@ export function switchAwningModel(awning: Awning, model: string, armCount?: numb
     bastilla: model === 'SOLAPAS' ? Boolean(awning.bastilla) : false,
     embudo: model === 'EMBUDO' ? normalizeEmbudo(awning.embudo) : undefined,
     faldon: model.startsWith('FALDON ') ? normalizeFaldon({
+      ...(model === 'FALDON LATERAL' && model !== awning.model ? { encuentroTubo: 'ESTANDAR' } : {}),
       ...(model === awning.model ? awning.faldon : undefined), tipo: model === 'FALDON FRONTAL' ? 'FRONTAL' : 'LATERAL'
     }) as Awning['faldon'] : undefined,
     solapas: model === 'SOLAPAS'
