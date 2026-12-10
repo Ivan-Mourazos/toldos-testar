@@ -573,14 +573,18 @@ function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado
   const centro = x + ancho / 2, repeticion = t.unidades > 1 ? ` · ${t.unidades} UDS` : '';
   texto(`FALDÓN ${t.letra} · ${f.mano || 'FRONTAL'}`, centro, alto + 65, 12, 0, 'texto', ancho);
   texto(`${f.cara} · ${t.tela} · OF ${t.of}${repeticion}`, centro, alto + 44, 8, 0, 'texto', ancho);
-  if (!g.cristal) return ancho;
-
-  const inicio = ancho + 100, fin = inicio + g.cristal.ancho, h = g.cristal.alto;
-  contorno('corte', [[inicio, 0], [fin, 0], [fin, h], [inicio, h]]);
-  texto(NOMBRE_CRISTAL_FALDON, x + (inicio + fin) / 2, h / 2, 8, 0, 'texto', g.cristal.ancho);
-  cota('cotas', x + inicio, h, x + fin, h, g.cristal.ancho, 15);
-  cota('cotas', x + fin, 0, x + fin, h, h, 22);
-  return fin;
+  let extremo = ancho;
+  const piezaAparte = (nombre, largo, h) => {
+    const inicio = extremo + 100, fin = inicio + largo;
+    contorno('corte', [[inicio, 0], [fin, 0], [fin, h], [inicio, h]]);
+    texto(nombre, x + (inicio + fin) / 2, h / 2, 8, 0, 'texto', largo);
+    cota('cotas', x + inicio, h, x + fin, h, largo, 15);
+    cota('cotas', x + fin, 0, x + fin, h, h, 22);
+    extremo = fin;
+  };
+  if (g.cristal) piezaAparte(NOMBRE_CRISTAL_FALDON, g.cristal.ancho, g.cristal.alto);
+  if (t.flejePvc) for (const f of g.flejes) piezaAparte(`FLEJE ${f.borde.toUpperCase()}`, f.largo, f.ancho);
+  return extremo;
 }
 
 function alzadoEmbudo(t, x0, { linea, P, texto, cota }) {

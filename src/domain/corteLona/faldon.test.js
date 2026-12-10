@@ -6,6 +6,20 @@ const AR2602384B = { tipo: 'FRONTAL', frente: 337, alturaIzq: 204, alturaDer: 20
 const por = (lineas, capa) => lineas.filter((l) => l.capa === capa);
 
 describe('piezasFaldon', () => {
+  it('AR2603626: saca flejes de 19 × 372 y 19 × 361 separados en DISCO1', () => {
+    const toldos = [[385, 260, 257, 'MFI'], [374, 259, 252, 'MFD']].map(([alturaAtras, medidaDesdePared, alturaDelante, mano], i) => ({
+      letra: i ? 'B' : 'A', unidades: 1, esPvc: true, faldon: { tipo: 'LATERAL', mano, separacion: 0,
+        alturaAtras, medidaDesdePared, alturaDelante, remates: { pared: { tipo: 'ET_FLEJE' } } }
+    }));
+    const dibujo = dibujoFaldones(toldos);
+    const flejes = dibujo.piezas.flatMap(t => t.piezas.filter(p => p.nombre.includes('FLEJE')));
+    expect(flejes.map(p => [p.largo, p.alto])).toEqual([[3720, 190], [3610, 190]]);
+    for (const p of flejes) {
+      expect(por(p.geometria.lineas, 'DISCO1')).toHaveLength(4);
+      expect(por(p.geometria.lineas, 'ROTULADOR')).toHaveLength(0);
+    }
+    expect(dibujoFaldones([{ ...toldos[0], flejePvc: false }]).piezas[0].piezas).toHaveLength(1);
+  });
   it('el arco acompaña al contorno de PVC y el círculo del tubo va en rotulador', () => {
     const faldon = { tipo: 'LATERAL', mano: 'MFD', medidaDesdePared: 240, separacion: 9, alturaAtras: 300, alturaDelante: 200 };
     const dibujo = dibujoFaldones([{ faldon, letra: 'A', unidades: 1, esPvc: true }]);

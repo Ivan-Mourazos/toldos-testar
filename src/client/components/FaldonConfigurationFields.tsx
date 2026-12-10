@@ -20,7 +20,7 @@ const laterales = ['separacion', 'medidaDesdePared', 'medidaCentroACentro', 'sal
   'alturaAtras', 'alturaDelante', 'alturaDesdeSueloAtras', 'alturaDesdeSueloDelante', 'diagonal', 'desnivelBajo'] as const;
 const frontales = ['frente', 'alturaIzq', 'alturaDer'] as const;
 const remateLabels: Record<string, string> = {
-  ET: 'Entrada faldón', ET_BN: 'Entrada faldón y bastilla', BN_OLLAOS: 'Ojal en bastilla',
+  ET: 'Entrada faldón', ET_BN: 'Entrada faldón y bastilla', ET_FLEJE: 'E.T. con fleje', BN_OLLAOS: 'Ojal en bastilla',
   BN_VELCRO: 'Velcro', BN_TIRA: 'Tira de llaos', BN_SOLAPA: 'Solapa', TIRA_CON_OREJA: 'Tira con oreja',
   BN: 'Bastilla', AL_CORTE: 'Al corte', UNION_FRONTAL: 'Unión con otro frontal'
 };
@@ -95,7 +95,7 @@ export function FaldonConfigurationFields({ value, onChange, onCopiarOtraMano, i
         const r = f.remates![borde];
         const conVelcro = r.tipo === 'BN_VELCRO' || r.tipo === 'BN_SOLAPA' || r.tipo === 'UNION_FRONTAL';
         const entrada = !lateral && borde === 'abajo' ? 'ET_BN' : 'ET';
-        const opciones = [entrada, 'BN_OLLAOS', 'BN_VELCRO', 'BN_TIRA', 'BN_SOLAPA', 'TIRA_CON_OREJA', 'BN', 'AL_CORTE'];
+        const opciones = [entrada, 'ET_FLEJE', 'BN_OLLAOS', 'BN_VELCRO', 'BN_TIRA', 'BN_SOLAPA', 'TIRA_CON_OREJA', 'BN', 'AL_CORTE'];
         if (!lateral && (borde === 'izquierda' || borde === 'derecha')) opciones.splice(1, 0, 'UNION_FRONTAL');
         const elegido = r.tiraConOreja && r.tipo === 'BN_TIRA' ? 'TIRA_CON_OREJA' : r.tipo;
         if (!opciones.includes(elegido)) opciones.unshift(elegido);
@@ -105,13 +105,19 @@ export function FaldonConfigurationFields({ value, onChange, onCopiarOtraMano, i
               optionLabel={(tipo) => remateLabels[tipo] ?? controlLabel(tipo)}
               onChange={(tipo) => remate(borde, tipo === 'TIRA_CON_OREJA' ? { tipo: 'BN_TIRA', tiraConOreja: true }
                 : { tipo: tipo as RemateFaldon['tipo'], tiraConOreja: false })} />
-            {r.tipo !== 'ET' && r.tipo !== 'AL_CORTE' && medida(`bastilla_${borde}`, `Bastilla ${borde} (cm)`, r.bastilla,
+            {!['ET', 'ET_FLEJE', 'AL_CORTE'].includes(r.tipo) && medida(`bastilla_${borde}`, `Bastilla ${borde} (cm)`, r.bastilla,
               (bastilla) => remate(borde, { tipo: r.tipo, bastilla }))}
             {r.tipo === 'UNION_FRONTAL' && medida(`prolongacion_${borde}`, `Prolongación ${borde} (cm)`, r.prolongacion,
               (prolongacion) => remate(borde, { tipo: r.tipo, prolongacion }), 0)}
             {r.tipo === 'BN_OLLAOS' && medida(`paso_${borde}`, `Paso de ollaos ${borde} (cm)`, r.pasoOllaos,
               (pasoOllaos) => remate(borde, { tipo: r.tipo, pasoOllaos }))}
           </div>
+          {r.tipo === 'ET_FLEJE' && lateral && borde === 'pared' && <div className="faldon-medidas">
+            {medida('flejeDesde', 'Fleje desde el bajo (cm)', r.flejeDesde, (flejeDesde) => remate(borde, { tipo: r.tipo, flejeDesde }), 0)}
+            {medida('flejeHasta', 'Fleje hasta (cm desde el bajo)', r.flejeHasta, (flejeHasta) => remate(borde, { tipo: r.tipo, flejeHasta }), 0)}
+            {medida('desplazamientoFleje', 'Desplazamiento de la referencia del fleje (cm)', r.desplazamientoFleje,
+              (desplazamientoFleje) => remate(borde, { tipo: r.tipo, desplazamientoFleje }), 0)}
+          </div>}
           {conVelcro && <div className="faldon-medidas">
             <SegmentedField label={`Velcro ${borde}`} value={r.velcro ?? 'SUAVE'} options={['BRAVO', 'SUAVE']}
               onChange={(velcro) => remate(borde, { tipo: r.tipo, velcro: velcro as RemateFaldon['velcro'] })} />

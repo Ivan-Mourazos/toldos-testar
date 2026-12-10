@@ -81,7 +81,8 @@ export function generarCorteLona(order, { ajustes = {}, ofStockSacos } = {}) {
     if (esFaldon) {
       const t = { letra, of: bloque.of, modelo: toldo.model, frenteTela: c.fabricWidth, caidaTela: c.fabricDrop,
         anchoRollo: c.fabricRollWidth, unidades: Number(toldo.units), tela: c.fabricDescription,
-        faldon: toldo.faldon, esPvc: faldonCortaConDisco(tela), manual };
+        faldon: toldo.faldon, esPvc: faldonCortaConDisco(tela),
+        flejePvc: faldonCortaConDisco(tela) && !/^SOLTIS\b/i.test(tela.material), manual };
       agregar(t, tela, true);
       if (t.faldon.ventana && !manual) agregar({ ...t, soloCristal: true, anchoRollo: CRISTAL_FALDON.ancho },
         { ...CRISTAL_FALDON, nombreCorte: NOMBRE_CRISTAL_FALDON }, true);

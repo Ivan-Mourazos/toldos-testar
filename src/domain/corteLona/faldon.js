@@ -24,7 +24,7 @@ function pieza(nombre, caja, lineas, etiquetas, centro) {
   return { nombre, largo, alto, marcas: [], sinReves: true, geometria: { lineas, arcos: [], textos } };
 }
 
-export function piezasFaldon({ faldon, letra = 'A', esPvc = false, tela }) {
+export function piezasFaldon({ faldon, letra = 'A', esPvc = false, flejePvc = esPvc, tela }) {
   const g = geometriaFaldon(faldon, { esPvc });
   const capa = esPvc ? 'DISCO1' : 'ROTULADOR';
   const lineas = contorno(capa, g.corte, g.saltoArco);
@@ -45,9 +45,17 @@ export function piezasFaldon({ faldon, letra = 'A', esPvc = false, tela }) {
       // Cuando el ancho del paño va a través del rollo, el alto ocupa su largo.
       const [x, y] = alto <= rollo ? [tramo, alto] : [alto, tramo];
       const corte = contorno('DISCO1', [[0, 0], [x, 0], [x, y], [0, y]]);
-      piezas.push(pieza(nombre, { ancho: x, alto: y }, corte,
-        [tramos.length > 1 ? nombre : letra, NOMBRE_CRISTAL_FALDON], [x / 2, y / 2]));
+      piezas.push({ ...pieza(nombre, { ancho: x, alto: y }, corte,
+        [tramos.length > 1 ? nombre : letra, NOMBRE_CRISTAL_FALDON], [x / 2, y / 2]), cristal: true });
     });
+  }
+  if (flejePvc) {
+    for (const f of g.flejes) {
+      const { largo, ancho } = f;
+      const nombre = `${letra} FLEJE ${f.borde.toUpperCase()}`;
+      const corte = contorno('DISCO1', [[0, 0], [largo, 0], [largo, ancho], [0, ancho]]);
+      piezas.push(pieza(nombre, { ancho: largo, alto: ancho }, corte, [nombre], [largo / 2, ancho / 2]));
+    }
   }
   return piezas;
 }
@@ -57,7 +65,7 @@ export function dibujoFaldones(toldos) {
   let x = 0, alto = 0;
   const piezas = toldos.map((t) => {
     const partes = piezasFaldon(t);
-    const seleccion = t.soloCristal ? partes.slice(1) : partes.slice(0, 1);
+    const seleccion = partes.filter(p => Boolean(p.cristal) === Boolean(t.soloCristal));
     for (let i = 0; i < t.unidades; i++) {
       for (const p of seleccion) {
         lineas.push(...p.geometria.lineas.map((l) => ({ ...l, x1: l.x1 + x, x2: l.x2 + x })));

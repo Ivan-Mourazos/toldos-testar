@@ -1,6 +1,6 @@
 // Faldones de toldo de fachada (Iván, 09/12/2026; docs/superpowers/specs/2026-12-09-faldones-toldo-design.md).
 // Aumentos medidos en la auditoría de diciembre: E.T. +6 acrílico (75 de 84 bordes), +6,5 PVC y Soltis; BN(x) = +x.
-export const REMATES_FALDON = ['ET', 'ET_BN', 'BN', 'BN_OLLAOS', 'BN_VELCRO', 'BN_SOLAPA', 'BN_TIRA', 'AL_CORTE', 'UNION_FRONTAL'];
+export const REMATES_FALDON = ['ET', 'ET_BN', 'ET_FLEJE', 'BN', 'BN_OLLAOS', 'BN_VELCRO', 'BN_SOLAPA', 'BN_TIRA', 'AL_CORTE', 'UNION_FRONTAL'];
 export const VENTANA_POR_DEFECTO = { izquierda: 20, derecha: 20, abajo: 70 };
 export const PASO_OLLAOS_CM = 50;
 export const BOLSILLO_ET_BAJO_CM = 16; // AR2602384 B: raya del bolsillo del tubo a 16 del terminado
@@ -26,6 +26,9 @@ export function normalizeFaldon(raw = {}) {
     if (t.startsWith('BN') || t === 'ET_BN' || t === 'UNION_FRONTAL') rem.bastilla = numero(dado.bastilla) ?? (conVelcro ? 1 : 4);
     if (conVelcro) Object.assign(rem, { velcro: rem.velcro ?? 'SUAVE', velcroCara: rem.velcroCara ?? 'REVÉS', anchoVelcro: rem.anchoVelcro ?? 5 });
     if (t === 'UNION_FRONTAL') rem.prolongacion = numero(dado.prolongacion) ?? 2.5;
+    if (t === 'ET_FLEJE') Object.assign(rem, {
+      flejeDesde: numero(dado.flejeDesde), flejeHasta: numero(dado.flejeHasta), desplazamientoFleje: numero(dado.desplazamientoFleje) ?? 0
+    });
     if (t === 'BN_OLLAOS') rem.pasoOllaos = numero(rem.pasoOllaos) ?? PASO_OLLAOS_CM;
     remates[borde] = rem;
   }
@@ -103,6 +106,11 @@ export function faldonIssues(raw = {}) {
       if (f.tipo !== 'FRONTAL' || !['izquierda', 'derecha'].includes(borde)) add(`remate_${borde}`, 'unión en un extremo del frontal');
       if (rem.prolongacion < 0) add(`prolongacion_${borde}`, `prolongación ${borde} de al menos 0 cm`);
     }
+    if (rem.tipo === 'ET_FLEJE' && f.tipo === 'LATERAL' && borde === 'pared') {
+      if (rem.desplazamientoFleje < 0) add('desplazamientoFleje', 'desplazamiento del fleje de al menos 0 cm');
+      if (rem.flejeDesde != null && (rem.flejeDesde < 0 || rem.flejeDesde >= f.alturaAtras)) add('flejeDesde', 'inicio del fleje dentro de la pared');
+      if (rem.flejeHasta != null && (rem.flejeHasta <= (rem.flejeDesde ?? 0) || rem.flejeHasta > f.alturaAtras)) add('flejeHasta', 'fin del fleje después del inicio y dentro de la pared');
+    }
     if (rem.tipo === 'BN_OLLAOS' && !(rem.pasoOllaos > 0)) add(`paso_${borde}`, `paso de ollaos ${borde} (cm)`);
   }
   const m = medidasTerminado(f), bajo = Math.min(m.izq, m.der);
@@ -127,7 +135,7 @@ export function faldonIssues(raw = {}) {
 }
 
 export function aumentoRemate(rem, esPvc) {
-  if (rem.tipo === 'ET') return esPvc ? 6.5 : 6;
+  if (rem.tipo === 'ET' || rem.tipo === 'ET_FLEJE') return esPvc ? 6.5 : 6;
   if (rem.tipo === 'AL_CORTE') return 0;
   return Number(rem.bastilla) || 0;
 }
@@ -145,6 +153,7 @@ export function etiquetaRemate(rem) {
   const bn = `B.N.(${n(rem.bastilla)})`;
   switch (rem.tipo) {
     case 'ET': return 'E.T. FALDÓN';
+    case 'ET_FLEJE': return 'E.T. FALDÓN + FLEJE';
     case 'ET_BN': return `E.T. FALDÓN + ${bn}`;
     case 'BN': return bn;
     case 'BN_OLLAOS': return `${bn} + OLLAOS`;

@@ -8,6 +8,17 @@ const AR2602384B = { tipo: 'FRONTAL', frente: 337, alturaIzq: 204, alturaDer: 20
   remates: { izquierda: { tipo: 'BN_VELCRO', bastilla: 1 }, derecha: { tipo: 'BN', bastilla: 4 } } };
 
 describe('geometriaFaldon', () => {
+  it('un tramo de fleje conserva la bastilla inferior y su raya en ambas manos', () => {
+    const f = { tipo: 'LATERAL', medidaDesdePared: 377, saliente: 4, separacion: 8, alturaAtras: 373,
+      alturaDelante: 214, remates: { pared: { tipo: 'ET_FLEJE', flejeDesde: 65, desplazamientoFleje: 4 },
+        delante: { tipo: 'BN', bastilla: 1 } } };
+    for (const [mano, lado] of [['MFI', 'izquierda'], ['MFD', 'derecha']]) {
+      const g = geometriaFaldon({ ...f, mano }, { esPvc: false });
+      expect(g.caja.ancho).toBeCloseTo(384);
+      const rayasPared = g.rayas.filter(r => r.borde === lado);
+      expect(rayasPared.map(r => [r.distancia, Math.round(Math.max(r.y1, r.y2))])).toEqual([[8, 69], [12, 360]]);
+    }
+  });
   it.each([
     ['B1', 420, 211, 208, 'derecha', 427.5, 'BRAVO', 'DERECHO'],
     ['B2', 282, 208, 212, 'izquierda', 289.5, 'SUAVE', 'REVÉS']

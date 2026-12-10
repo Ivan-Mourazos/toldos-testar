@@ -26,7 +26,10 @@
       },
       "ventana": {
         "alto": 109
-      }
+      },
+      "encuentroTubo": "ESTANDAR",
+      "separacion": 12,
+      "desnivelBajo": 6.29
     },
     "cuerpo": {
       "entidades": [
@@ -56,7 +59,7 @@
         "4239",
         "423A"
       ],
-      "causa": "Fuera de ficha · recorte de tubo, círculo y prolongación junto al bajo; el corte histórico está girado.",
+      "causa": "Bajo y tira históricos. La máquina dispone las rayas de tira y velcro según el plano.",
       "giro": -90
     },
     "cristal": {
@@ -72,7 +75,11 @@
       "causa": "Fuera de ficha · cristal contiguo a B y lado largo compartido. El extracto carece de cierre inferior.",
       "giro": 0
     },
-    "fuente": "Medidas hechas y remates de la auditoría. Ventana 109 en el DXF, márgenes de partida."
+    "fuente": "Hoja p. 2, separación 12, pared 245,6 y altura de faldón 309 atrás. Altura de carga 207,5 y desfase de bajo 6,29 del plano -10 y de E9D8/E9EB en DWG.",
+    "antesCm": [
+      250.6,
+      321.15
+    ]
   },
   {
     "dxf": "0133-AR2602384",
@@ -136,7 +143,11 @@
       "causa": "Fuera de ficha · cristal contiguo a A y lado largo compartido. El extracto carece de cierre inferior.",
       "giro": 0
     },
-    "fuente": "La mano de los remates se toma del DXF de máquina (BN1 izquierda, BN4 derecha), como en el caso de control. La auditoría lee los lados al revés en la otra cara."
+    "fuente": "La mano de los remates se toma del DXF de máquina (BN1 izquierda, BN4 derecha), como en el caso de control. La auditoría lee los lados al revés en la otra cara.",
+    "antesCm": [
+      342,
+      214
+    ]
   },
   {
     "dxf": "0143-AR2603365",
@@ -150,7 +161,9 @@
       "alturaDelante": 214,
       "remates": {
         "pared": {
-          "tipo": "ET"
+          "tipo": "ET_FLEJE",
+          "flejeDesde": 65,
+          "desplazamientoFleje": 4
         },
         "delante": {
           "tipo": "BN_VELCRO",
@@ -165,7 +178,9 @@
       "saliente": 4,
       "ventana": {
         "alto": 140
-      }
+      },
+      "encuentroTubo": "ESTANDAR",
+      "separacion": 8
     },
     "cuerpo": {
       "entidades": [
@@ -204,8 +219,10 @@
         "30D",
         "30E"
       ],
-      "causa": "Fuera de ficha · encuentro con tubo, fleje con cambio de remate y tira. Discrepancia de revisión en la altura de ventana.",
-      "giro": 0
+      "causa": "Tramo de E.T. con fleje, escalón delantero y ventana de otra revisión.",
+      "giro": 0,
+      "espejo": true,
+      "anclarDerecha": true
     },
     "cristal": {
       "entidades": [
@@ -216,10 +233,14 @@
         "328",
         "329"
       ],
-      "causa": "Fuera de ficha · bordes largos unidos al trazado de los otros cristales.",
+      "causa": "Revisión distinta. La hoja requiere tres paños y la máquina histórica cortó una sola pieza de 137 cm de alto.",
       "giro": 0
     },
-    "fuente": "Hoja escaneada 377 menos saliente 4, ventana 140. PDF 138 y CAD posterior 133. Se usa ET como remate representable del tramo de pared con fleje."
+    "fuente": "Hoja p. 2, separación 8, desde pared 377, saliente 4, alturas 373 y 214. En CAD la E.T. arranca a 65 del bajo terminado, con referencia de pared desplazada 4. Ventana 140 solicitada, 138 en PDF y 133 en CAD/DXF. El escalón delantero de 8 cm junto al velcro se sigue haciendo según el plano.",
+    "antesCm": [
+      380,
+      386.08
+    ]
   },
   {
     "dxf": "0143-AR2603365",
@@ -240,7 +261,7 @@
           "bastilla": 4
         },
         "derecha": {
-          "tipo": "BN_VELCRO",
+          "tipo": "UNION_FRONTAL",
           "bastilla": 1,
           "velcro": "BRAVO",
           "velcroCara": "DERECHO"
@@ -280,8 +301,9 @@
         "314",
         "315"
       ],
-      "causa": "Fuera de ficha · prolongación junto a la unión. Discrepancias de trazado y de referencia en las rayas del bajo y la puerta.",
-      "giro": 0
+      "causa": "Marcas de bajo, ventana y puerta según el trazado específico de oficina.",
+      "giro": 0,
+      "espejo": true
     },
     "cristal": {
       "entidades": [
@@ -296,7 +318,11 @@
       "causa": "Fuera de ficha · lado largo compartido con B2 y cierre inferior ausente en el extracto.",
       "giro": 0
     },
-    "fuente": "Ancho y alturas de la hoja. BN4,5 en el bajo por el +10,5 de la auditoría. Puerta de 90 con 10 al borde derecho según plano, alto estimado en máquina."
+    "fuente": "Ancho y alturas de la hoja. BN4,5 en el bajo por el +10,5 de la auditoría. Puerta de 90 con 10 al borde derecho según plano, alto estimado en máquina.",
+    "antesCm": [
+      425,
+      221.53
+    ]
   },
   {
     "dxf": "0143-AR2603365",
@@ -313,16 +339,14 @@
           "bastilla": 4.5
         },
         "izquierda": {
-          "tipo": "BN_VELCRO",
+          "tipo": "UNION_FRONTAL",
           "bastilla": 1,
           "velcro": "SUAVE",
           "velcroCara": "REVÉS"
         },
         "derecha": {
-          "tipo": "BN_VELCRO",
-          "bastilla": 1,
-          "velcro": "BRAVO",
-          "velcroCara": "DERECHO"
+          "tipo": "BN",
+          "bastilla": 4
         }
       },
       "ventana": {
@@ -353,8 +377,9 @@
         "31F",
         "320"
       ],
-      "causa": "Fuera de ficha · prolongación de la unión B1/B2. Discrepancia entre la raya de extremo y el remate BN1 documentado.",
-      "giro": 0
+      "causa": "Marcas del bajo y posición de la ventana medidas desde referencias de oficina.",
+      "giro": 0,
+      "espejo": true
     },
     "cristal": {
       "entidades": [
@@ -369,7 +394,11 @@
       "causa": "Fuera de ficha · lado largo compartido con B1 y cierre inferior ausente en el extracto.",
       "giro": 0
     },
-    "fuente": "Ancho y alturas de la hoja. Los dos velcros son BN1 según la auditoría. La prolongación observada no se introduce como una bastilla. El alto de ventana se lee en las marcas del DXF."
+    "fuente": "Ancho y alturas de la hoja. Los dos velcros son BN1 según la auditoría. La prolongación observada no se introduce como una bastilla. El alto de ventana se lee en las marcas del DXF. La junta añade 2,5 y se usa BN4 en el extremo exterior según el CAD y el DXF, cuya raya está a 8.",
+    "antesCm": [
+      284,
+      222.51
+    ]
   },
   {
     "dxf": "0144-AR2603626_faldon",
@@ -383,7 +412,7 @@
       "alturaDelante": 257,
       "remates": {
         "pared": {
-          "tipo": "ET"
+          "tipo": "ET_FLEJE"
         },
         "delante": {
           "tipo": "BN",
@@ -398,7 +427,9 @@
         "izquierda": 10,
         "derecha": 10,
         "abajo": 90
-      }
+      },
+      "encuentroTubo": "ESTANDAR",
+      "separacion": 0
     },
     "cuerpo": {
       "entidades": [
@@ -433,7 +464,7 @@
         "216A",
         "216F"
       ],
-      "causa": "Fuera de ficha · recorte de tubo, bandas y contorno compartido. Orientación de máquina por el revés.",
+      "causa": "Trazado histórico compartido, sin círculo del enrolle, con solapas y otras bandas extra.",
       "giro": 0
     },
     "cristal": {
@@ -450,7 +481,7 @@
       "causa": "Fuera de ficha · cristales contiguos con lados largos compartidos.",
       "giro": 0
     },
-    "fuente": "Hoja y auditoría. Ventana 123,3 deducida de los 1.273 mm de cristal de máquina y 4 cm de solape de ficha. Se asigna el cuerpo por su ancho de corte y el rótulo común REVÉS. La comparación conserva la orientación de máquina.",
+    "fuente": "Hoja y auditoría. Ventana 123,3 deducida de los 1.273 mm de cristal de máquina y 4 cm de solape de ficha. Se asigna el cuerpo por su ancho de corte y el rótulo común REVÉS. La comparación conserva la orientación de máquina. La separación viene en blanco. La oficina sitúa el círculo sobre la referencia de pared y el recorte de máquina de 13,5 confirma separación 0 con E.T. de 6,5.",
     "extras": {
       "ids": [
         "20F9",
@@ -479,16 +510,29 @@
         "2180",
         "2181",
         "2182",
-        "2183",
+        "2183"
+      ],
+      "causa": "Fuera de ficha · solapas, bandas y tramos comunes de las dos manos guardados en el mismo DXF."
+    },
+    "antesCm": [
+      270.5,
+      399.44
+    ],
+    "fleje": {
+      "giro": 0,
+      "causa": "Una de las líneas de la segunda banda comparte trazado con la banda de 372 cm.",
+      "entidades": [
         "2184",
         "2185",
         "2186",
-        "2187",
-        "2188",
-        "2189",
-        "218A"
+        "2187"
       ],
-      "causa": "Fuera de ficha · solapas, bandas y tramos comunes de las dos manos guardados en el mismo DXF."
+      "contorno": [
+        "2184",
+        "2185",
+        "2186",
+        "2187"
+      ]
     }
   },
   {
@@ -503,7 +547,7 @@
       "alturaDelante": 252,
       "remates": {
         "pared": {
-          "tipo": "ET"
+          "tipo": "ET_FLEJE"
         },
         "delante": {
           "tipo": "BN",
@@ -518,7 +562,9 @@
         "izquierda": 10,
         "derecha": 10,
         "abajo": 90
-      }
+      },
+      "encuentroTubo": "ESTANDAR",
+      "separacion": 0
     },
     "cuerpo": {
       "entidades": [
@@ -551,7 +597,7 @@
         "216E",
         "216F"
       ],
-      "causa": "Fuera de ficha · cuerpo con contorno recortado y bandas, con tramo común con el otro lateral. Orientación de máquina por el revés.",
+      "causa": "Trazado histórico compartido, sin círculo del enrolle, con solapas y otras bandas extra.",
       "giro": 0
     },
     "cristal": {
@@ -568,7 +614,26 @@
       "causa": "Fuera de ficha · cristales contiguos con lados largos compartidos.",
       "giro": 0
     },
-    "fuente": "Hoja y auditoría. Ventana 123,3 deducida de los 1.273 mm de cristal de máquina y 4 cm de solape de ficha. Se asigna el cuerpo por su ancho de corte y el rótulo común REVÉS. La comparación conserva la orientación de máquina."
+    "fuente": "Hoja y auditoría. Ventana 123,3 deducida de los 1.273 mm de cristal de máquina y 4 cm de solape de ficha. Se asigna el cuerpo por su ancho de corte y el rótulo común REVÉS. La comparación conserva la orientación de máquina. La separación viene en blanco. La oficina sitúa el círculo sobre la referencia de pared y el recorte de máquina de 13,5 confirma separación 0 con E.T. de 6,5.",
+    "antesCm": [
+      269.5,
+      388.25
+    ],
+    "fleje": {
+      "giro": 0,
+      "causa": "Una de las líneas de la segunda banda comparte trazado con la banda de 372 cm.",
+      "entidades": [
+        "2187",
+        "2188",
+        "2189",
+        "218A"
+      ],
+      "contorno": [
+        "2188",
+        "2189",
+        "218A"
+      ]
+    }
   },
   {
     "dxf": "0147-AR2603868",
@@ -590,10 +655,16 @@
           "bastilla": 4.5
         },
         "abajo": {
-          "tipo": "BN_TIRA"
+          "tipo": "BN_TIRA",
+          "bastilla": 4.5
         }
       },
-      "cara": "REVÉS"
+      "cara": "REVÉS",
+      "encuentroTubo": "ESTANDAR",
+      "separacion": 9,
+      "alturaDesdeSueloAtras": 312,
+      "alturaDesdeSueloDelante": 212,
+      "desnivelBajo": 12.64
     },
     "cuerpo": {
       "entidades": [
@@ -614,11 +685,15 @@
         "4233",
         "4234"
       ],
-      "causa": "Fuera de ficha · recorte de tubo y tira camuflada. El contorno de máquina no es el trapecio sin recortes.",
-      "giro": -90
+      "causa": "Tira camuflada y rayas omitidas en el patrón de máquina.",
+      "giro": 90
     },
     "cristal": null,
-    "fuente": "240/300/200 de hoja, BN4,5 medidos en los dos lados de la auditoría. La mano MFD se deduce tras girar el trazado de máquina, con la pared alta a la derecha."
+    "fuente": "Hoja p. 1, separación 9, pared 240, 300 del faldón y 312/212 desde suelo. Bajo y altura delantera local 200 según plano -10. El bajo del CAD sube 12,64 hacia pared. Se conserva el revés de máquina. El aumento de 4,5 del bajo corresponde al par E89F/E8A1 en DWG.",
+    "antesCm": [
+      249,
+      312.92
+    ]
   },
   {
     "dxf": "0108-AR2601308",
@@ -628,8 +703,8 @@
       "tipo": "LATERAL",
       "mano": "MFD",
       "medidaDesdePared": 127,
-      "alturaAtras": 145,
-      "alturaDelante": 107.8,
+      "alturaAtras": 149,
+      "alturaDelante": 108.85,
       "remates": {
         "pared": {
           "tipo": "BN",
@@ -648,7 +723,9 @@
         "izquierda": 20,
         "derecha": 31,
         "abajo": 20
-      }
+      },
+      "encuentroTubo": "ESTANDAR",
+      "separacion": 12
     },
     "cuerpo": {
       "entidades": [
@@ -683,7 +760,7 @@
         "3F0F",
         "3F11"
       ],
-      "causa": "Fuera de ficha · escalón y recorte de tubo. Fallo de la web en el borde alto de la ventana, que debe seguir la pendiente.",
+      "causa": "Escalón de mampara de 11 cm y ventana siguiendo la pendiente.",
       "giro": 0
     },
     "cristal": {
@@ -695,10 +772,14 @@
         "3F16",
         "3F17"
       ],
-      "causa": "Fallo de la web · cristal rectangular donde el diseño pide seguir la pendiente. El extracto conserva un trazado inclinado abierto.",
+      "causa": "El DXF conserva cristal de borde alto inclinado. La ficha genera cristal rectangular.",
       "giro": 0
     },
-    "fuente": "Dimensiones de auditoría. En ventana se mide el lado alto visible del DXF (105,2), los márgenes desde el terminado y la altura del bajo."
+    "fuente": "Hoja p. 3, separación 12. La hoja mide hasta la mampara y el plano sitúa el bajo de referencia 4 cm más abajo. Delante se toma el punto CAD de carga, 3 cm por debajo de la referencia alta.",
+    "antesCm": [
+      135,
+      158.42
+    ]
   },
   {
     "dxf": "0108-AR2601308",
@@ -708,8 +789,8 @@
       "tipo": "LATERAL",
       "mano": "MFI",
       "medidaDesdePared": 126,
-      "alturaAtras": 152,
-      "alturaDelante": 115.7,
+      "alturaAtras": 156,
+      "alturaDelante": 112.69,
       "remates": {
         "pared": {
           "tipo": "BN",
@@ -729,7 +810,9 @@
         "derecha": 20,
         "abajo": 20
       },
-      "cara": "REVÉS"
+      "cara": "REVÉS",
+      "encuentroTubo": "ESTANDAR",
+      "separacion": 12
     },
     "cuerpo": {
       "entidades": [
@@ -759,7 +842,7 @@
         "3EF4",
         "3EF5"
       ],
-      "causa": "Fuera de ficha · recorte de tubo. Fallo de la web en el borde alto de la ventana, que debe seguir la pendiente.",
+      "causa": "Ventana siguiendo la pendiente y rayas específicas de taller.",
       "giro": 0
     },
     "cristal": {
@@ -772,9 +855,13 @@
         "3EFA",
         "3EFC"
       ],
-      "causa": "Fallo de la web · cristal rectangular donde el diseño pide seguir la pendiente. El extracto conserva un trazado inclinado abierto.",
+      "causa": "El DXF conserva cristal de borde alto inclinado. La ficha genera cristal rectangular.",
       "giro": 0
     },
-    "fuente": "Dimensiones de auditoría. En ventana se mide el lado alto visible del DXF (115,7). El DXF lo rotula por el revés."
+    "fuente": "Hoja p. 2, separación 12. La hoja mide hasta la mampara y el plano sitúa el bajo de referencia 4 cm más abajo. Delante se toma el punto CAD de carga, 3 cm por debajo de la referencia alta.",
+    "antesCm": [
+      134,
+      165.4
+    ]
   }
 ]

@@ -36,6 +36,8 @@ const byLabel: Record<string, ReadGroupId> = {
   'Con ventana': 'medidas', 'Alto de la ventana (cm)': 'medidas', 'Con puerta': 'medidas',
   'Ancho de la puerta (cm)': 'medidas', 'Desde la izquierda (cm)': 'medidas', 'Alto de la puerta (cm)': 'medidas',
   'Cara del faldón': 'tela',
+  'Fleje desde el bajo (cm)': 'tela', 'Fleje hasta (cm desde el bajo)': 'tela',
+  'Desplazamiento de la referencia del fleje (cm)': 'tela',
   Laterales: 'estructura',
   'Cara del velcro': 'estructura', 'Lado del velcro': 'estructura', 'Color del velcro': 'estructura',
   'Ancho velcro (cm)': 'estructura', 'Alto velcro (cm)': 'estructura',

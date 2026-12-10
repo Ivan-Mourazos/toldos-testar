@@ -1,10 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { generarCorteLona } from './index.js';
+import { archivoCorte } from './opcionesArchivo.js';
 import { pedidoFaldon } from './fixtures/pedidoFaldon.js';
 import { corteDelPlano, entidadesBot } from '../../flujoDwg/corteDwg.js';
 import { cortesDelDxf } from '../../cadPaginas/cortesDxf.ts';
 
 describe('plano de faldones', () => {
+  it('lleva el fleje y las curvas del tubo al plano y al DXF del pedido de PVC', () => {
+    const pedido = pedidoFaldon();
+    pedido.fabric = 'STPLUSMA13P300';
+    pedido.awnings = [{ ...pedido.awnings[0], model: 'FALDON LATERAL',
+      faldon: { tipo: 'LATERAL', mano: 'MFI', medidaDesdePared: 260, separacion: 0, alturaAtras: 385,
+        alturaDelante: 257, remates: { pared: { tipo: 'ET_FLEJE' } } } }];
+    const resultado = generarCorteLona(pedido, { ofStockSacos: '0230811' });
+    const [{ dxf, geometria }] = resultado.plano;
+    expect(dxf).toContain('E.T. FALDÓN + FLEJE');
+    expect(geometria.cotas.map(c => c.valor)).toEqual(expect.arrayContaining([19, 372]));
+    const archivo = archivoCorte(resultado.cortes, 'AR2603626');
+    expect(archivo.dibujo.circulos).toEqual([expect.objectContaining({ capa: 'ROTULADOR', r: 40 })]);
+    expect(archivo.dibujo.arcos).toEqual([expect.objectContaining({ capa: 'DISCO1', r: 100 })]);
+    expect(archivo.dibujo.textos.map(t => t.valor)).toContain('B FLEJE PARED');
+  });
   it('un encuentro a mano tiene plano y queda fuera del DXF de máquina', () => {
     const pedido = pedidoFaldon();
     pedido.awnings = [{ ...pedido.awnings[0], model: 'FALDON LATERAL',

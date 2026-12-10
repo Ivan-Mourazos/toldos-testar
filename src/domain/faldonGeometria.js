@@ -2,6 +2,9 @@ import { normalizeFaldon, medidasTerminado, aumentoRemate, rayaRemate, cotasLate
 
 // Lados del polígono terminado en orden antihorario desde abajo-izquierda: abajo, derecha, arriba, izquierda.
 const LADOS = ['abajo', 'derecha', 'arriba', 'izquierda'];
+export const ANCHO_FLEJE_CM = 19;
+const RETIRADA_FLEJE_TUBO_CM = 13;
+const BN_PARED_FUERA_DE_FLEJE = 4;
 
 /** Qué borde de la ficha es cada lado del dibujo. */
 export function bordeDeLado(f, lado) {
@@ -23,13 +26,38 @@ function cruce([a, b], [c, d]) {
 
 function encuentroLateral(f) {
   const { alcance, desnivel, eje, carga } = cotasLateral(f);
-  const s = f.separacion;
-  const estandar = f.encuentroTubo === 'ESTANDAR' && s != null && s >= 0 && s + 7 < alcance;
+  const remate = f.remates.pared;
+  // La separación se mide desde la referencia de pared a la altura del tubo.
+  const desplazamiento = remate.tipo === 'ET_FLEJE' && (remate.flejeHasta ?? Infinity) >= f.alturaAtras - 17
+    ? remate.desplazamientoFleje : 0;
+  const s = f.separacion - desplazamiento;
+  const estandar = f.encuentroTubo === 'ESTANDAR' && f.separacion != null && s + 7 < alcance;
   if (!estandar) return { desnivel, frente: carga, pared: eje };
   const horizontal = alcance - s, vertical = eje - carga - 3;
   // Tangente superior a un tubo de R4 que pasa 3 cm por encima del tornillo de carga.
   const m = (horizontal * vertical + 4 * Math.sqrt(horizontal ** 2 + vertical ** 2 - 16)) / (horizontal ** 2 - 16);
   return { desnivel, frente: carga + 3, pared: carga + 3 + m * alcance, eje, s };
+}
+
+function segmentosParedFleje({ remate, margenEt, xPared, yBajo, yAlto, sentido, bordeBajo, bordeAlto, recorte }) {
+  const limitar = (y) => Math.max(yBajo, Math.min(yAlto, y));
+  const desde = limitar(yBajo + (remate.flejeDesde ?? 0));
+  const hasta = limitar(remate.flejeHasta == null ? yAlto : yBajo + remate.flejeHasta);
+  const limites = [...new Set([yBajo, desde, hasta, yAlto])].sort((a, b) => a - b);
+  const puntos = [], marcas = [];
+  for (let i = 0; i + 1 < limites.length; i++) {
+    const [a, b] = [limites[i], limites[i + 1]];
+    const tieneFleje = a >= desde && b <= hasta;
+    const margen = tieneFleje ? margenEt : BN_PARED_FUERA_DE_FLEJE;
+    const x = xPared + sentido * (margen + (tieneFleje ? remate.desplazamientoFleje : 0));
+    const recta = [[x, 0], [x, 1]];
+    const primero = i === 0 ? cruce(recta, bordeBajo) : [x, a];
+    const ultimo = b === yAlto && !recorte ? cruce(recta, bordeAlto) : [x, b];
+    puntos.push(primero, ultimo);
+    const xMarca = x - sentido * 2 * margen;
+    marcas.push({ distancia: 2 * margen, x1: xMarca, x2: xMarca, y1: a, y2: b });
+  }
+  return { puntos, marcas };
 }
 
 export function geometriaFaldon(raw, { esPvc }) {
@@ -48,7 +76,7 @@ export function geometriaFaldon(raw, { esPvc }) {
   const lados = LADOS.map((l, i) => [base[i], base[(i + 1) % 4]]);
   const bordesCorte = LADOS.map((l, i) => desplazar(lados[i], aumentos[l]));
   const esquinas = LADOS.map((_, i) => cruce(bordesCorte[(i + 3) % 4], bordesCorte[i]));
-  let corteSinMover = esquinas, centroTubo, arco, saltoArco, xPunta, yBase;
+  let corteSinMover = esquinas, centroTubo, arco, saltoArco, xPunta, yBase, paredFleje;
   if (lateral?.s != null) {
     const { s, eje } = lateral;
     centroTubo = orientar([s, eje]);
@@ -64,6 +92,23 @@ export function geometriaFaldon(raw, { esPvc }) {
       : [...esquinas.slice(0, 3), punta, ...tangencias, pared];
     saltoArco = espejo ? 3 : 4;
   }
+  const ladoPared = espejo ? 'derecha' : 'izquierda';
+  const rematePared = f.remates.pared;
+  if (lateral && rematePared.tipo === 'ET_FLEJE'
+    && (rematePared.flejeDesde != null || rematePared.flejeHasta != null || rematePared.desplazamientoFleje !== 0)) {
+    paredFleje = segmentosParedFleje({ remate: rematePared, margenEt: aumentos[ladoPared],
+      xPared: espejo ? m.ancho : 0, yBajo: lateral.desnivel, yAlto: yBase ?? lateral.pared, sentido: espejo ? 1 : -1,
+      bordeBajo: bordesCorte[0], bordeAlto: bordesCorte[2], recorte: Boolean(arco) });
+    const [primero, ...tramos] = paredFleje.puntos;
+    if (primero) {
+      if (espejo) {
+        corteSinMover = [corteSinMover[0], primero, ...tramos, ...corteSinMover.slice(3)];
+        if (arco) saltoArco += tramos.length - 1;
+      } else {
+        corteSinMover = [primero, ...corteSinMover.slice(1, -1), ...tramos.toReversed()];
+      }
+    }
+  }
   const x0 = Math.min(...corteSinMover.map((p) => p[0])), y0 = Math.min(...corteSinMover.map((p) => p[1]));
   const mover = (p) => [p[0] - x0, p[1] - y0];
   const terminado = base.map(mover), corte = corteSinMover.map(mover);
@@ -74,6 +119,11 @@ export function geometriaFaldon(raw, { esPvc }) {
   const rayas = [];
   LADOS.forEach((l, i) => {
     const borde = bordeDeLado(f, l);
+    if (borde === 'pared' && paredFleje?.puntos.length) {
+      rayas.push(...paredFleje.marcas.map((r) => ({ borde: l, distancia: r.distancia,
+        x1: r.x1 - x0, x2: r.x2 - x0, y1: r.y1 - y0, y2: r.y2 - y0 })));
+      return;
+    }
     for (const desdeCorte of rayaRemate(f.remates[borde], esPvc)) {
       // Raya paralela al lado terminado, hacia dentro, a (desdeCorte − aumento) del terminado; de esquina a esquina del terminado.
       const [a, b] = desplazar([terminado[i], terminado[(i + 1) % 4]], -(desdeCorte - aumentos[l]));
@@ -105,6 +155,13 @@ export function geometriaFaldon(raw, { esPvc }) {
     puerta = [{ x1: xa, y1: ya, x2: xa, y2: ya + f.puerta.alto }, { x1: xb, y1: ya, x2: xb, y2: ya + f.puerta.alto }];
   }
   const xs = corte.map((p) => p[0]), ys = corte.map((p) => p[1]);
+  const flejes = LADOS.flatMap((lado, i) => {
+    const borde = bordeDeLado(f, lado), remate = f.remates[borde];
+    if (remate.tipo !== 'ET_FLEJE') return [];
+    const largoBorde = Math.hypot(...sub(...lados[i]));
+    const largo = borde === 'pared' ? (remate.flejeHasta ?? (arco ? f.alturaAtras - RETIRADA_FLEJE_TUBO_CM : largoBorde)) - (remate.flejeDesde ?? 0) : largoBorde;
+    return largo > 0 ? [{ borde, largo, ancho: ANCHO_FLEJE_CM }] : [];
+  });
   return { terminado, corte, caja: { ancho: Math.max(...xs), alto: Math.max(...ys) }, rayas, ventana, cristal, puerta, aumentos,
-    arco, saltoArco, tubo, referenciaIzq, referenciaDer };
+    arco, saltoArco, tubo, referenciaIzq, referenciaDer, flejes };
 }

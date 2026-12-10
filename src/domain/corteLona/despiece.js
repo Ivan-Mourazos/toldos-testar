@@ -55,8 +55,7 @@ export const despiecesPorModelo = Object.freeze({
 });
 
 function despieceFaldon(datos) {
-  const partes = piezasFaldon(datos);
-  return datos.soloCristal ? partes.slice(1) : partes.slice(0, 1);
+  return piezasFaldon(datos).filter(p => Boolean(p.cristal) === Boolean(datos.soloCristal));
 }
 
 function piezasFachada({ letra, frenteTela, caidaTela, bamba, soloBamba = false, anchoRollo, ajustes = {}, onda = null }) {

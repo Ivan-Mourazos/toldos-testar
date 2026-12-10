@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { piezasFaldon } from '../../src/domain/corteLona/faldon.js';
+import { dibujoFaldones, piezasFaldon } from '../../src/domain/corteLona/faldon.js';
 import { faldonCortaConDisco } from '../../src/domain/corteReadiness.js';
 import { calculateFaldon, CRISTAL_FALDON } from '../../src/domain/faldonRules.js';
 import { resolveFabric } from '../../src/domain/fabricCatalog.js';
@@ -12,11 +12,11 @@ const leer = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 const casos = leer(new URL('./casos.json', import.meta.url));
 const { piezas: auditadas } = leer(path.join(raiz, 'docs/modelos/faldones-auditoria-2026-12.json'));
 const tolerancia = 1;
-const mm = (v) => Number(v.toFixed(2)).toLocaleString('es-ES', { useGrouping: false });
+const mm = (v) => (Number(v.toFixed(2)) + 0).toLocaleString('es-ES', { useGrouping: false });
 
-function girar([x, y], giro) {
-  if (giro === -90) return [y, -x];
-  return [x, y];
+function girar([x, y], { giro, espejo }) {
+  const [a, b] = giro === -90 ? [y, -x] : giro === 90 ? [-y, x] : [x, y];
+  return [espejo ? -a : a, b];
 }
 
 function caja(puntos) {
@@ -42,15 +42,18 @@ function cotejar(geometria, seleccion, pieza) {
   const entidades = geometria.filter(e => seleccion.entidades.includes(e.id));
   const borde = entidades.filter(e => seleccion.contorno.includes(e.id));
   if (borde.length !== seleccion.contorno.length) throw Error(`Faltan identificadores de contorno: ${seleccion.contorno.join(', ')}`);
-  const coordenadas = (e) => e.puntos.map(p => girar(p, seleccion.giro));
+  const coordenadas = (e) => e.puntos.map(p => girar(p, seleccion));
   const envolvente = caja(borde.flatMap(coordenadas));
-  const alinear = (e) => coordenadas(e).map(([x, y]) => [x - envolvente.x, y - envolvente.y]);
+  const origenX = envolvente.x + (seleccion.anclarDerecha ? envolvente.ancho - pieza.largo : 0);
+  const alinear = (e) => coordenadas(e).map(([x, y]) => [x - origenX, y - envolvente.y]);
   const reales = entidades.flatMap(e => segmentos(e, alinear(e)));
-  const otras = entidades.filter(e => !['LINE', 'LWPOLYLINE'].includes(e.tipo));
+  const otras = entidades.filter(e => !['LINE', 'LWPOLYLINE'].includes(e.tipo)).map(e => ({ ...e, centro: alinear(e)[0] }));
+  const webCurvas = [...(pieza.geometria.arcos ?? []).map(a => ({ ...a, tipo: 'ARC' })),
+    ...(pieza.geometria.circulos ?? []).map(c => ({ ...c, tipo: 'CIRCLE' }))];
   const web = pieza.geometria.lineas.map((l, i) => ({
     capa: l.capa, id: `web ${i + 1}`, puntos: [[l.x1, l.y1], [l.x2, l.y2]]
   }));
-  const capas = [...new Set([...web, ...reales, ...otras].map(l => l.capa))].sort();
+  const capas = [...new Set([...web, ...reales, ...otras, ...webCurvas].map(l => l.capa))].sort();
   return capas.map(capa => {
     const previstas = web.filter(l => l.capa === capa);
     const lineasReales = reales.filter(l => l.capa === capa);
@@ -61,8 +64,16 @@ function cotejar(geometria, seleccion, pieza) {
       else sobrantes.splice(i, 1);
     }
     const curvas = otras.filter(e => e.capa === capa);
+    const pendientes = [...curvas], curvasWeb = webCurvas.filter(e => e.capa === capa), curvasFaltantes = [];
+    for (const w of curvasWeb) {
+      const i = pendientes.findIndex(r => r.tipo === w.tipo && Math.abs(r.r - w.r) <= tolerancia
+        && Math.hypot(r.centro[0] - w.x, r.centro[1] - w.y) <= tolerancia);
+      if (i < 0) curvasFaltantes.push(w);
+      else pendientes.splice(i, 1);
+    }
     return { capa, web: previstas.length, real: lineasReales.length, coincide: previstas.length - faltantes.length,
-      sobrantes, faltantes, curvas, causa: seleccion.causa, envolvente };
+      sobrantes, faltantes, curvas: pendientes, curvasFaltantes, coincideCurvas: curvas.length - pendientes.length,
+      causa: seleccion.causa, envolvente };
   });
 }
 
@@ -82,30 +93,37 @@ for (const caso of casos) {
     extraidos.set(caso.dxf, { entidades, cotejadas: new Set() });
   }
   const { entidades: real, cotejadas } = extraidos.get(caso.dxf);
-  const piezas = piezasFaldon({ faldon, letra, esPvc: faldonCortaConDisco(fabric) });
+  const esPvc = faldonCortaConDisco(fabric);
+  const datos = { faldon, letra, esPvc, flejePvc: esPvc && !/^SOLTIS\b/i.test(fabric.material) };
+  const piezas = piezasFaldon(datos);
+  const cristales = piezas.filter(p => p.cristal);
+  const cristal = cristales.length > 1
+    ? { geometria: dibujoFaldones([{ ...datos, soloCristal: true, unidades: 1 }]) } : cristales[0];
+  const fleje = piezas.find(p => p.nombre.includes(' FLEJE '));
   fuentes.push(`- **${id}.** ${caso.fuente}`);
-  for (const [i, seleccion] of [caso.cuerpo, caso.cristal].entries()) {
+  for (const [i, seleccion] of [caso.cuerpo, caso.cristal, caso.fleje].entries()) {
     if (!seleccion) continue;
     seleccion.entidades.forEach(id => cotejadas.add(id));
-    const parte = i === 0 ? id : `${id} · cristal`;
-    const filas = cotejar(real, seleccion, piezas[i]);
+    const parte = i === 0 ? id : `${id} · ${i === 1 ? 'cristal' : 'fleje'}`;
+    const filas = cotejar(real, seleccion, [piezas[0], cristal, fleje][i]);
     for (const r of filas) {
-      const { capa, web, real, coincide, faltantes, sobrantes, curvas, causa } = r;
-      const conDiferencias = faltantes.length || sobrantes.length || curvas.length;
+      const { capa, web, real, coincide, faltantes, sobrantes, curvas, curvasFaltantes, coincideCurvas, causa } = r;
+      const conDiferencias = faltantes.length || sobrantes.length || curvas.length || curvasFaltantes.length;
       const clasificacion = conDiferencias ? causa : 'Coincide';
-      tabla.push(`| ${parte} | ${capa} | ${web} | ${real} | ${coincide} | ${curvas.length} | ${clasificacion} |`);
+      tabla.push(`| ${parte} | ${capa} | ${web} | ${real} | ${coincide} | ${coincideCurvas}/${coincideCurvas + curvas.length} | ${clasificacion} |`);
       if (conDiferencias) {
         detalles.push(`- **${parte} · ${capa}.** ${clasificacion}`);
         if (faltantes.length) detalles.push(`  - Líneas web sin pareja en máquina · ${segmentosMd(faltantes)}.`);
         if (sobrantes.length) detalles.push(`  - Líneas de máquina sin pareja en la web · ${segmentosMd(sobrantes)}.`);
         if (curvas.length) detalles.push(`  - Curvas de máquina sin equivalente · ${curvas.map(e => `${e.id} ${e.tipo} (R ${mm(e.r)} mm)`).join(', ')}.`);
+        if (curvasFaltantes.length) detalles.push(`  - Curvas web sin pareja · ${curvasFaltantes.map(e => `${e.tipo} (R ${mm(e.r)} mm)`).join(', ')}.`);
       }
     }
     if (i === 0) {
       const webCm = [piezas[0].largo / 10, piezas[0].alto / 10], realMm = filas[0].envolvente;
       const formato = (medidas) => medidas?.map(mm).join(' × ') ?? '—';
       const delta = evidencia.corteCm?.map((v, j) => webCm[j] - v);
-      cajas.push(`| ${id} | ${formato(webCm)} | ${formato(evidencia.corteCm)} | ${formato(delta)} | ${formato([realMm.ancho / 10, realMm.alto / 10])} |`);
+      cajas.push(`| ${id} | ${formato(caso.antesCm)} | ${formato(webCm)} | ${formato(evidencia.corteCm)} | ${formato(delta)} | ${formato([realMm.ancho / 10, realMm.alto / 10])} |`);
     }
   }
 
@@ -117,7 +135,7 @@ for (const caso of casos) {
       const entidades = grupo.filter(e => e.capa === capa);
       const lineas = entidades.flatMap(e => segmentos(e, e.puntos));
       const otras = entidades.length - lineas.length;
-      tabla.push(`| ${pedido} · piezas auxiliares compartidas | ${capa} | 0 | ${lineas.length} | 0 | ${otras} | ${caso.extras.causa} |`);
+      tabla.push(`| ${pedido} · piezas auxiliares compartidas | ${capa} | 0 | ${lineas.length} | 0 | 0/${otras} | ${caso.extras.causa} |`);
       detalles.push(`- **${pedido} · auxiliares · ${capa}.** ${caso.extras.causa} Coordenadas originales del DXF · ${segmentosMd(lineas)}.`);
     }
   }
@@ -145,7 +163,7 @@ for (const [dxf, { entidades, cotejadas }] of extraidos) {
     const grupo = restantes.filter(e => e.capa === capa);
     const lineas = grupo.flatMap(e => segmentos(e, e.puntos));
     const clasificacion = 'Evidencia insuficiente para asignar a una pieza';
-    tabla.push(`| ${pedido} · sin asignar | ${capa} | 0 | ${lineas.length} | 0 | ${grupo.length - lineas.length} | ${clasificacion} |`);
+    tabla.push(`| ${pedido} · sin asignar | ${capa} | 0 | ${lineas.length} | 0 | 0/${grupo.length - lineas.length} | ${clasificacion} |`);
     detalles.push(`- **${pedido} · sin asignar · ${capa}.** ${clasificacion} · ${grupo.map(e => e.id).join(', ')}.`);
   }
 }
@@ -165,7 +183,7 @@ console.log([
   '',
   'La geometría procede de los extractos locales de los DXF de taller en milímetros. Las cotas del plano y los datos de RPS proceden de la [auditoría de diciembre](faldones-auditoria-2026-12.md). La lista prevista y la imputación de cada OF se cuentan una vez, aunque incluya varias piezas.',
   '',
-  'Se selecciona el cuerpo y el cristal por identificador de entidad, fuera de la leyenda. El giro indicado corrige la orientación de máquina antes de alinear las cajas por su esquina inferior izquierda. Se emparejan extremos en ambos sentidos con tolerancia de 1 mm y dentro de la misma capa. Los tramos comunes se identifican en ambas piezas. El extracto conserva centros y radios de curvas y carece de ángulos. La caja de máquina usa los puntos disponibles de las entidades del contorno, por lo que algunas cajas abiertas son parciales. Los rótulos quedan fuera del recuento de líneas.',
+  'Se seleccionan el cuerpo y los auxiliares por identificador, fuera de la leyenda. El giro o espejo refleja la orientación del DXF de taller. Las cajas se alinean abajo a la izquierda, salvo AR2603365 A, que se ancla a la pared a la derecha para conservar la referencia del tubo. Se emparejan extremos en ambos sentidos en la misma capa, con 1 mm de tolerancia. En las curvas se cotejan centro y radio porque el extracto carece de ángulos. Algunas cajas de máquina son parciales cuando falta un flanco del contorno o se comparte con otra pieza. El recuento excluye los rótulos.',
   '',
   'El siguiente comando regenera el informe con los extractos de la auditoría.',
   '',
@@ -175,7 +193,7 @@ console.log([
   '',
   '## Líneas por pieza y capa',
   '',
-  '| Pedido y pieza | Capa | Web | Reales | Coinciden | Curvas reales | Clasificación |',
+  '| Pedido y pieza | Capa | Líneas web | Líneas reales | Líneas coincidentes | Curvas coincidentes/reales | Clasificación |',
   '| --- | --- | ---: | ---: | ---: | ---: | --- |',
   ...tabla,
   '',
@@ -185,8 +203,8 @@ console.log([
   '',
   '## Cajas de corte (cm)',
   '',
-  '| Pedido y pieza | Web | Plano de oficina | Diferencia web − plano | Caja leída en máquina |',
-  '| --- | ---: | ---: | ---: | ---: |',
+  '| Pedido y pieza | Web antes | Web después | Plano de oficina | Diferencia web − plano | Caja leída en máquina |',
+  '| --- | ---: | ---: | ---: | ---: | ---: |',
   ...cajas,
   '',
   '## Reserva por OF (ML)',
@@ -201,9 +219,9 @@ console.log([
   '',
   'El N14 `OLLAOLPN14` se verifica con la imputación de AR2602384 A. El extracto por SELECT contiene referencias distintas para el velcro por color y fijación. La ficha de faldones recoge tipo, ancho y cara. La referencia de velcro queda pendiente de elegir el color y el sistema de fijación.',
   '',
-  'La ficha escaneada de AR2603365 A produce un cristal de 337 × 144 cm con los márgenes de partida. Sus dos lados superan el rollo de 140 cm. La web computa 1,5 ML sin detectar que el patrón entero no cabe. Es un fallo de la estimación de reserva con esa ficha. El alto de 133 del CAD posterior daría 137 cm con el solape y sí cabría girado.',
+  'La ficha escaneada de AR2603365 A produce un cristal de 337 × 144 cm. La web saca tres tramos verticales con empate de 2 cm y reserva 4,5 ML. El alto visible de 133 del CAD posterior deja 137 cm con el solape y esa revisión sí cabe entera.',
   '',
   'La ventana inclinada de AR2601308 es un fallo de la web frente al diseño. El generador de geometría devuelve un hueco rectangular y, por su comprobación de altura, la ficha rechaza las dos piezas con las alturas observadas. Las líneas de esas dos piezas son un contraste en memoria de la geometría, sin afirmar que la web autorice sus archivos o su reserva.',
   '',
-  'AR2603365 A tiene tres alturas de ventana según documento y revisión. Esa revisión y los rótulos de la unión B1/B2 quedan pendientes de confirmar. La evidencia disponible no acredita cuál de esas versiones sería un error de plano. La comparación conserva las reglas del cálculo.'
+  'En AR2603365 A el remate de pared se divide en E.T. con fleje y BN4 inferior. Queda fuera del cálculo la prolongación delantera parcial, que añade 8 cm junto al velcro en el CAD. El plano de AR2603626 ofrece una caja para el trazado compartido. Las cajas de máquina en esta tabla son parciales por mano.'
 ].join('\n'));
