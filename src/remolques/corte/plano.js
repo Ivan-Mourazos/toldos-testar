@@ -762,7 +762,7 @@ function confeccionBaqueton(L, el, params, X, Y, letras, refuerzos) {
   // Varias unidades iguales, un solo dibujo con todas sus piezas (A1 · B1), como a mano (AR2605071).
   const conLetra = letras.filter(Boolean);
   const titulo = `${conLetra.length ? `${conLetra.join(', ')} · ` : ''}BAQUETÓN ${i.largo} × ${i.ancho} × ${b}${letras.length > 1 ? ` × ${letras.length}` : ''} · OF ${el.of}${rotuloSinOllaos(i)}`;
-  L.texto(titulo, X + W / 2, Y + H + 36, 9);
+  L.texto(titulo, X + W / 2, Y + H + 36 + TEXTO_BORDE, 9);
   // Fuera de su hoja, como el de las lonas (Iván, 10/12/2026: «el título sobra para el PDF»).
   L.g.textos[L.g.textos.length - 1].fueraDeHoja = true;
 
@@ -773,8 +773,10 @@ function confeccionBaqueton(L, el, params, X, Y, letras, refuerzos) {
   // Remolque hecho: empieza a 1 cm de la esquina de delante y de la de abajo (piezaBaqueton).
   const x0 = X + (pz.eI + 10) / 10, y0 = Y + (pz.eb + 10) / 10;
   const x1 = x0 + r.remolqueHecho.largo, y1 = y0 + r.remolqueHecho.ancho;
+  // Delante y detrás pueden bajar más que los laterales (Hijos de Pedro López: 10 más detrás).
+  const bd = r.baquetonDelantero ?? b, bt = r.baquetonTrasero ?? b;
   L.g.polilineas.push({ capa: 'referencias', cerrada: true, puntos: [
-    [x0, y0 - b], [x1, y0 - b], [x1, y0], [x1 + b, y0], [x1 + b, y1], [x1, y1], [x1, y1 + b], [x0, y1 + b], [x0, y1], [x0 - b, y1], [x0 - b, y0], [x0, y0],
+    [x0, y0 - b], [x1, y0 - b], [x1, y0], [x1 + bt, y0], [x1 + bt, y1], [x1, y1], [x1, y1 + b], [x0, y1 + b], [x0, y1], [x0 - bd, y1], [x0 - bd, y0], [x0, y0],
   ] });
   // El remolque de verdad, en trazos (no se imprime), centrado en el hecho.
   const [rx, ry] = [(x0 + x1 - i.largo) / 2, (y0 + y1 - i.ancho) / 2];
@@ -794,12 +796,29 @@ function confeccionBaqueton(L, el, params, X, Y, letras, refuerzos) {
     }
     L.texto('REFUERZOS EN ESQUINAS, SIN MARCAR', (x0 + x1) / 2, (y0 + y1) / 2 - 12, 6);
   }
+  // Cada esquina se cierra al coser (Iván, 10/12/2026), salvo las de la parte que baja más que los laterales: ahí
+  // la solapa queda abierta (Hijos de Pedro López, detrás). En el hecho, pegado a su esquina y apartado de los
+  // refuerzos, que entran en él.
+  const CERRAR = 'CERRAR\nESQUINA';
+  const margen = refuerzos ? medidasRefuerzo(pz).brazo / 10 + 3 : 4;
+  const hE = Math.max(4, Math.min(H_CONF, (r.remolqueHecho.largo / 2 - 2 * margen) / 4.4, (r.remolqueHecho.ancho / 2 - 2 * margen) / 2.8));
+  const [wE, aE] = [anchoTexto(CERRAR, hE), 2.7 * hE];
+  for (const [xc, sx, cierra] of [[x0, 1, bd <= b], [x1, -1, bt <= b]]) {
+    if (!cierra) continue;
+    for (const [yc, sy] of [[y0, 1], [y1, -1]]) L.texto(CERRAR, xc + sx * (margen + wE / 2), yc + sy * (margen + aE / 2), hE);
+  }
+  // La bastilla de cada borde, justo por fuera de él, como en las lonas.
+  L.texto(bastillaNormal(i), (x0 + x1) / 2, Y - 6, H_CONF);
+  L.texto(bastillaNormal(i), (x0 + x1) / 2, Y + H + 6, H_CONF);
+  L.texto(bastillaNormal(i), X - 6, (y0 + y1) / 2, H_CONF, 90);
+  L.texto(bastillaNormal(i), X + W + 6, (y0 + y1) / 2, H_CONF, 90);
 
   // Terminado: arriba baquetón | hecho | baquetón; a la izquierda, lo mismo en alto.
-  const arriba = Y + H + 10 - (y1 + b);
-  L.cota('cotas', x0 - b, y1 + b, x0, y1 + b, b, arriba, 6);
+  // Por encima de la nota de la bastilla de arriba.
+  const arriba = Y + H + 10 + TEXTO_BORDE - (y1 + b);
+  L.cota('cotas', x0 - bd, y1 + b, x0, y1 + b, bd, arriba, 6);
   L.cota('cotas', x0, y1 + b, x1, y1 + b, r.remolqueHecho.largo, arriba);
-  L.cota('cotas', x1, y1 + b, x1 + b, y1 + b, b, arriba, 6);
+  L.cota('cotas', x1, y1 + b, x1 + bt, y1 + b, bt, arriba, 6);
   // Corte: esquinas y paño abajo; esquinas y paño a la derecha.
   L.cota('vent-pre-noimpr', X, Y, X + pz.eI / 10, Y, pz.eI / 10, -12, 6);
   L.cota('vent-pre-noimpr', X + W - pz.eR / 10, Y, X + W, Y, pz.eR / 10, -12, 6);
@@ -818,14 +837,17 @@ function confeccionBaqueton(L, el, params, X, Y, letras, refuerzos) {
   const atr = repartidos ? marcas(r.ollaos.anchoAtras ?? r.ollaos.ancho, r.reparto.atras) : r.reparto.atras;
   const yo = Y + 4, xd = X + 4, xa = X + W - 4;
   [...lat].sort((a, c) => a - c).forEach((p, k) => {
-    L.g.cotas.push({ capa: 'cotas', estilo: 'XERAL 5', x1: x1, y1: yo, x2: x1 - p, y2: yo, giro: 0, d: Y - 40 - PASO_ESCALERA * k, valor: p });
+    L.g.cotas.push({ capa: 'cotas', estilo: 'XERAL 5', x1: x1, y1: yo, x2: x1 - p, y2: yo, giro: 0, d: Y - 40 - PASO_ESCALERA * k, valor: p, fija: REFERENCIA_ESCALERA });
+    marcaOllao(L, x1 - p, yo);
   });
   [...del].sort((a, c) => a - c).forEach((p, k) => {
-    L.g.cotas.push({ capa: 'cotas', estilo: 'XERAL 5', x1: xd, y1: y0, x2: xd, y2: y0 + p, giro: 90, d: X - 30 - PASO_ESCALERA * k, valor: p });
+    L.g.cotas.push({ capa: 'cotas', estilo: 'XERAL 5', x1: xd, y1: y0, x2: xd, y2: y0 + p, giro: 90, d: X - 30 - PASO_ESCALERA * k, valor: p, fija: REFERENCIA_ESCALERA });
+    marcaOllao(L, xd, y0 + p);
   });
   if (atr.join() !== del.join()) {
     [...atr].sort((a, c) => a - c).forEach((p, k) => {
-      L.g.cotas.push({ capa: 'cotas', estilo: 'XERAL 5', x1: xa, y1: y0, x2: xa, y2: y0 + p, giro: 90, d: X + W + 40 + PASO_ESCALERA * k, valor: p });
+      L.g.cotas.push({ capa: 'cotas', estilo: 'XERAL 5', x1: xa, y1: y0, x2: xa, y2: y0 + p, giro: 90, d: X + W + 40 + PASO_ESCALERA * k, valor: p, fija: REFERENCIA_ESCALERA });
+      marcaOllao(L, xa, y0 + p);
     });
   }
   // El alto terminado, por fuera de la escalera de delante: si quedaba entre la pieza y la escalera, las líneas
