@@ -1,6 +1,6 @@
 // Faldones de toldo de fachada (Iván, 09/12/2026; docs/superpowers/specs/2026-12-09-faldones-toldo-design.md).
 // Aumentos medidos en la auditoría de diciembre: E.T. +6 acrílico (75 de 84 bordes), +6,5 PVC y Soltis; BN(x) = +x.
-export const REMATES_FALDON = ['ET', 'ET_BN', 'BN', 'BN_OLLAOS', 'BN_VELCRO', 'BN_SOLAPA', 'BN_TIRA', 'AL_CORTE'];
+export const REMATES_FALDON = ['ET', 'ET_BN', 'BN', 'BN_OLLAOS', 'BN_VELCRO', 'BN_SOLAPA', 'BN_TIRA', 'AL_CORTE', 'UNION_FRONTAL'];
 export const VENTANA_POR_DEFECTO = { izquierda: 20, derecha: 20, abajo: 70 };
 export const PASO_OLLAOS_CM = 50;
 export const BOLSILLO_ET_BAJO_CM = 16; // AR2602384 B: raya del bolsillo del tubo a 16 del terminado
@@ -22,8 +22,10 @@ export function normalizeFaldon(raw = {}) {
     const dado = r.remates?.[borde] ?? {};
     const t = String(dado.tipo ?? defecto.tipo).toUpperCase();
     const rem = { ...defecto, ...dado, tipo: t };
-    if (t.startsWith('BN') || t === 'ET_BN') rem.bastilla = numero(dado.bastilla) ?? (t === 'BN_VELCRO' || t === 'BN_SOLAPA' ? 1 : 4);
-    if (t === 'BN_VELCRO' || t === 'BN_SOLAPA') Object.assign(rem, { velcro: rem.velcro ?? 'SUAVE', velcroCara: rem.velcroCara ?? 'REVÉS', anchoVelcro: rem.anchoVelcro ?? 5 });
+    const conVelcro = ['BN_VELCRO', 'BN_SOLAPA', 'UNION_FRONTAL'].includes(t);
+    if (t.startsWith('BN') || t === 'ET_BN' || t === 'UNION_FRONTAL') rem.bastilla = numero(dado.bastilla) ?? (conVelcro ? 1 : 4);
+    if (conVelcro) Object.assign(rem, { velcro: rem.velcro ?? 'SUAVE', velcroCara: rem.velcroCara ?? 'REVÉS', anchoVelcro: rem.anchoVelcro ?? 5 });
+    if (t === 'UNION_FRONTAL') rem.prolongacion = numero(dado.prolongacion) ?? 2.5;
     if (t === 'BN_OLLAOS') rem.pasoOllaos = numero(rem.pasoOllaos) ?? PASO_OLLAOS_CM;
     remates[borde] = rem;
   }
@@ -96,7 +98,11 @@ export function faldonIssues(raw = {}) {
   }
   for (const [borde, rem] of Object.entries(f.remates)) {
     if (!REMATES_FALDON.includes(rem.tipo)) add(`remate_${borde}`, `remate de ${borde}`);
-    if ((rem.tipo.startsWith('BN') || rem.tipo === 'ET_BN') && !(rem.bastilla > 0)) add(`bastilla_${borde}`, `bastilla ${borde} (cm)`);
+    if ((rem.tipo.startsWith('BN') || rem.tipo === 'ET_BN' || rem.tipo === 'UNION_FRONTAL') && !(rem.bastilla > 0)) add(`bastilla_${borde}`, `bastilla ${borde} (cm)`);
+    if (rem.tipo === 'UNION_FRONTAL') {
+      if (f.tipo !== 'FRONTAL' || !['izquierda', 'derecha'].includes(borde)) add(`remate_${borde}`, 'unión en un extremo del frontal');
+      if (rem.prolongacion < 0) add(`prolongacion_${borde}`, `prolongación ${borde} de al menos 0 cm`);
+    }
     if (rem.tipo === 'BN_OLLAOS' && !(rem.pasoOllaos > 0)) add(`paso_${borde}`, `paso de ollaos ${borde} (cm)`);
   }
   const m = medidasTerminado(f), bajo = Math.min(m.izq, m.der);
@@ -129,7 +135,7 @@ export function aumentoRemate(rem, esPvc) {
 /** Distancias desde el corte de las rayas de ROTULADOR (Iván, 09/12/2026: BN1 sin raya). */
 export function rayaRemate(rem, esPvc) {
   const a = aumentoRemate(rem, esPvc);
-  if (rem.tipo === 'AL_CORTE' || a <= 1) return [];
+  if (rem.tipo === 'AL_CORTE' || rem.tipo === 'UNION_FRONTAL' || a <= 1) return [];
   if (rem.tipo === 'ET_BN') return [2 * a, a + BOLSILLO_ET_BAJO_CM];
   return [2 * a];
 }
@@ -143,6 +149,7 @@ export function etiquetaRemate(rem) {
     case 'BN': return bn;
     case 'BN_OLLAOS': return `${bn} + OLLAOS`;
     case 'BN_VELCRO': return `${bn} + VELCRO ${rem.velcro} ${rem.velcroCara}`;
+    case 'UNION_FRONTAL': return `${bn} + VELCRO ${rem.velcro} ${rem.velcroCara} · PROLONGACIÓN ${n(rem.prolongacion)} CM`;
     case 'BN_SOLAPA': return `${bn} + SOLAPA CON VELCRO`;
     case 'BN_TIRA': return `${bn} + ${rem.tiraConOreja ? 'TIRA CON OREJA' : 'TIRA DE OLLAOS'}`;
     default: return 'AL CORTE';

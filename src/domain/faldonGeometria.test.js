@@ -9,6 +9,23 @@ const AR2602384B = { tipo: 'FRONTAL', frente: 337, alturaIzq: 204, alturaDer: 20
 
 describe('geometriaFaldon', () => {
   it.each([
+    ['B1', 420, 211, 208, 'derecha', 427.5, 'BRAVO', 'DERECHO'],
+    ['B2', 282, 208, 212, 'izquierda', 289.5, 'SUAVE', 'REVÉS']
+  ])('AR2603365 %s prolonga la junta y mantiene la ventana desde las cotas del pedido', (_, frente, alturaIzq, alturaDer, borde, ancho, velcro, velcroCara) => {
+    const remates = { [borde]: { tipo: 'UNION_FRONTAL', velcro, velcroCara }, abajo: { tipo: 'ET_BN', bastilla: 4.5 } };
+    const g = geometriaFaldon({ tipo: 'FRONTAL', frente, alturaIzq, alturaDer, remates, ventana: { alto: 129, abajo: 69 } }, { esPvc: false });
+    expect(g.caja.ancho).toBeCloseTo(ancho);
+    expect(g.rayas.some(raya => raya.borde === borde)).toBe(false);
+    expect(g.cristal.ancho).toBeCloseTo(frente - 36);
+  });
+
+  it('permite editar el BN y la prolongación de la unión sin añadir raya', () => {
+    const g = geometriaFaldon({ ...AR2602384B,
+      remates: { izquierda: { tipo: 'UNION_FRONTAL', bastilla: 2, prolongacion: 6 } } }, { esPvc: false });
+    expect(g.caja.ancho).toBeCloseTo(349);
+    expect(g.rayas.some(raya => raya.borde === 'izquierda')).toBe(false);
+  });
+  it.each([
     ['AR2602384 A', 245.6, 12, 309, 207.5, 6.29, 4, 'BN', 4, 1, false, 250.6, 327.1, 7.77],
     // El plano desplaza el bajo 4 cm respecto a la cota tomada a la mampara.
     ['AR2601308 A', 127, 12, 149, 108.85, 0, 4, 'ET', 6, 4, false, 135, 163.1, 8.11],

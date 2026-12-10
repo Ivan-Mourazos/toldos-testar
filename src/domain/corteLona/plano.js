@@ -540,7 +540,7 @@ function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado
   } else contorno('corte', g.corte);
   for (const l of [...g.rayas, ...(g.puerta ?? [])]) linea('ROTULADOR', x + l.x1, l.y1, x + l.x2, l.y2);
 
-  cota('cotas', x + pi[0], pi[1], x + pd[0], pd[1], frente, -12);
+  cota('cotas', x + g.referenciaIzq, pi[1], x + g.referenciaDer, pd[1], frente, -12);
   cota('cotas', x + pi[0], pi[1], x + si[0], pi[1] + izq, izq, -27);
   cota('cotas', x + pd[0], pd[1], x + sd[0], pd[1] + der, der, 27);
   cota('cotas', x, alto, xDer, alto, ancho, 21);
@@ -558,15 +558,15 @@ function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado
   if (g.ventana) {
     contorno('referencias', g.ventana);
     const [[a, y], [b], [, techo]] = g.ventana;
-    cota('cotas', x + pi[0], y, x + a, y, f.ventana.izquierda, 12);
-    cota('cotas', x + b, y, x + pd[0], y, f.ventana.derecha, 12);
+    cota('cotas', x + g.referenciaIzq, y, x + a, y, f.ventana.izquierda, 12);
+    cota('cotas', x + b, y, x + g.referenciaDer, y, f.ventana.derecha, 12);
     cota('cotas', x + a, Math.max(pi[1], pd[1]), x + a, y, f.ventana.abajo, 12);
     cota('cotas', x + b, y, x + b, techo, f.ventana.alto, -12);
   }
   if (g.puerta) {
     const [a, b] = g.puerta;
     cota('cotas', x + a.x2, a.y2, x + b.x2, b.y2, f.puerta.ancho, 13);
-    if (f.puerta.desdeIzquierda > 0) cota('cotas', x + pi[0], a.y2, x + a.x2, a.y2, f.puerta.desdeIzquierda, 13);
+    if (f.puerta.desdeIzquierda > 0) cota('cotas', x + g.referenciaIzq, a.y2, x + a.x2, a.y2, f.puerta.desdeIzquierda, 13);
     cota('cotas', x + b.x1, b.y1, x + b.x2, b.y2, f.puerta.alto, 10);
   }
 

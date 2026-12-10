@@ -57,8 +57,9 @@ export type EmbudoConfiguration = {
 };
 
 export type RemateFaldon = {
-  tipo: 'ET' | 'ET_BN' | 'BN' | 'BN_OLLAOS' | 'BN_VELCRO' | 'BN_SOLAPA' | 'BN_TIRA' | 'AL_CORTE';
+  tipo: 'ET' | 'ET_BN' | 'BN' | 'BN_OLLAOS' | 'BN_VELCRO' | 'BN_SOLAPA' | 'BN_TIRA' | 'AL_CORTE' | 'UNION_FRONTAL';
   bastilla?: number | null;
+  prolongacion?: number | null;
   velcro?: 'BRAVO' | 'SUAVE';
   velcroCara?: 'DERECHO' | 'REVÉS';
   anchoVelcro?: 3 | 5;

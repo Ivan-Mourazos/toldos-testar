@@ -22,7 +22,7 @@ const frontales = ['frente', 'alturaIzq', 'alturaDer'] as const;
 const remateLabels: Record<string, string> = {
   ET: 'Entrada faldón', ET_BN: 'Entrada faldón y bastilla', BN_OLLAOS: 'Ojal en bastilla',
   BN_VELCRO: 'Velcro', BN_TIRA: 'Tira de llaos', BN_SOLAPA: 'Solapa', TIRA_CON_OREJA: 'Tira con oreja',
-  BN: 'Bastilla', AL_CORTE: 'Al corte'
+  BN: 'Bastilla', AL_CORTE: 'Al corte', UNION_FRONTAL: 'Unión con otro frontal'
 };
 
 export function FaldonConfigurationFields({ value, onChange, onCopiarOtraMano, isMissing }: Props) {
@@ -93,9 +93,10 @@ export function FaldonConfigurationFields({ value, onChange, onCopiarOtraMano, i
       <legend>Remates</legend>
       {bordesFaldon(f).map((borde: string) => {
         const r = f.remates![borde];
-        const conVelcro = r.tipo === 'BN_VELCRO' || r.tipo === 'BN_SOLAPA';
+        const conVelcro = r.tipo === 'BN_VELCRO' || r.tipo === 'BN_SOLAPA' || r.tipo === 'UNION_FRONTAL';
         const entrada = !lateral && borde === 'abajo' ? 'ET_BN' : 'ET';
         const opciones = [entrada, 'BN_OLLAOS', 'BN_VELCRO', 'BN_TIRA', 'BN_SOLAPA', 'TIRA_CON_OREJA', 'BN', 'AL_CORTE'];
+        if (!lateral && (borde === 'izquierda' || borde === 'derecha')) opciones.splice(1, 0, 'UNION_FRONTAL');
         const elegido = r.tiraConOreja && r.tipo === 'BN_TIRA' ? 'TIRA_CON_OREJA' : r.tipo;
         if (!opciones.includes(elegido)) opciones.unshift(elegido);
         return <div key={borde} className="faldon-remate">
@@ -106,6 +107,8 @@ export function FaldonConfigurationFields({ value, onChange, onCopiarOtraMano, i
                 : { tipo: tipo as RemateFaldon['tipo'], tiraConOreja: false })} />
             {r.tipo !== 'ET' && r.tipo !== 'AL_CORTE' && medida(`bastilla_${borde}`, `Bastilla ${borde} (cm)`, r.bastilla,
               (bastilla) => remate(borde, { tipo: r.tipo, bastilla }))}
+            {r.tipo === 'UNION_FRONTAL' && medida(`prolongacion_${borde}`, `Prolongación ${borde} (cm)`, r.prolongacion,
+              (prolongacion) => remate(borde, { tipo: r.tipo, prolongacion }), 0)}
             {r.tipo === 'BN_OLLAOS' && medida(`paso_${borde}`, `Paso de ollaos ${borde} (cm)`, r.pasoOllaos,
               (pasoOllaos) => remate(borde, { tipo: r.tipo, pasoOllaos }))}
           </div>

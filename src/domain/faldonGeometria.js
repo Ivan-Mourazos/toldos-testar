@@ -39,9 +39,11 @@ export function geometriaFaldon(raw, { esPvc }) {
   const espejo = f.mano === 'MFD';
   const orientar = ([x, y]) => [espejo ? m.ancho - x : x, y];
   const baseLateral = lateral && [[0, lateral.desnivel], [m.ancho, 0], [m.ancho, lateral.frente], [0, lateral.pared]];
+  const prolongacion = (borde) => f.remates[borde]?.tipo === 'UNION_FRONTAL' ? f.remates[borde].prolongacion : 0;
+  const pIzq = prolongacion('izquierda'), pDer = prolongacion('derecha');
   const base = baseLateral
     ? (espejo ? [baseLateral[1], baseLateral[0], baseLateral[3], baseLateral[2]].map(orientar) : baseLateral)
-    : [[0, tope - m.izq], [m.ancho, tope - m.der], [m.ancho, tope], [0, tope]];
+    : [[-pIzq, tope - m.izq], [m.ancho + pDer, tope - m.der], [m.ancho + pDer, tope], [-pIzq, tope]];
   const aumentos = Object.fromEntries(LADOS.map((l) => [l, aumentoRemate(f.remates[bordeDeLado(f, l)], esPvc)]));
   const lados = LADOS.map((l, i) => [base[i], base[(i + 1) % 4]]);
   const bordesCorte = LADOS.map((l, i) => desplazar(lados[i], aumentos[l]));
@@ -65,6 +67,8 @@ export function geometriaFaldon(raw, { esPvc }) {
   const x0 = Math.min(...corteSinMover.map((p) => p[0])), y0 = Math.min(...corteSinMover.map((p) => p[1]));
   const mover = (p) => [p[0] - x0, p[1] - y0];
   const terminado = base.map(mover), corte = corteSinMover.map(mover);
+  // La ventana y la puerta se miden desde el frente pedido, antes de prolongar la unión.
+  const referenciaIzq = terminado[0][0] + pIzq, referenciaDer = terminado[1][0] - pDer;
   const tubo = centroTubo ? { x: centroTubo[0] - x0, y: centroTubo[1] - y0, r: 4 } : null;
   if (arco) { arco.x -= x0; arco.y -= y0; }
   const rayas = [];
@@ -90,17 +94,17 @@ export function geometriaFaldon(raw, { esPvc }) {
   });
   let ventana = null, cristal = null;
   if (f.ventana) {
-    const v = f.ventana, xa = terminado[0][0] + v.izquierda, xb = terminado[1][0] - v.derecha;
+    const v = f.ventana, xa = referenciaIzq + v.izquierda, xb = referenciaDer - v.derecha;
     const ya = Math.max(terminado[0][1], terminado[1][1]) + v.abajo, yb = ya + v.alto;
     ventana = [[xa, ya], [xb, ya], [xb, yb], [xa, yb]];
     cristal = { ancho: xb - xa + 4, alto: v.alto + 4 };
   }
   let puerta = null;
   if (f.puerta) {
-    const xa = terminado[0][0] + f.puerta.desdeIzquierda, xb = xa + f.puerta.ancho, ya = Math.max(terminado[0][1], terminado[1][1]);
+    const xa = referenciaIzq + f.puerta.desdeIzquierda, xb = xa + f.puerta.ancho, ya = Math.max(terminado[0][1], terminado[1][1]);
     puerta = [{ x1: xa, y1: ya, x2: xa, y2: ya + f.puerta.alto }, { x1: xb, y1: ya, x2: xb, y2: ya + f.puerta.alto }];
   }
   const xs = corte.map((p) => p[0]), ys = corte.map((p) => p[1]);
   return { terminado, corte, caja: { ancho: Math.max(...xs), alto: Math.max(...ys) }, rayas, ventana, cristal, puerta, aumentos,
-    arco, saltoArco, tubo };
+    arco, saltoArco, tubo, referenciaIzq, referenciaDer };
 }

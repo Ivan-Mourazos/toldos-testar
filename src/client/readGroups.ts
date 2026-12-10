@@ -87,7 +87,7 @@ const byPattern: Array<[RegExp, ReadGroupId]> = [
   [/^Restar .+ cm abajo$/, 'estructura'],
   [/^Solapa [A-Z0-9]+ · /, 'medidas'],
   [/^Margen (izquierda|derecha|abajo) \(cm\)$/, 'medidas'],
-  [/^(Remate|Bastilla|Velcro|Cara del velcro|Ancho del velcro|Paso de ollaos) (arriba|abajo|pared|delante|izquierda|derecha)( \(cm\))?$/, 'tela'],
+  [/^(Remate|Bastilla|Velcro|Cara del velcro|Ancho del velcro|Paso de ollaos|Prolongación) (arriba|abajo|pared|delante|izquierda|derecha)( \(cm\))?$/, 'tela'],
   // Bastillas de la bambalina suelta: el borde y sus cm.
   [/^(Punta izquierda|Punta derecha|Abajo|Arriba \(varilla\))(: bastilla \(cm\))?$/, 'tela']
 ];
