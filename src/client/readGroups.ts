@@ -27,6 +27,7 @@ const byLabel: Record<string, ReadGroupId> = {
   'Salida ventana': 'medidas', Esquina: 'medidas', 'Suelo-ventana': 'medidas', 'Altura ventana': 'medidas',
   'Tubo-ventana': 'medidas', 'Medida a ventana desde': 'medidas', 'Ajuste de salida de tela': 'medidas', 'Ajuste de salida (cm)': 'medidas',
   Mano: 'medidas', 'Encuentro con el tubo': 'medidas', 'Separación (cm)': 'medidas',
+  'Ancho del faldón (cm, vacío hasta la carga)': 'medidas',
   'Medida desde pared (cm)': 'medidas', 'Medida desde centro a centro (cm)': 'medidas',
   'Altura del faldón atrás (cm)': 'medidas', 'Altura del faldón delante (cm)': 'medidas',
   'Altura desde suelo atrás (cm)': 'medidas', 'Altura desde suelo delante (cm)': 'medidas',

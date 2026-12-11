@@ -1,4 +1,4 @@
-import { normalizeFaldon, medidasTerminado, aumentoRemate, rayaRemate, cotasLateral } from './faldonConfiguration.js';
+import { normalizeFaldon, medidasTerminado, aumentoRemate, rayaRemate, lineaSuperiorLateral } from './faldonConfiguration.js';
 
 // Lados del polígono terminado en orden antihorario desde abajo-izquierda: abajo, derecha, arriba, izquierda.
 const LADOS = ['abajo', 'derecha', 'arriba', 'izquierda'];
@@ -22,21 +22,6 @@ function cruce([a, b], [c, d]) {
   const r = sub(b, a), s = sub(d, c), den = r[0] * s[1] - r[1] * s[0];
   const t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / den;
   return [a[0] + t * r[0], a[1] + t * r[1]];
-}
-
-function encuentroLateral(f) {
-  const { alcance, desnivel, eje, carga } = cotasLateral(f);
-  const remate = f.remates.pared;
-  // La separación se mide desde la referencia de pared a la altura del tubo.
-  const desplazamiento = remate.tipo === 'ET_FLEJE' && (remate.flejeHasta ?? Infinity) >= f.alturaAtras - 17
-    ? remate.desplazamientoFleje : 0;
-  const s = f.separacion - desplazamiento;
-  const estandar = f.encuentroTubo === 'ESTANDAR' && f.separacion != null && s + 7 < alcance;
-  if (!estandar) return { desnivel, frente: carga, pared: eje };
-  const horizontal = alcance - s, vertical = eje - carga - 3;
-  // Tangente superior a un tubo de R4 que pasa 3 cm por encima del tornillo de carga.
-  const m = (horizontal * vertical + 4 * Math.sqrt(horizontal ** 2 + vertical ** 2 - 16)) / (horizontal ** 2 - 16);
-  return { desnivel, frente: carga + 3, pared: carga + 3 + m * alcance, eje, s };
 }
 
 function segmentosParedFleje({ remate, margenEt, xPared, yBajo, yAlto, sentido, bordeBajo, bordeAlto, recorte }) {
@@ -63,7 +48,7 @@ function segmentosParedFleje({ remate, margenEt, xPared, yBajo, yAlto, sentido, 
 export function geometriaFaldon(raw, { esPvc }) {
   const f = normalizeFaldon(raw), m = medidasTerminado(f);
   const tope = Math.max(m.izq, m.der);
-  const lateral = f.tipo === 'LATERAL' ? encuentroLateral(f) : null;
+  const lateral = f.tipo === 'LATERAL' ? lineaSuperiorLateral(f) : null;
   const espejo = f.mano === 'MFD';
   const orientar = ([x, y]) => [espejo ? m.ancho - x : x, y];
   const baseLateral = lateral && [[0, lateral.desnivel], [m.ancho, 0], [m.ancho, lateral.frente], [0, lateral.pared]];

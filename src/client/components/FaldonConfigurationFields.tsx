@@ -16,7 +16,7 @@ type Props = {
   'data-form-group'?: 'medidas';
 };
 
-const laterales = ['separacion', 'medidaDesdePared', 'medidaCentroACentro', 'saliente',
+const laterales = ['separacion', 'medidaDesdePared', 'anchoFaldon', 'medidaCentroACentro', 'saliente',
   'alturaAtras', 'alturaDelante', 'alturaDesdeSueloAtras', 'alturaDesdeSueloDelante', 'diagonal', 'desnivelBajo'] as const;
 const frontales = ['frente', 'alturaIzq', 'alturaDer'] as const;
 const remateLabels: Record<string, string> = {

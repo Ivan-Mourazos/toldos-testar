@@ -40,7 +40,7 @@ export function normalizeFaldon(raw = {}) {
   const v = r.ventana, p = r.puerta;
   return {
     tipo, mano: tipo === 'LATERAL' ? (['MFI', 'MFD'].includes(String(r.mano).toUpperCase()) ? String(r.mano).toUpperCase() : null) : null,
-    medidaDesdePared: numero(r.medidaDesdePared), saliente: numero(r.saliente) ?? 0,
+    medidaDesdePared: numero(r.medidaDesdePared), anchoFaldon: tipo === 'LATERAL' ? numero(r.anchoFaldon) : null, saliente: numero(r.saliente) ?? 0,
     alturaAtras: numero(r.alturaAtras), alturaDelante: numero(r.alturaDelante), diagonal: numero(r.diagonal),
     encuentroTubo: r.encuentroTubo === 'MANUAL' ? 'MANUAL'
       : r.encuentroTubo === 'ESTANDAR' || numero(r.separacion) != null ? 'ESTANDAR' : null,
@@ -64,9 +64,10 @@ export function normalizeFaldon(raw = {}) {
 
 /** Ancho y alturas del terminado, en cm: el lateral descuenta el saliente (AR2603365: 377 − 4 = 373). */
 export function medidasTerminado(f) {
-  return f.tipo === 'LATERAL'
-    ? { ancho: (f.medidaDesdePared ?? 0) - (f.saliente ?? 0), izq: f.mano === 'MFD' ? f.alturaDelante : f.alturaAtras, der: f.mano === 'MFD' ? f.alturaAtras : f.alturaDelante }
-    : { ancho: f.frente ?? 0, izq: f.alturaIzq, der: f.alturaDer };
+  if (f.tipo !== 'LATERAL') return { ancho: f.frente ?? 0, izq: f.alturaIzq, der: f.alturaDer };
+  const ancho = f.anchoFaldon ?? cotasLateral(f).alcance;
+  const delante = f.anchoFaldon == null ? f.alturaDelante : lineaSuperiorLateral(f).frente;
+  return f.mano === 'MFD' ? { ancho, izq: delante, der: f.alturaAtras } : { ancho, izq: f.alturaAtras, der: delante };
 }
 
 export function cotasLateral(f) {
@@ -74,6 +75,24 @@ export function cotasLateral(f) {
   const desnivel = f.desnivelBajo ?? (f.alturaDesdeSueloAtras != null && f.alturaDesdeSueloDelante != null
     ? (f.alturaDesdeSueloAtras - f.alturaAtras) - (f.alturaDesdeSueloDelante - f.alturaDelante) : 0);
   return { alcance, desnivel, eje: f.alturaAtras + desnivel, carga: f.alturaDelante };
+}
+
+export function lineaSuperiorLateral(f) {
+  const { alcance, desnivel, eje, carga } = cotasLateral(f);
+  const ancho = f.anchoFaldon ?? alcance;
+  const remate = f.remates.pared;
+  // La separación se mide desde la referencia de pared a la altura del tubo.
+  const desplazamiento = remate.tipo === 'ET_FLEJE' && (remate.flejeHasta ?? Infinity) >= f.alturaAtras - 17
+    ? remate.desplazamientoFleje : 0;
+  const s = f.separacion - desplazamiento;
+  const estandar = f.encuentroTubo === 'ESTANDAR' && f.separacion != null && s + 7 < alcance;
+  if (!estandar) {
+    return { desnivel, frente: ancho === alcance ? carga : eje + (carga - eje) * ancho / alcance, pared: eje };
+  }
+  const horizontal = alcance - s, vertical = eje - carga - 3;
+  // Tangente superior a un tubo de R4 que pasa 3 cm por encima del tornillo de carga.
+  const m = (horizontal * vertical + 4 * Math.sqrt(horizontal ** 2 + vertical ** 2 - 16)) / (horizontal ** 2 - 16);
+  return { desnivel, frente: carga + 3 + m * (alcance - ancho), pared: carga + 3 + m * alcance, eje, s };
 }
 
 export function avisoCentroACentro(f) {
@@ -94,6 +113,12 @@ export function faldonIssues(raw = {}) {
     if (!(f.alturaAtras > 0)) add('alturaAtras', 'altura del faldón atrás (cm)');
     if (!(f.alturaDelante > 0)) add('alturaDelante', 'altura del faldón delante (cm)');
     if (f.saliente < 0 || (f.medidaDesdePared > 0 && f.saliente >= f.medidaDesdePared)) add('saliente', 'saliente menor que la medida desde pared');
+    if (f.anchoFaldon != null) {
+      const { alcance } = cotasLateral(f);
+      const { s } = lineaSuperiorLateral(f);
+      if (!(f.anchoFaldon > 0) || f.anchoFaldon > alcance) add('anchoFaldon', 'ancho del faldón hasta la medida de la carga');
+      else if (s != null && f.anchoFaldon <= s + 7) add('anchoFaldon', 'ancho del faldón que deje sitio al recorte del tubo');
+    }
     if (f.encuentroTubo === 'ESTANDAR' && f.separacion == null) add('separacion', 'separación (cm)');
     else if (f.encuentroTubo === 'ESTANDAR' && (f.separacion < 0 || f.separacion + 7 >= cotasLateral(f).alcance
       || f.separacion + aumentoRemate(f.remates.pared, false) < 3)) {

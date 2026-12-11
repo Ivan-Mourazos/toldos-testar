@@ -84,6 +84,7 @@ export type FaldonConfiguration = {
   alturaDesdeSueloDelante?: number | null;
   desnivelBajo?: number | null;
   medidaDesdePared?: number | null;
+  anchoFaldon?: number | null;
   saliente?: number | null;
   alturaAtras?: number | null;
   alturaDelante?: number | null;

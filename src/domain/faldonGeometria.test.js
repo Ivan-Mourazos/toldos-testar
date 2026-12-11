@@ -9,6 +9,18 @@ const AR2602384B = { tipo: 'FRONTAL', frente: 337, alturaIzq: 204, alturaDer: 20
   remates: { izquierda: { tipo: 'BN_VELCRO', bastilla: 1 }, derecha: { tipo: 'BN', bastilla: 4 } } };
 
 describe('geometriaFaldon', () => {
+  it.each(['MFI', 'MFD'])('recorta en vertical un faldón parcial %s sobre la pendiente hasta la carga', (mano) => {
+    const f = { mano, medidaDesdePared: 209, alturaAtras: 249, alturaDelante: 208, separacion: 10 };
+    const entero = geometriaFaldon(f, { esPvc: false });
+    const parcial = geometriaFaldon({ ...f, anchoFaldon: 128 }, { esPvc: false });
+    const [altoFrente, altoPared] = mano === 'MFI' ? [2, 3] : [3, 2];
+    const diferencia = entero.terminado[altoFrente][1] - entero.terminado[altoPared][1];
+    expect(parcial.caja.ancho).toBeCloseTo(136);
+    expect(parcial.terminado[altoFrente][1] - parcial.terminado[altoPared][1]).toBeCloseTo(diferencia * 128 / 209);
+    expect(faldonIssues({ ...f, anchoFaldon: 210 })).toContainEqual(expect.objectContaining({ field: 'faldon_anchoFaldon' }));
+    expect(faldonIssues({ ...f, anchoFaldon: 16 })).toContainEqual(expect.objectContaining({ field: 'faldon_anchoFaldon' }));
+  });
+
   it.each([
     ['A', 'MFI', 'derecha', 231, 269, 233, 25, 244.5],
     ['B', 'MFD', 'izquierda', 225, 272, 234, 31, 238.5]
