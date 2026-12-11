@@ -148,9 +148,9 @@ export function generarCorteLona(order, { ajustes = {}, ofStockSacos } = {}) {
       continue;
     }
     if (grupo.sinAnidar) {
-      const { piezas, largo, alto, ...dib } = dibujoFaldones(grupo.toldos);
+      const { piezas, posiciones, largo, alto, ...dib } = dibujoFaldones(grupo.toldos);
       c.conSacos = { codigoTela: grupo.codigoTela, material: grupo.material, anchoRollo: grupo.anchoRollo,
-        largo, altoTrazado: alto, piezas, colocadas: [], sacos: [], dibujo: dib, dxf: escribirDxf2004(dib),
+        largo, altoTrazado: alto, piezas, posiciones, colocadas: [], sacos: [], dibujo: dib, dxf: escribirDxf2004(dib),
         codificacion: 'latin1', sinAnidar: true, soloMarcado: !c.cristal && !grupo.toldos[0].esPvc,
         reservaTela: c.cristal ? [] : grupo.toldos.map(t => ({ of: t.of, ml: t.mlReserva })) };
       c.trozoSeparado = null;

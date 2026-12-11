@@ -61,13 +61,14 @@ export function piezasFaldon({ faldon, letra = 'A', esPvc = false, flejePvc = es
 }
 
 export function dibujoFaldones(toldos) {
-  const lineas = [], textos = [], arcos = [], circulos = [];
+  const lineas = [], textos = [], arcos = [], circulos = [], posiciones = [];
   let x = 0, alto = 0;
   const piezas = toldos.map((t) => {
     const partes = piezasFaldon(t);
     const seleccion = partes.filter(p => Boolean(p.cristal) === Boolean(t.soloCristal));
     for (let i = 0; i < t.unidades; i++) {
       for (const p of seleccion) {
+        posiciones.push({ x, largo: p.largo, alto: p.alto });
         lineas.push(...p.geometria.lineas.map((l) => ({ ...l, x1: l.x1 + x, x2: l.x2 + x })));
         textos.push(...p.geometria.textos.map((r) => ({ ...r, x: r.x + x })));
         arcos.push(...p.geometria.arcos.map((a) => ({ ...a, x: a.x + x })));
@@ -78,5 +79,5 @@ export function dibujoFaldones(toldos) {
     }
     return { letra: t.letra, of: t.of, unidades: t.unidades, piezas: seleccion };
   });
-  return { lineas, textos, arcos, circulos, piezas, largo: Math.max(0, x - SEPARACION_MM), alto };
+  return { lineas, textos, arcos, circulos, piezas, posiciones, largo: Math.max(0, x - SEPARACION_MM), alto };
 }

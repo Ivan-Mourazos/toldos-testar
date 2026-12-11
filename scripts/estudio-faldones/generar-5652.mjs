@@ -1,59 +1,75 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import fs from 'node:fs/promises';
+import { homedir } from 'node:os';
+import path from 'node:path';
+import { chromium } from 'playwright';
+import { prepararArchivosCorte } from '../../src/corteLonaArchivos.js';
+import { crearEstadoCorteLona } from '../../src/corteLonaEstado.js';
+import { crearOdaConverter } from '../../src/odaConverter.js';
+import { renderizarPaginasDxf } from '../../src/cadPaginas/renderDxfSvg.ts';
 import { generarCorteLona } from '../../src/domain/corteLona/index.js';
 import { pedido5652 } from '../../src/domain/corteLona/fixtures/pedido5652.js';
-import { calculateOrder } from '../../src/domain/rules.js';
 
-const pedido = 'AR2605652', of = '0234183', tela = 'ACRILI2170P120', cristal = 'CRISTATP137650';
+const pedido = 'AR2605652';
 const red = String.raw`\\192.168.0.128\Oftecnica\Oficina Tecnica\DXF PRUEBAS WEB\TOLDOS\AR2605652 FALDONES WEB`;
-const order = pedido5652();
+const locales = path.resolve(import.meta.dirname, '../../tmp/AR2605652-web');
+const capturas = path.resolve(import.meta.dirname, '../../tmp/ui-audit/faldones-5652');
+const nombres = [`${pedido} (plano).dwg`, `${pedido}.dxf`];
+const anteriores = ['FICHA.json', 'PLANO.dxf', 'ACRILI2170P120.dxf', 'CRISTATP137650.dxf'].map(n => `${pedido} ${n}`);
 
-function generar({ aLaRed, sobrescribir }) {
-  const calculo = calculateOrder(order);
-  const errores = calculo.diagnostics.filter(d => d.level === 'error');
-  assert(errores.length === 0, errores.map(d => d.message).join('\n'));
-  assert.equal(calculo.ofs.length, 2);
-  const resultado = generarCorteLona(order, { ofStockSacos: '0230811' });
-  const corteTela = resultado.cortes.conSacos.find(c => c.codigoTela === tela);
-  const corteCristal = resultado.cortes.conSacos.find(c => c.codigoTela === cristal);
-  const plano = resultado.plano.find(p => p.codigoTela === tela);
-  assert.equal(corteTela?.piezas.flatMap(t => t.piezas).length, 2);
-  assert.equal(corteCristal?.piezas.flatMap(t => t.piezas).length, 2);
-  assert.equal(plano?.geometria.hojas.length, 2);
-
-  const salida = aLaRed ? red : join(import.meta.dirname, '..', '..', 'tmp', pedido);
-  const archivos = [
-    [`${pedido} FICHA.json`, Buffer.from(`${JSON.stringify(order, null, 2)}\n`)],
-    [`${pedido} PLANO.dxf`, Buffer.from(plano.dxf, plano.codificacion)],
-    [`${pedido} ${tela}.dxf`, Buffer.from(corteTela.dxf, corteTela.codificacion)],
-    [`${pedido} ${cristal}.dxf`, Buffer.from(corteCristal.dxf, corteCristal.codificacion)]
-  ];
-  if (!existsSync(salida)) mkdirSync(salida, { recursive: !aLaRed });
-  // Una sustitución explícita afecta solo a los cuatro nombres de este pedido.
-  for (const [nombre, datos] of archivos) {
-    const ruta = join(salida, nombre);
-    if (aLaRed && !sobrescribir && existsSync(ruta)) assert(readFileSync(ruta).equals(datos), `Ya existe otro archivo en ${ruta}`);
+async function generar() {
+  const temporal = path.join(locales, 'temp');
+  await fs.mkdir(temporal, { recursive: true });
+  await fs.mkdir(capturas, { recursive: true });
+  process.env.TEMP = temporal;
+  process.env.TMP = temporal;
+  const oda = crearOdaConverter({ executable: path.join(homedir(), 'tools', 'oda', 'ODAFileConverter.exe'), tempRoot: temporal });
+  const order = pedido5652();
+  const ofStockSacos = '0230811';
+  const resultado = generarCorteLona(order, { ofStockSacos });
+  const corteLona = crearEstadoCorteLona(order, { resultado, ofStockSacos });
+  // Los mismos preparadores que usa la web para el plano y el envío al bot.
+  const entrada = { order, corteLona, oda, settings: { productionEnabled: true, corteDirectoEnabled: false }, soloContenido: true };
+  const plano = await prepararArchivosCorte({ ...entrada, tipo: 'plano' });
+  const bot = await prepararArchivosCorte({ ...entrada, tipo: 'bot' });
+  const archivos = [...plano.files, ...bot.files];
+  assert.deepEqual(archivos.map(f => f.filename), nombres);
+  assert.equal(archivos[0].contents.subarray(0, 6).toString(), 'AC1032');
+  const dxfRevision = await oda.convertir(archivos[0].contents, { desde: 'dwg', hasta: 'dxf' });
+  const paginas = renderizarPaginasDxf(dxfRevision);
+  assert.deepEqual(paginas.map(p => p.nombre), ['FALDÓN A', 'FALDÓN B']);
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1800, height: 1280 } });
+    for (const [i, pagina] of paginas.entries()) {
+      await page.setContent(`<style>body{margin:0}svg{display:block;width:1800px;height:auto}</style>${pagina.svg}`);
+      await page.locator('svg').screenshot({ path: path.join(capturas, `plano-${i === 0 ? 'A' : 'B'}.png`) });
+    }
+  } finally {
+    await browser.close();
   }
-  for (const [nombre, datos] of archivos) {
-    const ruta = join(salida, nombre);
-    if (!aLaRed || sobrescribir || !existsSync(ruta)) writeFileSync(ruta, datos, { flag: aLaRed && !sobrescribir ? 'wx' : 'w' });
-    assert(readFileSync(ruta).equals(datos), `No coincide el archivo escrito ${ruta}`);
-  }
-
-  const reserva = new Map();
-  for (const bloque of calculo.ofs) {
-    for (const { code, quantity } of bloque.materials) reserva.set(code, (reserva.get(code) ?? 0) + quantity);
-  }
-  console.log(JSON.stringify({ salida, archivos: archivos.map(([nombre]) => nombre), of, reserva: Object.fromEntries(reserva),
-    piezas: resultado.cortes.conSacos.flatMap(c => c.piezas.flatMap(t => t.piezas.map(p => ({
-      nombre: p.nombre, corteCm: [p.largo / 10, p.alto / 10].map(n => Math.round(n * 100) / 100)
-    })))), ventanas: order.awnings.map(t => [t.letra, t.faldon.ventana.alto]), avisos: resultado.avisos
-  }, null, 2));
+  for (const { filename, contents } of archivos) await fs.writeFile(path.join(locales, filename), contents);
+  await fs.writeFile(path.join(locales, 'plano-reconvertido.dxf'), dxfRevision);
+  console.log(locales, nombres, capturas);
 }
 
-const argumentos = process.argv.slice(2);
-const aLaRed = argumentos[0] === '--red', sobrescribir = argumentos[1] === '--sobrescribir';
-assert(argumentos.length === 0 || (aLaRed && (argumentos.length === 1 || (argumentos.length === 2 && sobrescribir))),
-  'Uso: node generar-5652.mjs [--red [--sobrescribir]]');
-generar({ aLaRed, sobrescribir });
+async function publicar() {
+  const reemplazo = await Promise.all(nombres.map(n => fs.readFile(path.join(locales, n))));
+  assert.equal(reemplazo[0].subarray(0, 6).toString(), 'AC1032');
+  await Promise.all(['plano-A.png', 'plano-B.png'].map(n => fs.access(path.join(capturas, n))));
+  const esperados = new Set([...nombres, ...anteriores]);
+  const existentes = await fs.readdir(red, { withFileTypes: true });
+  assert(existentes.every(e => e.isFile() && esperados.has(e.name)), 'La carpeta contiene archivos ajenos al juego del 5652.');
+  for (const [i, nombre] of nombres.entries()) {
+    const destino = path.join(red, nombre);
+    await fs.writeFile(destino, reemplazo[i]);
+    assert((await fs.readFile(destino)).equals(reemplazo[i]), `No coincide ${destino}`);
+  }
+  for (const { name } of existentes.filter(e => anteriores.includes(e.name))) await fs.unlink(path.join(red, name));
+  assert.deepEqual((await fs.readdir(red)).sort(), [...nombres].sort());
+  console.log(red, nombres);
+}
+
+const args = process.argv.slice(2);
+assert(args.length === 0 || (args.length === 1 && args[0] === '--publicar'), 'Uso: node generar-5652.mjs [--publicar]');
+await (args.length ? publicar() : generar());

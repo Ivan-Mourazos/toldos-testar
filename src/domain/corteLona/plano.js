@@ -289,24 +289,35 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
     for (const l of corte.lineas) linea(l.capa, l.x1 / 10, yRollo + l.y1 / 10, l.x2 / 10, yRollo + l.y2 / 10);
     for (const a of corte.arcos ?? []) A.push({ ...a, x: a.x / 10, y: yRollo + a.y / 10, r: a.r / 10 });
     for (const c of corte.circulos ?? []) circulosRollo.push({ ...c, x: c.x / 10, y: yRollo + c.y / 10, r: c.r / 10 });
+    const piezasEnteras = opcion.sinAnidar && !opcion.manual;
     for (const t of textosCorte) {
+      // En faldones, el rótulo común va arriba y dentro de cada pieza queda su letra.
+      if (piezasEnteras && [opcion.material, NOMBRE_CRISTAL_FALDON].includes(t.valor)) continue;
       // Los números de unión van en ROTULADOR y de 1 cm, como en el DXF del bot. Los rótulos, del tamaño del bot,
       // que ya los ajusta a su pieza (Iván, 24/10/2026: más grandes).
       T.push({ ...t, capa: t.capa === 'ROTULADOR' ? 'ROTULADOR' : 'texto', x: t.x / 10, y: yRollo + t.y / 10, h: t.h / 10 });
     }
     // Solo se habla de opciones cuando hay dos; "con sacos" solo si de verdad lleva sacos.
     const conSacos = sacosStock.length ? ' · CON SACOS' : '';
-    const titulo = opcion.manual ? 'CORTE A MANO' : tituloCristal ? `${tituloCristal} · ${metros(opcion.largo)} M`
+    const titulo = opcion.manual ? 'CORTE A MANO' : piezasEnteras
+      ? (tituloCristal ? `CRISTAL · ROLLO ${anchoRollo}` : opcion.material)
+      : tituloCristal ? `${tituloCristal} · ${metros(opcion.largo)} M`
       : !trozoSeparado ? `CORTE${conSacos} · ${metros(opcion.largoMaterial ?? opcion.largo)} M${opcion.repeticiones > 1 ? ` · REPETIR X${opcion.repeticiones}` : ''}`
       : i === 0 ? `OPCIÓN 1${opcion.largoRestos ? ' · BAMBALINAS DE RESTOS' : conSacos || ' · TODO SEGUIDO'} · ${metros(opcion.largo)} M`
         : `OPCIÓN 2 · TROZO SEPARADO · ${metros(opcion.largo)} M + RESTOS ${metros(opcion.largoRestos)} M`;
     // En «cotas»: se imprime, pero no va al bot.
-    texto(titulo, largoTotal / 2, yRollo + altoTitulo, 14, 0, 'cotas', largoTotal * 0.98);
+    texto(titulo, largoTotal / 2, yRollo + altoTitulo, 14, 0, piezasEnteras ? 'texto' : 'cotas', largoTotal * 0.98);
     const usadoOpcion = (opcion.sinAnidar ? opcion.altoTrazado : Math.max(...opcion.colocadas.map(p => p.y + p.hueco))) / 10;
     // Agarrada a la columna de la pieza que llega más arriba, para medir bordes de verdad.
     const alta = opcion.sinAnidar ? 0 : opcion.colocadas.reduce((p, q) => (q.y + q.hueco > p.y + p.hueco ? q : p)).x / 10;
     // Cotas del corte grandes, que se lean al imprimir (Iván, 22/10/2026, como en las puertas).
-    if (!opcion.manual) {
+    if (piezasEnteras) {
+      for (const p of opcion.posiciones) {
+        const x = p.x / 10, largo = p.largo / 10, alto = p.alto / 10;
+        cota('cotas', x, yRollo, x + largo, yRollo, largo, -25, 'XERA 20');
+        cota('cotas', x, yRollo, x, yRollo + alto, alto, -23, 'XERA 20');
+      }
+    } else if (!opcion.manual) {
       cota('cotas', alta, yRollo, alta, yRollo + usadoOpcion, usadoOpcion, -30 - alta, 'XERA 20');
       cota('cotas', 0, yRollo, opcion.largo / 10, yRollo, opcion.largo / 10, -25, 'XERA 20');
     }
@@ -528,7 +539,21 @@ function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado
   const contorno = (capa, puntos, estilo = {}) =>
     P.push({ capa, puntos: puntos.map(([a, b]) => [x + a, b]), cerrada: true, ...estilo });
 
-  contorno('referencias', g.terminado, { tipoLinea: 'JIS_02_1.0', escalaLinea: 0.06 });
+  const estiloTerminado = { tipoLinea: 'JIS_02_1.0', escalaLinea: 0.06 };
+  if (g.recorte) {
+    const { x: xr, y: yr } = g.recorte;
+    const derecha = f.mano === 'MFD';
+    const pared = [derecha ? sd[0] : si[0], yr];
+    const punta = [xr, si[1] + (sd[1] - si[1]) * (xr - si[0]) / (sd[0] - si[0])];
+    // Si cabe el radio en el terminado, la curva del corte cierra ambos contornos.
+    const comun = g.arco && g.arco.y <= punta[1];
+    const horizontal = [comun ? g.arco.x : xr, yr];
+    const vertical = [xr, comun ? g.arco.y : yr];
+    const puntos = derecha
+      ? [horizontal, pared, pd, pi, si, punta, vertical]
+      : [vertical, punta, sd, pd, pi, pared, horizontal];
+    contorno('referencias', comun ? puntos : puntos.slice(0, -1), { ...estiloTerminado, cerrada: !comun });
+  } else contorno('referencias', g.terminado, estiloTerminado);
   if (g.arco) {
     g.corte.forEach(([a, b], i) => {
       if (i === g.saltoArco) return;
@@ -567,6 +592,7 @@ function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado
     cota('cotas', x + b, y, x + g.referenciaDer, y, f.ventana.derecha, 12);
     cota('cotas', x + a, Math.max(pi[1], pd[1]), x + a, y, f.ventana.abajo, 12);
     cota('cotas', x + b, y, x + b, techo, f.ventana.alto, -12);
+    cota('cotas', x + a, techo, x + b, techo, b - a, 12);
   }
   if (g.puerta) {
     const [a, b] = g.puerta;
@@ -582,12 +608,14 @@ function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado
   const piezaAparte = (nombre, largo, h) => {
     const inicio = extremo + 100, fin = inicio + largo;
     contorno('corte', [[inicio, 0], [fin, 0], [fin, h], [inicio, h]]);
-    texto(nombre, x + (inicio + fin) / 2, h / 2, Math.min(8, h / 2), 0, 'texto', largo);
+    const rotulos = Array.isArray(nombre) ? nombre : [nombre];
+    rotulos.forEach((valor, i) => texto(valor, x + (inicio + fin) / 2, h / 2 + (rotulos.length - 1 - 2 * i) * 6,
+      Math.min(8, h / 2), 0, 'texto', largo * 0.92));
     cota('cotas', x + inicio, h, x + fin, h, largo, 15);
     cota('cotas', x + fin, 0, x + fin, h, h, 22);
     extremo = fin;
   };
-  if (g.cristal) piezaAparte(`${NOMBRE_CRISTAL_FALDON} · ROLLO ${f.ventana.rolloCristal}`, g.cristal.ancho, g.cristal.alto);
+  if (g.cristal) piezaAparte([NOMBRE_CRISTAL_FALDON, `ROLLO ${f.ventana.rolloCristal}`], g.cristal.ancho, g.cristal.alto);
   if (t.flejePvc) for (const f of g.flejes) piezaAparte(`FLEJE ${f.borde.toUpperCase()}`, f.largo, f.ancho);
   return extremo;
 }

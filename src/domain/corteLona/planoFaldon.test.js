@@ -2,11 +2,29 @@ import { describe, expect, it } from 'vitest';
 import { calculateOrder } from '../rules.js';
 import { generarCorteLona } from './index.js';
 import { archivoCorte } from './opcionesArchivo.js';
+import { pedido5652 } from './fixtures/pedido5652.js';
+import { auditarDxf } from './auditoriaPlano.js';
 import { pedidoFaldon } from './fixtures/pedidoFaldon.js';
 import { corteDelPlano, entidadesBot } from '../../flujoDwg/corteDwg.js';
 import { cortesDelDxf } from '../../cadPaginas/cortesDxf.ts';
 
 describe('plano de faldones', () => {
+  it('AR2605652 dibuja el terminado con escalón y acota la ventana en las dos hojas legibles', () => {
+    const { plano: [{ dxf, geometria }] } = generarCorteLona(pedido5652(), { ofStockSacos: '0230811' });
+    expect(geometria.hojas.map(h => [h.nombre, h.cajetin.OF])).toEqual([['FALDÓN A', '0234183'], ['FALDÓN B', '0234183']]);
+    const cuerpos = geometria.polilineas.filter(p => p.capa === 'referencias' && p.puntos.length > 4);
+    expect(cuerpos).toHaveLength(2);
+    expect(geometria.cotas.map(c => c.valor.toFixed(1))).toEqual(expect.arrayContaining(['28.0', '18.0', '88.0', '60.0']));
+    expect(geometria.corte.textos.filter(t => t.valor === 'ACR NEGRO')).toHaveLength(1);
+    expect(geometria.corte.textos.map(t => t.valor)).toContain('CRISTAL · ROLLO 137');
+    expect(geometria.corte.cotas.map(c => c.valor.toFixed(1))).toEqual(expect.arrayContaining([
+      '136.0', '108.0', '92.0', '139.2', '249.0', '255.6', '130.0', '64.0'
+    ]));
+    for (const hoja of auditarDxf(dxf, { capasTextosExcluidas: ['ROTULADOR'] }).hojas) {
+      expect([...hoja.solapes, ...hoja.cruces, ...hoja.recortes, ...hoja.encimaCajetin]).toEqual([]);
+    }
+  });
+
   it('indica las tiras solo en los remates del plano', () => {
     const pedido = pedidoFaldon();
     pedido.awnings[0].faldon.remates.abajo = { tipo: 'BN_TIRA', tiraConOreja: true };
