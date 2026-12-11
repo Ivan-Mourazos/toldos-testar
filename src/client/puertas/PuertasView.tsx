@@ -248,7 +248,7 @@ function Configurar({p,cambiar,corte,derecha='alzado',letra='A',vistas}:{p:Puert
         <label className="field puerta-campo puerta-campo-ancho"><span>Nota en el plano (opcional)</span><textarea aria-label="Nota en el plano" placeholder="Solo si queréis que salga en el plano" value={p.notaPlano??(enr?notaPlanoEnrollable(p):ple?notaPlanoApilable(p):'')} onChange={e=>set('notaPlano',e.target.value)}/></label>
         </>}
         {/* Una casilla para todo (Iván, 25/10/2026): modelo, medidas y ventanas se miran a la vez en el dibujo. */}
-        <div className="puerta-confirmaciones">
+        <div className="puerta-cierre">
           <label className="puerta-casilla"><input type="checkbox" checked={p.confirmada&&(sd||p.ventanasConfirmadas)}
             onChange={e=>cambiar({...p,confirmada:e.target.checked,ventanasConfirmadas:sd||e.target.checked})}/>
             {sd?'Confirmado con el pedido: medidas de la lona':solo?'Confirmado con el pedido: modelo, frente y saco':`Confirmado con el dibujo: modelo, medidas y ${p.modelo==='PUERTAENR'&&!panoContinuoEnrollable(p)?'ventanal':'ventanas (o puerta ciega)'}`}</label>

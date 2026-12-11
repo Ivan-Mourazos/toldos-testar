@@ -70,7 +70,7 @@ export function ConfigurarSantaPau({p,cambiar,corte,derecha,letra,vistas}:{p:Pue
      <Numero titulo="Rollo transparente (mm)" valor={p.rolloCristal} cambiar={rolloCristal=>patch({rolloCristal})}/>
      <Numero titulo="Rollo de faldón (mm)" valor={p.rolloSaco} cambiar={rolloSaco=>patch({rolloSaco})}/>{texto('Nota para revisión','notaPlano')}
     </div>}
-    <div className="puerta-confirmaciones">
+    <div className="puerta-cierre">
      <label className="puerta-casilla"><input type="checkbox" checked={p.confirmada&&p.ventanasConfirmadas} onChange={e=>cambiar({...p,confirmada:e.target.checked,ventanasConfirmadas:e.target.checked})}/>Confirmado con el dibujo y los rollos reales</label>
     </div>
    </section>

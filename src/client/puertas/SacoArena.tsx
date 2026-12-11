@@ -243,7 +243,7 @@ export function ConfigurarSacoArena({ p, cambiar, corte, derecha, vistas }: {
           </div>
           <p className="puerta-ayuda">Cara negra hacia fuera. Marcar por el lado negro.</p>
         </fieldset>
-        <div className="puerta-confirmaciones">
+        <div className="puerta-cierre">
           <label className="puerta-casilla">
             <input type="checkbox" name="confirmada" checked={p.confirmada} onChange={e => cambiar({ ...p, confirmada: e.target.checked, ventanasConfirmadas: true })} />
             Confirmado con el pedido: largo, aplastado, material y negro hacia fuera

@@ -198,7 +198,7 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
           <button type="button" className="ghost-button" onClick={restaurarAjustes}>Restaurar valores por defecto</button>
         </details>}
         </>}
-        <div className="puerta-confirmaciones">
+        <div className="puerta-cierre">
           <label className="puerta-casilla">
             <input type="checkbox" checked={p.confirmada && p.ventanasConfirmadas}
               onChange={e => cambiar({ ...p, confirmada: e.target.checked, ventanasConfirmadas: e.target.checked })} />

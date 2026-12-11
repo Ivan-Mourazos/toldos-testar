@@ -337,7 +337,7 @@ export function ConfigurarCortina({ p, cambiar, corte, derecha, vistas }: {
           </div>
           {p.observaciones && <details className="cortina-texto-rps"><summary>Texto de RPS</summary><p>{p.observaciones}</p></details>}
         </fieldset>
-        <div className="puerta-confirmaciones">
+        <div className="puerta-cierre">
           <label className="puerta-casilla"><input type="checkbox" name="confirmada" checked={p.confirmada} onChange={e => cambiar({ ...lona, confirmada: e.target.checked })} />
             Confirmado con el pedido: medidas, bordes, ruedas y ollaos</label>
         </div>

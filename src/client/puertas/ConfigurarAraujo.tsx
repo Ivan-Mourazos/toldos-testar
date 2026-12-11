@@ -103,7 +103,7 @@ export function ConfigurarAraujo({p,cambiar,corte,derecha,letra,vistas}:{p:Puert
           </div></fieldset>
           <label className="field puerta-campo puerta-campo-ancho"><span>Nota en el plano</span><textarea aria-label="Nota en el plano" value={p.notaPlano??''} onChange={e=>set('notaPlano',e.target.value)}/></label>
         </>}
-        <div className="puerta-confirmaciones"><label className="puerta-casilla"><input type="checkbox" checked={p.confirmada&&p.ventanasConfirmadas} onChange={e=>cambiar({...p,confirmada:e.target.checked,ventanasConfirmadas:e.target.checked})}/>Confirmado con el dibujo: tramos, bolsas, cantidades, canutillos y ventanas</label></div>
+        <div className="puerta-cierre"><label className="puerta-casilla"><input type="checkbox" checked={p.confirmada&&p.ventanasConfirmadas} onChange={e=>cambiar({...p,confirmada:e.target.checked,ventanasConfirmadas:e.target.checked})}/>Confirmado con el dibujo: tramos, bolsas, cantidades, canutillos y ventanas</label></div>
       </section>
       <div className="puerta-derecha">
         <div className="puerta-dibujo">{vistas}{derecha==='corte'&&corte?corte:<AlzadoPuerta puerta={p} resultado={resultado} letra={letra}/>}</div>

@@ -292,7 +292,7 @@ export function ConfigurarAbrigo({ p, cambiar, vista, corte }: { p: Puerta; camb
           <p className="puerta-ayuda">{materialesAbrigo[parte]} · Consumo en ML según la OF.</p>
           {parte === 'laterales' && <p className="puerta-ayuda">Un ollao N14 y una arandela N30 por lateral.</p>}
         </fieldset>
-        <div className="puerta-confirmaciones">
+        <div className="puerta-cierre">
           <label className="puerta-casilla">
             <input type="checkbox" checked={p.confirmada} onChange={e => cambiar({ ...p, confirmada: e.target.checked })} />
             Medidas y cantidad confirmadas con el pedido

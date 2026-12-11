@@ -374,7 +374,7 @@ export function ConfigurarPuertasLuz({ p, cambiar, corte, derecha, letra, vistas
           </label>
         </>}
 
-        <div className="puerta-confirmaciones">
+        <div className="puerta-cierre">
           <label className="puerta-casilla">
             <input type="checkbox" checked={p.confirmada && p.ventanasConfirmadas}
               onChange={e => cambiar({ ...p, confirmada: e.target.checked, ventanasConfirmadas: e.target.checked })} />
