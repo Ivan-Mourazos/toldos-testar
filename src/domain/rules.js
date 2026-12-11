@@ -20,7 +20,7 @@ import { calculateCambioTela } from './cambioTelaRules.js';
 import { calculateBambalina, calculateCambioAntica, calculateCambioCortina, calculateEnrollable } from './fabricOnlyRules.js';
 import { calculateSolapas } from './solapasRules.js';
 import { calculateEmbudo } from './embudoRules.js';
-import { calculateFaldon } from './faldonRules.js';
+import { aplicarReservaFaldones, calculateFaldon } from './faldonRules.js';
 import { normalizeOrder } from './validation.js';
 import { getRequiredDimensions } from './modelBehavior.js';
 import { avisoLetrasPedido, letraToldo, describeMissing, getMissingFields, getMissingFabricWidths } from './awningCompleteness.js';
@@ -97,7 +97,7 @@ function formatOverride(value) {
 
 export function calculateOrder(payload) {
   const order = normalizeOrder(payload);
-  const ofs = [];
+  const ofs = [], consumosFaldon = new Map();
   const avisoLetras = avisoLetrasPedido(order.awnings);
   const diagnostics = avisoLetras ? [{ level: 'error', message: avisoLetras }] : [];
 
@@ -145,7 +145,7 @@ export function calculateOrder(payload) {
     const calculationAwning = invalidUnits ? { ...awning, units: 1 } : awning;
     const modified = Boolean(calculationAwning.reglasModificadas);
     if (modified) beginRuleOverrides();
-    let result = rule({ order, awning: calculationAwning, model });
+    let result = rule({ order, awning: calculationAwning, model, diferirReservaFaldon: true });
     const overrideChanges = modified ? finishRuleOverrides() : [];
     result = applyStructureEdit(awning, result);
     if (modified) result = withCoherentException({ result, rule, order, awning: calculationAwning, model, changes: overrideChanges });
@@ -198,6 +198,7 @@ export function calculateOrder(payload) {
       });
       result = { ...result, calculation: { ...result.calculation, valid: false, missingFields } };
     }
+    if (result.consumoFaldon && !invalidUnits) consumosFaldon.set(ofs.length, result.consumoFaldon);
     ofs.push({
       awningId: awning.id,
       awningIndex,
@@ -212,7 +213,7 @@ export function calculateOrder(payload) {
 
   return {
     orderCode: order.orderCode,
-    ofs: aplicarMetrosDeTiras(order, ofs),
+    ofs: aplicarReservaFaldones(aplicarMetrosDeTiras(order, ofs), consumosFaldon),
     diagnostics,
     totals: {
       awnings: order.awnings.length,

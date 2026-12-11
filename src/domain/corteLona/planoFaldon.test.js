@@ -7,6 +7,16 @@ import { corteDelPlano, entidadesBot } from '../../flujoDwg/corteDwg.js';
 import { cortesDelDxf } from '../../cadPaginas/cortesDxf.ts';
 
 describe('plano de faldones', () => {
+  it('indica las tiras solo en los remates del plano', () => {
+    const pedido = pedidoFaldon();
+    pedido.awnings[0].faldon.remates.abajo = { tipo: 'BN_TIRA', tiraConOreja: true };
+    pedido.awnings[0].faldon.remates.izquierda = { tipo: 'BN_TIRA' };
+    const r = generarCorteLona(pedido, { ofStockSacos: '0230811' });
+    expect(r.plano[0].dxf).toContain('B.N.(4) + TIRA DE LLAOS');
+    expect(r.plano[0].dxf).toContain('B.N.(4) + TIRA CON OREJA');
+    expect(r.cortes.conSacos[0].piezas[0].piezas.map(p => p.nombre)).toEqual(['B']);
+  });
+
   it('reserva y corta el cristal de 137 cuando lo indica la ficha', () => {
     const pedido = pedidoFaldon();
     pedido.awnings[0].faldon.ventana = { alto: 134, abajo: 60, rolloCristal: 137 };

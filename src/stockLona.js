@@ -3,7 +3,7 @@ import { claveLona, leerLona, nombreLona } from './domain/lonaSimple.js';
 import { CODIGO_RPS, codigoStockMaterial } from './remolques/stockMaterial.ts';
 import { entregasPedido, numeroEntrega } from './entregas.js';
 import { generarCorteLona } from './domain/corteLona/index.js';
-import { esCristalFaldon, mlTelaFaldon } from './domain/faldonRules.js';
+import { esCristalFaldon } from './domain/faldonRules.js';
 import { OF_STOCK_POR_DEFECTO } from './ofStockSacos.js';
 import { normalizeOf } from './reviewRules.js';
 export { textoAvisoStock } from './stockLonaAviso.js';
@@ -116,10 +116,13 @@ export function lineasLonaToldos({ order, corteLona }, materiales) {
     if (cortes.conSacos.length) return cortes.conSacos.flatMap(corte => {
       if (esCristalFaldon(corte.codigoTela)) return [];
       // El trazado de faldones no mide el consumo del rollo. Se aplican los paños verticales de la reserva.
-      if (corte.sinAnidar) return corte.piezas.flatMap(({ of, unidades, piezas }) => piezas.map(({ largo, alto, tira }) => ({
-        codigo: corte.codigoTela, descripcion: corte.material, ofs: [of], origen: 'reserva',
-        ml: mlTelaFaldon({ ancho: (tira ? alto : largo) / 10, alto: (tira ? largo : alto) / 10 }, corte.anchoRollo / 10) * unidades
-      })));
+      if (corte.sinAnidar) {
+        const metros = new Map();
+        for (const { of, ml } of corte.reservaTela) metros.set(of, (metros.get(of) ?? 0) + ml);
+        return [...metros].map(([of, ml]) => ({
+          codigo: corte.codigoTela, descripcion: corte.material, ofs: [of], origen: 'reserva', ml
+        }));
+      }
       const ofs = corte.colocadas.filter(p => !p.saco).map(p => p.of);
       return !ofs.length ? [] : [{
         codigo: corte.codigoTela, descripcion: corte.material, ml: metrosDelCorte(corte), ofs, origen: 'corte',

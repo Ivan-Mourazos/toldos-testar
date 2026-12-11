@@ -1,8 +1,9 @@
 # Tiras de faldones · diciembre de 2026
 
-Las cotas están en cm. Si la hoja marca TIRA DE LLAOS o TIRA CON OREJA, se
-prepara su pieza aparte, como confirmó Iván. La bastilla con ollaos directos
-sigue siendo otro remate.
+**Decisión de Iván, 11/12/2026: las tiras no se dibujan ni se cortan en la oficina; solo se indican en el borde.**
+
+Las cotas están en cm. El taller corta las tiras del sobrante del faldón.
+La bastilla con ollaos directos sigue siendo otro remate.
 
 ## Contraste con lo fabricado
 
@@ -39,27 +40,23 @@ acortamiento de montaje en una obligación para todos los faldones.
 
 ## Regla de la ficha
 
-- Se conserva el BN del cuerpo (4 por omisión), con su raya a dos veces el
-  aumento desde el corte. Otra raya indica la colocación si se da distancia
-  desde el terminado. Se propone 16 para la oreja y 0 para la tira de llaos.
-- El largo de corte se propone como el del borde terminado, hasta el recorte
-  si va junto a la pared. Se puede indicar el largo exacto, con sus aumentos
-  de punta incluidos si los necesita el pedido.
-- Ancho provisional de corte 12, editable. Se propone el doblez al centro y
-  la fila en el centro de una de las mitades. Ambos son editables. La cota 12 entre rayas de
-  AR2603365 describe el cuerpo. Falta un patrón suelto identificado que
-  confirme el desarrollo de ambos tipos y el remate de los extremos.
-- Ollaos N14 a 20 de ambos extremos, con intervalos iguales de hasta 50.
-  Extremo y paso son editables. Si la tira mide menos de dos veces el margen,
-  queda un centro. Indicar las medidas del anclaje si ya existe.
-- El DXF usa para el contorno la capa del cuerpo (ROTULADOR en acrílico,
-  DISCO1 en PVC/Soltis). Doblez y centro de ollao se marcan en ROTULADOR.
-  El círculo de marcado tiene radio 2,5 mm. Su dimensión no corresponde al
-  diámetro de la perforación. En los casos cotejados con el corte no se
-  confirmó ningún taladro de máquina de la tira.
-- Cada tira suma su largo con el redondeo de tela de la OF. Se presupuesta
-  su corte independiente. El taller puede aprovechar restos.
+- Se conserva el BN del cuerpo (4 cm por omisión) y el remate lleva el
+  rótulo «TIRA DE LLAOS» o «TIRA CON OREJA». El plano y el DXF de
+  oficina llevan el cuerpo con su bastilla.
+- Se reservan los ollaos N14. La propuesta de cómputo usa el largo del
+  borde, 20 cm desde los extremos y paso máximo de 50 cm. Estas tres
+  medidas pueden ajustarse cuando el pedido indica otras.
+- El taller corta las tiras del sobrante. Los flejes de PVC que se
+  dibujan como piezas propias aprovechan primero los paños de la
+  misma OF y tela. Los que quedan se agrupan a lo ancho del rollo.
+  La reserva de tela se redondea una vez por OF y referencia.
 
-Por confirmar con Iván: desarrollo de la tira de llaos y de la oreja,
-dobleces y fila de ollaos, aumentos de puntas y pedidos con anclaje existente.
-El AR2605652 queda como planteamiento de pruebas con estas propuestas.
+## AR2605652 · OF 0234183
+
+La pared del MFI se corrigió a **185 cm** a partir de la diagonal de 271 cm
+y los 198 cm de altura desde el bajo hasta el tornillo
+(208 − 10). También cuadra con los 181 cm entre centros. Iván confirmó
+las ventanas de 126 y 135,2 cm.
+
+Reserva de pruebas: **8 m** de ACRILI2170P120 para los cuerpos,
+**2,5 m** de CRISTATP137650 y **16** OLLAOLPN14.

@@ -37,15 +37,6 @@ export function piezasFaldon({ faldon, letra = 'A', esPvc = false, flejePvc = es
   const enMm = ({ x, y, r, ...curva }) => ({ ...curva, x: x * 10, y: y * 10, r: r * 10 });
   if (g.arco) piezas[0].geometria.arcos.push(enMm({ ...g.arco, capa }));
   if (g.tubo) piezas[0].geometria.circulos = [enMm({ ...g.tubo, capa: 'ROTULADOR' })];
-  for (const tira of g.tiras) {
-    const { largo, ancho, doblez, filaOllaos, ollaos } = tira;
-    const nombre = `${letra} ${tira.nombre}`;
-    const lineasTira = contorno(capa, [[0, 0], [largo, 0], [largo, ancho], [0, ancho]]);
-    lineasTira.push(segmento('ROTULADOR', [0, doblez], [largo, doblez]));
-    const parte = pieza(nombre, { ancho: largo, alto: ancho }, lineasTira, [nombre], [largo / 2, 0.77 * ancho]);
-    parte.geometria.circulos = ollaos.map(x => enMm({ capa: 'ROTULADOR', x, y: filaOllaos, r: 0.25 }));
-    piezas.push({ ...parte, tira: true });
-  }
   if (g.cristal) {
     const { ancho, alto } = g.cristal;
     const rollo = cristalFaldon(faldon.ventana.rolloCristal).ancho;

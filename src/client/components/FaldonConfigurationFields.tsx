@@ -1,5 +1,5 @@
 import React, { useId } from 'react';
-import { avisoCentroACentro, bordesFaldon, normalizeFaldon, VENTANA_POR_DEFECTO } from '../../domain/faldonConfiguration.js';
+import { avisoCentroACentro, avisoDiagonal, bordesFaldon, normalizeFaldon, VENTANA_POR_DEFECTO } from '../../domain/faldonConfiguration.js';
 import type { FaldonConfiguration, RemateFaldon } from '../types';
 import { controlLabel, faldonLabels } from './controlLabels';
 import { NumberField } from './NumberField';
@@ -30,7 +30,7 @@ export function FaldonConfigurationFields({ value, onChange, onCopiarOtraMano, i
   const manoId = useId();
   const f = normalizeFaldon(value) as FaldonConfiguration;
   const lateral = f.tipo === 'LATERAL';
-  const avisoMedida = avisoCentroACentro(f);
+  const avisoMedida = [avisoCentroACentro(f), avisoDiagonal(f)].filter(Boolean).join(' ');
   const commit = (patch: Partial<FaldonConfiguration>) => onChange({ ...f, ...patch });
   const medida = (key: string, label: string, value: number | null | undefined, change: (n: number | null) => void, min: number | null = 0.1) => (
     <div key={label} data-faldon-campo={`faldon_${key}`}>
@@ -110,8 +110,8 @@ export function FaldonConfigurationFields({ value, onChange, onCopiarOtraMano, i
           <div className="faldon-medidas">
             <SelectField label={`Remate ${borde}`} value={elegido} options={opciones}
               optionLabel={(tipo) => lateral && tipo === 'UNION_FRONTAL' ? 'Unión con el frontal' : remateLabels[tipo] ?? controlLabel(tipo)}
-              onChange={(tipo) => remate(borde, tipo === 'TIRA_CON_OREJA' ? { tipo: 'BN_TIRA', tiraConOreja: true, colocacionTira: null }
-                : { tipo: tipo as RemateFaldon['tipo'], tiraConOreja: false, colocacionTira: null })} />
+              onChange={(tipo) => remate(borde, tipo === 'TIRA_CON_OREJA' ? { tipo: 'BN_TIRA', tiraConOreja: true }
+                : { tipo: tipo as RemateFaldon['tipo'], tiraConOreja: false })} />
             {!['ET', 'ET_FLEJE', 'AL_CORTE'].includes(r.tipo) && medida(`bastilla_${borde}`, `Bastilla ${borde} (cm)`, r.bastilla,
               (bastilla) => remate(borde, { tipo: r.tipo, bastilla }))}
             {r.tipo === 'UNION_FRONTAL' && medida(`prolongacion_${borde}`, `Prolongación ${borde} (cm)`, r.prolongacion,
@@ -120,18 +120,10 @@ export function FaldonConfigurationFields({ value, onChange, onCopiarOtraMano, i
               (pasoOllaos) => remate(borde, { tipo: r.tipo, pasoOllaos }))}
           </div>
           {r.tipo === 'BN_TIRA' && <div className="faldon-medidas">
-            {medida(`anchoTira_${borde}`, 'Ancho de corte de la tira (cm)', r.anchoTira,
-              (anchoTira) => remate(borde, { tipo: r.tipo, anchoTira }))}
             {medida(`largoTira_${borde}`, 'Largo de la tira (cm, vacío como el borde)', r.largoTira,
               (largoTira) => remate(borde, { tipo: r.tipo, largoTira }))}
             {medida(`extremoOllaos_${borde}`, 'Ollaos desde los extremos (cm)', r.extremoOllaos,
               (extremoOllaos) => remate(borde, { tipo: r.tipo, extremoOllaos }), 0)}
-            {medida(`colocacionTira_${borde}`, 'Colocación desde el borde terminado (cm)', r.colocacionTira,
-              (colocacionTira) => remate(borde, { tipo: r.tipo, colocacionTira }), 0)}
-            {medida(`doblezTira_${borde}`, 'Doblez de la tira (cm)', r.doblezTira,
-              (doblezTira) => remate(borde, { tipo: r.tipo, doblezTira }))}
-            {medida(`filaOllaosTira_${borde}`, 'Fila de ollaos desde el canto (cm)', r.filaOllaosTira,
-              (filaOllaosTira) => remate(borde, { tipo: r.tipo, filaOllaosTira }))}
           </div>}
           {r.tipo === 'ET_FLEJE' && lateral && borde === 'pared' && <div className="faldon-medidas">
             {medida('flejeDesde', 'Fleje desde el bajo (cm)', r.flejeDesde, (flejeDesde) => remate(borde, { tipo: r.tipo, flejeDesde }), 0)}

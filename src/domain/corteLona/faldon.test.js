@@ -14,7 +14,7 @@ describe('piezasFaldon', () => {
     const [tela, ...cristales] = piezasFaldon({ faldon, letra: 'A', esPvc: false });
     expect(tela.largo).toBeCloseTo(3920);
     expect(tela.alto).toBeCloseTo(3848.6, 1);
-    expect(cristales.filter(p => p.cristal).map(({ largo, alto }) => [largo, alto])).toEqual([[1440, 1400], [1440, 1400], [1440, 610]]);
+    expect(cristales.map(({ largo, alto }) => [largo, alto])).toEqual([[1440, 1400], [1440, 1400], [1440, 610]]);
   });
 
   it('AR2603626: saca flejes de 19 × 372 y 19 × 361 separados en DISCO1', () => {
@@ -31,19 +31,6 @@ describe('piezasFaldon', () => {
     }
     expect(dibujoFaldones([{ ...toldos[0], flejePvc: false }]).piezas[0].piezas).toHaveLength(1);
   });
-  it('corta dos tiras propias y marca doblez y centros de ollaos en rotulador', () => {
-    const faldon = { mano: 'MFI', medidaDesdePared: 120, alturaAtras: 240, alturaDelante: 200,
-      remates: { pared: { tipo: 'BN_TIRA', anchoTira: 14, largoTira: 190 },
-        abajo: { tipo: 'BN_TIRA', tiraConOreja: true, extremoOllaos: 10, pasoOllaos: 50 } } };
-    const [, oreja, llaos] = piezasFaldon({ faldon, esPvc: true });
-    expect([oreja.nombre, oreja.largo, oreja.alto]).toEqual(['A TIRA OREJA', 1200, 120]);
-    expect([llaos.nombre, llaos.largo, llaos.alto]).toEqual(['A TIRA LLAOS', 1900, 140]);
-    expect(por(llaos.geometria.lineas, 'DISCO1')).toHaveLength(4);
-    expect(por(llaos.geometria.lineas, 'ROTULADOR')).toContainEqual(
-      { capa: 'ROTULADOR', x1: 0, x2: 1900, y1: 70, y2: 70 });
-    expect(oreja.geometria.circulos.map(c => c.x)).toEqual([100, 600, 1100]);
-  });
-
   it('el arco acompaña al contorno de PVC y el círculo del tubo va en rotulador', () => {
     const faldon = { tipo: 'LATERAL', mano: 'MFD', medidaDesdePared: 240, separacion: 9, alturaAtras: 300, alturaDelante: 200 };
     const dibujo = dibujoFaldones([{ faldon, letra: 'A', unidades: 1, esPvc: true }]);

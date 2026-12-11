@@ -1,9 +1,56 @@
 import { describe, expect, it } from 'vitest';
+import { calculateOrder } from './rules.js';
+import { pedido5652 } from './corteLona/fixtures/pedido5652.js';
 import { calculateFaldon, mlTelaFaldon, mlCristalFaldon } from './faldonRules.js';
 
 describe('reserva de faldones', () => {
+  it('AR2605652 reserva 8 m de acrílico para los cuerpos y conserva 2,5 m de cristal', () => {
+    const order = pedido5652();
+    const { ofs, diagnostics } = calculateOrder(order);
+    expect(diagnostics).toEqual([]);
+    const suma = codigo => ofs.flatMap(o => o.materials).filter(m => m.code === codigo).reduce((ml, m) => ml + m.quantity, 0);
+    expect(suma('ACRILI2170P120')).toBe(8);
+    expect(suma('CRISTATP137650')).toBe(2.5);
+    expect(suma('OLLAOLPN14')).toBe(16);
+
+    order.awnings[1].of = '0234184';
+    expect(calculateOrder(order).ofs.map(o => o.calculation.reservedFabricMl)).toEqual([5, 3]);
+  });
+
+  it('las tiras indicadas no suman tela aunque no quepan en los retales', () => {
+    const r = calculateFaldon({ order: { fabric: 'ACRILI2170P120' },
+      awning: { units: 2, faldon: { mano: 'MFI', medidaDesdePared: 100, alturaAtras: 240, alturaDelante: 240,
+        remates: { pared: { tipo: 'BN_TIRA' }, abajo: { tipo: 'BN_TIRA', tiraConOreja: true } } } } });
+    expect(r.calculation.reservedFabricMl).toBe(5);
+  });
+
+  it('redondea una sola vez cuando dos cuerpos de la misma OF y tela gastan 1,01 m cada uno', () => {
+    const order = pedido5652();
+    for (const awning of order.awnings) {
+      awning.model = 'FALDON FRONTAL';
+      awning.faldon = { tipo: 'FRONTAL', frente: 100, alturaIzq: 91, alturaDer: 91 };
+    }
+    const { ofs } = calculateOrder(order);
+    expect(ofs.reduce((sum, o) => sum + o.calculation.reservedFabricMl, 0)).toBe(2.5);
+    order.sameFabric = false;
+    order.awnings[0].fabric = 'ACRILI2170P120';
+    order.awnings[1].fabric = 'ACRILI2427P120';
+    expect(calculateOrder(order).ofs.map(o => o.calculation.reservedFabricMl)).toEqual([1.5, 1.5]);
+  });
+
+  it('los flejes de PVC que no caben en el sobrante comparten ancho de rollo', () => {
+    const r = calculateFaldon({ order: { fabric: 'STPLUSMA13P300' },
+      awning: { faldon: { tipo: 'FRONTAL', frente: 276, alturaIzq: 240, alturaDer: 240,
+        remates: { izquierda: { tipo: 'ET_FLEJE' }, derecha: { tipo: 'ET_FLEJE' } } } } });
+    expect(r.calculation.reservedFabricMl).toBe(5);
+  });
+
   it('paños verticales: AR2602384 A, 250,6 × 327,1 en acrílico de 120 → 3 paños × 3,271 = 9,81 → 10 (RPS 10)', () => {
-    expect(mlTelaFaldon({ ancho: 250.6, alto: 327.1 }, 120)).toBe(10);
+    const r = calculateFaldon({ order: { fabric: 'ACRILI2170P120' },
+      awning: { faldon: { mano: 'MFI', medidaDesdePared: 245.6, separacion: 12, alturaAtras: 309, alturaDelante: 207.5,
+        desnivelBajo: 6.29, remates: { pared: { tipo: 'BN', bastilla: 4 }, delante: { tipo: 'BN', bastilla: 1 },
+          abajo: { tipo: 'BN_TIRA', tiraConOreja: true } } } } });
+    expect(r.calculation.reservedFabricMl).toBe(10);
   });
   it('frontal AR2602384 B, 342 × 214 → 3 × 2,14 = 6,42 → 6,5', () => {
     expect(mlTelaFaldon({ ancho: 342, alto: 214 }, 120)).toBe(6.5);
@@ -40,7 +87,7 @@ describe('reserva de faldones', () => {
       awning: { of: '0234183', units: 2, faldon: { mano: 'MFI', medidaDesdePared: 100, alturaAtras: 245,
         alturaDelante: 200, remates: { pared: { tipo: 'BN_TIRA' }, abajo: { tipo: 'BN_TIRA', tiraConOreja: true } } } } });
     expect(r.materials).toEqual(expect.arrayContaining([
-      expect.objectContaining({ code: 'ACRILI2170P120', quantity: 13 }),
+      expect.objectContaining({ code: 'ACRILI2170P120', quantity: 5.5 }),
       expect.objectContaining({ code: 'OLLAOLPN14', quantity: 18 })
     ]));
   });

@@ -6,10 +6,18 @@ import remolque from './remolques/corte/__fixtures__/AR2605132.json';
 import toldo from './domain/corteLona/fixtures/revision-AR2604784.json';
 import { pedidoEntrega } from './entregas.js';
 import { materialesReserva } from './materialesEntrega.js';
+import { pedido5652 } from './domain/corteLona/fixtures/pedido5652.js';
 import { pedidoFaldon } from './domain/corteLona/fixtures/pedidoFaldon.js';
 import { esLonaAcrilica, evaluarStockLona, faltaParaCoordina, faltasLona, lineasLonaPuertas, metrosDelCorte, lineasLonaRemolques, lonasPorElegirPuertas, lineasLonaToldos, necesidadesLona, textoAvisoStock } from './stockLona.js';
 
 describe('necesidades de lona', () => {
+  it('usa la reserva conjunta del AR2605652 al comprobar stock con los DXF generados', () => {
+    const corteLona = { toldos: [{}], ajustes: {}, ofStockSacos: '0230811' };
+    expect(lineasLonaToldos({ order: pedido5652(), corteLona }, [])).toEqual([
+      { codigo: 'ACRILI2170P120', descripcion: 'ACR NEGRO', ml: 8, ofs: ['0234183'], origen: 'reserva' }
+    ]);
+  });
+
   it('conserva los metros de reserva del faldón con el corte generado', () => {
     const order = pedidoFaldon();
     order.awnings[0].units = 2;

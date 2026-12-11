@@ -158,13 +158,13 @@ export function colocar(piezas, anchoRolloMm, { presupuesto = { restantes: PRESU
     .sort((a, b) => a.x - b.x || a.y - b.y);
 }
 
-function colocarEnColumnas(piezas, anchoRolloMm) {
+export function colocarEnColumnas(piezas, anchoRolloMm, { permitirGiro = true } = {}) {
   if (!Number.isFinite(anchoRolloMm) || anchoRolloMm <= 0) throw new Error('Ancho de rollo no válido.');
   if (!piezas.length) return [];
   if (piezas.some((p) => !Number.isFinite(p.largo) || !Number.isFinite(p.alto) || p.largo <= 0 || p.alto <= 0)) throw new Error('Las piezas deben tener medidas positivas.');
   const formas = piezas.map((p) => {
     const f = [{ girada: false, w: p.largo, h: p.alto }, { girada: true, w: p.alto, h: p.largo }]
-      .filter((x) => x.h <= anchoRolloMm);
+      .filter((x) => x.h <= anchoRolloMm && (permitirGiro || !x.girada));
     if (!f.length) throw new Error(`${p.nombre} no cabe en el rollo`);
     return f;
   });

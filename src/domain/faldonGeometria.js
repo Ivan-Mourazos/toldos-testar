@@ -163,21 +163,17 @@ export function geometriaFaldon(raw, { esPvc }) {
     const largo = borde === 'pared' ? (remate.flejeHasta ?? (arco ? f.alturaAtras - RETIRADA_FLEJE_TUBO_CM : largoBorde)) - (remate.flejeDesde ?? 0) : largoBorde;
     return largo > 0 ? [{ borde, largo, ancho: ANCHO_FLEJE_CM }] : [];
   });
-  const tiras = LADOS.flatMap((lado, i) => {
+  const ollaosTiras = LADOS.reduce((total, lado, i) => {
     const borde = bordeDeLado(f, lado), remate = f.remates[borde];
-    if (remate.tipo !== 'BN_TIRA') return [];
+    if (remate.tipo !== 'BN_TIRA' || !(remate.pasoOllaos > 0)) return total;
     const largoBorde = borde === 'pared' && yBase != null ? yBase - lateral.desnivel : Math.hypot(...sub(...lados[i]));
-    const largo = remate.largoTira ?? largoBorde, ancho = remate.anchoTira;
+    const largo = remate.largoTira ?? largoBorde;
     const extremo = Math.min(remate.extremoOllaos, largo / 2);
     const entreExtremos = largo - 2 * extremo;
     const intervalos = Math.ceil(entreExtremos / remate.pasoOllaos);
-    const ollaos = Number.isFinite(intervalos) && intervalos >= 0 && intervalos < 10000
-      ? Array.from({ length: intervalos + 1 }, (_, j) => extremo + (intervalos ? j * entreExtremos / intervalos : 0)) : [];
-    const doblez = remate.doblezTira ?? ancho / 2;
-    return [{ nombre: remate.tiraConOreja ? 'TIRA OREJA' : 'TIRA LLAOS', largo, ancho, doblez,
-      filaOllaos: remate.filaOllaosTira ?? doblez / 2, ollaos }];
-  });
+    return total + intervalos + 1;
+  }, 0);
   return { terminado, corte, caja: { ancho: Math.max(...xs), alto: Math.max(...ys) }, rayas, ventana, cristal, puerta, aumentos,
-    arco, saltoArco, tubo, referenciaIzq, referenciaDer, flejes, tiras, avisosEncuentro,
+    arco, saltoArco, tubo, referenciaIzq, referenciaDer, flejes, ollaosTiras, avisosEncuentro,
     recorte: yBase == null ? null : { x: xPunta - x0, y: yBase - y0, eje: lateral.eje - y0 } };
 }

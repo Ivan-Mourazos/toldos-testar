@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeFaldon, faldonIssues, aumentoRemate, rayaRemate, etiquetaRemate, bordesFaldon } from './faldonConfiguration.js';
+import { avisoDiagonal, normalizeFaldon, faldonIssues, aumentoRemate, rayaRemate, etiquetaRemate, bordesFaldon } from './faldonConfiguration.js';
 
 describe('faldonConfiguration', () => {
+  it('revisa la pared desde el bajo con la diagonal sin invalidar el lateral', () => {
+    const lateral = { mano: 'MFI', medidaDesdePared: 209, alturaAtras: 249, alturaDelante: 208,
+      bajoDesdeSuelo: 10, diagonal: 271, separacion: 10, medidaCentroACentro: 181 };
+    expect(avisoDiagonal(normalizeFaldon(lateral))).toMatch(/185.*cm/);
+    expect(avisoDiagonal(normalizeFaldon({ ...lateral, medidaDesdePared: 185 }))).toBeNull();
+    expect(faldonIssues(lateral)).toEqual([]);
+  });
+
   it('lateral con los valores por defecto de la auditoría', () => {
     const f = normalizeFaldon({ tipo: 'LATERAL', mano: 'MFI', medidaDesdePared: 377, saliente: 4, alturaAtras: 373, alturaDelante: 214 });
     expect(f.remates.arriba).toMatchObject({ tipo: 'ET' });

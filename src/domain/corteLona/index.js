@@ -6,7 +6,7 @@ import { shortFabricName } from '../fabricShortName.js';
 import { ajustesDeToldo } from './ajustesToldo.js';
 import { avisoLetrasPedido, letraToldo } from '../awningCompleteness.js';
 import { corteReadiness, motivoCorteManual, telaConCorte, faldonCortaConDisco } from '../corteReadiness.js';
-import { cristalFaldon } from '../faldonRules.js';
+import { cristalFaldon, faldonCortaFleje } from '../faldonRules.js';
 import { dibujoFaldones, NOMBRE_CRISTAL_FALDON } from './faldon.js';
 import { opcionesCorte, PRESUPUESTO_TETRIS } from './colocacion.js';
 import { dibujo } from './dibujoCorte.js';
@@ -82,7 +82,7 @@ export function generarCorteLona(order, { ajustes = {}, ofStockSacos } = {}) {
       const t = { letra, of: bloque.of, modelo: toldo.model, frenteTela: c.fabricWidth, caidaTela: c.fabricDrop,
         anchoRollo: c.fabricRollWidth, unidades: Number(toldo.units), tela: c.fabricDescription,
         faldon: toldo.faldon, esPvc: faldonCortaConDisco(tela),
-        flejePvc: faldonCortaConDisco(tela) && !/^SOLTIS\b/i.test(tela.material), manual };
+        flejePvc: faldonCortaFleje(tela), mlReserva: c.reservedFabricMl, manual };
       for (const d of calculo.diagnostics) {
         if (d.awningId === toldo.id && d.level === 'warn') avisar(letra, toldo.of, d.message);
       }
@@ -151,7 +151,8 @@ export function generarCorteLona(order, { ajustes = {}, ofStockSacos } = {}) {
       const { piezas, largo, alto, ...dib } = dibujoFaldones(grupo.toldos);
       c.conSacos = { codigoTela: grupo.codigoTela, material: grupo.material, anchoRollo: grupo.anchoRollo,
         largo, altoTrazado: alto, piezas, colocadas: [], sacos: [], dibujo: dib, dxf: escribirDxf2004(dib),
-        codificacion: 'latin1', sinAnidar: true, soloMarcado: !c.cristal && !grupo.toldos[0].esPvc };
+        codificacion: 'latin1', sinAnidar: true, soloMarcado: !c.cristal && !grupo.toldos[0].esPvc,
+        reservaTela: c.cristal ? [] : grupo.toldos.map(t => ({ of: t.of, ml: t.mlReserva })) };
       c.trozoSeparado = null;
       continue;
     }

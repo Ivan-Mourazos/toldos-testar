@@ -31,10 +31,8 @@ export function normalizeFaldon(raw = {}) {
     });
     if (t === 'BN_OLLAOS') rem.pasoOllaos = numero(rem.pasoOllaos) ?? PASO_OLLAOS_CM;
     if (t === 'BN_TIRA') Object.assign(rem, {
-      anchoTira: numero(dado.anchoTira) ?? 12, largoTira: numero(dado.largoTira),
-      pasoOllaos: numero(dado.pasoOllaos) ?? PASO_OLLAOS_CM, extremoOllaos: numero(dado.extremoOllaos) ?? 20,
-      colocacionTira: numero(dado.colocacionTira) ?? (dado.tiraConOreja ? 16 : 0),
-      doblezTira: numero(dado.doblezTira), filaOllaosTira: numero(dado.filaOllaosTira)
+      largoTira: numero(dado.largoTira),
+      pasoOllaos: numero(dado.pasoOllaos) ?? PASO_OLLAOS_CM, extremoOllaos: numero(dado.extremoOllaos) ?? 20
     });
     remates[borde] = rem;
   }
@@ -130,6 +128,17 @@ export function avisoCentroACentro(f) {
   return `La medida desde centro a centro debería rondar ${prevista.toLocaleString('es-ES', { maximumFractionDigits: 1 })} cm con las cotas indicadas. Revisa los puntos de medida.`;
 }
 
+export function avisoDiagonal(f) {
+  if (f.tipo !== 'LATERAL' || !(f.diagonal > 0) || !(f.medidaDesdePared > 0) || !(f.alturaDelante > 0)) return null;
+  const { carga, desnivel } = cotasLateral(f);
+  const altura = Math.abs(carga - desnivel);
+  if (f.diagonal <= altura) return 'Revisa la diagonal desde el bajo junto a la pared hasta el tornillo de carga.';
+  const prevista = Math.sqrt(f.diagonal ** 2 - altura ** 2);
+  if (Math.abs(prevista - f.medidaDesdePared) <= 2) return null;
+  const medida = prevista.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+  return `Con la diagonal indicada, la medida desde pared debería rondar ${medida} cm. Revisa las cotas del bajo y del tornillo de carga.`;
+}
+
 export function faldonIssues(raw = {}) {
   const f = normalizeFaldon(raw), out = [];
   const add = (field, label) => out.push({ field: `faldon_${field}`, label });
@@ -183,14 +192,6 @@ export function faldonIssues(raw = {}) {
       if (rem.flejeHasta != null && (rem.flejeHasta <= (rem.flejeDesde ?? 0) || rem.flejeHasta > f.alturaAtras)) add('flejeHasta', 'fin del fleje después del inicio y dentro de la pared');
     }
     if (rem.tipo === 'BN_TIRA') {
-      if (!(rem.anchoTira > 0)) add(`anchoTira_${borde}`, `ancho de corte de la tira ${borde} (cm)`);
-      if (rem.doblezTira != null && !(rem.doblezTira > 0 && rem.doblezTira < rem.anchoTira)) {
-        add(`doblezTira_${borde}`, `doblez dentro de la tira ${borde}`);
-      }
-      if (rem.filaOllaosTira != null && !(rem.filaOllaosTira > 0 && rem.filaOllaosTira < rem.anchoTira)) {
-        add(`filaOllaosTira_${borde}`, `fila de ollaos dentro de la tira ${borde}`);
-      }
-      if (rem.colocacionTira < 0) add(`colocacionTira_${borde}`, `distancia de colocación de la tira ${borde} (cm)`);
       if (rem.largoTira != null && !(rem.largoTira > 0)) add(`largoTira_${borde}`, `largo de corte de la tira ${borde} (cm)`);
       if (rem.extremoOllaos < 0) add(`extremoOllaos_${borde}`, `distancia de los ollaos al extremo de la tira ${borde}`);
     }
@@ -231,7 +232,7 @@ export function rayaRemate(rem, esPvc) {
   const a = aumentoRemate(rem, esPvc);
   if (rem.tipo === 'AL_CORTE' || rem.tipo === 'UNION_FRONTAL' || a <= 1) return [];
   if (rem.tipo === 'ET_BN') return [2 * a, a + BOLSILLO_ET_BAJO_CM];
-  return rem.tipo === 'BN_TIRA' && rem.colocacionTira > 0 ? [...new Set([2 * a, a + rem.colocacionTira])] : [2 * a];
+  return [2 * a];
 }
 
 export function etiquetaRemate(rem) {
