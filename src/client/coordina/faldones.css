@@ -1,4 +1,4 @@
-/* Ficha de faldón: medias filas para las cotas y un grupo por remate. */
+/* Ficha de faldón: medias filas alineadas con subgrid y una zona interna por remate. */
 .faldon-ficha {
   display: grid;
   gap: 12px;
@@ -8,17 +8,33 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
-.faldon-bloque, .faldon-radio {
+@supports (grid-template-rows: subgrid) {
+  .faldon-medidas > [data-faldon-campo],
+  .faldon-medidas > [data-faldon-campo] > .form-campo {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    align-items: start;
+    min-width: 0;
+    row-gap: 3px;
+  }
+  .faldon-medidas > [data-faldon-campo] > .form-campo > span:first-child {
+    align-self: end;
+    overflow-wrap: anywhere;
+  }
+}
+.faldon-bloque {
+  display: grid;
+  gap: 8px;
   min-inline-size: 0;
   margin: 0;
   border: 0;
-  padding: 0;
+  border-top: 1px solid var(--border);
+  padding: 10px 0 0;
 }
-.faldon-bloque legend, .faldon-radio legend {
-  margin-block-end: 6px;
-  color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 600;
+.faldon-bloque legend {
+  margin-block-end: 2px;
+  padding: 0;
 }
 .faldon-mano {
   display: flex;
@@ -26,28 +42,22 @@
   justify-content: space-between;
   gap: 8px;
 }
-.faldon-radio .faldon-casilla {
-  display: inline-flex;
-  margin-inline-end: 12px;
+.faldon-mano-campo {
+  width: min(180px, 100%);
 }
-.awning-column .faldon-casilla {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 28px;
-  color: var(--text);
-  cursor: pointer;
+.faldon-encuentro,
+.faldon-cara {
+  max-width: calc((100% - 8px) / 2);
 }
-.awning-column .faldon-radio .faldon-casilla { display: inline-flex; }
-.faldon-casilla input { accent-color: var(--color-brand-400); }
-.faldon-remate + .faldon-remate { margin-block-start: 8px; }
-.faldon-encuentro { margin-block-end: 8px; }
+.faldon-remate {
+  display: grid;
+  gap: 8px;
+}
 .faldon-aviso {
-  margin: 8px 0 0;
+  margin: 4px 0 0;
   color: var(--text-muted);
   font-size: 12px;
 }
-.faldon-remate .faldon-medidas + .faldon-medidas { margin-block-start: 6px; }
 .faldon-copiar {
   padding: 5px 0;
   border: 0;

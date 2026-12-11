@@ -18,7 +18,12 @@ describe('Ficha de faldones', () => {
       'Altura del faldón atrás (cm)', 'Altura del faldón delante (cm)', 'Altura desde suelo atrás (cm)', 'Altura desde suelo delante (cm)', 'MFI', 'MFD']) {
       expect(html).toContain(etiqueta);
     }
-    expect(html.match(/type="radio"/g)).toHaveLength(2);
+    expect(html).toContain('role="group" aria-label="Mano"');
+    expect(html).toMatch(/aria-label="Mano"[^>]*>.*>MFI<.*aria-pressed="true">MFD</);
+    expect(html).toContain('role="group" aria-label="Con ventana"');
+    expect(html).toContain('segmented-control is-si-no');
+    expect(html).not.toContain('type="radio"');
+    expect(html).not.toContain('type="checkbox"');
     expect(html).not.toContain('Con puerta');
   });
 

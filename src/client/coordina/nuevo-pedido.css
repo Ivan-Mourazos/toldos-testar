@@ -61,6 +61,44 @@
 .awning-column-header .awning-model-title,
 .section-header h2,
 .workspace-heading h2 { color: var(--text); }
+html[data-estilo="hero"] .app-shell .awning-column-tag input.awning-letter-input {
+  background: var(--hero-zona);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  height: 22px;
+  line-height: 1;
+  min-height: 22px;
+  padding: 0 2px;
+  text-align: center;
+  width: 22px;
+}
+html[data-estilo="hero"] .app-shell .awning-column-tag input.awning-letter-input:hover {
+  border-color: var(--control-border-hover);
+}
+.awning-column-header .awning-header-status { flex: none; }
+.awning-overrides {
+  background: var(--hero-zona, var(--zone));
+  border-radius: var(--radius);
+  gap: 8px;
+  padding: 12px;
+}
+@supports (grid-template-rows: subgrid) {
+  .awning-overrides > :is(.field, label):not(.segmented-field) {
+    align-items: start;
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    min-width: 0;
+    row-gap: 3px;
+  }
+  .awning-overrides > :is(.field, label):not(.segmented-field) > span:first-child {
+    align-self: end;
+    overflow-wrap: anywhere;
+  }
+}
 
 /* Las bandas de dentro de la tarjeta (configuración de brazos, cortina, observaciones):
    el fondo `bg-surface-2/70` de las cajas de la ficha (Drawer.tsx 1458) con la línea
@@ -216,8 +254,7 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
    `text-brand-800 dark:text-brand-300` (globals.css 372-392; FilterBar.tsx / Select.tsx). */
 .app-shell .icon-button.active,
 .app-shell .awning-index-item.is-visible,
-.app-shell .order-fabric-proposal-option.is-chosen,
-.app-shell .order-fabric-per-awning:has(input:checked) {
+.app-shell .order-fabric-proposal-option.is-chosen {
   background: color-mix(in srgb, var(--color-brand-500) 15%, var(--glass-chip));
   border-color: var(--control-active-border);
   box-shadow: inset 0 1px 3px rgba(90, 60, 0, 0.25);
@@ -227,8 +264,7 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
 }
 :root[data-theme="dark"] .app-shell .icon-button.active,
 :root[data-theme="dark"] .app-shell .awning-index-item.is-visible,
-:root[data-theme="dark"] .app-shell .order-fabric-proposal-option.is-chosen,
-:root[data-theme="dark"] .app-shell .order-fabric-per-awning:has(input:checked) {
+:root[data-theme="dark"] .app-shell .order-fabric-proposal-option.is-chosen {
   background: color-mix(in srgb, var(--color-brand-400) 18%, var(--glass-chip));
   box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.6);
 }
@@ -299,17 +335,6 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
 }
 .danger-button:hover:not(:disabled) { background: #b91c1c; border-color: #b91c1c; }
 .danger-button:active:not(:disabled) { box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3); transform: translateY(1px); }
-
-/* «Por toldo» y el resto de casillas con caja: ficha de vidrio como un filtro. */
-.app-shell .order-fabric-per-awning {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--glass-highlight) 40%, transparent), transparent 45%),
-    var(--glass-chip);
-  border: 1px solid var(--glass-border);
-  border-radius: 0.5rem;
-  color: var(--text);
-}
-.order-fabric-per-awning span { color: inherit; }
 
 /* ── Etiquetas de estado ──
    Las píldoras planas de CoordinaOT (`pildora-aviso`, `pildora-plantear`, globals.css
@@ -724,6 +749,17 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
   gap: 0.25rem;
   padding: 0.125rem 0.375rem;
 }
+.awning-model-change > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Cabecera en una línea en todas las tarjetas, para que las vecinas empiecen a la misma
+   altura (relieve.css la dejaba partir y el estado bajaba a otra línea en unas sí y en
+   otras no). Si no cabe, se acorta el nombre del modelo con «…», nunca el estado. */
+.awning-column .awning-column-header { gap: 6px; }
+.awning-column .awning-column-header .awning-column-heading { flex-wrap: nowrap; gap: 4px; }
+.awning-column-header button.awning-model-change { flex: 0 1 auto; min-width: 0; overflow: hidden; padding-inline: 0.25rem; gap: 2px; }
+.awning-column .awning-column-header button.awning-model-change svg { height: 0.75rem; width: 0.75rem; }
+.awning-column .awning-column-header .awning-column-tag { gap: 3px; }
+.awning-column .awning-column-header .card-actions { gap: 4px; }
+.awning-column .awning-column-header .awning-panel-open { padding-inline: 6px; }
 .awning-column-header button.awning-model-change svg { color: var(--text-muted); flex: none; height: 0.875rem; width: 0.875rem; }
 .awning-column-header button.awning-model-change:hover { background: var(--surface-2); }
 .awning-column-header button.awning-model-change:hover svg { color: var(--accent-text); }
@@ -888,6 +924,15 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
     0 6px 14px -8px rgba(0, 0, 0, 0.7);
 }
 .structure-editor button:disabled { box-shadow: none; }
+/* Pieza sin corte: un «—» de texto, no un botón con relieve; se pulsa para poner longitud. */
+:root .structure-editor .structure-edit-table button.structure-no-cut,
+:root[data-theme="dark"] .structure-editor .structure-edit-table button.structure-no-cut:not(:disabled) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+}
+:root .structure-editor .structure-edit-table button.structure-no-cut:hover { background: var(--surface-2); color: var(--text); }
 .structure-editor-warning {
   background: var(--aviso-fondo);
   border: 1px solid var(--aviso-borde);
@@ -982,14 +1027,6 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
 
 /* Tela (informe tela-0930). Letra y colores de los avisos de la ficha: `text-[11px]
    text-text-muted` y, si hay que mirarlo, los `--aviso-*` (configuracion.css 18-22). */
-.order-fabric-per-awning-value {
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1rem;
-  margin: 0;
-  padding: 6px 0;
-}
 .fabric-unchosen-note {
   color: var(--aviso-texto);
   display: block;
@@ -1044,10 +1081,8 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
 .fabric-stock-option { display: block; font-weight: 400; }
 .order-fabric-proposal-option { text-align: left; }
 .order-fabric-proposal-option.is-chosen .fabric-stock-option { color: inherit; }
-/* «Por toldo» va a la altura del buscador aunque debajo salga «Sin elegir…»: alineado
-   arriba y bajado lo que ocupa la etiqueta «Referencia» (16 px). */
 .app-shell .order-fabric-row { align-items: start; }
-.app-shell .order-fabric-row > .order-fabric-per-awning { align-self: start; margin-top: 16px; }
+.order-fabric-row > .dato-calculado > output { font-size: 13px; }
 
 /* Una sola barra deja toda la altura restante para la hoja. */
 .pdf-preview-backdrop { padding: 10px; }
@@ -1189,6 +1224,16 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
 }
 .awning-form-footnotes .iris-squaring figcaption { margin: 0; }
 .awning-column .awning-cell .iris-squaring svg { max-height: 240px; }
+.awning-valance-hems {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  margin-top: 4px;
+  padding-top: 8px;
+}
+.awning-valance-hems-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .awning-column.is-readonly .awning-form-grid.awning-column-body { align-items: start; gap: 2px 18px; grid-template-columns: repeat(12, minmax(0, 1fr)); }
 /* Un par que no se enseña (valor por defecto) no ocupa sitio en la ficha de lectura. */
 .awning-column.is-readonly .awning-form-grid.awning-column-body > .awning-cell:empty { display: none; }
