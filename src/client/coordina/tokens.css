@@ -171,6 +171,7 @@
   --mono: var(--font-mono), ui-monospace, Consolas, monospace;
   --radius: 0.75rem;
   --radius-sm: 0.5rem;
+  --control-height: 32px;
   --canto: color-mix(in srgb, var(--border-strong) 80%, transparent);
   --brillo: var(--glass-highlight);
   --topnav-height: 58px;

@@ -2,7 +2,7 @@
    Lo que se toma de HeroUI (medido en su web con el navegador): fondo gris claro liso, superficies blancas sin borde y
    muy redondeadas, botones en píldora sin borde (rellenos grises suaves; el principal macizo, aquí el amarillo TGM),
    un pequeño encogimiento al pulsar, cambios de color de 0,1-0,15 s, pestañas en un carril gris con la elegida como
-   píldora blanca, y campos blancos sin borde con una sombra mínima. Solo se aplica con `data-estilo="hero"` en <html>:
+   píldora blanca y campos de contorno fino. Solo se aplica con `data-estilo="hero"` en <html>:
    así se compara con el actual antes de decidir. Va el último: pisa metal.css y botones.css. */
 html[data-estilo="hero"] {
   --hero-fondo: #f4f4f5;
@@ -57,27 +57,88 @@ html[data-estilo="hero"]:root #root :is(.panel-vidrio, .order-header, .awning-co
   border-radius: 14px;
   box-shadow: var(--hero-sombra-panel);
 }
-/* Lo de dentro de un panel (grupos, zonas) no lleva otra tarjeta encima: solo el gris de fondo. */
-html[data-estilo="hero"]:root #root :is(.panel-vidrio, .order-header, .awning-column, .panel) :is(fieldset, .panel-solido) {
-  /* Como la ficha de CoordinaOT: lo de dentro de un panel, sobre gris de zona y sin borde (Iván, 26/10/2026). */
-  background: var(--hero-zona);
-  border: 0;
-  border-radius: 12px;
-  box-shadow: none;
+/* Los fieldsets semánticos comparten el fondo del panel. */
+html[data-estilo="hero"] :is(.app-shell, dialog) fieldset:not(:where(.zona-interna)) {
+  background: transparent;
 }
 
-/* Campos: blancos sin borde, sombra mínima. */
-html[data-estilo="hero"]:root #root :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
-  background: var(--hero-superficie);
-  border: 0;
-  border-radius: 10px;
-  box-shadow: var(--hero-sombra-campo);
-  font-weight: 500;
-  transition: box-shadow 150ms ease;
-}
-html[data-estilo="hero"]:root #root :is(input, select, textarea):focus {
-  box-shadow: 0 0 0 2px var(--hero-anillo);
-  outline: none;
+/* Campos de contorno fino. Los buscadores grandes tienen su propio marco. */
+html[data-estilo="hero"] :is(.app-shell, dialog) {
+  & :is(input:not(:where([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"], [type="button"], [type="submit"], [type="reset"])), select, textarea, .select-control):not(:where(.cabecera-buscador-campo *, .order-entry .order-search-controls *, .cat-buscar *, .cmt-buscador-campo *)) {
+    background: var(--hero-superficie);
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-sm);
+    box-shadow: none;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    transition: none;
+    transform: none;
+
+    &:hover:not(:disabled, [readonly]) {
+      background: var(--surface-2);
+      border-color: var(--control-border-hover);
+    }
+    &:is(:focus, [aria-expanded="true"]):not(:disabled) {
+      outline: 2px solid var(--control-border-hover);
+      outline-offset: 2px;
+    }
+    &:is([aria-invalid="true"], :user-invalid, .is-missing > *, .is-invalido > *):not(:disabled, [readonly]) {
+      border-color: var(--danger);
+    }
+    &:disabled {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--text-muted);
+      opacity: 1;
+    }
+    &[readonly]:not(:disabled) {
+      background: transparent;
+      border-color: transparent;
+      font-weight: 600;
+    }
+    &:not(textarea) {
+      box-sizing: border-box;
+      height: var(--control-height);
+      min-height: var(--control-height);
+      min-width: 0;
+      padding-block: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    &::placeholder, &.is-placeholder {
+      color: var(--text-muted);
+      opacity: 1;
+    }
+  }
+
+  & textarea:not(:where([rows="1"])) {
+    box-sizing: border-box;
+    min-height: 72px;
+    padding-block: 7px;
+    resize: vertical;
+  }
+
+  /* Las áreas de una línea lógica crecen si el texto ocupa más de un renglón. */
+  & textarea[rows="1"] {
+    box-sizing: border-box;
+    min-height: var(--control-height);
+  }
+
+  & .select-control {
+    display: flex;
+    align-items: center;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+
+  & .select-control > span {
+    min-width: 0;
+    overflow: hidden;
+    overflow-wrap: normal;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 /* Botones: píldoras sin borde. */
@@ -237,48 +298,75 @@ html[data-estilo="hero"]:root #root .cabecera .cabecera-buscador-campo input:foc
   }
 }
 
-/* Desplegables: como los campos. */
-html[data-estilo="hero"]:root #root .select-control {
-  background: var(--hero-superficie);
-  background-image: none;
-  border: 0;
-  border-radius: 10px;
-  box-shadow: var(--hero-sombra-campo);
-  transform: none;
-}
+/* Opciones seguidas, incluido No · Sí. */
+html[data-estilo="hero"] :is(.app-shell, dialog) {
+  & .segmented-control {
+    display: flex;
+    align-items: stretch;
+    box-sizing: border-box;
+    flex-wrap: nowrap;
+    height: var(--control-height);
+    min-height: var(--control-height);
+    background: var(--hero-carril);
+    border: 0;
+    border-radius: 999px;
+    box-shadow: none;
+    gap: 2px;
+    padding: 2px;
+  }
 
-/* Sí / No y demás opciones seguidas: carril gris con la elegida en píldora blanca, como las pestañas. */
-html[data-estilo="hero"]:root #root .segmented-control {
-  background: var(--hero-carril);
-  border: 0;
-  border-radius: 999px;
-  gap: 2px;
-  padding: 3px;
+  & .segmented-field:has(> .segmented-control[aria-invalid="true"]) > span:first-child { color: var(--danger); }
+
+  & .segmented-control.is-si-no {
+    justify-self: start;
+    width: max-content;
+  }
+
+  & .segmented-control.is-si-no > .segmented-option {
+    flex: none;
+    min-inline-size: 34px;
+    padding-inline: 8px;
+    overflow: visible;
+    white-space: nowrap;
+    text-overflow: clip;
+  }
+
+  & .segmented-control > .segmented-option {
+    background: transparent;
+    border: 0;
+    border-radius: 999px;
+    box-shadow: none;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 500;
+    height: auto;
+    min-height: 0;
+    min-width: 0;
+    padding-block: 0;
+    transform: none;
+    transition: none;
+  }
+
+  & .segmented-option:hover:not(:disabled, [aria-pressed="true"]) {
+    background: var(--hero-relleno-encima);
+    color: var(--text);
+  }
+
+  & .segmented-option[aria-pressed="true"] {
+    background: var(--hero-pildora);
+    box-shadow: var(--hero-sombra-pildora);
+    color: var(--text);
+    font-weight: 650;
+  }
+
+  & .segmented-option:focus-visible { outline-offset: -3px; }
+  & .segmented-option:disabled { color: var(--text-muted); }
 }
-html[data-estilo="hero"]:root #root .segmented-option {
-  background: transparent;
-  background-image: none;
-  border: 0;
-  border-radius: 999px;
-  box-shadow: none;
-  color: var(--hero-texto-suave);
-  transform: none;
-  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1), background-color 120ms ease, color 120ms ease;
-}
-html[data-estilo="hero"]:root #root .segmented-option:hover:not(:disabled) { background: transparent; box-shadow: none; color: var(--text); transform: none; }
-html[data-estilo="hero"]:root #root .segmented-option.active,
-html[data-estilo="hero"]:root #root .segmented-option.active:hover {
-  background: var(--hero-pildora);
-  box-shadow: var(--hero-sombra-pildora);
-  color: var(--text);
-  font-weight: 600;
-}
-html[data-estilo="hero"]:root #root .segmented-option:active:not(:disabled) { transform: scale(0.97); }
 
 /* La píldora que se desliza (pildoraDeslizante.ts): con data-pildora, el fondo de la elegida lo pinta el ::before del
    contenedor, que se mueve de una opción a otra. */
-html[data-estilo="hero"]:root #root :is(.tira-3d, .segmented-control)[data-pildora] { isolation: isolate; position: relative; }
-html[data-estilo="hero"]:root #root :is(.tira-3d, .segmented-control)[data-pildora]::before {
+html[data-estilo="hero"]:root #root .tira-3d[data-pildora] { isolation: isolate; position: relative; }
+html[data-estilo="hero"]:root #root .tira-3d[data-pildora]::before {
   background: var(--hero-pildora);
   border-radius: 999px;
   box-shadow: var(--hero-sombra-pildora);
@@ -291,15 +379,15 @@ html[data-estilo="hero"]:root #root :is(.tira-3d, .segmented-control)[data-pildo
   width: var(--pw);
   z-index: -1;
 }
-html[data-estilo="hero"]:root #root :is(.tira-3d, .segmented-control)[data-pildora="lista"]::before {
+html[data-estilo="hero"]:root #root .tira-3d[data-pildora="lista"]::before {
   transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1), width 320ms cubic-bezier(0.2, 0.8, 0.2, 1), height 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-html[data-estilo="hero"]:root #root [data-pildora] > :is(.pestana-activa, .pestana-activa:hover, .glass-chip-activo, .glass-chip-activo:hover, .segmented-option.active, .segmented-option.active:hover) {
+html[data-estilo="hero"]:root #root [data-pildora] > :is(.pestana-activa, .pestana-activa:hover, .glass-chip-activo, .glass-chip-activo:hover) {
   background: transparent;
   box-shadow: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  html[data-estilo="hero"]:root #root :is(.tira-3d, .segmented-control)[data-pildora]::before { transition: none; }
+  html[data-estilo="hero"]:root #root .tira-3d[data-pildora]::before { transition: none; }
 }
 /* Los pasos de la puerta, en una línea. */
 html[data-estilo="hero"]:root #root .puerta-pestanas { flex-wrap: nowrap; }
@@ -392,48 +480,8 @@ html[data-estilo="hero"]:root #root .inicio-pendientes-numero {
   padding-inline: 7px;
 }
 
-/* Los apartados de la ficha se distinguen con una raya de color y un separador fino. */
-html[data-estilo="hero"]:root #root .read-group-title {
-  border-bottom: 1px solid var(--border);
-  color: var(--text);
-  grid-column: 1 / -1;
-  margin: 10px 0 4px;
-  padding: 2px 0 4px;
-}
 html[data-estilo="hero"]:root #root .orders-detail { background: var(--hero-zona); border-radius: 0 0 14px 14px; }
 html[data-estilo="hero"]:root #root .orders-detail-list li { background: var(--hero-superficie); border: 0; border-radius: 10px; box-shadow: var(--hero-sombra-campo); }
-
-/* Toque de color vivo en cada apartado, como las barritas de la ficha de CoordinaOT (Iván, 26/10/2026: «el toque de
-   colores neón me gusta mucho»): una barra corta a la izquierda del título, un color por apartado y en el mismo orden. */
-html[data-estilo="hero"]:root {
-  --neon-1: #3b82f6; --neon-2: #f59e0b; --neon-3: #06b6d4; --neon-4: #8b5cf6; --neon-5: #10b981; --neon-6: #ec4899;
-}
-html[data-estilo="hero"]:root #root :is(.read-group-title, .rem-lectura .rem-paso-titulo, fieldset > legend) {
-  align-items: center;
-  display: flex;
-  gap: 8px;
-}
-html[data-estilo="hero"]:root #root :is(.read-group-title, .rem-lectura .rem-paso-titulo, fieldset > legend)::before {
-  background: var(--neon, var(--neon-1));
-  border-radius: 2px;
-  content: "";
-  flex: none;
-  height: 12px;
-  width: 3px;
-}
-html[data-estilo="hero"]:root #root .read-group-title:nth-of-type(6n + 2),
-html[data-estilo="hero"]:root #root fieldset:nth-of-type(6n + 2) > legend { --neon: var(--neon-2); }
-html[data-estilo="hero"]:root #root .read-group-title:nth-of-type(6n + 3),
-html[data-estilo="hero"]:root #root fieldset:nth-of-type(6n + 3) > legend { --neon: var(--neon-3); }
-html[data-estilo="hero"]:root #root .read-group-title:nth-of-type(6n + 4),
-html[data-estilo="hero"]:root #root fieldset:nth-of-type(6n + 4) > legend { --neon: var(--neon-4); }
-html[data-estilo="hero"]:root #root .read-group-title:nth-of-type(6n + 5),
-html[data-estilo="hero"]:root #root fieldset:nth-of-type(6n + 5) > legend { --neon: var(--neon-5); }
-html[data-estilo="hero"]:root #root .read-group-title:nth-of-type(6n),
-html[data-estilo="hero"]:root #root fieldset:nth-of-type(6n) > legend { --neon: var(--neon-6); }
-html[data-estilo="hero"][data-theme="dark"]:root {
-  --neon-1: #60a5fa; --neon-2: #fbbf24; --neon-3: #22d3ee; --neon-4: #a78bfa; --neon-5: #34d399; --neon-6: #f472b6;
-}
 
 /* ── Notificaciones y diálogos como los de HeroUI (Iván, 26/10/2026: «el sistema de notificaciones… aplicarle el nuevo
    diseño; mirar en HeroUI»). Arriba en el centro (antes abajo; cambiado el 25/11/2026), tarjeta blanca muy redondeada sin borde y con sombra suave; el icono y
@@ -606,7 +654,7 @@ html[data-estilo="hero"]:root #root .panel-3d.glass-pop { box-shadow: 0 18px 50p
 html[data-estilo="hero"]:root #root .familia-tag { box-shadow: none; }
 
 /* Recuadros dentro de un panel (observaciones, ajustes de remolques, notas, el dibujo de remolques): gris de zona, sin borde. */
-html[data-estilo="hero"]:root #root :is(.observation-lines, .order-fabric-notes, .order-fabric-per-awning, .rem-banda, .rem-nota, .rem-dibujo, .rem-vacio-resultado, .rps-evidence, .parameter-details, .review-empty, .drawing-empty, .orders-detail, .corte-material, .puerta-confirmaciones, .awning-form-footnotes) {
+html[data-estilo="hero"]:root #root :is(.rem-nota, .rem-dibujo, .rem-vacio-resultado, .rps-evidence, .parameter-details, .review-empty, .drawing-empty, .orders-detail, .corte-material, .puerta-confirmaciones, .awning-form-footnotes) {
   background: var(--hero-zona);
   background-image: none;
   border: 0;

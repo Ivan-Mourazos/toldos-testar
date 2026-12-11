@@ -51,7 +51,6 @@
 /* La etiqueta «TOLDO A» y el título de cada grupo: el rótulo de bloque de CoordinaOT
    (`TITULO_BLOQUE` en MarcoFicha.tsx 264: 11 px, semibold, mayúsculas, apagado). */
 .order-header-group h3,
-.awning-form-section-title,
 .awning-column-tag {
   color: var(--text-muted);
   font-weight: 600;
@@ -78,82 +77,11 @@
 .order-material-cluster,
 .order-header-actions { border-color: var(--border); }
 
-/* ── Campos: texto, número, fecha, selector y área de texto ──
-   Misma pieza que `.glass-chip` (globals.css 339-392), que es la que CoordinaOT pone a su
-   buscador (FilterBar.tsx 229: `glass-chip rounded-lg py-1.5 pl-8 pr-7 text-xs text-text
-   outline-none placeholder:text-text-muted focus:border-brand-400`) y al botón de sus
-   desplegables (Select.tsx 226). Diferencia deliberada: no se levantan al pasar el ratón
-   (un campo que se mueve mientras se rellena un formulario de treinta campos molesta). */
-.app-shell :is(input[type="text"], input[type="number"], input[type="search"], input[type="date"], input:not([type]), select, textarea, .select-control),
-.fabric-input-wrap input {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--glass-highlight) 40%, transparent), transparent 45%),
-    var(--glass-chip);
-  border: 1px solid var(--control-border);
-  border-radius: 0.5rem;
-  box-shadow:
-    0 0 0 1px var(--edge),
-    0 1px 2px var(--contact),
-    inset 0 1px 0 color-mix(in srgb, var(--glass-highlight) 80%, white 20%),
-    0 1px 1px rgba(0, 0, 0, 0.03),
-    0 2px 0 0 color-mix(in srgb, var(--border-strong) 80%, transparent),
-    0 10px 20px -10px var(--glass-shadow);
-  color: var(--text);
-  outline: none;
-  transform: none;
-}
-/* El relieve oscuro no va en los campos que ya dicen otra cosa más abajo (falta por
-   rellenar, solo lectura de la cabecera, líneas de observaciones): sin el `:not()` esta
-   regla, por llevar `:root[data-theme="dark"]`, les ganaría en oscuro. */
-:root[data-theme="dark"] .app-shell :is(input[type="text"], input[type="number"], input[type="search"], input[type="date"], input:not([type]), select, textarea, .select-control):not(.is-missing :is(input, .select-control), .order-header [readonly], .observation-line :is(input, textarea)),
-:root[data-theme="dark"] .fabric-input-wrap input:not(.is-missing *) {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 2px 0 -1px rgba(0, 0, 0, 0.5),
-    0 10px 22px -12px rgba(0, 0, 0, 0.7);
-}
-.app-shell :is(input, select, textarea, .select-control)::placeholder { color: var(--text-muted); }
-.app-shell :is(input, select, textarea, .select-control):hover:not(:disabled):not([readonly]) { border-color: var(--control-border-hover); }
-.app-shell :is(input[type="text"], input[type="number"], input[type="search"], input[type="date"], input:not([type]), select, textarea, .select-control):focus,
-.app-shell .select-field.is-open .select-control {
-  border-color: var(--text-muted);
-  outline: none;
-}
-/* Sin dorado al pinchar en un campo (Iván, 26/10/2026, también en CoordinaOT): borde y anillo suaves del gris
-   azulado de la paleta. Antes: además del borde, el anillo de foco de CoordinaOT (2 px dorado a 1 px, piezas.css): solo el
-   borde dorado de 1 px daba unos 1,9:1 en claro y costaba ver qué campo se está rellenando.
-   El token de foco usa una tonalidad más oscura del mismo dorado en claro para llegar a 3:1.
-   Con `:focus-visible` no sale al pulsar con el ratón un botón (el desplegable), pero sí al
-   entrar en un campo de texto, como en el resto de la app. El aviso «falta» sigue distinto: su
-   borde y su sombra son ámbar, y el anillo va por fuera con 1 px de separación. */
-.app-shell :is(input[type="text"], input[type="number"], input[type="search"], input[type="date"], input:not([type]), select, textarea, .select-control):focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--text-muted) 40%, transparent);
-  outline-offset: 0;
-}
-/* Solo lectura y apagado: la caja `bg-surface-2` de CoordinaOT, sin relieve. */
-.app-shell :is(input, select, textarea, .select-control):disabled,
-.app-shell .order-header input[readonly],
-.app-shell input[readonly] {
-  background: var(--surface-2);
-  border-color: var(--border);
-  box-shadow: none;
-  color: var(--text-muted);
-}
-.app-shell .fabric-combobox.is-disabled .fabric-input-wrap { background: transparent; }
-.app-shell input[readonly] { border-style: dashed; }
-/* Sin valor elegido todavía: la misma caja, con el texto apagado como un marcador. */
-.app-shell .select-control.is-placeholder { color: var(--text-muted); }
+/* Iconos y avisos junto a los controles de formulario. */
 .select-control > svg,
 .fabric-input-wrap > svg { color: var(--text-muted); }
-/* Falta por rellenar: el aviso de CoordinaOT sobre el borde del campo. */
-.app-shell .is-missing :is(input, .select-control, .segmented-control, .fabric-input-wrap input) {
-  border-color: var(--control-active-border);
-  box-shadow: 0 0 0 1px var(--aviso-borde);
-}
-.app-shell .is-missing .fabric-input-wrap { border-color: transparent; box-shadow: none; }
-/* El error se diferencia de una ayuda o un aviso también en el propio campo. */
-.app-shell :is(input, textarea)[aria-invalid="true"] { border-color: var(--error-texto); }
-.app-shell label:has([aria-invalid="true"]) .field-hint-warn { color: var(--error-texto); }
+:is(.app-shell, dialog) .is-missing .fabric-input-wrap { border-color: transparent; box-shadow: none; }
+:is(.app-shell, dialog) label:has([aria-invalid="true"]) .field-hint-warn { color: var(--danger); }
 /* La casilla «Por toldo», «Activar» y demás casillas siguen el dorado de marca. */
 input[type="checkbox"],
 input[type="radio"] { accent-color: var(--color-brand-400); }
@@ -209,6 +137,10 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
 }
 .select-option.is-selected.is-active { background: var(--opcion-resaltada); }
 .select-option > svg { color: var(--accent-text); }
+.select-options-portal .select-option > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .select-group-label {
   padding: 10px 8px 5px;
   color: var(--text-muted);
@@ -221,7 +153,7 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
    Secundario y de icono = `chip-3d` (globals.css 645-672), el «botón neutro» de CoordinaOT
    (Drawer.tsx 812: `chip-3d rounded-lg px-2.5 py-1 text-xs font-semibold text-text`). */
 .app-shell :is(.ghost-button, .icon-button, .icon-text-button):not(.sobre-oscuro):not(.active),
-.app-shell .tecla-3d:not(.sobre-oscuro):not(.parameter-model-family *):not([aria-pressed="true"]):not([aria-current]):not(.active):not(.is-active),
+.app-shell .tecla-3d:not(.sobre-oscuro, .segmented-option):not(.parameter-model-family *):not([aria-pressed="true"]):not([aria-current]):not(.active):not(.is-active),
 .app-shell .order-autofill-button,
 .app-shell .order-fabric-proposal-option:not(.is-chosen),
 .app-shell .awning-index-item:not(.is-visible) {
@@ -240,7 +172,7 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
 }
 /* El oscuro va antes del :hover y el :active: si empatan, gana el estado. */
 :root[data-theme="dark"] .app-shell :is(.ghost-button, .icon-button, .icon-text-button):not(.sobre-oscuro):not(.active):not(:disabled),
-:root[data-theme="dark"] .app-shell .tecla-3d:not(.sobre-oscuro):not(.parameter-model-family *):not([aria-pressed="true"]):not([aria-current]):not(.active):not(.is-active),
+:root[data-theme="dark"] .app-shell .tecla-3d:not(.sobre-oscuro, .segmented-option):not(.parameter-model-family *):not([aria-pressed="true"]):not([aria-current]):not(.active):not(.is-active),
 :root[data-theme="dark"] .app-shell .order-autofill-button,
 :root[data-theme="dark"] .app-shell .order-fabric-proposal-option:not(.is-chosen),
 :root[data-theme="dark"] .app-shell .awning-index-item:not(.is-visible) {
@@ -250,7 +182,7 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
     0 6px 14px -8px rgba(0, 0, 0, 0.7);
 }
 .app-shell :is(.ghost-button, .icon-button, .icon-text-button):not(.sobre-oscuro):not(.active):not(:disabled):hover,
-.app-shell .tecla-3d:not(.sobre-oscuro):not(.parameter-model-family *):not([aria-pressed="true"]):not([aria-current]):not(.active):not(.is-active):hover:not(:disabled),
+.app-shell .tecla-3d:not(.sobre-oscuro, .segmented-option):not(.parameter-model-family *):not([aria-pressed="true"]):not([aria-current]):not(.active):not(.is-active):hover:not(:disabled),
 .app-shell .order-autofill-button:hover:not(:disabled),
 .app-shell .order-fabric-proposal-option:not(.is-chosen):not(:disabled):hover,
 .app-shell .awning-index-item:not(.is-visible):hover {
@@ -268,7 +200,7 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
   transform: translateY(-1px);
 }
 .app-shell :is(.ghost-button, .icon-button, .icon-text-button):not(.sobre-oscuro):not(.active):not(:disabled):active,
-.app-shell .tecla-3d:not(.sobre-oscuro):not(.parameter-model-family *):not(.active):not(.is-active):active:not(:disabled),
+.app-shell .tecla-3d:not(.sobre-oscuro, .segmented-option):not(.parameter-model-family *):not(.active):not(.is-active):active:not(:disabled),
 .app-shell .order-autofill-button:active:not(:disabled) {
   box-shadow:
     inset 0 1px 2px rgba(0, 0, 0, 0.12),
@@ -283,7 +215,6 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
 /* Activo (candado cerrado, opción elegida, toldo a la vista): `glass-chip-activo` +
    `text-brand-800 dark:text-brand-300` (globals.css 372-392; FilterBar.tsx / Select.tsx). */
 .app-shell .icon-button.active,
-.app-shell .segmented-option.active,
 .app-shell .awning-index-item.is-visible,
 .app-shell .order-fabric-proposal-option.is-chosen,
 .app-shell .order-fabric-per-awning:has(input:checked) {
@@ -295,7 +226,6 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
   transform: translateY(1px);
 }
 :root[data-theme="dark"] .app-shell .icon-button.active,
-:root[data-theme="dark"] .app-shell .segmented-option.active,
 :root[data-theme="dark"] .app-shell .awning-index-item.is-visible,
 :root[data-theme="dark"] .app-shell .order-fabric-proposal-option.is-chosen,
 :root[data-theme="dark"] .app-shell .order-fabric-per-awning:has(input:checked) {
@@ -369,49 +299,6 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
 }
 .danger-button:hover:not(:disabled) { background: #b91c1c; border-color: #b91c1c; }
 .danger-button:active:not(:disabled) { box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3); transform: translateY(1px); }
-
-/* Opciones de los segmentados («Lacado», «Rotulación», «Sí/No»…): las mismas fichas que los
-   filtros de CoordinaOT (FilterBar.tsx 131: `glass-chip rounded-lg px-2.5 py-1.5 text-xs
-   font-semibold`; activa = `glass-chip-activo text-brand-800 dark:text-brand-300`). La
-   tira de fondo hundida de antes desaparece: son teclas sueltas, como su `tira-3d`. */
-.app-shell .segmented-control {
-  background: transparent;
-  box-shadow: none;
-  gap: 4px;
-}
-.app-shell .segmented-control:not(.is-empty) { border-color: transparent; }
-.app-shell .segmented-control.is-empty {
-  border: 1px dashed var(--border-strong);
-}
-.app-shell .segmented-option:not(.active) {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--glass-highlight) 55%, transparent), transparent 55%),
-    var(--glass-chip);
-  border: 1px solid var(--control-border);
-  border-radius: 0.5rem;
-  box-shadow:
-    0 0 0 1px var(--edge),
-    0 1px 2px var(--contact),
-    inset 0 1px 0 color-mix(in srgb, var(--glass-highlight) 90%, white 10%),
-    0 1px 0 0 color-mix(in srgb, var(--border-strong) 80%, transparent),
-    0 4px 8px -4px var(--glass-shadow);
-  color: var(--text);
-}
-.app-shell .segmented-option { border-radius: 0.5rem; font-weight: 600; }
-.app-shell .segmented-option:hover:not(.active):not(:disabled) {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--glass-highlight) 55%, transparent), transparent 55%),
-    var(--glass-chip);
-  border-color: var(--control-border-hover);
-  color: var(--text);
-}
-:root[data-theme="dark"] .app-shell .segmented-option:not(.active) {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 1px 0 -1px rgba(0, 0, 0, 0.5),
-    0 4px 10px -6px rgba(0, 0, 0, 0.7);
-}
-.app-shell .segmented-option.active { border-width: 1px; border-style: solid; }
 
 /* «Por toldo» y el resto de casillas con caja: ficha de vidrio como un filtro. */
 .app-shell .order-fabric-per-awning {
@@ -569,7 +456,7 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
   border-radius: 0.5rem;
 }
 .observation-lines-header { border-bottom-color: var(--border); }
-.observation-lines-header > span { color: var(--text-muted); font-weight: 600; letter-spacing: 0.025em; }
+.observation-lines-header > .form-seccion-titulo { margin: 0; }
 .observation-lines-header button {
   background: transparent;
   color: var(--accent-text);
@@ -1238,7 +1125,6 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
 }
 .awning-column .awning-form-grid { grid-column: 1 / -1; }
 .awning-column .awning-cell { min-width: 0; }
-.awning-edit-group-title { margin:6px 0 2px; padding-top:6px; border-top:1px solid var(--border); color:var(--text-muted); font-size:11px; font-weight:650; }
 .awning-column .awning-cell:empty { display: none; }
 .awning-column .awning-cell > :is(label, .field) { min-width: 0; width: 100%; }
 .awning-column .awning-cell :is(label, .field) > span:first-child {
@@ -1247,7 +1133,6 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
   text-overflow: clip;
   white-space: normal;
 }
-.awning-column .awning-cell .segmented-control { flex-wrap: nowrap; }
 .awning-column .awning-cell .segmented-option { overflow: visible; text-overflow: clip; white-space: nowrap; }
 /* Dos pistas compartidas por fila: etiquetas y controles se alinean aunque una
    etiqueta necesite dos renglones. Las notas y dibujos mantienen su propia caja. */

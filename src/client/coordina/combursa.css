@@ -6,11 +6,10 @@
 .combursa-cabecera { display: flex; align-items: center; justify-content: space-between; padding: 0 0 6px; }
 .combursa-cliente { color: var(--text-muted); font-size: 11px; font-weight: 650; letter-spacing: .08em; }
 .combursa-cabecera h1 { margin: 3px 0 0; font-size: 26px; letter-spacing: -.03em; }
-.combursa-dialogo .ghost-button, .combursa-dialogo .primary-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; font: inherit; font-size: 12px; padding: 8px 14px; }
+.combursa-dialogo .ghost-button, .combursa-dialogo .primary-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--control-height); font: inherit; font-size: 12px; padding: 4px 14px; }
 .combursa-fecha { display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-radius: var(--radius); }
 .combursa-fecha label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
-.combursa-fecha input { width: 144px; padding: 7px 10px; }
-.combursa-dialogo :is(input, select) { border: 1px solid var(--control-border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; }
+.combursa-fecha input { width: 144px; padding-inline: 10px; }
 .combursa-resumen { margin: 0 0 0 auto; display: flex; gap: 0; }
 .combursa-resumen > div { min-width: 77px; display: grid; gap: 1px; padding-inline: 14px; border-inline-start: 1px solid var(--border); }
 .combursa-resumen dt { color: var(--text-muted); font-size: 11px; }
@@ -23,7 +22,7 @@
 .combursa-selector-cabecera { display: grid; gap: 6px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
 .combursa-selector-cabecera h2 { margin: 0 0 4px; font-size: 16px; }
 .combursa-selector-cabecera label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
-.combursa-selector-cabecera select { min-height: 34px; width: 100%; padding-inline: 8px; font-size: 13px; }
+.combursa-selector-cabecera select { width: 100%; padding-inline: 8px; font-size: 13px; }
 .combursa-selector-lista { overflow: auto; padding: 8px; display: grid; gap: 3px; align-content: start; }
 .combursa-selector-lista button {
   display: flex; align-items: center; gap: 10px; text-align: start; padding: 8px 9px; min-height: 45px; min-width: 0;
@@ -105,7 +104,7 @@
 .combursa-manual h3 { margin: 0 0 8px; font-size: 14px; }
 .combursa-manual-campos { display: grid; grid-template-columns: 150px minmax(260px, 1fr) 80px 72px 120px auto; gap: 10px; align-items: end; }
 .combursa-manual label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
-.combursa-manual input { box-sizing: border-box; width: 100%; padding: 6px 8px; font-size: 13px; }
+.combursa-manual input { box-sizing: border-box; width: 100%; padding-inline: 8px; }
 .combursa-manual input:user-invalid { border-color: var(--danger); }
 .combursa-manual-acciones { display: flex; gap: 6px; }
 .combursa-manual > small { display: block; margin-top: 6px; color: var(--text-muted); font-size: 11px; }

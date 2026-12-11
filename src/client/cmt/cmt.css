@@ -143,8 +143,8 @@
 /* Gana al estilo general de los campos de HeroUI: aquí la píldora es la etiqueta y el campo va dentro, transparente. */
 html:root #root .cmt-buscador .cmt-buscador-cabecera .cmt-buscador-campo > input[type="search"],
 html:root #root .cmt-buscador .cmt-buscador-cabecera .cmt-buscador-campo > input[type="search"]:focus {
-  flex: 1; min-width: 0; height: 40px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none;
-  color: var(--text); font: inherit; font-size: 14px; outline: none; }
+  flex: 1; min-width: 0; height: var(--control-height); padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+  color: var(--text); font: inherit; font-size: 13px; outline: none; }
 .cmt-buscador-lista { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .cmt-buscador-plano { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 12px; border: 0; border-radius: 10px;
   background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background-color 120ms ease; }

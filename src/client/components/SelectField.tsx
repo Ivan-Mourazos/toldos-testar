@@ -35,6 +35,7 @@ export function SelectField({ label, value, options, onChange, placeholder, allo
   const listboxId = useId();
   const visibleOptions = allowEmpty ? ['', ...options.filter(Boolean)] : options;
   const selectedIndex = visibleOptions.indexOf(value);
+  const selectedLabel = value ? labelOf(value) : placeholder || 'Elegir…';
   // La lista se ensancha hasta que quepa la opción más larga, sin cortar los nombres (Iván,
   // 04/11/2026: «Negro intenso textura 9005-9405» salía cortado). Unos 7,5 px por letra.
   const textoMasLargo = visibleOptions.reduce((max, option) => Math.max(max, (option ? optionLabel?.(option) ?? option : emptyOptionLabel).length), 0);
@@ -123,11 +124,11 @@ export function SelectField({ label, value, options, onChange, placeholder, allo
         aria-haspopup="listbox"
         aria-labelledby={labelId}
         aria-invalid={missing || undefined}
-        title={value ? labelOf(value) : undefined}
+        title={value ? selectedLabel : undefined}
         onClick={() => open ? setOpen(false) : showOptions()}
         onKeyDown={handleKeyDown}
       >
-        <span>{value ? labelOf(value) : placeholder || 'Elegir…'}</span>
+        <span>{selectedLabel}</span>
         <ChevronDown aria-hidden="true" />
       </button>
 

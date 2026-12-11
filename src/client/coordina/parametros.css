@@ -239,7 +239,6 @@
 .parameter-grid > label:has(> small) { align-content: start; display: grid; grid-row: span 2; row-gap: 0.25rem; }
 .parameter-grid > :is(label, .field) > span:first-child { align-self: end; }
 /* Listas y botones Sí/No con el alto de los campos de texto. */
-.parameter-grid :is(input:not([type="checkbox"]), .select-control, .segmented-option) { box-sizing: border-box; min-height: 2.25rem; }
 
 /* Filas de remolques: mismas piezas y tokens, con espacio para las medidas y sus nombres. */
 .remolques-parameters { border: 0; margin: 0; min-width: 0; padding: 0; }
@@ -469,8 +468,7 @@
 .drawing-rule input:not([type="checkbox"]),
 .drawing-rule select {
   font-size: 0.75rem;
-  min-height: 2rem;
-  padding: 0.25rem 0.625rem;
+  padding-inline: 0.625rem;
 }
 
 /* ── Barra «Cambios sin guardar» ──

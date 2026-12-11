@@ -40,7 +40,7 @@ export function PasoFormulario({ numero, titulo, children, columnas = 3 }: {
     <section className="rem-paso">
       <header className="rem-paso-titulo">
         {numero != null && <span className="rem-paso-numero" aria-hidden="true">{numero}</span>}
-        <h3>{titulo}</h3>
+        <h3 className="form-seccion-titulo">{titulo}</h3>
       </header>
       <div className={`rem-rejilla rem-rejilla-${columnas}`}>{children}</div>
     </section>
@@ -63,8 +63,10 @@ export function CampoNum(props: {
         value={props.value === 0 ? undefined : props.value}
         onValor={(valor) => props.onChange(valor ?? 0)}
       />
-      <MensajeError id={errorId} mensaje={props.error} />
-      {props.delCliente && <MarcaDelCliente />}
+      <span className="rem-campo-detalle">
+        <MensajeError id={errorId} mensaje={props.error} />
+        {props.delCliente && <MarcaDelCliente />}
+      </span>
     </label>
   );
 }
@@ -105,7 +107,7 @@ export function CampoSiNo(props: {
     <button
       type="button"
       data-campo={props.name}
-      className={props.value === valor ? 'segmented-option tecla-3d active' : 'segmented-option tecla-3d'}
+      className={props.value === valor ? 'segmented-option active' : 'segmented-option'}
       aria-pressed={props.value === valor}
       onClick={() => props.onChange(valor)}
     >
@@ -116,7 +118,7 @@ export function CampoSiNo(props: {
     <div className={`field segmented-field rem-campo${props.error ? ' is-invalido' : ''}${cols(props.span)}`}>
       <span>{props.label}</span>
       <div
-        className={`segmented-control${props.value === null ? ' is-empty' : ''}`}
+        className={`segmented-control is-si-no${props.value === null ? ' is-empty' : ''}`}
         role="group"
         aria-label={props.label}
         aria-invalid={Boolean(props.error)}
@@ -126,8 +128,10 @@ export function CampoSiNo(props: {
         {opcion(false, 'No')}
         {opcion(true, 'Sí')}
       </div>
-      <MensajeError id={errorId} mensaje={props.error} />
-      {props.delCliente && <MarcaDelCliente />}
+      <div className="rem-campo-detalle">
+        <MensajeError id={errorId} mensaje={props.error} />
+        {props.delCliente && <MarcaDelCliente />}
+      </div>
     </div>
   );
 }
@@ -244,8 +248,10 @@ export function CampoSelect(props: {
         </div>,
         document.body,
       )}
-      <MensajeError id={errorId} mensaje={props.error} />
-      {props.delCliente && <MarcaDelCliente />}
+      <div className="rem-campo-detalle">
+        <MensajeError id={errorId} mensaje={props.error} />
+        {props.delCliente && <MarcaDelCliente />}
+      </div>
     </div>
   );
 }
@@ -418,14 +424,16 @@ export function CampoMaterial(props: {
         </div>,
         document.body,
       )}
-      <MensajeError id={errorId} mensaje={props.error} />
-      {props.delCliente && <MarcaDelCliente />}
-      {/* Sin código de RPS (texto manual) no hay stock que enseñar: nada. Con un nombre simple, una
-          línea por marca: cada pedido sale de una sola bobina, así que se ve cuál llega. */}
-      {(material?.marcas?.map((marca) => marca.codigoBobina) ?? [codigo]).map((codigoMarca) => (
-        <FabricStockCodeLine key={codigoMarca || 'manual'} code={codigoMarca} neededMl={props.metrosTela ?? 0} ofs={props.ofsPedido}
-          prefix={<><strong className="rem-material-codigo">{codigoMarca}</strong>{' · '}</>} />
-      ))}
+      <div className="rem-campo-detalle">
+        <MensajeError id={errorId} mensaje={props.error} />
+        {props.delCliente && <MarcaDelCliente />}
+        {/* Sin código de RPS (texto manual) no hay stock que enseñar: nada. Con un nombre simple, una
+            línea por marca: cada pedido sale de una sola bobina, así que se ve cuál llega. */}
+        {(material?.marcas?.map((marca) => marca.codigoBobina) ?? [codigo]).map((codigoMarca) => (
+          <FabricStockCodeLine key={codigoMarca || 'manual'} code={codigoMarca} neededMl={props.metrosTela ?? 0} ofs={props.ofsPedido}
+            prefix={<><strong className="rem-material-codigo">{codigoMarca}</strong>{' · '}</>} />
+        ))}
+      </div>
     </div>
   );
 }

@@ -65,9 +65,9 @@ export function ObservationLines({ label, value, onChange, ajustarTexto = false 
   }
 
   return (
-    <section className="observation-lines" aria-label={label}>
+    <section className="observation-lines zona-interna" aria-label={label}>
       <header className="observation-lines-header">
-        <span>{label}</span>
+        <span className="form-seccion-titulo">{label}</span>
         <button type="button" onClick={() => addLine()}>
           <Plus aria-hidden="true" />Añadir línea
         </button>

@@ -1739,7 +1739,7 @@ textarea:focus {
   font-size: 12px;
   font-weight: 600;
   gap: 7px;
-  height: 28px;
+  height: var(--control-height);
   justify-content: space-between;
   line-height: 1;
   min-width: 0;
@@ -2215,7 +2215,6 @@ textarea:focus {
   border-radius: 0;
   box-shadow: none;
   font-size: 11px;
-  min-height: 26px;
   min-width: 0;
   padding: 3px 2px;
   width: 100%;
@@ -3075,7 +3074,7 @@ textarea,
 .structure-edit-table th:nth-child(3), .structure-edit-table th:nth-child(4), .structure-edit-table th:nth-child(5) { width: 92px; }
 .structure-edit-table th:last-child { width: 82px; }
 .structure-edit-table td:nth-child(2) { min-width: 0; }
-.structure-edit-table input { height: 28px; padding: 3px 5px; }
+.structure-edit-table input { padding-inline: 5px; }
 .structure-edit-table input[type=number] { width: 100%; }
 .structure-edit-table small { margin: 1px 0 0; font-size: 10px; line-height: 12px; overflow-wrap: anywhere; }
 .structure-row-actions { display: flex; gap: 3px; }
