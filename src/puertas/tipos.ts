@@ -168,6 +168,8 @@ export interface Puerta {
   observaciones: string;
   /** Nota que se quiere ver en el plano; opcional (Iván, 23/10/2026). Las observaciones de RPS ya no se imprimen. */
   notaPlano?: string;
+  /** Solo el saco de abajo, sin la puerta: mismas reglas del saco de su modelo (Iván, 11/12/2026). */
+  soloSaco?: boolean;
   entradas: Entrada[];
   ventanas: Ventana[];
   // sacoPartido: casilla quitada el 02/12/2026; queda solo para leer pedidos guardados, el cálculo la ignora.

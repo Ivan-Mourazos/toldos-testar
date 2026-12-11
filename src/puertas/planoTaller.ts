@@ -15,6 +15,7 @@ import { huecosSinEscuadrado, llevaEscuadrado } from './escuadrado.ts';
 import { flechaEmpate } from './marcasEmpate.ts';
 import { fusionarCortesPuertas, SEPARACION_EXTRA_FILAS, TITULO_MATERIAL_MM } from './corte.ts';
 import { esClientePortanova } from './clientePortanova.ts';
+import { ALTO_PUERTA_DEL_SACO, esSoloSaco, materialVisible, puertaDelSaco } from './soloSaco.ts';
 import { fichaDePuerta } from './clientes.ts';
 import { bajoDobleSaco, desnivelSuelo, envoltorioDobleSaco, pestanaDerecha, rotuloSaco, sacoApilable, sacoPuerta, sacoUtil } from './saco.ts';
 import { cajaRestos, corteEnPlano, cotasRestos, entidadesDePieza, textosFuera } from './corteEnPlano.ts';
@@ -313,7 +314,24 @@ function alzadoAbrigo(puertas: Puerta[]) {
 }
 
 /** `identificar`: con varias puertas, el saco y los cristales llevan la letra de su puerta. */
+/** Saco solo: lo que la puerta de relleno dibuja por debajo de su bajo, sin las notas de la puerta (Iván, 11/12/2026). */
+function dibujoDelSaco(p: Puerta, letra: string, identificar: boolean): { lienzo: Lienzo; zona: Zona } {
+  const d = dibujarAlzadoTaller(puertaDelSaco(p), letra, identificar), l = d.lienzo;
+  const limite = -ALTO_PUERTA_DEL_SACO - 5, debajo = (...ys: number[]) => Math.max(...ys) < limite;
+  const dePuerta = /CACHOS|ESCUADRARLO|^CERRAR E\.?T|^2 CM MÁXIMO$/;
+  const r: Lienzo = {
+    lineas: l.lineas.filter(a => debajo(a.y1, a.y2)), polilineas: l.polilineas.filter(a => debajo(...a.puntos.map(q => q[1]))),
+    textos: l.textos.filter(t => debajo(t.y) && !dePuerta.test(t.valor.trim())), cotas: l.cotas.filter(c => debajo(c.y1, c.y2)),
+    inserciones: l.inserciones.filter(t => debajo(t.y)), sombreados: l.sombreados.filter(a => debajo(...a.puntos.map(q => q[1]))),
+    arcos: l.arcos.filter(a => debajo(a.y)), circulos: l.circulos.filter(a => debajo(a.y)),
+  };
+  const xs = [...r.lineas.flatMap(a => [a.x1, a.x2]), ...r.textos.map(t => t.x)];
+  const ys = [...r.lineas.flatMap(a => [a.y1, a.y2]), ...r.textos.map(t => t.y)];
+  return { lienzo: r, zona: { x0: Math.min(d.zona.x0, ...xs) , x1: Math.max(...xs) + 40, y0: Math.min(...ys) - 30, y1: Math.max(...ys) + 20 } };
+}
+
 export function dibujarAlzadoTaller(p: Puerta, letra: string, identificar = false): { lienzo: Lienzo; zona: Zona } {
+  if (esSoloSaco(p)) return dibujoDelSaco(p, letra, identificar);
   if (p.modelo === 'ABRIGO') return alzadoAbrigo([p]);
   if (p.modelo === 'SACOARENA') return dibujarSacoConfeccionado(p);
   if (esCortina(p)) return dibujarCortina(p, letra);
@@ -878,5 +896,5 @@ export function escribirPlanoTaller(pedido: PedidoPuertas, cortes: CortePuertas[
     ...(reparto ? presentacionPortanova(pedido, cabecera, { toldos: za }, reparto, rotulos?.textosPapel ?? []) : {}),
   }, { pedido: pedido.orderCode, of: soloAbrigo?'VARIAS':unicos(ps.map(p => p.of)), cliente: textoSeguro(cabecera.cliente), tecnico: textoSeguro(cabecera.tecnico),
     revisor: textoSeguro(cabecera.revisor), fecha: cabecera.fecha.split('-').reverse().map((v, i) => i === 2 ? v.slice(2) : v).join('/'), pagina: '1/1',
-    material: textoSeguro(unicos(ps.map(p => `${p.material} ${p.color}`))), subtitulo: soloAbrigo?'MEDIDAS EN CM · ABRIGO':soloCortinas?'MEDIDAS EN CM · CORTINA':ps.every(p=>p.modelo==='SACOARENA')?'MEDIDAS EN CM · SACO CONFECCIONADO':'MEDIDAS EN CM · PUERTA DE LONA' }).dxf;
+    material: textoSeguro(unicos(ps.map(materialVisible))), subtitulo: soloAbrigo?'MEDIDAS EN CM · ABRIGO':soloCortinas?'MEDIDAS EN CM · CORTINA':ps.every(esSoloSaco)?'MEDIDAS EN CM · SACO DE PUERTA':ps.every(p=>p.modelo==='SACOARENA')?'MEDIDAS EN CM · SACO CONFECCIONADO':'MEDIDAS EN CM · PUERTA DE LONA' }).dxf;
 }

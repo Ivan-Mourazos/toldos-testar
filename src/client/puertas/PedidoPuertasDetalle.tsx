@@ -12,6 +12,8 @@ import { elementosAprobacion } from '../../puertas/flujo/pedido.ts';
 import type { PedidoPuertasGuardado } from '../../puertas/flujo/tipos.ts';
 import { productoDeElementos } from '../../puertas/producto.ts';
 import { puertaParaAlzadoTgm } from '../../puertas/tgm.ts';
+import { sacoUtil } from '../../puertas/saco.ts';
+import { esSoloSaco } from '../../puertas/soloSaco.ts';
 import type { VistaPuertas } from '../../puertas/tipos.ts';
 import { normalizeOf, isPendingGeneration, reviewerName, TERMINADO_SIN_GENERAR } from '../../reviewRules.js';
 import { CabeceraDocumento, DocumentosPedido } from '../components/DocumentosPedido';
@@ -117,11 +119,11 @@ function FilaPuerta({ letra, puerta, coordina }: { letra: string; puerta: Pedido
   return (
     <li className="rem-pedido-elemento bloque-3d">
       <strong className="rem-pedido-letra">{letra}</strong>
-      <span>{`${puerta.abrigo?`Abrigo · ${puerta.abrigo.parte}`:puerta.modelo==='SYSTEMDOCK'?'Lona System Dock':puerta.modelo==='SACOARENA'?'Saco confeccionado':cortina?MODELOS_PUERTAS[puerta.modelo]:`Puerta ${MODELOS_PUERTAS[puerta.modelo].toLowerCase()}`}${puerta.cantidad > 1 ? ` · ${puerta.cantidad} iguales` : ''}`}</span>
+      <span>{`${puerta.abrigo?`Abrigo · ${puerta.abrigo.parte}`:puerta.modelo==='SYSTEMDOCK'?'Lona System Dock':puerta.modelo==='SACOARENA'?'Saco confeccionado':esSoloSaco(puerta)?`Saco de abajo · ${MODELOS_PUERTAS[puerta.modelo].toLowerCase()}`:cortina?MODELOS_PUERTAS[puerta.modelo]:`Puerta ${MODELOS_PUERTAS[puerta.modelo].toLowerCase()}`}${puerta.cantidad > 1 ? ` · ${puerta.cantidad} iguales` : ''}`}</span>
       <span>{cortina ? `${numeroCortina(medida?.ancho ?? puerta.frente)} × ${numeroCortina(medida?.caida ?? puerta.alto)} cm`
-        : puerta.modelo==='SACOARENA'?`${medidaPuerta(puerta.frente)} × ${medidaPuerta(puerta.alto)} mm aplastado`:`${medidaPuerta(puerta.frente)}${puerta.abrigo?.parte==='laterales'?` / ${medidaPuerta(puerta.abrigo.corto)}`:''} × ${medidaPuerta(puerta.alto)} mm`}</span>
+        : puerta.modelo==='SACOARENA'?`${medidaPuerta(puerta.frente)} × ${medidaPuerta(puerta.alto)} mm aplastado`:esSoloSaco(puerta)?`${medidaPuerta(puerta.frente)} mm · saco de ${sacoUtil(puerta) ?? '—'}`:`${medidaPuerta(puerta.frente)}${puerta.abrigo?.parte==='laterales'?` / ${medidaPuerta(puerta.abrigo.corto)}`:''} × ${medidaPuerta(puerta.alto)} mm`}</span>
       <span>{`OF ${of || '—'}`}</span>
-      <span className="rem-pedido-material" title={puerta.material}>{[puerta.material, puerta.color].filter(Boolean).join(' · ') || 'Sin material'}</span>
+      <span className="rem-pedido-material" title={esSoloSaco(puerta) ? puerta.materialSaco : puerta.material}>{(esSoloSaco(puerta) ? [puerta.materialSaco] : [puerta.material, puerta.color]).filter(Boolean).join(' · ') || 'Sin material'}</span>
       {aprobadoPor && <span className="orders-detail-approved">{`Aprobado por ${controlLabel(aprobadoPor)}`}</span>}
       {(enCoordina?.estado === 'devuelta' || enCoordina?.nota) && <span className="orders-detail-returned"><strong>Devuelta en CoordinaOT:</strong> {enCoordina.nota || 'sin nota'}</span>}
     </li>

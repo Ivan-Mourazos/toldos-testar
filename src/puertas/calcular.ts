@@ -7,6 +7,7 @@ import { calcularSystemDock } from './systemDock.ts';
 import { calcularAbrigo } from './abrigo.ts';
 import { calcularCortina, esCortina } from './cortina.ts';
 import { calcularSacoArena, REGLAS_SACO_ARENA } from './sacoArena.ts';
+import { esSoloSaco, puertaDelSaco, quedarseConElSaco } from './soloSaco.ts';
 import { calcularAraujo } from './araujo.ts';
 import { calcularBelts } from './belts.ts';
 import { calcularPuertasLuz } from './puertasluz.ts';
@@ -81,6 +82,7 @@ function calcularPuertaSinEt7038(p: Puerta): ResultadoPuerta {
   if (esCortina(p)) return calcularCortina(p);
   if (p.modelo === 'ABRIGO') return calcularAbrigo(p);
   if (p.modelo === 'SACOARENA') return calcularSacoArena(p);
+  if (esSoloSaco(p)) return quedarseConElSaco(calcularPuertaSinEt7038(puertaDelSaco(p)), p);
   if(p.clientePuertas&&!puertaHabilitada(p))return {version:1,piezas:[],alternativasSaco:null,empates:[],uniones:[],bolsillo:null,avisos:[{codigo:'CLIENTE_SIN_REGLAS',nivel:'error',texto:fichaDePuerta(p).aviso??'Falta contrastar las reglas de este cliente.'}]};
   if (p.araujo) return calcularAraujo(p);
   if (p.santapau) return calcularSantaPau(p);

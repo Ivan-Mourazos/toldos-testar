@@ -36,6 +36,7 @@ import { ConfigurarPuertasLuz } from './ConfigurarPuertasLuz';
 import { ConfigurarSantaPau } from './ConfigurarSantaPau';
 import { ConfigurarTgm } from './ConfigurarTgm';
 import { cabeceraInicialPuertas } from '../components/clientesInicioPuertas';
+import { admiteSoloSaco, esSoloSaco } from '../../puertas/soloSaco.ts';
 import { fichaDePuerta, fichaPorCodigo, fichaPorId, puertaHabilitada, tipoDePuerta } from '../../puertas/clientes.ts';
 import { cambiarTipoDelCliente, nuevaPuertaDeCliente, otraPuertaDelCliente } from '../../puertas/nuevaPuertaCliente.ts';
 import { CorteResumen, useVistaCortePuertas } from './VistaCortePuertas';
@@ -103,10 +104,10 @@ function Configurar({p,cambiar,corte,derecha='alzado',letra='A',vistas}:{p:Puert
   // Por pestañas, sin un scroll tan largo (Iván, 26/10/2026: «tener un scroll tan grande no es productivo»). Los pasos
   // principales son medidas, E.T., ventanas y saco; lo que casi no se toca, en «Otros ajustes» (Iván, 20/11/2026).
   // El dibujo queda fijo a la derecha.
-  const ple=p.modelo==='PUERTAPLE',enr=p.modelo==='PUERTAENR',aut=p.modelo==='PUERTAUTO';
+  const ple=p.modelo==='PUERTAPLE',enr=p.modelo==='PUERTAENR',aut=p.modelo==='PUERTAUTO',solo=esSoloSaco(p);
   const pestanas:Array<[PestanaPuerta,string]>=[['medidas',sd?'Lona':'Medidas'],
-    ...(ple||enr?[['et','E.T.']] as Array<[PestanaPuerta,string]>:[]),
-    ...(ple||enr||aut?[['ventanas','Ventanas']] as Array<[PestanaPuerta,string]>:[]),
+    ...((ple||enr)&&!solo?[['et','E.T.']] as Array<[PestanaPuerta,string]>:[]),
+    ...((ple||enr||aut)&&!solo?[['ventanas','Ventanas']] as Array<[PestanaPuerta,string]>:[]),
     ...(sd?[]:[['saco','Saco']] as Array<[PestanaPuerta,string]>),
     ['otros','Otros ajustes']];
   const activa=pestanas.some(([k])=>k===pestana)?pestana:'medidas';
@@ -123,17 +124,19 @@ function Configurar({p,cambiar,corte,derecha='alzado',letra='A',vistas}:{p:Puert
           {/* En el orden en que se leen el pedido y el dibujo (Iván, 25/10/2026): OF y cantidad, que vienen de RPS;
               después el modelo, las medidas y el color. Material y rollos, que casi no cambian, en «Otros ajustes». */}
           <label className="puerta-campo"><span>OF</span><input aria-label={sd?'OF de lona':'OF de puerta'} value={p.of} placeholder="SIN OF" onChange={e=>set('of',e.target.value)}/></label>
-          <Numero titulo={sd?'Cantidad de lonas iguales':'Cantidad de puertas iguales'} unidad="cantidad" valor={p.cantidad} cambiar={v=>set('cantidad',v??0)}/>
+          <Numero titulo={sd?'Cantidad de lonas iguales':solo?'Cantidad de sacos iguales':'Cantidad de puertas iguales'} unidad="cantidad" valor={p.cantidad} cambiar={v=>set('cantidad',v??0)}/>
           {!sd&&(p.clientePuertas?<SelectField label="Tipo de puerta" value={tipoDePuerta(p).id} options={ficha.tipos.map(t=>t.id)} optionLabel={v=>ficha.tipos.find(t=>t.id===v)?.nombre??''} onChange={v=>cambiar(cambiarTipoDelCliente(p,v))}/>:<SelectField label="Modelo de puerta" value={p.modelo} options={Object.keys(MODELOS_PUERTAS).filter(v=>v!=='SYSTEMDOCK')} optionLabel={v=>MODELOS_PUERTAS[v as ModeloPuerta]} onChange={v=>{
             const modelo = v as ModeloPuerta;
             cambiar(esCortina({ modelo }) ? { ...nuevaCortina(modelo === 'CORTINARIEL'), of: p.of, cantidad: p.cantidad }
               : { ...p, modelo, entradas: [], ventanas: [], confirmada: false, ventanasConfirmadas: false });
           }}/>)}
           <Numero titulo={sd?'Largo de la lona (mm)':'Frente (mm)'} valor={p.frente||null} cambiar={v=>set('frente',v??0)}/>
-          {!(ple&&p.apilable.sueloInclinado)&&<Numero titulo={sd?'Ancho de la lona (mm)':'Alto (mm)'} valor={p.alto||null} cambiar={v=>set('alto',v??0)}/>}
-          <label className="puerta-campo"><span>{sd?'Color':'Color / RAL'}</span><input aria-label={sd?'Color de lona':'Color de puerta'} value={p.color} placeholder={sd?'Negro':'Azul 5002'} onChange={e=>set('color',e.target.value)}/></label>
+          {!solo&&!(ple&&p.apilable.sueloInclinado)&&<Numero titulo={sd?'Ancho de la lona (mm)':'Alto (mm)'} valor={p.alto||null} cambiar={v=>set('alto',v??0)}/>}
+          {!solo&&<label className="puerta-campo"><span>{sd?'Color':'Color / RAL'}</span><input aria-label={sd?'Color de lona':'Color de puerta'} value={p.color} placeholder={sd?'Negro':'Azul 5002'} onChange={e=>set('color',e.target.value)}/></label>}
         </div>
-        {ple&&<>
+        {admiteSoloSaco(p)&&<label className="puerta-casilla"><input type="checkbox" checked={solo} onChange={e=>set('soloSaco',e.target.checked)}/>Solo el saco de abajo (sin la puerta)</label>}
+        {solo&&<p className="puerta-ayuda">Se hace con las reglas del saco de la puerta {MODELOS_PUERTAS[p.modelo].toLowerCase()}: pon el frente y, en «Saco», el saco útil del pedido. El alto no cuenta.</p>}
+        {ple&&!solo&&<>
           <label className="puerta-casilla"><input type="checkbox" checked={Boolean(p.apilable.sueloInclinado)} onChange={e=>cadena({sueloInclinado:e.target.checked?{altoIzquierdo:p.alto,altoDerecho:p.alto}:undefined})}/>Suelo inclinado</label>
           {p.apilable.sueloInclinado&&<><div className="puerta-campos">
             <Numero titulo="Alto del lado izquierdo (mm)" valor={p.apilable.sueloInclinado.altoIzquierdo||null} cambiar={v=>cambiar({...p,alto:v??0,apilable:{...p.apilable,sueloInclinado:{...p.apilable.sueloInclinado!,altoIzquierdo:v??0}}})}/>
@@ -202,14 +205,20 @@ function Configurar({p,cambiar,corte,derecha='alzado',letra='A',vistas}:{p:Puert
           <AcabadoSaco p={p} cambiar={cambiar}/>
           {enr&&<><div className="puerta-campos"><SacoUtil valor={sacoUtil(p)} cambiar={v=>set('enrollable',{...p.enrollable,saco:v})}/></div><AyudaSaco p={p}/></>}
           {ple&&<div className="puerta-campos">
-            <SacoUtil titulo={p.apilable.doble?'Saco interior útil (mm)':undefined} valor={p.apilable.saco} cambiar={v=>cadena({saco:v})}/>
-            {p.apilable.doble&&<SacoUtil titulo="Saco exterior útil (mm)" habituales={[130,160,170]} valor={p.apilable.sacoExterior??null} cambiar={v=>cadena({sacoExterior:v})}/>}
+            <SacoUtil titulo={p.apilable.doble&&!solo?'Saco interior útil (mm)':undefined} valor={p.apilable.saco} cambiar={v=>cadena({saco:v})}/>
+            {p.apilable.doble&&!solo&&<SacoUtil titulo="Saco exterior útil (mm)" habituales={[130,160,170]} valor={p.apilable.sacoExterior??null} cambiar={v=>cadena({sacoExterior:v})}/>}
             <SegmentedField label="Pestaña del saco por el revés" value={p.apilable.ladoPestana==='derecha'?'Derecha':'Izquierda'} options={['Izquierda','Derecha']} onChange={v=>cadena({ladoPestana:v==='Derecha'?'derecha':'izquierda'})}/>
-            <label className="puerta-casilla"><input type="checkbox" checked={p.apilable.doble} onChange={e=>cadena({doble:e.target.checked})}/>Doble saco</label>
-            {p.apilable.doble?<AyudaDobleSaco p={p}/>:<AyudaSaco p={p}/>}</div>}
+            {!solo&&<label className="puerta-casilla"><input type="checkbox" checked={p.apilable.doble} onChange={e=>cadena({doble:e.target.checked})}/>Doble saco</label>}
+            {p.apilable.doble&&!solo?<AyudaDobleSaco p={p}/>:<AyudaSaco p={p}/>}</div>}
           {aut&&<><div className="puerta-campos"><SacoUtil valor={sacoUtil(p)} cambiar={v=>set('autorreparable',{...p.autorreparable,saco:v})}/></div><AyudaSaco p={p}/></>}
         </fieldset>}
-        {(sd||ver('otros'))&&<fieldset><legend>Materiales y rollos · {p.material||'sin material'} · rollo {p.rollo?`${num(p.rollo)} mm`:'sin poner'}</legend><div className="puerta-campos">
+        {solo&&ver('otros')&&<fieldset><legend>Material del saco · {p.materialSaco||'sin material'} · rollo {p.rolloSaco?`${num(p.rolloSaco)} mm`:'sin poner'}</legend><div className="puerta-campos">
+          <label className="puerta-campo"><span>Material de saco</span><input aria-label="Material de saco" value={p.materialSaco} onChange={e=>set('materialSaco',e.target.value)}/></label>
+          <Numero titulo="Rollo de saco (mm)" valor={p.rolloSaco||null} cambiar={v=>set('rolloSaco',v??0)}/>
+          <Numero titulo="Margen de las marcas al borde (mm)" valor={p.margenMarcas} cambiar={v=>set('margenMarcas',v??0)}/>
+        </div></fieldset>}
+        {solo&&ver('otros')&&<label className="field puerta-campo puerta-campo-ancho"><span>Nota en el plano (opcional)</span><textarea aria-label="Nota en el plano" placeholder="Solo si queréis que salga en el plano" value={p.notaPlano??''} onChange={e=>set('notaPlano',e.target.value)}/></label>}
+        {!solo&&(sd||ver('otros'))&&<fieldset><legend>Materiales y rollos · {p.material||'sin material'} · rollo {p.rollo?`${num(p.rollo)} mm`:'sin poner'}</legend><div className="puerta-campos">
           <label className="puerta-campo"><span>Material de lona</span><input aria-label="Material de lona" value={p.material} onChange={e=>set('material',e.target.value)}/></label>
           <Numero titulo="Rollo de lona (mm)" valor={p.rollo||null} cambiar={v=>set('rollo',v??0)}/>
           {!sd&&<Numero titulo="Rollo transparente (mm)" valor={p.rolloCristal||null} cambiar={v=>set('rolloCristal',v??0)}/>}
@@ -221,7 +230,7 @@ function Configurar({p,cambiar,corte,derecha='alzado',letra='A',vistas}:{p:Puert
           <Numero titulo="Rollo de saco (mm)" valor={p.rolloSaco||null} cambiar={v=>set('rolloSaco',v??0)}/>
           <Numero titulo="Margen de las marcas al borde (mm)" valor={p.margenMarcas} cambiar={v=>set('margenMarcas',v??0)}/>
         </div>}</fieldset>}
-        {!sd&&ver('otros')&&<>
+        {!sd&&!solo&&ver('otros')&&<>
         {ple&&<fieldset><legend>Empates · {resultado.empates.length?`tubos ${resultado.empates.join(', ')}`:'sin empate'}</legend><p className="puerta-ayuda">La propuesta usa el tubo más alto que cabe en el rollo y deja su entrada incorporada al paño inferior.</p><label className="puerta-casilla"><input type="checkbox" checked={p.apilable.empates===null} onChange={e=>cadena({empates:e.target.checked?null:resultado.empates})}/>Proponer según el rollo</label>{p.apilable.empates!==null&&<Lista medidas={false} titulo="Números de tubo para empate" valores={p.apilable.empates} cambiar={v=>cadena({empates:v})}/>}</fieldset>}
         {enr&&<EmpatesEnrollable p={p} cambiar={cambiar}/>}
         {aut&&<fieldset><legend>Empates</legend><div className="puerta-campos"><Lista titulo="Empates desde abajo del cuerpo (mm)" valores={p.autorreparable.empates} cambiar={v=>set('autorreparable',{...p.autorreparable,empates:v})}/></div></fieldset>}
@@ -242,7 +251,7 @@ function Configurar({p,cambiar,corte,derecha='alzado',letra='A',vistas}:{p:Puert
         <div className="puerta-confirmaciones">
           <label className="puerta-casilla"><input type="checkbox" checked={p.confirmada&&(sd||p.ventanasConfirmadas)}
             onChange={e=>cambiar({...p,confirmada:e.target.checked,ventanasConfirmadas:sd||e.target.checked})}/>
-            {sd?'Confirmado con el pedido: medidas de la lona':`Confirmado con el dibujo: modelo, medidas y ${p.modelo==='PUERTAENR'&&!panoContinuoEnrollable(p)?'ventanal':'ventanas (o puerta ciega)'}`}</label>
+            {sd?'Confirmado con el pedido: medidas de la lona':solo?'Confirmado con el pedido: modelo, frente y saco':`Confirmado con el dibujo: modelo, medidas y ${p.modelo==='PUERTAENR'&&!panoContinuoEnrollable(p)?'ventanal':'ventanas (o puerta ciega)'}`}</label>
         </div>
       </section>
       {/* Lo que falta, junto al alzado: se ve sin bajar hasta el final (Iván, 25/10/2026). */}

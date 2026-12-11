@@ -44,6 +44,7 @@ export function leerPedidoPuertas(valor: unknown): PedidoPuertas {
       if(typeof p[k]==='string' && (p[k] as string).length>2000) return error();
     }
     if(p.sacoDiagonalesAmarillas!==undefined && typeof p.sacoDiagonalesAmarillas!=='boolean') return error();
+    if(p.soloSaco!==undefined && typeof p.soloSaco!=='boolean') return error();
     if(p.varillaDock!==undefined && (p.modelo!=='SYSTEMDOCK'||!['negra45','macarron8'].includes(String(p.varillaDock)))) return error();
     const lista=(x:unknown,max=200): x is unknown[]=>Array.isArray(x) && x.length<=max;
     const numeros=(x:unknown,max=100)=>lista(x,max) && x.every(n=>typeof n==='number' && Number.isFinite(n) && Math.abs(n)<=3000);

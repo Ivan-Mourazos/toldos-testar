@@ -5,6 +5,7 @@ import { calcularPuerta } from './calcular.ts';
 import { separarNumeroCotaDetalle } from './presentacionImpresion.js';
 import type { VentanaCorte, Zona } from './repartoCorte.ts';
 import type { PedidoPuertas, Punto } from './tipos.ts';
+import { esSoloSaco, materialSacoVisible } from './soloSaco.ts';
 
 let plantilla: string | undefined;
 const ESCALA_CAJETIN = 0.74;
@@ -152,7 +153,7 @@ function notasEnFranja(materiales: string[]) {
 }
 
 function materialesPortanova(pedido: PedidoPuertas) {
-  return unicos(pedido.elementos.flatMap(({ input: p }) => p.abrigo ? calcularPuerta(p).piezas.map(x => x.material) : [
+  return unicos(pedido.elementos.flatMap(({ input: p }) => p.abrigo ? calcularPuerta(p).piezas.map(x => x.material) : esSoloSaco(p) ? [materialSacoVisible(p)] : [
     ...(calcularPuerta(p).piezas.some(x => x.clase === 'cristal') ? [p.materialCristal] : []),
     `${p.material} ${p.color}`,
     ...(p.modelo === 'SACOARENA' ? [] : [p.sacoDiagonalesAmarillas ? p.materialSaco.replace(/(NEGRO|AMARILLO)\s*$/i, 'AMARILLO/NEGRO') : p.materialSaco]),

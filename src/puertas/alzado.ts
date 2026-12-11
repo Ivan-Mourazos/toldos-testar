@@ -1,4 +1,5 @@
-import { alturasTubos, desfaseCintas, solapeEntradaEnrollable } from './calcular.ts';
+import { alturasTubos, calcularPuerta, desfaseCintas, solapeEntradaEnrollable } from './calcular.ts';
+import { esSoloSaco, puertaDelSaco } from './soloSaco.ts';
 import { huecosSinEscuadrado, llevaEscuadrado } from './escuadrado.ts';
 import { abajoRejillaTgm, aumentoArribaTgm, envoltorioTgm, rayasSoldaduraEtTgm, SANDWICH_TGM } from './tgm.ts';
 import { alzadoAraujo } from './alzadoAraujo.ts';
@@ -85,7 +86,20 @@ export const textoCota = (c: CotaAlzado) => c.rotulo ?? `${c.prefijo ? `${c.pref
 
 export const esVertical = (c: Pick<CotaAlzado, 'x1' | 'x2' | 'y1' | 'y2'>) => Math.abs(c.x1 - c.x2) < 1e-9 && Math.abs(c.y1 - c.y2) > 1e-9;
 
+/** Saco solo (Iván, 11/12/2026): la pieza desplegada que la puerta de relleno dibuja bajo su bajo, sin la puerta. */
+function alzadoDelSaco(p: Puerta, letra: string): GeometriaAlzado {
+  const relleno = puertaDelSaco(p);
+  const g = geometriaAlzado(relleno, calcularPuerta(relleno), letra);
+  const alturas = (f: FormaAlzado): number[] => f.tipo === 'rect' ? [f.y, f.y + f.alto] : f.tipo === 'linea' ? [f.y1, f.y2]
+    : f.tipo === 'poligono' || f.tipo === 'polilinea' ? f.puntos.map(q => q[1]) : f.tipo === 'texto' ? [f.y] : [f.y1, f.y2];
+  const formas = g.formas.filter(f => Math.min(...alturas(f)) > g.H + 5
+    && !(f.tipo === 'texto' && /CACHOS|ESCUADRARLO/.test(f.lineas.join(' '))));
+  const ys = formas.flatMap(alturas), yMin = Math.min(...ys) - 30, yMax = Math.max(...ys) + 30;
+  return { ...g, formas, vista: { ...g.vista, yMin, alto: yMax - yMin } };
+}
+
 export function geometriaAlzado(p: Puerta, resultado: ResultadoPuerta, letra = 'A'): GeometriaAlzado {
+  if (esSoloSaco(p)) return alzadoDelSaco(p, letra);
   if (p.santapau) return alzadoSantaPau(p,resultado,letra);
   if (p.belts) return alzadoBelts(p, resultado, letra);
   if (p.puertasluz) return alzadoPuertasLuz(p, resultado, letra);

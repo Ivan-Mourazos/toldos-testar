@@ -14,6 +14,7 @@ import { cajaRestos, corteEnPlano, cotasRestos, entidadesDePieza, textosFuera } 
 import { textoMlPuerta } from './metrosPorOf.ts';
 import type { CortePuertas, EntidadesPuertas, PedidoPuertas, Puerta, Punto } from './tipos.ts';
 import { usaCotasCliente } from './clientes.ts';
+import { esSoloSaco, materialVisible } from './soloSaco.ts';
 
 // Con las medidas del cliente (General) no sabemos el tubo: el plano no lo cita (Iván, 25/11/2026).
 const tuboConocido = (p: Puerta) => !usaCotasCliente(p);
@@ -526,8 +527,8 @@ export function hojasPuertas(pedido: PedidoPuertas, zonas: Zona[], cortes?: Cort
   return pedido.elementos.map((e, i) => {
     const ml = cortes ? textoMlPuerta(cortes, e) : '';
     return {
-      nombre: `${e.input.modelo==='SACOARENA'?'SACO':esCortina(e.input)?'LONA':'PUERTA'} ${awningLetter(i)}`, zona: zonas[i],
-      cajetin: { OF: e.input.of, MATERIAL: textoSeguro(`${e.input.material} ${e.input.color}`) + (ml ? ` · ${ml}` : ''),
+      nombre: `${e.input.modelo==='SACOARENA'||esSoloSaco(e.input)?'SACO':esCortina(e.input)?'LONA':'PUERTA'} ${awningLetter(i)}`, zona: zonas[i],
+      cajetin: { OF: e.input.of, MATERIAL: textoSeguro(materialVisible(e.input)) + (ml ? ` · ${ml}` : ''),
         HOJA: `${i + 1}/${pedido.elementos.length}` },
     };
   });
