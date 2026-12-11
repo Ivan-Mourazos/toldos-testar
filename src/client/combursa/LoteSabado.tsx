@@ -99,7 +99,7 @@ export default function LoteSabado({ onCerrar }: { onCerrar: () => void }) {
           <button className="ghost-button" type="button" disabled={ocupado} onClick={onCerrar}><ArrowLeft size={16} aria-hidden="true" /> Volver</button>
         </header>
         <form className="glass-panel combursa-fecha" onSubmit={e => { e.preventDefault(); void cargar(sueltas, palets, manuales, false); }}>
-          <label><CalendarDays size={17} aria-hidden="true" /> Fecha de entrega<input type="date" value={fecha} disabled={ocupado} required onChange={e => { setFecha(e.target.value); setLote(null); setSueltas({}); setPalets({}); setManuales([]); setSinRps(false); invalidar(); }} /></label>
+          <label className="form-campo"><span>Fecha de entrega</span><input type="date" value={fecha} disabled={ocupado} required onChange={e => { setFecha(e.target.value); setLote(null); setSueltas({}); setPalets({}); setManuales([]); setSinRps(false); invalidar(); }} /></label>
           <button className="ghost-button" type="submit" disabled={ocupado}>{ocupado ? 'Preparando…' : 'Leer lote de RPS'}</button>
           {lote && <dl className="combursa-resumen">
             <div><dt>Pedidos</dt><dd>{new Set(lote.lineas.filter(l => !l.manual).map(l => l.CodOrder)).size}</dd></div>

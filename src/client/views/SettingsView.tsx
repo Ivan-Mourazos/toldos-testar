@@ -208,8 +208,8 @@ export function SettingsView({
 
       <div className="workflow-production-switch bloque-3d-hundido">
         <div><Scissors aria-hidden="true" /><span><strong>Corte directo a la máquina</strong><small>Apagado: bot y piloto CMT. Encendido: DXF y CMT a sus carpetas; si falla la conversión no sale ningún fichero. Los envíos siguen necesitando confirmación.</small></span></div>
-        <label className="workflow-toggle"><span>Enviar el corte directamente a la máquina (sin el bot)</span>
-          <input type="checkbox" role="switch" checked={form.corteDirectoEnabled === true} aria-checked={form.corteDirectoEnabled === true} disabled={!form.corteMaquinaDxfDirectory?.trim() || !form.corteMaquinaCmtDirectory?.trim()} onChange={e => updateForm({ corteDirectoEnabled: e.target.checked })} />
+        <label className="workflow-toggle">
+          <input type="checkbox" role="switch" aria-label="Corte directo a la máquina" checked={form.corteDirectoEnabled === true} aria-checked={form.corteDirectoEnabled === true} disabled={!form.corteMaquinaDxfDirectory?.trim() || !form.corteMaquinaCmtDirectory?.trim()} onChange={e => updateForm({ corteDirectoEnabled: e.target.checked })} />
           <strong className={form.corteDirectoEnabled ? 'is-on' : ''}>{form.corteDirectoEnabled ? 'Activado' : 'Desactivado'}</strong>
         </label>
       </div>
@@ -218,12 +218,11 @@ export function SettingsView({
           <ShieldCheck aria-hidden="true" />
           <span><strong>Generación de archivos</strong><small>Habilita «Generar archivos»: el autor del pedido, cuando ya está aprobado en CoordinaOT, guarda el PDF definitivo y los Excel de reserva.</small></span>
         </div>
-        {/* Interruptor con nombre de la acción: la casilla decía solo «Desactivado». */}
         <label className="workflow-toggle">
-          <span>Generar archivos</span>
           <input
             type="checkbox"
             role="switch"
+            aria-label="Generación de archivos"
             aria-checked={form.productionEnabled}
             checked={form.productionEnabled}
             onChange={(event) => updateForm({ productionEnabled: event.target.checked })}

@@ -7,7 +7,7 @@
   background: var(--surface);
   box-shadow: 0 18px 60px var(--glass-shadow);
   color: var(--text);
-  font-size: 16px;
+  font-size: 13px;
 }
 
 .stock-plano::backdrop { background: rgb(0 0 0 / 48%); }
@@ -19,7 +19,7 @@
 }
 
 .stock-plano h2 {
-  font-size: 24px;
+  font-size: 18px;
   margin: 0;
   padding: 20px 24px 12px;
 }
@@ -50,23 +50,18 @@
   width: 100%;
 }
 
-.stock-plano-pedido { grid-template-columns: 220px 135px; }
+.stock-plano-pedido { grid-template-columns: minmax(0, 1fr) 140px; max-width: 420px; }
 .stock-plano-lona { grid-template-columns: minmax(0, 1fr) 96px auto; }
 
-.stock-plano .field,
-.stock-plano .fabric-combobox > span {
-  min-width: 0;
-  font-size: 15px;
+.stock-plano .field { min-width: 0; }
+.stock-plano :is(button.primary-button, button.ghost-button) {
+  min-height: var(--control-height);
+  padding-block: 0;
+  font-size: inherit;
 }
-
-.stock-plano .field input,
-.stock-plano button {
-  font-size: 16px;
-}
-
 
 .stock-plano-anadir { display: flex; align-items: center; gap: 12px; }
-.stock-plano-anadir small { color: var(--text-muted); font-size: 14px; }
+.stock-plano-anadir small { color: var(--text-muted); font-size: 11px; }
 
 .stock-plano-cuentas {
   display: grid;
@@ -83,7 +78,7 @@
   padding: 12px 16px;
 }
 
-.stock-plano-cuenta h3 { margin: 0 0 6px; font-size: 16px; overflow-wrap: anywhere; }
+.stock-plano-cuenta h3 { margin: 0 0 6px; font-size: 14px; overflow-wrap: anywhere; }
 .stock-plano-cuenta dl { margin: 0; font-variant-numeric: tabular-nums; }
 
 .stock-plano-cuenta dl > div {
@@ -96,7 +91,7 @@
 .stock-plano-cuenta dd { margin: 0; text-align: right; }
 .stock-plano-disponible { border-top: 1px solid var(--border); font-weight: 700; }
 .stock-plano-estado { display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; align-items: baseline; gap: 3px 12px; margin-top: 4px; }
-.stock-plano-estado small { color: var(--text-muted); margin-right: auto; font-size: 14px; }
+.stock-plano-estado small { color: var(--text-muted); margin-right: auto; font-size: 11px; }
 .stock-plano-estado .fabric-stock-line { font-size: inherit; margin: 0; }
 .stock-plano-llega { color: var(--tramo-holgado); }
 .stock-plano-error { color: var(--tramo-ajustado); }

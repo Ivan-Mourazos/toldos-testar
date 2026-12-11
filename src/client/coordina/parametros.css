@@ -453,23 +453,21 @@
   border-radius: 0.5rem;
 }
 .drawing-rule-image > div:first-child { color: var(--text-muted); }
-.drawing-rule-title { border-bottom: 1px solid var(--border); }
-.drawing-rule-title > label:first-child {
-  color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.025em;
+.drawing-rule-title {
+  grid-template-columns: minmax(0, 1fr) auto var(--control-height);
+  padding-block-end: 12px;
+  border-bottom: 1px solid var(--border);
 }
-.drawing-enabled { color: var(--text); font-size: 0.75rem; font-weight: 600; }
+.drawing-condition { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) var(--control-height); }
+.drawing-rule .icon-button { width: var(--control-height); height: var(--control-height); padding: 0; }
+@supports (grid-template-rows: subgrid) {
+  /* El botón va en la fila del control: mismo hueco que dentro de los campos (subgrid). */
+  :is(.drawing-rule-title, .drawing-condition) { row-gap: 3px; }
+  :is(.drawing-rule-title, .drawing-condition) > .icon-button { grid-column: 3; grid-row: 2; }
+}
 .drawing-rule .icon-button.danger { color: var(--error-texto); }
 .drawing-condition-heading strong { color: var(--text); font-size: 0.75rem; font-weight: 600; }
 .drawing-condition-heading span { color: var(--text-muted); font-size: 11px; }
-.drawing-condition > span { color: var(--text-muted); }
-.drawing-rule input:not([type="checkbox"]),
-.drawing-rule select {
-  font-size: 0.75rem;
-  padding-inline: 0.625rem;
-}
 
 /* ── Barra «Cambios sin guardar» ──
    Un `glass-panel-strong` (el del ConfirmDialog y las fichas) con el filo de marca a la
@@ -589,7 +587,6 @@
 .drawing-today-none { background: var(--surface-muted); }
 .drawing-usage { display: grid; gap: 0.25rem; margin-top: 1rem; }
 .drawing-usage-hint { color: var(--text-muted); font-size: 0.8125rem; margin: 0; }
-.drawing-condition.needs-review select { border-color: var(--danger); }
 .drawing-condition-review { align-items: center; color: var(--danger); display: flex; font-size: 0.75rem; font-weight: 600; gap: 0.375rem; grid-column: 1 / -1; }
 .drawing-condition-review svg { flex: none; height: 14px; width: 14px; }
 

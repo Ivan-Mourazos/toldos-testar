@@ -63,7 +63,7 @@ export function TablaCapasCorteForm({ tabla, ocupado, onCambio, onGuardar, sucio
       setError(mensajeError(e));
     }
   }
-  return <section className="cmt-config-capas" aria-label="Capas del corte">
+  return <section className="cmt-config-capas bloque-3d-hundido" aria-label="Capas del corte">
     <h3>Capas del corte</h3>
     <p>Asigna una herramienta a las capas que usas al preparar DWG y DXF.</p>
     {/* Los desplegables son los de la web (SelectField); el fieldset los bloquea mientras se guarda. */}
@@ -128,7 +128,7 @@ export function TablaCapasCorte() {
     }
   }
 
-  if (!tabla) return <section className="cmt-config-capas" aria-label="Capas del corte">
+  if (!tabla) return <section className="cmt-config-capas bloque-3d-hundido" aria-label="Capas del corte">
     <h3>Capas del corte</h3>
     {error ? <><p className="cmt-error" role="alert">{error}</p>
       <button type="button" className="ghost-button" onClick={() => { setError(''); setIntento(i => i + 1); }}>Volver a cargar</button></>

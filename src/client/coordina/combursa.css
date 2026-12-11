@@ -7,8 +7,7 @@
 .combursa-cliente { color: var(--text-muted); font-size: 11px; font-weight: 650; letter-spacing: .08em; }
 .combursa-cabecera h1 { margin: 3px 0 0; font-size: 26px; letter-spacing: -.03em; }
 .combursa-dialogo .ghost-button, .combursa-dialogo .primary-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--control-height); font: inherit; font-size: 12px; padding: 4px 14px; }
-.combursa-fecha { display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-radius: var(--radius); }
-.combursa-fecha label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.combursa-fecha { display: flex; gap: 12px; align-items: end; padding: 10px 14px; border-radius: var(--radius); }
 .combursa-fecha input { width: 144px; padding-inline: 10px; }
 .combursa-resumen { margin: 0 0 0 auto; display: flex; gap: 0; }
 .combursa-resumen > div { min-width: 77px; display: grid; gap: 1px; padding-inline: 14px; border-inline-start: 1px solid var(--border); }
@@ -44,6 +43,7 @@
 .combursa-listado th { text-align: left; }
 .combursa-listado thead th { position: sticky; top: 0; background: var(--surface-2); color: var(--text-muted); z-index: 2; font-size: 12px; }
 .combursa-listado td, .combursa-listado th { padding: 8px 10px; border-top: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
+.combursa-lineas :is(td, th) { vertical-align: middle; }
 .combursa-lineas { min-width: 880px; }
 .combursa-lineas th:nth-child(1) { width: 122px; }
 .combursa-lineas th:nth-child(2) { width: 146px; }
@@ -62,7 +62,7 @@
 .combursa-estado.combursa-validado { background: var(--surface-2); }
 .combursa-listado details summary { display: list-item; width: fit-content; }
 .combursa-listado .combursa-grupo th span { color: var(--text); font-weight: 700; }
-.combursa-listado .combursa-suelta { justify-content: center; min-height: 26px; }
+.combursa-listado .combursa-suelta { justify-content: center; min-height: var(--control-height); }
 .combursa-cortador .combursa-manual { color: var(--tramo-trabajo); }
 .combursa-dialogo .combursa-vacio { max-width: 100%; }
 .combursa-cortador th:nth-child(1) { width: 7%; } .combursa-cortador th:nth-child(2) { width: 23%; } .combursa-cortador th:nth-child(3) { width: 18%; }
@@ -72,7 +72,7 @@
 .combursa-validado { color: var(--tramo-holgado); font-weight: 600; }
 
 .combursa-listado details p { margin: 6px 0; }
-.combursa-dialogo input.combursa-palet { box-sizing: border-box; width: 100%; min-width: 48px; padding: 4px; text-align: center; border-color: var(--control-border); }
+.combursa-dialogo input.combursa-palet { box-sizing: border-box; width: 100%; min-width: 48px; padding-inline: 4px; appearance: textfield; text-align: center; border-color: var(--control-border); }
 .combursa-suelta { display: flex; gap: 4px; align-items: center; font-size: 11px; }
 .combursa-suelta input { accent-color: var(--color-brand-600); }
 .combursa-ayuda { color: var(--text-muted); margin: 4px 0; font-size: 12px; }
@@ -107,6 +107,7 @@
 .combursa-manual input { box-sizing: border-box; width: 100%; padding-inline: 8px; }
 .combursa-manual input:user-invalid { border-color: var(--danger); }
 .combursa-manual-acciones { display: flex; gap: 6px; }
+.combursa-manual-acciones button { height: var(--control-height); }
 .combursa-manual > small { display: block; margin-top: 6px; color: var(--text-muted); font-size: 11px; }
 .combursa-quitar { display: block; margin-top: 4px; padding: 0; border: 0; background: none; color: var(--accent-text); font: inherit; font-size: 11px; cursor: pointer; text-decoration: underline; }
 .combursa-quitar:disabled { color: var(--text-muted); cursor: default; }

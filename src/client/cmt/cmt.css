@@ -113,7 +113,6 @@
 .cmt-confirmar small { color: var(--text-muted); }
 
 /* Capas del corte en Configuración. */
-.cmt-config-capas { margin-top: 24px; padding: 18px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
 .cmt-config-capas h3 { margin: 0; font-size: 15px; }
 .cmt-config-capas > p { margin: 8px 0 16px; color: var(--text-muted); font-size: 13px; }
 .cmt-capas-campos { display: grid; gap: 14px; min-width: 0; max-width: 820px; margin: 0; padding: 0; border: 0; }
