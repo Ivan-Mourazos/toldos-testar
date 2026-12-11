@@ -2,7 +2,7 @@ import React, { useId, useMemo, useState } from 'react';
 import { calcularPuertaDerivada } from '../../puertas/calcular.ts';
 import { fichaPorId, usaCotasCliente } from '../../puertas/clientes.ts';
 import { sacoIntegradoEnrollable } from '../../puertas/saco.ts';
-import { BASTILLA_ARRIBA_TGM, calcularTgm, cotaDelVentanalTgm, derivarPuertaTgm, enrolleTgm, marcasDesdeCotasTgm, SOLDADURA_BASE_TGM, tramoVentanalDesdeCota } from '../../puertas/tgm.ts';
+import { BASTILLA_ARRIBA_TGM, calcularTgm, cotaDelVentanalTgm, derivarPuertaTgm, enrolleTgm, marcasDesdeCotasTgm, MAX_TUBOS_TGM, SOLDADURA_BASE_TGM, tramoVentanalDesdeCota } from '../../puertas/tgm.ts';
 import type { Puerta } from '../../puertas/tipos.ts';
 import { SelectField } from '../components/SelectField';
 import { SegmentedField } from '../components/SegmentedField';
@@ -115,7 +115,7 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
         </div>}
         {pestana === 'et' && <div className="puerta-campos">
           {!deLaHoja && <>
-          <Numero titulo="Número de tubos" unidad="cantidad" valor={t.nTubos || null} cambiar={v => medidas({ nTubos: Math.trunc(v ?? 0) })} />
+          <Numero titulo={`Número de tubos (máx. ${MAX_TUBOS_TGM})`} unidad="cantidad" valor={t.nTubos || null} cambiar={v => medidas({ nTubos: Math.trunc(v ?? 0) })} />
           <label className="field puerta-campo"><span>Diámetro de los tubos (mm)</span><input value={t.diametroTubo} readOnly /></label>
           </>}
           <Numero titulo="Ancho de E.T. (mm)" valor={t.anchoEt || null} cambiar={v => medidas({ anchoEt: v ?? 0 }, { enrollable: { ...p.enrollable, anchoEt: v ?? 0 } })} />
