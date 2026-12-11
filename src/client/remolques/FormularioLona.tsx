@@ -117,7 +117,7 @@ function CamposPuertaLateral({ puerta, cambiar, errores }: {
         onChange={(v) => cambiar(v ? puerta ?? {} : undefined)} />
       <div className="rem-span-4" hidden={!puerta}>
         {puerta && (
-          <div className="rem-rejilla rem-rejilla-4" role="group" aria-label="Medidas y cierre de la puerta lateral">
+          <div className="rem-rejilla rem-rejilla-3" role="group" aria-label="Medidas y cierre de la puerta lateral">
             <CampoSelect name="puertaLateral.lado" label="Lado visto desde atrás" value={puerta.lado ?? ''}
               opciones={[{ value: 'derecho', label: 'Derecho (cuneta)' }, { value: 'izquierdo', label: 'Izquierdo' }]}
               sinElegir="Elige el lado" error={errores['puertaLateral.lado']}

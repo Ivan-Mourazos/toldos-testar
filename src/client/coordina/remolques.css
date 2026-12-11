@@ -492,7 +492,6 @@
 /* El rótulo del alto cambia al acortar el delantero. Reserva sus dos líneas. */
 .rem-medidas-principales { grid-template-rows: minmax(30px, auto) auto auto; }
 .rem-contorno > small { color: var(--text-muted); font-size: 11px; line-height: 1.35; }
-.rem-contorno-origen { white-space: nowrap; }
 .rem-contorno :is(.rem-enlace, .rem-error) { display: block; }
 .rem-enlace {
   background: none;
