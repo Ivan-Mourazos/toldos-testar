@@ -1,5 +1,5 @@
 import { errorChaflanConAguas, esquinaChaflan } from "../../remolques/geometry/chaflan.ts";
-import React, { useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import type { AskForConfirmation } from '../components/NotificationCenter';
 import { aguasLongitudinales, CONTORNO_LONGITUDINAL_PENDIENTE, contornoAutomatico, solapeSoldadura, type LonaInput } from '../../remolques/calc/lona.ts';
 import type { Material } from '../../remolques/calc/materiales-seed.ts';
@@ -12,6 +12,8 @@ import { ObservationLines } from '../components/ObservationLines';
 import { avanzarConIntro } from '../avanzarConIntro';
 import { MODOS_OLLAOS, opcionesConEtiqueta } from './opciones';
 import { AvisoOllaosAdaptados } from './AvisoOllaosAdaptados';
+import { InputDecimal } from './InputDecimal';
+import { DialogoOllaos } from './Resultados';
 import { conAguasDelPedido, sinAltoDelPedido } from '../../remolques/calc/alto-sin-aguas.ts';
 import {
   AVISO_VELCRO_PUERTA, CIERRES_PUERTA_LATERAL, esCierrePuertaLateral, medidasSolapasPuerta,
@@ -22,6 +24,60 @@ import {
 // web de remolques (`FormularioLona.tsx`). Sin «Realizado por»: lo pone «Soy» al crear la línea.
 
 const fmt = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+
+function Contorno({ name, label, escrito, valor, faltaDato, error, anchoDoble = false, onChange, onCalcular }: {
+  name: string; label: string; escrito: boolean; valor: number; faltaDato: string | null;
+  error?: string; anchoDoble?: boolean; onChange: (v: number) => void; onCalcular: () => void;
+}) {
+  const [editar, setEditar] = useState(false);
+  const foco = useRef<'campo' | 'boton' | null>(null);
+  const id = useId();
+  const manual = editar || escrito;
+  const accion = manual ? 'Volver al cálculo' : 'Escribir a mano';
+
+  return (
+    <div className={`${manual ? 'form-campo' : 'dato-calculado'} rem-contorno${anchoDoble ? ' rem-span-2' : ''}`}>
+      <span id={id}>{label}</span>
+      {manual ? (
+        <InputDecimal
+          ref={(campo) => {
+            if (campo && foco.current === 'campo') {
+              foco.current = null;
+              campo.focus();
+            }
+          }}
+          name={name}
+          data-campo={name}
+          aria-labelledby={id}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-error` : undefined}
+          value={escrito ? valor || undefined : undefined}
+          onValor={(v) => onChange(v ?? 0)}
+        />
+      ) : <output aria-labelledby={id}>{valor > 0 ? fmt(valor) : '—'}</output>}
+      <small>
+        {manual ? 'Escrito a mano' : faltaDato ? `Introduce el ${faltaDato} para calcularlo`
+          : valor > 0 ? <span className="rem-contorno-origen">Calculado por la web</span>
+          : 'Completa las medidas para calcularlo'}
+        {error && <span id={`${id}-error`} className="rem-error">{error}</span>}
+        <button type="button" className="rem-enlace" aria-label={`${accion} · ${label}`}
+          ref={(boton) => {
+            if (boton && !manual && foco.current === 'boton') {
+              foco.current = null;
+              boton.focus();
+            }
+          }}
+          onClick={() => {
+            foco.current = manual ? 'boton' : 'campo';
+            setEditar(!manual);
+            if (manual) onCalcular();
+          }}>
+          {accion}
+        </button>
+      </small>
+    </div>
+  );
+}
 
 /** Cliente que pide el alto sin aguas (AR2605676): de dónde sale el alto, o que faltan las aguas. */
 function AvisoAltoSinAguas({ input }: { input: LonaInput }) {
@@ -61,7 +117,7 @@ function CamposPuertaLateral({ puerta, cambiar, errores }: {
         onChange={(v) => cambiar(v ? puerta ?? {} : undefined)} />
       <div className="rem-span-4" hidden={!puerta}>
         {puerta && (
-          <div className="rem-rejilla rem-rejilla-3" role="group" aria-label="Medidas y cierre de la puerta lateral">
+          <div className="rem-rejilla rem-rejilla-4" role="group" aria-label="Medidas y cierre de la puerta lateral">
             <CampoSelect name="puertaLateral.lado" label="Lado visto desde atrás" value={puerta.lado ?? ''}
               opciones={[{ value: 'derecho', label: 'Derecho (cuneta)' }, { value: 'izquierdo', label: 'Izquierdo' }]}
               sinElegir="Elige el lado" error={errores['puertaLateral.lado']}
@@ -182,23 +238,6 @@ export function FormularioLona({ input, materiales, params, errores = {}, metros
       message: 'Se borran los radios y las aristas quedan vivas.',
     }, () => { setRadiosPedidosEn(''); onChange(sinRadios(input)); });
   };
-  // Debajo del contorno: si no está escrito, que es el calculado; si está escrito y es otro, volver al calculado
-  // (se vacía el campo y la web vuelve a calcularlo sola).
-  const botonCalculado = (escrito: boolean, visible: number, calculado: number | null, volver: () => void) => (
-    faltaDato ? (
-      <small className="rem-aviso-campo">Introduce el {faltaDato} para calcularlo</small>
-    ) : !escrito ? (
-      calculado != null ? <small className="rem-nota-campo">Calculado por la web</small> : null
-    ) : calculado != null && Math.abs(visible - calculado) > 0.05 ? (
-      <>
-        <small className="rem-nota-campo">Escrito a mano</small>
-        <button type="button" className="rem-enlace" onClick={volver}>
-          Usar calculado: {fmt(calculado)}
-        </button>
-      </>
-    ) : null
-  );
-
   return (
     // El onBlur de React es focusout, que sí burbujea: un solo manejador cubre todos los campos
     // leyendo el data-campo que ya llevan. Así los avisos salen al salir del campo, no al teclear.
@@ -206,7 +245,8 @@ export function FormularioLona({ input, materiales, params, errores = {}, metros
       className="rem-form"
       onKeyDown={avanzarConIntro}
       onBlur={(evento) => {
-        const campo = (evento.target as HTMLElement).dataset.campo;
+        const destino = evento.target as HTMLElement;
+        const campo = destino.dataset.campo ?? destino.closest<HTMLElement>('[data-campo-grupo]')?.dataset.campoGrupo;
         if (campo) onCampoTocado?.(campo);
       }}
     >
@@ -278,13 +318,11 @@ export function FormularioLona({ input, materiales, params, errores = {}, metros
           metrosTela={metrosTela} ofsPedido={ofsPedido} onChange={(v) => set('material', v)} />
       </PasoFormulario>
 
-      {/* Las dos recogidas se reparten el ancho que deja el Sí / No; un nombre largo («Puentes Hijos de
-          Pedro López») pasa a dos renglones en vez de cortarse. */}
-      <PasoFormulario numero={2} titulo="Recogidas" columnas="recogidas">
-        <CampoSelect name="recogeDelante" delCliente={dc('recogeDelante')} label="Delante" value={input.recogeDelante} opciones={RECOGIDAS}
+      <PasoFormulario numero={2} titulo="Recogidas" columnas={4}>
+        <CampoSelect name="recogeDelante" span={2} delCliente={dc('recogeDelante')} label="Delante" value={input.recogeDelante} opciones={RECOGIDAS}
           sinElegir="Elige la recogida" error={errores.recogeDelante}
           onChange={(v) => set('recogeDelante', v)} />
-        <CampoSelect name="recogeAtras" delCliente={dc('recogeAtras')} label="Atrás" value={input.recogeAtras} opciones={RECOGIDAS}
+        <CampoSelect name="recogeAtras" span={2} delCliente={dc('recogeAtras')} label="Atrás" value={input.recogeAtras} opciones={RECOGIDAS}
           sinElegir="Elige la recogida" error={errores.recogeAtras}
           onChange={(v) => set('recogeAtras', v)} />
         <CampoSiNo name="bastillaEnfundar" delCliente={dc('bastillaEnfundar')} label="Bastilla enfundar" error={errores.bastillaEnfundar}
@@ -292,24 +330,24 @@ export function FormularioLona({ input, materiales, params, errores = {}, metros
       </PasoFormulario>
 
       <PasoFormulario numero={3} titulo="Medidas · cm" columnas={4}>
-        <CampoNum name="largo" error={errores.largo} label="Largo" value={input.largo} onChange={(v) => set('largo', v)} />
-        <CampoNum name="ancho" error={errores.ancho} label="Ancho" value={input.ancho}
-          onChange={(v) => onChange(conMedidaDelante(input, 'ancho', v, verDetras))} />
-        <CampoNum name="altoDelante" error={errores.altoDelante} label={longitudinal ? 'Alto centro' : input.delanteraPorArriba ? 'Alto laterales (hasta abajo)' : 'Alto delante'} value={input.altoDelante}
-          onChange={(v) => onChange(conMedidaDelante(sinAltoDelPedido(input), 'altoDelante', v, verDetras))} />
-        {!longitudinal && <div className="rem-contorno">
-          <CampoNum name="contorno" error={errores.contorno} label="Contorno" value={contornoVisible}
-            onChange={(v) => onChange({ ...input, contorno: v, contornoScad: undefined })} />
-          {botonCalculado(contornoEscrito, contornoVisible, contornoExacto,
-            () => onChange({ ...input, contorno: undefined, contornoScad: undefined }))}
-        </div>}
+        <div className="rem-fila rem-medidas-principales rem-span-4">
+          <CampoNum name="largo" error={errores.largo} label="Largo" value={input.largo} onChange={(v) => set('largo', v)} />
+          <CampoNum name="ancho" error={errores.ancho} label="Ancho" value={input.ancho}
+            onChange={(v) => onChange(conMedidaDelante(input, 'ancho', v, verDetras))} />
+          <CampoNum name="altoDelante" error={errores.altoDelante} label={longitudinal ? 'Alto centro' : input.delanteraPorArriba ? 'Alto laterales (hasta abajo)' : 'Alto delante'} value={input.altoDelante}
+            onChange={(v) => onChange(conMedidaDelante(sinAltoDelPedido(input), 'altoDelante', v, verDetras))} />
+          {!longitudinal && <Contorno name="contorno" label="Contorno" error={errores.contorno}
+            escrito={contornoEscrito} valor={contornoVisible} faltaDato={faltaDato}
+            onChange={(v) => onChange({ ...input, contorno: v, contornoScad: undefined })}
+            onCalcular={() => onChange({ ...input, contorno: undefined, contornoScad: undefined })} />}
+        </div>
         {input.altoSinAguas && <AvisoAltoSinAguas input={input} />}
         {longitudinal && <p className="rem-nota rem-span-4">Delantero y trasero rectangulares. Con el mismo alto en ambos extremos: alto centro menos aguas.</p>}
-        <div className={`${input.delanteraPorArriba ? 'rem-banda' : 'rem-fila'} rem-span-4`}>
-          <CampoSiNo name="delanteraPorArriba" label="Delantera a la línea por arriba" value={input.delanteraPorArriba ?? false}
+        <div className="rem-fila rem-span-4">
+          <CampoSiNo name="delanteraPorArriba" span={2} label="Delantera a la línea por arriba" value={input.delanteraPorArriba ?? false}
             onChange={(v) => onChange({ ...input, delanteraPorArriba: v || undefined, ...(v ? {} : { delanteraRecorte: undefined }) })} />
           {input.delanteraPorArriba && <>
-            <CampoNum name="delanteraRecorte" label="Acortar delantero por abajo" error={errores.delanteraRecorte}
+            <CampoNum name="delanteraRecorte" span={2} label="Acortar delantero por abajo" error={errores.delanteraRecorte}
               value={input.delanteraRecorte ?? 0} onChange={(v) => set('delanteraRecorte', v)} />
             {/* AR2605589: se metió el alto del delantero (80) como alto y salió todo a 80, contorno incluido.
                 El alto de arriba es el de los laterales; aquí, lo que se queda el delantero. */}
@@ -321,31 +359,38 @@ export function FormularioLona({ input, materiales, params, errores = {}, metros
           </>}
         </div>
         {/* Remolque más ancho (o más alto) detrás: sus medidas de detrás, con el contorno de esa
-            punta, porque el paño contorno se corta en trapecio (CAD de Iván, 30/09/2026). La caja solo
-            sale con ellas: el Sí / No suelto no necesita marco. */}
-        <div className={`${verDetras ? 'rem-banda' : 'rem-fila'} rem-span-4`}>
-          <CampoSiNo name="detrasDistinto" label="Detrás distinto" value={verDetras} onChange={cambiarDetras} />
+            punta, porque el paño contorno se corta en trapecio (CAD de Iván, 30/09/2026). */}
+        <div className="rem-fila rem-span-4">
+          <CampoSiNo name="detrasDistinto" span={2} label="Detrás distinto" value={verDetras} onChange={cambiarDetras} />
           {verDetras && (
             <>
               <CampoNum name="anchoAtras" delCliente={dc('anchoAtras')} label="Ancho detrás" value={input.anchoAtras ?? 0} onChange={(v) => set('anchoAtras', v)} />
               <CampoNum name="altoAtras" label="Alto detrás" value={input.altoAtras} onChange={(v) => onChange({ ...sinAltoDelPedido(input), altoAtras: v })} />
               {/* El alto de detrás solo del paño trasero, a la línea por arriba (AR2605158, Iván 20/10/2026):
                   el contorno no cambia y no hace falta su medida de detrás. */}
-              <CampoSiNo name="traseraPorArriba" label="Trasera a la línea por arriba" value={input.traseraPorArriba ?? false}
-                onChange={(v) => onChange({ ...input, traseraPorArriba: v || undefined, ...(v ? { contornoAtras: undefined } : {}) })} />
+              <CampoSiNo name="traseraPorArriba" span={2} label="Trasera a la línea por arriba" value={input.traseraPorArriba ?? false}
+                onChange={(v) => {
+                  setDetrasPedido(true);
+                  onChange({ ...input, traseraPorArriba: v || undefined, ...(v ? { contornoAtras: undefined } : {}) });
+                }} />
+              {!input.traseraPorArriba && !longitudinal && (
+                <Contorno anchoDoble name="contornoAtras" label="Contorno detrás" error={errores.contornoAtras}
+                  escrito={contornoAtrasEscrito} valor={contornoAtrasVisible} faltaDato={faltaDato}
+                  onChange={(v) => {
+                    setDetrasPedido(true);
+                    set('contornoAtras', v);
+                  }}
+                  onCalcular={() => {
+                    setDetrasPedido(true);
+                    set('contornoAtras', undefined);
+                  }} />
+              )}
               {/* AR2605589 (Iván, 09/12/2026): delantera y laterales a la línea con 80 y la trasera 17 más abajo:
                   alto 80, alto detrás 97 y a la línea por arriba. La nota dice qué sale. */}
               {input.traseraPorArriba && input.altoDelante > 0 && input.altoAtras > 0 && input.altoAtras !== input.altoDelante && (
                 <p className="rem-nota rem-span-4">
                   {`Paño trasero de ${input.altoAtras.toLocaleString('es-ES')} de alto, ${Math.abs(input.altoAtras - input.altoDelante).toLocaleString('es-ES')} cm más ${input.altoAtras > input.altoDelante ? 'largo' : 'corto'} por abajo; delantero, laterales y contorno de ${input.altoDelante.toLocaleString('es-ES')}.`}
                 </p>
-              )}
-              {!input.traseraPorArriba && !longitudinal && (
-                <div className="rem-contorno">
-                  <CampoNum name="contornoAtras" error={errores.contornoAtras} label="Contorno detrás"
-                    value={contornoAtrasVisible} onChange={(v) => set('contornoAtras', v)} />
-                  {botonCalculado(contornoAtrasEscrito, contornoAtrasVisible, contornoAtrasExacto, () => set('contornoAtras', undefined))}
-                </div>
               )}
             </>
           )}
@@ -380,9 +425,9 @@ export function FormularioLona({ input, materiales, params, errores = {}, metros
                   value={input.primerOllao ?? DEFAULT_PARAMS.primerOllao} onChange={(v) => set('primerOllao', v)} />
               )}
             </>
-          ) : input.modoOllaos === 'SIN OLLAOS' ? null : (
-            <p className="rem-nota rem-span-2">Introduce las posiciones exactas en el apartado de ollaos del resultado.</p>
-          )}
+          ) : input.modoOllaos === 'SEGUN SE INDICA' ? (
+            <DialogoOllaos reparto={input.ollaosManuales} error={errores.ollaosManuales} onChange={(v) => set('ollaosManuales', v)} />
+          ) : null}
         </div>
         {/* La ventana, sus dos medidas y la rotulación en una sola fila. */}
         <CampoSiNo name="ventana" delCliente={dc('ventana')} label="Ventana" error={errores.ventana}

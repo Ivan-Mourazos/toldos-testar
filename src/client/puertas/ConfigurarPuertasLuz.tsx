@@ -149,7 +149,7 @@ export function ConfigurarPuertasLuz({ p, cambiar, corte, derecha, letra, vistas
         </div>
 
         {activa === 'medidas' && <>
-          <div className="puerta-campos">
+          <div className="puerta-campos form-rejilla">
             {texto('OF de puerta', 'of', true)}
             <Numero titulo="Cantidad de puertas iguales" unidad="cantidad" valor={p.cantidad} cambiar={cantidad => patch({ cantidad })} />
             <SelectField label="Tipo de puerta" value={tipoDePuerta(p).id} options={ficha.tipos.map(t => t.id)}
@@ -169,7 +169,7 @@ export function ConfigurarPuertasLuz({ p, cambiar, corte, derecha, letra, vistas
           {esTransp ? (
             <fieldset>
               <legend>Tramos transparentes y tiras laterales</legend>
-              <div className="puerta-campos">
+              <div className="puerta-campos form-rejilla">
                 <div className="puerta-saco-util">
                   <Numero titulo="Margen lateral de lona (mm)" valor={margen} cambiar={margenLateral => setLuz({ margenLateral })} />
                   <div className="puerta-saco-rapido" role="group" aria-label="Márgenes habituales">
@@ -188,7 +188,7 @@ export function ConfigurarPuertasLuz({ p, cambiar, corte, derecha, letra, vistas
                   : 'Indica un frente mayor que el doble del margen lateral.'}
               </p>
               {tramosTransp.map((h, i) => (
-                <div className="puerta-campos" key={i}>
+                <div className="puerta-campos form-rejilla zona-interna puerta-tramo-transparente" key={i}>
                   <Numero titulo={`Alto de corte tramo ${i + 1} (mm)`} valor={h} cambiar={v => setLuz({ tramosTransparentes: tramosTransp.map((x, j) => (j === i ? v : x)) })} />
                   <button type="button" className="ghost-button" disabled={tramosTransp.length <= 1}
                     onClick={() => setLuz({ tramosTransparentes: tramosTransp.filter((_, j) => j !== i) })}>Quitar tramo {i + 1}</button>
@@ -206,7 +206,7 @@ export function ConfigurarPuertasLuz({ p, cambiar, corte, derecha, letra, vistas
                   onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) aplicarCadena(); }} />
                 <small>{cadenaAviso || 'Rellena pie (desde el bajo del faldón), pasos y cabecera de una vez en mm.'}</small>
               </label>
-              <div className="puerta-campos">
+              <div className="puerta-campos form-rejilla">
                 <Numero titulo="Pie hasta primer eje (mm)" valor={p.apilable.pie || null} cambiar={pie => actualizarCadena({ pie })} />
                 <Numero titulo="Cabecera hasta último eje (mm)" valor={p.apilable.cabecera || null} cambiar={cabecera => actualizarCadena({ cabecera })} />
                 <Numero titulo="Bolsillo superior (mm)" valor={p.apilable.bolsillo} cambiar={bolsillo => actualizarCadena({ bolsillo })} />
@@ -225,7 +225,7 @@ export function ConfigurarPuertasLuz({ p, cambiar, corte, derecha, letra, vistas
 
             <fieldset>
               <legend>Entradas de tubo y cintas · {p.entradas.length} E.T. (sin muescas laterales)</legend>
-              <div className="puerta-campos">
+              <div className="puerta-campos form-rejilla">
                 <Numero titulo="Ancho de corte E.T. (mm)" valor={pl.anchoEt} cambiar={anchoEt => patch({
                   puertasluz: { ...pl, anchoEt },
                   entradas: p.entradas.map(e => ({ ...e, alto: anchoEt, huecos: conCintas(e) ? huecosCintasPuertasLuz(e.huecos.map(h => h.x), anchoEt, anchoCinta, altoCinta) : [] })),
@@ -249,7 +249,7 @@ export function ConfigurarPuertasLuz({ p, cambiar, corte, derecha, letra, vistas
                 </label>
               </div>
               {p.entradas.map((e, i) => (
-                <div className="puerta-campos puerta-tubo-fila" key={i}>
+                <div className="puerta-campos form-rejilla puerta-tubo-fila" key={i}>
                   <span className="puerta-tubo-nombre">Tubo {i + 1} · eje a {num(e.altura)} mm</span>
                   <Numero titulo={`Alto E.T. ${i + 1} (mm)`} valor={e.alto} cambiar={alto => patch({
                     entradas: p.entradas.map((x, j) => (j === i ? { ...x, alto, huecos: conCintas(x) ? huecosCintasPuertasLuz(x.huecos.map(h => h.x), alto, anchoCinta, altoCinta) : [] } : x)),
@@ -269,7 +269,7 @@ export function ConfigurarPuertasLuz({ p, cambiar, corte, derecha, letra, vistas
               <SegmentedField label="Remate superior" value={pl.cabecera === 'bd' ? 'BD 4,5 (+45 mm)' : 'Varilla negra 4,5 (+35 mm)'}
                 options={['Varilla negra 4,5 (+35 mm)', 'BD 4,5 (+45 mm)']}
                 onChange={v => setLuz({ cabecera: v.startsWith('BD') ? 'bd' : 'varilla' })} />
-              <div className="puerta-campos">
+              <div className="puerta-campos form-rejilla">
                 <label className="field puerta-campo puerta-campo-ancho">
                   <span>Tramos de las E.T., de abajo arriba (mm)</span>
                   <input aria-label="Tramos de las E.T." value={tramosTxt} placeholder="995 1005"
@@ -282,7 +282,7 @@ export function ConfigurarPuertasLuz({ p, cambiar, corte, derecha, letra, vistas
                 })} />
               </div>
               {p.entradas.map((e, i) => (
-                <div className="puerta-campos" key={i}>
+                <div className="puerta-campos form-rejilla" key={i}>
                   <Numero titulo={`Eje tubo ${i + 1} (mm)`} valor={e.altura} cambiar={altura => patch({ entradas: p.entradas.map((x, j) => (j === i ? { ...x, altura } : x)) })} />
                   <Numero titulo={`Alto E.T. ${i + 1} (mm)`} valor={e.alto} cambiar={alto => patch({ entradas: p.entradas.map((x, j) => (j === i ? { ...x, alto } : x)) })} />
                   <button type="button" className="ghost-button" onClick={() => patch({ entradas: p.entradas.filter((_, j) => j !== i) })}>Quitar E.T. {i + 1}</button>
@@ -298,7 +298,7 @@ export function ConfigurarPuertasLuz({ p, cambiar, corte, derecha, letra, vistas
         {activa === 'faldon' && <>
           <fieldset>
             <legend>Faldón exterior (doble capa)</legend>
-            <div className="puerta-campos">
+            <div className="puerta-campos form-rejilla">
               <div className="puerta-saco-util">
                 <Numero titulo="Alto visible del faldón (mm)" valor={pl.altoFaldon} cambiar={altoFaldon => setLuz({ altoFaldon })} />
                 <div className="puerta-saco-rapido" role="group" aria-label="Altos de faldón habituales">
@@ -320,7 +320,7 @@ export function ConfigurarPuertasLuz({ p, cambiar, corte, derecha, letra, vistas
                 Tubo dentro del faldón (el croquis lo marca en la franja rayada)
               </label>
               {pl.bajoEt > 0 && (
-                <div className="puerta-campos">
+                <div className="puerta-campos form-rejilla">
                   <Numero titulo="Bajada de la E.T. bajo el faldón (mm)" valor={pl.bajoEt} cambiar={bajoEt => setLuz({ bajoEt })} />
                 </div>
               )}
@@ -338,7 +338,7 @@ export function ConfigurarPuertasLuz({ p, cambiar, corte, derecha, letra, vistas
             <legend>Saco contrapeso interior para arena (220 mm)</legend>
             <label className="puerta-casilla"><input type="checkbox" checked={pl.sacoArena} onChange={e => setLuz({ sacoArena: e.target.checked })} />Incluir saco interior para rellenar de arena</label>
             {pl.sacoArena && (
-              <div className="puerta-campos">
+              <div className="puerta-campos form-rejilla">
                 <Numero titulo="Descuento ancho sobre frente (mm)" valor={pl.descuentoSacoArena} cambiar={descuentoSacoArena => setLuz({ descuentoSacoArena })} />
                 <Numero titulo="Marca soldadura superior (mm)" valor={pl.soldaduraSacoArena} cambiar={soldaduraSacoArena => setLuz({ soldaduraSacoArena })} />
                 <label className="field puerta-campo">
@@ -358,7 +358,7 @@ export function ConfigurarPuertasLuz({ p, cambiar, corte, derecha, letra, vistas
         {activa === 'otros' && <>
           <fieldset>
             <legend>Materiales y rollos</legend>
-            <div className="puerta-campos">
+            <div className="puerta-campos form-rejilla">
               {texto('Material de lona', 'material')}
               <Numero titulo="Rollo de lona (mm)" valor={p.rollo} cambiar={rollo => patch({ rollo })} />
               <Numero titulo="Rollo transparente (mm)" valor={p.rolloCristal} cambiar={rolloCristal => patch({ rolloCristal })} />

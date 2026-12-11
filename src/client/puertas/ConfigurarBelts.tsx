@@ -142,7 +142,7 @@ export function ConfigurarBelts({ p, cambiar, corte, derecha, letra, vistas }: {
         </div>
 
         {tab === 'medidas' && <>
-          <div className="puerta-campos">
+          <div className="puerta-campos form-rejilla">
             {texto('OF de puerta', 'of', true)}
             <Numero titulo="Cantidad de puertas iguales" unidad="cantidad" valor={p.cantidad} cambiar={cantidad => patch({ cantidad })} />
             <SelectField label="Tipo de puerta" value={tipoDePuerta(p).id} options={ficha.tipos.map(t => t.id)}
@@ -165,7 +165,7 @@ export function ConfigurarBelts({ p, cambiar, corte, derecha, letra, vistas }: {
                   onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) aplicarCadena(); }} />
                 <small>{cadenaAviso || 'Rellena pie, pasos entre tubos y cabecera de una vez, en mm.'}</small>
               </label>
-              <div className="puerta-campos">
+              <div className="puerta-campos form-rejilla">
                 <Numero titulo="Pie hasta primer eje (mm)" valor={p.apilable.pie || null} cambiar={pie => actualizarCadena({ pie })} />
                 <Numero titulo="Cabecera hasta último eje (mm)" valor={p.apilable.cabecera || null} cambiar={cabecera => actualizarCadena({ cabecera })} />
                 <Numero titulo="Bolsillo superior (mm)" valor={p.apilable.bolsillo} cambiar={bolsillo => actualizarCadena({ bolsillo })} />
@@ -184,7 +184,7 @@ export function ConfigurarBelts({ p, cambiar, corte, derecha, letra, vistas }: {
 
             <fieldset>
               <legend>Entradas de tubo y cintas · {p.entradas.length} E.T. (sin muescas laterales)</legend>
-              <div className="puerta-campos">
+              <div className="puerta-campos form-rejilla">
                 <Numero titulo="Ancho de corte E.T. por defecto (mm)" valor={b.anchoEt} cambiar={anchoEt => {
                   patch({ belts: { ...b, anchoEt }, entradas: p.entradas.map(e => ({ ...e, alto: anchoEt, huecos: conCintas(e) ? huecosCintasBelts(e.huecos.map(h => h.x), anchoEt, anchoCinta, altoCinta) : [] })) });
                 }} />
@@ -203,7 +203,7 @@ export function ConfigurarBelts({ p, cambiar, corte, derecha, letra, vistas }: {
                 </label>
               </div>
               {p.entradas.map((e, i) => (
-                <div className="puerta-campos puerta-tubo-fila" key={i}>
+                <div className="puerta-campos form-rejilla puerta-tubo-fila" key={i}>
                   <span className="puerta-tubo-nombre">Tubo {i + 1} · eje a {num(e.altura)} mm</span>
                   <Numero titulo={`Alto E.T. ${i + 1} (mm)`} valor={e.alto} cambiar={alto => patch({
                     entradas: p.entradas.map((x, j) => (j === i ? { ...x, alto, huecos: conCintas(x) ? huecosCintasBelts(x.huecos.map(h => h.x), alto, anchoCinta, altoCinta) : [] } : x)),
@@ -220,7 +220,7 @@ export function ConfigurarBelts({ p, cambiar, corte, derecha, letra, vistas }: {
           </> : <>
             <fieldset>
               <legend>Entradas de tubo · {p.entradas.length} E.T.</legend>
-              <div className="puerta-campos">
+              <div className="puerta-campos form-rejilla">
                 <label className="field puerta-campo puerta-campo-ancho">
                   <span>Tramos de las E.T., de abajo arriba (mm)</span>
                   <input aria-label="Tramos de las E.T." value={tramosTxt} placeholder="1050 450 450 1260 1000"
@@ -239,7 +239,7 @@ export function ConfigurarBelts({ p, cambiar, corte, derecha, letra, vistas }: {
               <label className="puerta-casilla"><input type="checkbox" checked={Boolean(b.pisarEt1cm)} onChange={e => setBelts({ pisarEt1cm: e.target.checked })} />Nota de taller «DE ESTE LADO PISAR LAS E.T. 1 CM»</label>
               <label className="puerta-casilla"><input type="checkbox" checked={Boolean(b.cierreVelcro)} onChange={e => setBelts({ cierreVelcro: e.target.checked })} />Cierre con velcro de 30 mm en las E.T.</label>
               {p.entradas.map((e, i) => (
-                <div className="puerta-campos" key={i}>
+                <div className="puerta-campos form-rejilla" key={i}>
                   <Numero titulo={`Eje tubo ${i + 1} (mm)`} valor={e.altura} cambiar={altura => patch({ entradas: p.entradas.map((x, j) => (j === i ? { ...x, altura } : x)) })} />
                   <Numero titulo={`Alto E.T. ${i + 1} (mm)`} valor={e.alto} cambiar={alto => patch({ entradas: p.entradas.map((x, j) => (j === i ? { ...x, alto } : x)) })} />
                   <button type="button" className="ghost-button" onClick={() => patch({ entradas: p.entradas.filter((_, j) => j !== i) })}>Quitar E.T. {i + 1}</button>
@@ -259,13 +259,13 @@ export function ConfigurarBelts({ p, cambiar, corte, derecha, letra, vistas }: {
                 patch({ ventanas: [], enrollable: { ...p.enrollable, ventanasPequenas: v === 'Ventanas pequeñas', sinVentanal: v === 'Puerta ciega', empates: [] } });
               }} />
               {!panoContinuoEnrollable(p) && <>
-                <div className="puerta-campos">
+                <div className="puerta-campos form-rejilla">
                   <Numero titulo="T · desde arriba al eje (mm)" valor={p.enrollable.T || null} cambiar={T => patch({ enrollable: { ...p.enrollable, T } })} />
                   <Numero titulo="D · entre ejes del ventanal (mm)" valor={p.enrollable.D} cambiar={D => patch({ enrollable: { ...p.enrollable, D } })} />
                   <Numero titulo="Margen lateral m (mm)" valor={p.enrollable.margen || null} cambiar={margen => patch({ enrollable: { ...p.enrollable, margen } })} />
                 </div>
                 {(p.enrollable.ventanales ?? []).map((v, i) => (
-                  <div className="puerta-campos" key={i}>
+                  <div className="puerta-campos form-rejilla" key={i}>
                     <Numero titulo={`D ventanal ${i + 2} (mm)`} valor={v.D} cambiar={D => patch({ enrollable: { ...p.enrollable, ventanales: p.enrollable.ventanales!.map((x, j) => (j === i ? { ...x, D } : x)) } })} />
                     <Numero titulo={`Margen ventanal ${i + 2} (mm)`} valor={v.margen} cambiar={margen => patch({ enrollable: { ...p.enrollable, ventanales: p.enrollable.ventanales!.map((x, j) => (j === i ? { ...x, margen } : x)) } })} />
                     <button type="button" className="ghost-button" onClick={() => patch({ enrollable: { ...p.enrollable, ventanales: p.enrollable.ventanales!.filter((_, j) => j !== i) } })}>Quitar ventanal {i + 2}</button>
@@ -289,7 +289,7 @@ export function ConfigurarBelts({ p, cambiar, corte, derecha, letra, vistas }: {
           )}
           <fieldset>
             <legend>E.T. inferior integrada en el paño</legend>
-            <div className="puerta-campos">
+            <div className="puerta-campos form-rejilla">
               <div className="puerta-saco-util">
                 <Numero titulo="Bajada bajo puerta (mm)" valor={b.bajoEt} cambiar={bajoEt => setBelts({ bajoEt, marcaBajoEt: bajoEt * 2 })} />
                 <div className="puerta-saco-rapido" role="group" aria-label="Bajada según tubo inferior">
@@ -309,7 +309,7 @@ export function ConfigurarBelts({ p, cambiar, corte, derecha, letra, vistas }: {
           </fieldset>
           <fieldset>
             <legend>Saco exterior rectangular (sin pestaña)</legend>
-            <div className="puerta-campos">
+            <div className="puerta-campos form-rejilla">
               <div className="puerta-saco-util">
                 <Numero titulo="Alto de corte del saco (mm)" valor={b.altoSaco} cambiar={altoSaco => setBelts({ altoSaco })} />
                 <div className="puerta-saco-rapido" role="group" aria-label="Altos de saco habituales">
@@ -328,7 +328,7 @@ export function ConfigurarBelts({ p, cambiar, corte, derecha, letra, vistas }: {
         {tab === 'otros' && <>
           <fieldset>
             <legend>Materiales y rollos</legend>
-            <div className="puerta-campos">
+            <div className="puerta-campos form-rejilla">
               {texto('Material de lona', 'material')}
               <Numero titulo="Rollo de lona (mm)" valor={p.rollo} cambiar={rollo => patch({ rollo })} />
               <Numero titulo="Rollo transparente (mm)" valor={p.rolloCristal} cambiar={rolloCristal => patch({ rolloCristal })} />

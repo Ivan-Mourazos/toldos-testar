@@ -70,26 +70,28 @@
   min-width: 0;
 }
 .buscador-campo > .orders-scope { justify-self: start; }
+.buscador-campo > .orders-scope.tira-3d {
+  box-sizing: border-box;
+  block-size: var(--control-height);
+}
+.buscador-campo > .orders-scope.tira-3d > button {
+  block-size: 100%;
+  min-block-size: 0;
+  padding-block: 0;
+}
+.app-shell .buscador-cabecera .orders-search input { block-size: var(--control-height); }
 .buscador-campo > input {
   font-size: 0.75rem;
   line-height: 1rem;
   padding: 0.375rem 0.625rem;
   width: 100%;
 }
-/* El rótulo de un filtro, como el de Pedidos (`text-[10px] font-semibold uppercase`). */
-.buscador-rotulo {
+/* La misma línea de rótulo para medidas, filtros segmentados y desplegables. */
+.app-shell .buscador-remolques :is(.buscador-rotulo, .select-field > span:first-child) {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.025em;
-  text-transform: uppercase;
-}
-/* Los desplegables traen su propio rótulo (`.field > span`): igual que los demás. */
-.buscador-campo > .select-field > span:first-child {
-  font-weight: 600;
-  letter-spacing: 0.025em;
-  line-height: normal;
-  text-transform: uppercase;
+  line-height: 1.25;
 }
 .buscador-fechas {
   display: grid;

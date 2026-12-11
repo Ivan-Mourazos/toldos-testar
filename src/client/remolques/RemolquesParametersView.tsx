@@ -26,7 +26,7 @@ const numeric = (value: number) => Number.isFinite(value) ? value : null;
 export function RemolquesParametersView({ parameters: p, onUpdate, onReset, disabled = false }: {
   parameters: CalcParams; onUpdate: (patch: Partial<CalcParams>) => void; onReset: () => void; disabled?: boolean;
 }) {
-  const scalarFields = (fields: ReadonlyArray<readonly [keyof CalcParams, string]>) => <div className="parameter-grid remolques-parameter-grid">
+  const scalarFields = (fields: ReadonlyArray<readonly [keyof CalcParams, string]>) => <div className="form-rejilla remolques-parametros-rejilla">
     {fields.map(([key, label]) => <NumberField key={key} label={label} value={numeric(p[key] as number)} step={0.5} onChange={(value) => onUpdate({ [key]: value ?? NaN })} />)}
   </div>;
   const general = p.clientesBaqueton.find((c) => c.nombre === 'GENERAL');
@@ -38,12 +38,12 @@ export function RemolquesParametersView({ parameters: p, onUpdate, onReset, disa
       </ParameterBand>
       <ParameterBand number="03" title="Recogidas" description="Medidas por tipo de recogida. La entrada NO es necesaria para los pedidos sin recogida.">
         <div className="remolques-parameter-rows">
-          {p.recogidas.map((row, i) => <section className="remolques-parameter-row bloque-3d-hundido" key={i} aria-label={`Recogida ${row.nombre || i + 1}`}>
+          {p.recogidas.map((row, i) => <section className="remolques-parameter-row zona-interna" key={i} aria-label={`Recogida ${row.nombre || i + 1}`}>
             <div className="remolques-parameter-row-heading">
-              {row.nombre === 'NO' ? <strong>No</strong> : <TextField label="Nombre de recogida" value={controlLabel(row.nombre)} onChange={(nombre) => onUpdate({ recogidas: p.recogidas.map((r, index) => index === i ? { ...r, nombre } : r) })} />}
+              {row.nombre === 'NO' ? <h4 className="form-seccion-titulo">No</h4> : <TextField label="Nombre de recogida" value={controlLabel(row.nombre)} onChange={(nombre) => onUpdate({ recogidas: p.recogidas.map((r, index) => index === i ? { ...r, nombre } : r) })} />}
               {row.nombre !== 'NO' && <button type="button" className="ghost-button" aria-label={`Quitar recogida ${row.nombre || i + 1}`} onClick={() => onUpdate({ recogidas: p.recogidas.filter((_, index) => index !== i) })}><Trash2 aria-hidden="true" />Quitar</button>}
             </div>
-            <div className="parameter-grid remolques-parameter-grid">
+            <div className="form-rejilla remolques-parametros-rejilla">
               {recogidaFields.map(([key, label]) => <NumberField key={key} label={label} value={numeric(row[key])} step={0.5} onChange={(value) => onUpdate({ recogidas: p.recogidas.map((r, index) => index === i ? { ...r, [key]: value ?? NaN } : r) })} />)}
             </div>
           </section>)}
@@ -52,8 +52,8 @@ export function RemolquesParametersView({ parameters: p, onUpdate, onReset, disa
       </ParameterBand>
       <ParameterBand number="04" title="Baquetón" description="Demasías comunes para costura y medida final.">{scalarFields(baquetonFields)}</ParameterBand>
       <ParameterBand number="05" title="Extras generales del baquetón" description="Para los baquetones sin cliente específico. Los extras de cada cliente están en su ficha, en Parámetros › Remolques › Clientes.">
-        {general && <section className="remolques-parameter-row bloque-3d-hundido" aria-label="Extras generales del baquetón">
-          <div className="parameter-grid remolques-parameter-grid">
+        {general && <section className="remolques-extras-generales" aria-label="Extras generales del baquetón">
+          <div className="form-rejilla remolques-parametros-rejilla">
             {clienteFields.map(([key, label]) => <NumberField key={key} label={label} value={numeric(general[key])} step={0.5} onChange={(value) => onUpdate({ clientesBaqueton: p.clientesBaqueton.map((r) => r.nombre === 'GENERAL' ? { ...r, [key]: value ?? NaN } : r) })} />)}
           </div>
           <label><span>Observaciones · una por línea</span><textarea rows={Math.max(2, general.observaciones.length)} value={general.observaciones.join('\n')} onChange={(e) => onUpdate({ clientesBaqueton: p.clientesBaqueton.map((r) => r.nombre === 'GENERAL' ? { ...r, observaciones: e.target.value.split('\n') } : r) })} /></label>

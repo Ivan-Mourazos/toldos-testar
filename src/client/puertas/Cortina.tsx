@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { FabricCombobox } from '../components/FabricCombobox';
 import { SelectField } from '../components/SelectField';
+import { SegmentedField } from '../components/SegmentedField';
 import { InputDecimal } from '../remolques/InputDecimal';
 import { formatearNumeroEs, leerNumeroEs } from '../remolques/numeroEs';
 import { datosBobinaCortina } from './bobinaCortina';
@@ -217,6 +218,7 @@ export function ConfigurarCortina({ p, cambiar, corte, derecha, vistas }: {
   p: Puerta; cambiar: (p: Puerta) => void; corte?: React.ReactNode; derecha: 'alzado' | 'corte'; vistas?: React.ReactNode;
 }) {
   const id = useId();
+  const [bordeAbierto, abrirBorde] = useState<LadoCortina | null>(null);
   const c = p.cortina ?? nuevaCortina(p.modelo === 'CORTINARIEL').cortina!;
   const lona = p.cortina ? p : { ...p, cortina: c };
   const r = calcularPuerta(lona), m = medidasCortina(lona);
@@ -236,7 +238,7 @@ export function ConfigurarCortina({ p, cambiar, corte, derecha, vistas }: {
         <header><h2>{c.conRiel ? 'Cortina con riel' : 'Cortina sin riel'}</h2><span>medidas en cm</span></header>
         <fieldset>
           <legend>Lona y medidas</legend>
-          <div className="puerta-campos">
+          <div className="puerta-campos form-rejilla">
             <div className="field puerta-campo"><label htmlFor={`${id}-of`}>OF</label>
               <input id={`${id}-of`} name="of" value={p.of} placeholder="SIN OF" spellCheck={false} onChange={e => set('of', e.target.value)} /></div>
             <Cm titulo="Lonas iguales" valor={p.cantidad || null} cambiar={v => set('cantidad', v ?? 0)} />
@@ -257,28 +259,42 @@ export function ConfigurarCortina({ p, cambiar, corte, derecha, vistas }: {
           <legend>Bordes (vista por el derecho)</legend>
           <table className="cortina-bordes">
             <thead><tr><th scope="col">Borde</th><th scope="col">Bastilla</th><th scope="col">cm</th><th scope="col">Lleva</th></tr></thead>
-            <tbody>{LADOS_CORTINA.map(lado => { const b = c.bordes[lado]; return <tr key={lado}>
+            <tbody>{LADOS_CORTINA.map(lado => {
+              const b = c.bordes[lado];
+              const desplegado = bordeAbierto === lado;
+              const fijacionesId = `${id}-fijaciones-${lado}`;
+              const resumen = b.lleva.map(f => FIJACIONES[f]).join(', ') || 'Elegir fijaciones';
+              return <React.Fragment key={lado}><tr>
               <th scope="row">{NOMBRE_LADO[lado]}</th>
               <td><select name={`bastilla-${lado}`} aria-label={`Bastilla ${NOMBRE_LADO[lado]}`} value={b.bastilla} onChange={e => setBorde(lado, cambiarBastilla(b, e.target.value as TipoBastilla, c.conRiel))}>
                 {Object.entries(BASTILLAS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
               <td><InputDecimal name={`medida-${lado}`} aria-label={`Medida de la bastilla ${NOMBRE_LADO[lado]} (cm)`} value={b.medida} onValor={v => setBorde(lado, { ...b, medida: v ?? 0 })} /></td>
-              <td><details><summary>{b.lleva.map(f => FIJACIONES[f]).join(', ') || 'Elegir fijaciones'}</summary>
+              <td><button type="button" className="ghost-button cortina-fijaciones-boton"
+                aria-expanded={desplegado} aria-controls={fijacionesId}
+                aria-label={`Fijaciones · ${NOMBRE_LADO[lado]} · ${resumen}`} title={resumen}
+                onClick={() => abrirBorde(desplegado ? null : lado)}>{resumen}</button></td>
+              </tr>
+              <tr hidden={!desplegado} className="cortina-fijaciones-fila"><td colSpan={4}>
+                <div id={fijacionesId} className="cortina-fijaciones" role="group" aria-label={`Fijaciones de ${NOMBRE_LADO[lado].toLowerCase()}`}>
                 {(Object.keys(FIJACIONES) as FijacionBorde[]).filter(f => f !== 'ruedas' || lado === 'arriba').map(f =>
                 <label key={f} className="puerta-casilla"><input type="checkbox" name={`${lado}-${f}`} checked={b.lleva.includes(f)}
-                  onChange={e => setBorde(lado, cambiarLleva(b, f, e.target.checked, c.conRiel))} />{FIJACIONES[f]}</label>)}</details></td>
-            </tr>; })}</tbody>
+                  onChange={e => setBorde(lado, cambiarLleva(b, f, e.target.checked, c.conRiel))} />{FIJACIONES[f]}</label>)}
+                </div>
+              </td></tr></React.Fragment>;
+            })}</tbody>
           </table>
         </fieldset>
         {c.bordes.arriba.lleva.includes('ruedas') && <fieldset>
           <legend>Ruedas</legend>
-          <div className="puerta-campos">
+          <div className="puerta-campos form-rejilla">
             <div className="field puerta-campo"><label htmlFor={`${id}-marca`}>Marca</label>
               <input id={`${id}-marca`} value={c.ruedas.marca} onChange={e => setC({ ruedas: { ...c.ruedas, marca: e.target.value.toUpperCase() } })} /></div>
             <Cm titulo="Cuántas" valor={c.ruedas.cantidad} cambiar={v => {
               const cantidad = Math.round(v ?? 0);
               if (cantidad <= 1000) setC({ ruedas: { ...c.ruedas, cantidad, posiciones: null } });
             }} />
-            <label className="puerta-casilla"><input type="checkbox" checked={c.ruedas.doble} onChange={e => setC({ ruedas: { ...c.ruedas, doble: e.target.checked } })} />Ruedas dobles</label>
+            <SegmentedField label="Ruedas dobles" value={c.ruedas.doble ? 'Sí' : 'No'} options={['No', 'Sí']}
+              onChange={v => setC({ ruedas: { ...c.ruedas, doble: v === 'Sí' } })} />
             <PosicionesRuedas key={ruedas.join('|')} valores={ruedas} ancho={m.ancho}
               cambiar={posiciones => setC({ ruedas: { ...c.ruedas, cantidad: posiciones?.length ?? c.ruedas.cantidad, posiciones } })} />
           </div>
@@ -287,7 +303,7 @@ export function ConfigurarCortina({ p, cambiar, corte, derecha, vistas }: {
         </fieldset>}
         {LADOS_CORTINA.filter(l => c.bordes[l].lleva.includes('ollaos') && c.bordes[l].ollaos).map(lado => { const b = c.bordes[lado], o = b.ollaos!; return <fieldset key={lado}>
           <legend>Ollaos · {NOMBRE_LADO[lado].toLowerCase()}</legend>
-          <div className="puerta-campos">
+          <div className="puerta-campos form-rejilla">
             <div className="field puerta-campo"><label htmlFor={`${id}-${lado}-modelo`}>Modelo</label>
               <input id={`${id}-${lado}-modelo`} value={o.modelo} onChange={e => setBorde(lado, { ...b, ollaos: { ...o, modelo: e.target.value.toUpperCase() } })} /></div>
             <Cm titulo="Del borde (cm)" valor={o.distancia} cambiar={v => setBorde(lado, { ...b, ollaos: { ...o, distancia: v ?? 0 } })} />
@@ -298,7 +314,7 @@ export function ConfigurarCortina({ p, cambiar, corte, derecha, vistas }: {
         </fieldset>; })}
         {LADOS_CORTINA.filter(l => c.bordes[l].lleva.includes('mordazas')).map(lado => { const b = c.bordes[lado], md = b.mordazas ?? { cantidad: null, largoCinta: REGLAS_CORTINA.largoCinta }; return <fieldset key={`m-${lado}`}>
           <legend>Cintas con mordaza · {NOMBRE_LADO[lado].toLowerCase()}</legend>
-          <div className="puerta-campos">
+          <div className="puerta-campos form-rejilla">
             <Cm titulo="Cuántas (vacío = una por ollao)" valor={md.cantidad} cambiar={v => setBorde(lado, { ...b, mordazas: { ...md, cantidad: v } })} />
             <Cm titulo="Largo de la cinta (cm)" valor={md.largoCinta} cambiar={v => setBorde(lado, { ...b, mordazas: { ...md, largoCinta: v ?? REGLAS_CORTINA.largoCinta } })} />
           </div>
@@ -306,7 +322,7 @@ export function ConfigurarCortina({ p, cambiar, corte, derecha, vistas }: {
         <fieldset>
           <legend>Material y notas</legend>
           <FabricCombobox label="Buscar bobina" value={c.bobina ?? ''} onChange={elegirBobina} onlyPvc soloReferencia enfocarAlMontar={false} />
-          <div className="puerta-campos">
+          <div className="puerta-campos form-rejilla">
             <div className="field puerta-campo"><label htmlFor={`${id}-material`}>Material</label>
               <input id={`${id}-material`} name="material" value={p.material}
                 onChange={e => cambiar({ ...lona, material: e.target.value, cortina: { ...c, bobina: undefined }, confirmada: false })} /></div>

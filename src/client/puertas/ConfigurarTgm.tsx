@@ -29,6 +29,7 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
   const deLaHoja = usaCotasCliente(p);
   const cliente = deLaHoja ? 'Puertas genéricas' : 'TGM';
   const ayudaCotas = useId();
+  const etiquetaDiametro = useId();
   const [pestana, setPestana] = useState<PestanaTgm>('medidas');
   const [borradorCotas, setBorradorCotas] = useState<string | null>(null);
   const [errorCotas, setErrorCotas] = useState('');
@@ -87,7 +88,7 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
         <header><h2>Datos de la puerta</h2><span>{cliente}</span></header>
         <div className="tira-3d puerta-pestanas" role="tablist" aria-label="Partes de la puerta">{PESTANAS_TGM.map(([k, nombre]) => <button type="button" role="tab" key={k}
           aria-selected={pestana === k} className={`pestana ${pestana === k ? 'pestana-activa' : ''}`} onClick={() => setPestana(k)}>{nombre}</button>)}</div>
-        {pestana === 'medidas' && <div className="puerta-campos">
+        {pestana === 'medidas' && <div className="puerta-campos form-rejilla">
           {texto('OF de puerta', 'of')}
           <Numero titulo="Cantidad de puertas iguales" unidad="cantidad" valor={p.cantidad || null} cambiar={v => datos({ cantidad: Math.trunc(v ?? 0) })} />
           <Numero titulo="Frente (mm)" valor={p.frente || null} cambiar={v => datos({ frente: v ?? 0 })} />
@@ -113,10 +114,14 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
             Ventanal de lado a lado
           </label>}
         </div>}
-        {pestana === 'et' && <div className="puerta-campos">
+        {pestana === 'et' && <div className="puerta-campos form-rejilla">
           {!deLaHoja && <>
           <Numero titulo={`Número de tubos (máx. ${MAX_TUBOS_TGM})`} unidad="cantidad" valor={t.nTubos || null} cambiar={v => medidas({ nTubos: Math.trunc(v ?? 0) })} />
-          <label className="field puerta-campo"><span>Diámetro de los tubos (mm)</span><input value={t.diametroTubo} readOnly /></label>
+          <div className="dato-calculado">
+            <span id={etiquetaDiametro}>Diámetro de los tubos (mm)</span>
+            <output aria-labelledby={etiquetaDiametro}>{t.diametroTubo.toLocaleString('es-ES')}</output>
+            <small>Fijo para este modelo</small>
+          </div>
           </>}
           <Numero titulo="Ancho de E.T. (mm)" valor={t.anchoEt || null} cambiar={v => medidas({ anchoEt: v ?? 0 }, { enrollable: { ...p.enrollable, anchoEt: v ?? 0 } })} />
           {!deLaHoja && <>
@@ -145,7 +150,7 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
           {errorCotas && <p role="status" className="simulador-enrolle__error puerta-campo-ancho">{errorCotas}</p>}
           </>}
         </div>}
-        {pestana === 'saco' && <div className="puerta-campos">
+        {pestana === 'saco' && <div className="puerta-campos form-rejilla">
           <SegmentedField label="Abajo" value={t.abajo === 'envolvente' ? 'Tubo con saco envolvente' : t.abajo === 'saco' ? 'Saco' : 'Tubo'} options={['Saco', 'Tubo', 'Tubo con saco envolvente']} onChange={v => {
             const abajo = v === 'Saco' ? 'saco' : v === 'Tubo' ? 'tubo' : 'envolvente';
             if (abajo === t.abajo) return;
@@ -167,7 +172,7 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
           {t.abajo !== 'tubo' && t.lona !== 'rejilla' && !(deLaHoja && t.abajo === 'saco' && sacoUnido) && texto('Material del saco', 'materialSaco')}
         </div>}
         {pestana === 'otros' && <>
-        <div className="puerta-campos">
+        <div className="puerta-campos form-rejilla">
           {texto('Material de lona', 'material')}
           <Numero titulo="Rollo de lona (mm)" valor={p.rollo} cambiar={v => datos({ rollo: v ?? 0 })} />
           {t.lona === 'rejilla' && <SelectField label={t.abajo === 'saco' ? 'PVC de las E.T. y del saco' : 'PVC de las E.T.'} value={t.materialEt} options={['LAC650', 'LAC900']}
@@ -183,7 +188,7 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
         </div>
         {!deLaHoja && <details className="puerta-tgm-ajustes" open>
           <summary>Ajustes del enrolle</summary>
-          <div className="puerta-campos">
+          <div className="puerta-campos form-rejilla">
             <Numero titulo="Margen mínimo (mm)" unidad="mm" valor={t.ajustes.margen} cambiar={v => ajustes({ margen: v ?? 0 })} />
             <Numero titulo="Desvío máximo (mm)" unidad="mm" valor={t.ajustes.desvio} cambiar={v => ajustes({ desvio: v ?? 0 })} />
             <Numero titulo="Alto del perfil fleco (mm)" unidad="mm" valor={t.ajustes.altoPerfil} cambiar={v => ajustes({ altoPerfil: v ?? 0 })} />
@@ -193,11 +198,13 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
           <button type="button" className="ghost-button" onClick={restaurarAjustes}>Restaurar valores por defecto</button>
         </details>}
         </>}
-        <label className="puerta-casilla">
-          <input type="checkbox" checked={p.confirmada && p.ventanasConfirmadas}
-            onChange={e => cambiar({ ...p, confirmada: e.target.checked, ventanasConfirmadas: e.target.checked })} />
-          Confirmado con el dibujo y los rollos reales
-        </label>
+        <div className="puerta-confirmaciones">
+          <label className="puerta-casilla">
+            <input type="checkbox" checked={p.confirmada && p.ventanasConfirmadas}
+              onChange={e => cambiar({ ...p, confirmada: e.target.checked, ventanasConfirmadas: e.target.checked })} />
+            Confirmado con el dibujo y los rollos reales
+          </label>
+        </div>
       </section>
       <div className="puerta-derecha">
         <div className="puerta-dibujo">

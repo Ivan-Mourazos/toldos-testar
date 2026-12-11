@@ -120,7 +120,7 @@ function Configurar({p,cambiar,corte,derecha='alzado',letra='A',vistas}:{p:Puert
         {!sd&&<div className="tira-3d puerta-pestanas" role="tablist" aria-label="Partes de la puerta">{pestanas.map(([k,t])=><button type="button" role="tab" key={k} aria-selected={activa===k}
           className={`pestana ${activa===k?'pestana-activa':''}`} onClick={()=>setPestana(k)}>{t}</button>)}</div>}
         {ver('medidas')&&<>
-        <div className="puerta-campos">
+        <div className="puerta-campos form-rejilla">
           {/* En el orden en que se leen el pedido y el dibujo (Iván, 25/10/2026): OF y cantidad, que vienen de RPS;
               después el modelo, las medidas y el color. Material y rollos, que casi no cambian, en «Otros ajustes». */}
           <label className="puerta-campo"><span>OF</span><input aria-label={sd?'OF de lona':'OF de puerta'} value={p.of} placeholder="SIN OF" onChange={e=>set('of',e.target.value)}/></label>
@@ -138,14 +138,14 @@ function Configurar({p,cambiar,corte,derecha='alzado',letra='A',vistas}:{p:Puert
         {solo&&<p className="puerta-ayuda">Se hace con las reglas del saco de la puerta {MODELOS_PUERTAS[p.modelo].toLowerCase()}: pon el frente y, en «Saco», el saco útil del pedido. El alto no cuenta.</p>}
         {ple&&!solo&&<>
           <label className="puerta-casilla"><input type="checkbox" checked={Boolean(p.apilable.sueloInclinado)} onChange={e=>cadena({sueloInclinado:e.target.checked?{altoIzquierdo:p.alto,altoDerecho:p.alto}:undefined})}/>Suelo inclinado</label>
-          {p.apilable.sueloInclinado&&<><div className="puerta-campos">
+          {p.apilable.sueloInclinado&&<><div className="puerta-campos form-rejilla">
             <Numero titulo="Alto del lado izquierdo (mm)" valor={p.apilable.sueloInclinado.altoIzquierdo||null} cambiar={v=>cambiar({...p,alto:v??0,apilable:{...p.apilable,sueloInclinado:{...p.apilable.sueloInclinado!,altoIzquierdo:v??0}}})}/>
             <Numero titulo="Alto del lado derecho (mm)" valor={p.apilable.sueloInclinado.altoDerecho||null} cambiar={v=>cadena({sueloInclinado:{...p.apilable.sueloInclinado!,altoDerecho:v??0}})}/>
           </div><p className="puerta-ayuda">Mirando por el revés, como el alzado y la hoja de pedido de Portanova. Pie y cadena desde el bajo izquierdo; los tubos y la cabecera siguen horizontales. Solo se inclinan el bajo del primer paño y el saco.</p></>}
         </>}
         {sd&&<>
           {/* Varilla negra de 4,5 (la de siempre) o macarrón de 8, que pide más vaina (pedido de 03/12/2026). */}
-          <div className="puerta-campos"><SegmentedField label="Varilla" value={varillaSystemDock(p).nombre} options={Object.values(VARILLAS_SYSTEM_DOCK).map(v=>v.nombre)}
+          <div className="puerta-campos form-rejilla"><SegmentedField label="Varilla" value={varillaSystemDock(p).nombre} options={Object.values(VARILLAS_SYSTEM_DOCK).map(v=>v.nombre)}
             onChange={v=>set('varillaDock',(Object.keys(VARILLAS_SYSTEM_DOCK) as VarillaSystemDock[]).find(k=>VARILLAS_SYSTEM_DOCK[k].nombre===v)??'negra45')}/></div>
           <p className="puerta-ayuda">{p.frente>0&&p.alto>0?`Lona perimetral: corte de ${num(p.frente+REGLAS_SYSTEM_DOCK.largo)} × ${num(p.alto+anchoAnadidoSystemDock(p))} mm.`:'Completa el largo y el ancho para ver el dibujo y el corte.'} +10 mm de largo, al corte, y +{num(anchoAnadidoSystemDock(p))} mm de ancho, con {varillaSystemDock(p).ayuda} a los dos lados. Sin rotulador.</p>
         </>}
@@ -153,17 +153,17 @@ function Configurar({p,cambiar,corte,derecha='alzado',letra='A',vistas}:{p:Puert
         {ver('et')&&<>
         {ple&&<fieldset><legend>Tubos</legend>
           <CadenaDibujo p={p} cadena={cadena}/>
-          <div className="puerta-campos">
+          <div className="puerta-campos form-rejilla">
           <Numero titulo={p.apilable.sueloInclinado?'Pie izquierdo hasta primer eje (mm)':'Pie hasta primer eje (mm)'} valor={p.apilable.pie||null} cambiar={v=>cadena({pie:v??0})}/>
           <Numero titulo="Cabecera hasta último eje (mm)" valor={p.apilable.cabecera||null} cambiar={v=>cadena({cabecera:v??0})}/>
           <Numero titulo="Bolsillo superior (mm)" valor={p.apilable.bolsillo} cambiar={v=>cadena({bolsillo:v??0})}/>
           <Lista titulo="Pasos entre tubos (mm)" valores={p.apilable.pasos} cambiar={v=>cadena({pasos:v})} ayuda="Un valor por tramo, de abajo arriba, separado con ;"/>
         </div></fieldset>}
         {ple&&<EntradasApilable p={p} cambiar={cambiar}/>}
-        {enr&&<><div className="puerta-campos"><TramosET p={p} cambiar={cambiar}/></div>
+        {enr&&<><div className="puerta-campos form-rejilla"><TramosET p={p} cambiar={cambiar}/></div>
         <fieldset><legend>Entradas de tubo y huecos · {p.entradas.length} entradas</legend>
           <p className="puerta-ayuda">Copia los huecos del dibujo. Las ayudas de Ø30 y Ø42 se aplican solo cuando las eliges.</p>
-          {p.entradas.map((e,i)=><fieldset key={i}><legend>Tubo {i+1} · eje a {num(e.altura)} mm desde abajo</legend><div className="puerta-campos">
+          {p.entradas.map((e,i)=><fieldset className="zona-interna" key={i}><legend>Tubo {i+1} · eje a {num(e.altura)} mm desde abajo</legend><div className="puerta-campos form-rejilla">
             <Numero titulo={`Eje tubo ${i+1} (mm)`} valor={e.altura} cambiar={v=>entrada(i,{altura:v??0})}/>
             <SegmentedField label={`Diámetro tubo ${i+1}`} value={`Ø${e.diametro} mm`} options={['Ø30 mm','Ø42 mm']} onChange={v=>{const d=v==='Ø30 mm'?30:42;entrada(i,{diametro:d,alto:e.alto});}}/>
             <Numero titulo={`Largo entrada ${i+1} (mm)`} valor={e.largo} cambiar={v=>entrada(i,{largo:v??0})}/>
@@ -180,7 +180,7 @@ function Configurar({p,cambiar,corte,derecha='alzado',letra='A',vistas}:{p:Puert
             cambiar({...p,ventanas:[],confirmada:false,ventanasConfirmadas:false,enrollable:{...p.enrollable,ventanasPequenas:v==='Ventanas pequeñas',sinVentanal:v==='Puerta ciega',empates:[]}});
           }}/>
           {p.enrollable.ventanasPequenas&&<p className="puerta-ayuda">Paño continuo con huecos individuales. Cristal = hueco + 40 mm; radios editables.</p>}
-          {!panoContinuoEnrollable(p)&&<><div className="puerta-campos">
+          {!panoContinuoEnrollable(p)&&<><div className="puerta-campos form-rejilla">
           <Numero titulo={p.enrollable.sinEtArriba?'T · desde arriba al borde del paño (mm)':'T · desde arriba al eje (mm)'} valor={p.enrollable.T||null} cambiar={v=>set('enrollable',{...p.enrollable,T:v??0})}/>
           <Numero titulo={p.enrollable.sinEtArriba?(p.enrollable.sinEtAbajo&&!p.enrollable.ventanales?.length?'D · entre bordes de paño (mm)':'D · del borde del paño al eje (mm)'):p.enrollable.sinEtAbajo&&!p.enrollable.ventanales?.length?'D · del eje al borde del paño (mm)':'D · entre ejes (mm)'} valor={p.enrollable.D} cambiar={v=>set('enrollable',{...p.enrollable,D:v??0})}/>
           <Numero titulo="Margen lateral m (mm)" valor={p.enrollable.margen||null} cambiar={v=>set('enrollable',{...p.enrollable,margen:v??0})}/>
@@ -188,7 +188,7 @@ function Configurar({p,cambiar,corte,derecha='alzado',letra='A',vistas}:{p:Puert
           {/* Iván, 27/10/2026 (AR2605247): hay puertas sin E.T. encima del ventanal de arriba. */}
           <label className="puerta-casilla"><input type="checkbox" checked={Boolean(p.enrollable.sinEtArriba)} onChange={e=>set('enrollable',{...p.enrollable,sinEtArriba:e.target.checked})}/>Sin E.T. encima del ventanal: T al borde del paño, sin marcas de E.T.</label>
           <label className="puerta-casilla"><input type="checkbox" checked={Boolean(p.enrollable.sinEtAbajo)} onChange={e=>set('enrollable',{...p.enrollable,sinEtAbajo:e.target.checked})}/>Sin E.T. debajo del ventanal de abajo: cota al borde del paño, sin marcas de E.T.</label>
-          {(p.enrollable.ventanales??[]).map((v,i)=><fieldset key={i}><legend>Ventanal {i+2} · debajo del anterior</legend><div className="puerta-campos">
+          {(p.enrollable.ventanales??[]).map((v,i)=><fieldset className="zona-interna" key={i}><legend>Ventanal {i+2} · debajo del anterior</legend><div className="puerta-campos form-rejilla">
             <Numero titulo={p.enrollable.sinEtAbajo&&i===p.enrollable.ventanales!.length-1?`D · del eje al borde del paño ventanal ${i+2} (mm)`:`D · entre ejes ventanal ${i+2} (mm)`} valor={v.D} cambiar={n=>set('enrollable',{...p.enrollable,ventanales:p.enrollable.ventanales!.map((v,j)=>i===j?{...v,D:n??0}:v)})}/>
             <Numero titulo={`Margen lateral ventanal ${i+2} (mm)`} valor={v.margen} cambiar={n=>set('enrollable',{...p.enrollable,ventanales:p.enrollable.ventanales!.map((v,j)=>i===j?{...v,margen:n??0}:v)})}/>
             <button type="button" className="ghost-button" onClick={()=>set('enrollable',{...p.enrollable,ventanales:p.enrollable.ventanales!.filter((_,j)=>j!==i)})}>Quitar ventanal {i+2}</button>
@@ -199,30 +199,30 @@ function Configurar({p,cambiar,corte,derecha='alzado',letra='A',vistas}:{p:Puert
         </fieldset>}
         {ple&&<VentanalesEntreTubos p={p} cambiar={cambiar}/>}
         {(ple||enr&&p.enrollable.ventanasPequenas)&&<VentanasEntreTubos p={p} cambiar={cambiar}/>}
-        {aut&&<fieldset><legend>Ventanas individuales · {p.ventanas.length}</legend><p className="puerta-ayuda">Desde izquierda y desde abajo de la puerta terminada. Cristal = hueco + 40 mm en cada dimensión.</p>{p.ventanas.map((v,i)=><fieldset key={i}><legend>Ventana {i+1}</legend><div className="puerta-campos">{(['x','y','ancho','alto','radio','radioCristal'] as const).map(k=><Numero key={k} titulo={`${k==='x'?'Desde izquierda':k==='y'?'Desde abajo':k==='radioCristal'?'Radio cristal':k} ventana ${i+1}`} valor={v[k]} cambiar={n=>set('ventanas',p.ventanas.map((w,j)=>j===i?{...w,[k]:n??0}:w))}/>)}<button type="button" className="ghost-button" onClick={()=>set('ventanas',p.ventanas.filter((_,j)=>j!==i))}>Quitar ventana</button></div></fieldset>)}<button type="button" className="ghost-button" onClick={()=>set('ventanas',[...p.ventanas,{x:0,y:0,ancho:0,alto:0,radio:2,radioCristal:4}])}>Añadir ventana</button><FilasVentanas cambiar={v=>set('ventanas',[...p.ventanas,...v])}/></fieldset>}
+        {aut&&<fieldset><legend>Ventanas individuales · {p.ventanas.length}</legend><p className="puerta-ayuda">Desde izquierda y desde abajo de la puerta terminada. Cristal = hueco + 40 mm en cada dimensión.</p>{p.ventanas.map((v,i)=><fieldset className="zona-interna" key={i}><legend>Ventana {i+1}</legend><div className="puerta-campos form-rejilla">{(['x','y','ancho','alto','radio','radioCristal'] as const).map(k=><Numero key={k} titulo={`${k==='x'?'Desde izquierda':k==='y'?'Desde abajo':k==='radioCristal'?'Radio cristal':k} ventana ${i+1}`} valor={v[k]} cambiar={n=>set('ventanas',p.ventanas.map((w,j)=>j===i?{...w,[k]:n??0}:w))}/>)}<button type="button" className="ghost-button" onClick={()=>set('ventanas',p.ventanas.filter((_,j)=>j!==i))}>Quitar ventana</button></div></fieldset>)}<button type="button" className="ghost-button" onClick={()=>set('ventanas',[...p.ventanas,{x:0,y:0,ancho:0,alto:0,radio:2,radioCristal:4}])}>Añadir ventana</button><FilasVentanas cambiar={v=>set('ventanas',[...p.ventanas,...v])}/></fieldset>}
         </>}
         {ver('saco')&&<fieldset><legend>Saco</legend>
           <AcabadoSaco p={p} cambiar={cambiar}/>
-          {enr&&<><div className="puerta-campos"><SacoUtil valor={sacoUtil(p)} cambiar={v=>set('enrollable',{...p.enrollable,saco:v})}/></div><AyudaSaco p={p}/></>}
-          {ple&&<div className="puerta-campos">
+          {enr&&<><div className="puerta-campos form-rejilla"><SacoUtil valor={sacoUtil(p)} cambiar={v=>set('enrollable',{...p.enrollable,saco:v})}/></div><AyudaSaco p={p}/></>}
+          {ple&&<div className="puerta-campos form-rejilla">
             <SacoUtil titulo={p.apilable.doble&&!solo?'Saco interior útil (mm)':undefined} valor={p.apilable.saco} cambiar={v=>cadena({saco:v})}/>
             {p.apilable.doble&&!solo&&<SacoUtil titulo="Saco exterior útil (mm)" habituales={[130,160,170]} valor={p.apilable.sacoExterior??null} cambiar={v=>cadena({sacoExterior:v})}/>}
             <SegmentedField label="Pestaña del saco por el revés" value={p.apilable.ladoPestana==='derecha'?'Derecha':'Izquierda'} options={['Izquierda','Derecha']} onChange={v=>cadena({ladoPestana:v==='Derecha'?'derecha':'izquierda'})}/>
             {!solo&&<label className="puerta-casilla"><input type="checkbox" checked={p.apilable.doble} onChange={e=>cadena({doble:e.target.checked})}/>Doble saco</label>}
             {p.apilable.doble&&!solo?<AyudaDobleSaco p={p}/>:<AyudaSaco p={p}/>}</div>}
-          {aut&&<><div className="puerta-campos"><SacoUtil valor={sacoUtil(p)} cambiar={v=>set('autorreparable',{...p.autorreparable,saco:v})}/></div><AyudaSaco p={p}/></>}
+          {aut&&<><div className="puerta-campos form-rejilla"><SacoUtil valor={sacoUtil(p)} cambiar={v=>set('autorreparable',{...p.autorreparable,saco:v})}/></div><AyudaSaco p={p}/></>}
         </fieldset>}
-        {solo&&ver('otros')&&<fieldset><legend>Material del saco · {p.materialSaco||'sin material'} · rollo {p.rolloSaco?`${num(p.rolloSaco)} mm`:'sin poner'}</legend><div className="puerta-campos">
+        {solo&&ver('otros')&&<fieldset><legend>Material del saco · {p.materialSaco||'sin material'} · rollo {p.rolloSaco?`${num(p.rolloSaco)} mm`:'sin poner'}</legend><div className="puerta-campos form-rejilla">
           <label className="puerta-campo"><span>Material de saco</span><input aria-label="Material de saco" value={p.materialSaco} onChange={e=>set('materialSaco',e.target.value)}/></label>
           <Numero titulo="Rollo de saco (mm)" valor={p.rolloSaco||null} cambiar={v=>set('rolloSaco',v??0)}/>
           <Numero titulo="Margen de las marcas al borde (mm)" valor={p.margenMarcas} cambiar={v=>set('margenMarcas',v??0)}/>
         </div></fieldset>}
         {solo&&ver('otros')&&<label className="field puerta-campo puerta-campo-ancho"><span>Nota en el plano (opcional)</span><textarea aria-label="Nota en el plano" placeholder="Solo si queréis que salga en el plano" value={p.notaPlano??''} onChange={e=>set('notaPlano',e.target.value)}/></label>}
-        {!solo&&(sd||ver('otros'))&&<fieldset><legend>Materiales y rollos · {p.material||'sin material'} · rollo {p.rollo?`${num(p.rollo)} mm`:'sin poner'}</legend><div className="puerta-campos">
+        {!solo&&(sd||ver('otros'))&&<fieldset><legend>Materiales y rollos · {p.material||'sin material'} · rollo {p.rollo?`${num(p.rollo)} mm`:'sin poner'}</legend><div className="puerta-campos form-rejilla">
           <label className="puerta-campo"><span>Material de lona</span><input aria-label="Material de lona" value={p.material} onChange={e=>set('material',e.target.value)}/></label>
           <Numero titulo="Rollo de lona (mm)" valor={p.rollo||null} cambiar={v=>set('rollo',v??0)}/>
           {!sd&&<Numero titulo="Rollo transparente (mm)" valor={p.rolloCristal||null} cambiar={v=>set('rolloCristal',v??0)}/>}
-        </div>{!sd&&<div className="puerta-campos">
+        </div>{!sd&&<div className="puerta-campos form-rejilla">
           <label className="puerta-campo"><span>Transparente</span><input aria-label="Material transparente" value={p.materialCristal} onChange={e=>{const materialCristal=e.target.value;
             // La rejilla viene en rollo de 300 (Iván, 02/12/2026, AR2605828): al cambiar a rejilla, se pone su rollo.
             cambiar({...p,materialCristal,...(esRejilla(materialCristal)&&!esRejilla(p.materialCristal)?{rolloCristal:ROLLO_REJILLA}:{})});}}/></label>
@@ -233,12 +233,12 @@ function Configurar({p,cambiar,corte,derecha='alzado',letra='A',vistas}:{p:Puert
         {!sd&&!solo&&ver('otros')&&<>
         {ple&&<fieldset><legend>Empates · {resultado.empates.length?`tubos ${resultado.empates.join(', ')}`:'sin empate'}</legend><p className="puerta-ayuda">La propuesta usa el tubo más alto que cabe en el rollo y deja su entrada incorporada al paño inferior.</p><label className="puerta-casilla"><input type="checkbox" checked={p.apilable.empates===null} onChange={e=>cadena({empates:e.target.checked?null:resultado.empates})}/>Proponer según el rollo</label>{p.apilable.empates!==null&&<Lista medidas={false} titulo="Números de tubo para empate" valores={p.apilable.empates} cambiar={v=>cadena({empates:v})}/>}</fieldset>}
         {enr&&<EmpatesEnrollable p={p} cambiar={cambiar}/>}
-        {aut&&<fieldset><legend>Empates</legend><div className="puerta-campos"><Lista titulo="Empates desde abajo del cuerpo (mm)" valores={p.autorreparable.empates} cambiar={v=>set('autorreparable',{...p.autorreparable,empates:v})}/></div></fieldset>}
+        {aut&&<fieldset><legend>Empates</legend><div className="puerta-campos form-rejilla"><Lista titulo="Empates desde abajo del cuerpo (mm)" valores={p.autorreparable.empates} cambiar={v=>set('autorreparable',{...p.autorreparable,empates:v})}/></div></fieldset>}
         {aut&&<fieldset><legend>Autorreparable</legend><p className="puerta-ayuda">Dos entradas (F + 110 mm) × 210 mm. El cuerpo arranca en el rematado del saco y acaba 35 mm por encima del alto; se añaden 20 mm por empate.</p>
           <label className="puerta-casilla"><input type="checkbox" checked={Boolean(p.autorreparable.espaciadorCentral)} onChange={e=>set('autorreparable',{...p.autorreparable,espaciadorCentral:e.target.checked})}/>Espaciador central (líneas verticales en medio del dibujo)</label>
-          <div className="puerta-campos"><Numero titulo="Rayas laterales a (mm del borde, según el pedido)" valor={p.autorreparable.distanciaEspaciador??10} cambiar={v=>set('autorreparable',{...p.autorreparable,distanciaEspaciador:v??0})}/></div></fieldset>}
+          <div className="puerta-campos form-rejilla"><Numero titulo="Rayas laterales a (mm del borde, según el pedido)" valor={p.autorreparable.distanciaEspaciador??10} cambiar={v=>set('autorreparable',{...p.autorreparable,distanciaEspaciador:v??0})}/></div></fieldset>}
         <label className="puerta-casilla"><input type="checkbox" checked={p.bolsillo} onChange={e=>set('bolsillo',e.target.checked)}/>Bolsillo · solo marcas, si lo pide el dibujo</label>
-        {p.bolsillo&&<fieldset><legend>Posición del bolsillo según el dibujo · mm</legend><div className="puerta-campos">
+        {p.bolsillo&&<fieldset><legend>Posición del bolsillo según el dibujo · mm</legend><div className="puerta-campos form-rejilla">
           <Numero titulo="Distancia del bolsillo al borde (mm)" valor={p.medidasBolsillo.distancia||null} cambiar={v=>set('medidasBolsillo',{...p.medidasBolsillo,distancia:v??0})}/>
           <Numero titulo="Ancho del bolsillo (mm)" valor={p.medidasBolsillo.ancho||null} cambiar={v=>set('medidasBolsillo',{...p.medidasBolsillo,ancho:v??0})}/>
           <SegmentedField label="Lado del bolsillo por el revés" value={p.medidasBolsillo.lado==='izquierdo'?'Izquierdo':'Derecho'} options={['Izquierdo','Derecho']} onChange={v=>set('medidasBolsillo',{...p.medidasBolsillo,lado:v==='Izquierdo'?'izquierdo':'derecho'})}/>
@@ -272,7 +272,7 @@ function EmpatesEnrollable({p,cambiar}:{p:Puerta;cambiar:(p:Puerta)=>void}) {
   const set=(empates:Puerta['enrollable']['empates'])=>cambiar({...p,enrollable:{...p.enrollable,empates}});
   const editar=(i:number,parche:Partial<Puerta['enrollable']['empates'][number]>)=>set(valores.map((v,j)=>i===j?{...v,...parche}:v));
   return <fieldset><legend>Empates de enrollable · {valores.length?'reparto del técnico':'propuesta según rollo'}</legend><p className="puerta-ayuda">Se aprovecha la entrada más alta que cabe en el rollo. Si no hay una entrada viable, unión horizontal de 20 mm. Puedes indicar otro reparto.</p>
-    {valores.map((u,i)=><fieldset key={i}><legend>Empate {i+1}</legend><div className="puerta-campos">
+    {valores.map((u,i)=><fieldset className="zona-interna" key={i}><legend>Empate {i+1}</legend><div className="puerta-campos form-rejilla">
       {!panoContinuoEnrollable(p)&&<SegmentedField label={`Paño de empate ${i+1}`} value={u.pano==='superior'?'Superior':'Inferior'} options={['Superior','Inferior']} onChange={v=>editar(i,{pano:v==='Superior'?'superior':'inferior',tubo:undefined})}/>}
       <SelectField label={`Tipo de unión ${i+1}`} value={u.tubo?.toString()??''} options={p.entradas.map((_,j)=>String(j+1))} allowEmpty emptyLabel="Horizontal · 20 mm" placeholder="Horizontal · 20 mm" optionLabel={v=>v?`En entrada ${v} · 75 mm`:'Horizontal · 20 mm'} onChange={v=>{
         const tubo=v?Number(v):undefined;
@@ -317,7 +317,7 @@ function EntradasApilable({p,cambiar}:{p:Puerta;cambiar:(p:Puerta)=>void}) {
       <input aria-label="Cintas del dibujo" value={texto} placeholder="60 380 120 1540" onChange={e=>setTexto(e.target.value)}
         onBlur={leer} onKeyDown={e=>{ if(e.key==='Enter') leer(); }}/>
       <small>{aviso||'Como en el dibujo: hasta el primer recorte, el recorte (120), hasta el siguiente… Solo la mitad izquierda: la derecha la pone la web.'}</small></label>
-    {p.entradas.map((e,i)=><div className="puerta-campos puerta-tubo-fila" key={i}>
+    {p.entradas.map((e,i)=><div className="puerta-campos form-rejilla puerta-tubo-fila" key={i}>
       <span className="puerta-tubo-nombre">Tubo {i+1} · eje a {num(e.altura)} mm</span>
       <SegmentedField label={`Diámetro tubo ${i+1}`} value={`Ø${e.diametro} mm`} options={['Ø30 mm','Ø42 mm']} onChange={v=>{const d=v==='Ø30 mm'?30:42;tubo(i,{diametro:d,alto:d===42?13.5:12});}}/>
       <Numero titulo={`Largo entrada ${i+1} (mm)`} valor={e.largo} cambiar={v=>tubo(i,{largo:v??0})}/>
@@ -326,7 +326,7 @@ function EntradasApilable({p,cambiar}:{p:Puerta;cambiar:(p:Puerta)=>void}) {
     </div>)}
     <details><summary>Huecos a mano (solo excepciones)</summary>
       <p className="puerta-ayuda">Los de los lados y los de las cintas ya los pone la web. Si cambias el diámetro, el largo o las cintas de un tubo, sus huecos se vuelven a poner solos.</p>
-      {p.entradas.map((e,i)=><fieldset key={i}><legend>Tubo {i+1} · {e.huecos.length} huecos</legend><Huecos huecos={e.huecos} cambiar={h=>cambiar({...p,entradas:p.entradas.map((x,j)=>j===i?{...x,huecos:h}:x)})}/></fieldset>)}
+      {p.entradas.map((e,i)=><fieldset className="zona-interna" key={i}><legend>Tubo {i+1} · {e.huecos.length} huecos</legend><Huecos huecos={e.huecos} cambiar={h=>cambiar({...p,entradas:p.entradas.map((x,j)=>j===i?{...x,huecos:h}:x)})}/></fieldset>)}
     </details>
   </fieldset>;
 }
@@ -410,7 +410,7 @@ export function VentanalesEntreTubos({ p, cambiar }: { p: Puerta; cambiar: (p: P
   };
   return <fieldset><legend>Ventanales corridos</legend>
     <p className="puerta-ayuda">Marca los tramos que llevan ventanal. El margen se mide a cada lado.</p>
-    <div className="puerta-campos">
+    <div className="puerta-campos form-rejilla">
       <Numero titulo="Margen común (mm)" valor={margen || null} cambiar={m => {
         const comun = m ?? 0;
         poner({ margenVentanales: comun, ventanales: ventanales.map(v => v.margen === margen ? { ...v, margen: comun } : v) });
@@ -423,7 +423,7 @@ export function VentanalesEntreTubos({ p, cambiar }: { p: Puerta; cambiar: (p: P
         {nombreTramoEntreTubos(tubos, tramo)}
       </label>)}
     </div> : <p className="puerta-ayuda">Añade los tubos en «E.T.» para poder marcar los tramos.</p>}
-    {ventanales.length > 0 && <div className="puerta-campos">
+    {ventanales.length > 0 && <div className="puerta-campos form-rejilla">
       {ventanales.map((v, i) => <Numero key={v.tramo} titulo={`Margen lateral ventanal del tramo ${v.tramo} (mm)`} valor={v.margen}
         cambiar={m => poner({ margenVentanales: margen, ventanales: ventanales.map((otro, j) => i === j ? { ...otro, margen: m ?? 0 } : otro) })}/>)}
     </div>}
@@ -456,7 +456,7 @@ export function VentanasEntreTubos({p,cambiar}:{p:Puerta;cambiar:(p:Puerta)=>voi
   return <fieldset><legend>Ventanas · {p.ventanas.length||'ninguna'}</legend>
     <p className="puerta-ayuda">Como en la hoja: el tramo entre tubos donde va, la distancia desde la izquierda, el ancho y el alto; la web la centra en el tramo. Cristal = hueco + 40 mm.</p>
     {!tramos.length&&<p className="puerta-ayuda puerta-falta">Pon antes los tubos o las E.T.: los tramos salen de sus ejes.</p>}
-    {p.ventanas.map((v,i)=><div className="puerta-campos puerta-ventana-fila" key={i}>
+    {p.ventanas.map((v,i)=><div className="puerta-campos form-rejilla puerta-ventana-fila" key={i}>
       {v.tramo
         ? <SelectField label={`Tramo ventana ${i+1}`} value={String(v.tramo??'')} options={opciones} optionLabel={t=>nombreTramo(Number(t))} onChange={t=>cambiarVentana(i,{tramo:Number(t)})}/>
         : <Numero titulo={`Desde abajo ventana ${i+1} (mm)`} valor={v.y} cambiar={y=>cambiarVentana(i,{y:y??0})}/>}
@@ -465,7 +465,7 @@ export function VentanasEntreTubos({p,cambiar}:{p:Puerta;cambiar:(p:Puerta)=>voi
       <Numero titulo={`Alto ventana ${i+1} (mm)`} valor={v.alto||null} cambiar={a=>cambiarVentana(i,{alto:a??0})}/>
       <button type="button" className="ghost-button" onClick={()=>poner(p.ventanas.filter((_,j)=>j!==i))}>Quitar</button>
     </div>)}
-    <fieldset><legend>Añadir ventanas</legend><div className="puerta-campos">
+    <fieldset><legend>Añadir ventanas</legend><div className="puerta-campos form-rejilla">
       <SelectField label="Tramo de la ventana" value={String(tramoNueva||'')} options={opciones} optionLabel={t=>nombreTramo(Number(t))} onChange={t=>setNueva({...nueva,tramo:Number(t)})}/>
       <Numero titulo="Desde la izquierda, la primera (mm)" valor={nueva.x} cambiar={v=>setNueva({...nueva,x:v??0})}/>
       <Numero titulo="Ancho de la ventana (mm)" valor={nueva.ancho||null} cambiar={v=>setNueva({...nueva,ancho:v??0})}/>
@@ -474,7 +474,7 @@ export function VentanasEntreTubos({p,cambiar}:{p:Puerta;cambiar:(p:Puerta)=>voi
       <Numero titulo="Separación entre ellas (mm)" valor={nueva.separacion} cambiar={v=>setNueva({...nueva,separacion:v??0})}/>
       <button type="button" className="ghost-button" disabled={!puedeAñadir} onClick={añadir}>Añadir</button>
     </div></fieldset>
-    {p.ventanas.length>0&&<div className="puerta-campos">
+    {p.ventanas.length>0&&<div className="puerta-campos form-rejilla">
       <Numero titulo="Radio del hueco, todas (mm)" valor={radio} cambiar={r=>poner(p.ventanas.map(v=>({...v,radio:r??0})))}/>
       <Numero titulo="Radio del cristal, todas (mm)" valor={radioCristal} cambiar={r=>poner(p.ventanas.map(v=>({...v,radioCristal:r??0})))}/>
     </div>}
@@ -484,7 +484,7 @@ const n2=(v:number)=>Math.round(v*100)/100;
 function FilasVentanas({cambiar}:{cambiar:(v:Ventana[])=>void}) {
   const [fila,setFila]=useState({x:0,y:0,ancho:0,alto:0,columnas:1,pilar:0});
   const campos=[['x','Desde la izquierda, la primera'],['y','Desde abajo'],['ancho','Ancho de la ventana'],['alto','Alto de la ventana'],['columnas','Cuántas iguales seguidas'],['pilar','Separación entre ellas']] as const;
-  return <fieldset><legend>Añadir ventanas</legend><div className="puerta-campos">{campos.map(([k,titulo])=><Numero key={k} titulo={titulo} unidad={k==='columnas'?'cantidad':'cm'} valor={fila[k]} cambiar={v=>setFila({...fila,[k]:v??0})}/>)}<button type="button" className="ghost-button" disabled={!Number.isInteger(fila.columnas)||fila.columnas<1||fila.columnas>20} onClick={()=>cambiar(Array.from({length:fila.columnas},(_,i)=>({x:fila.x+i*(fila.ancho+fila.pilar),y:fila.y,ancho:fila.ancho,alto:fila.alto,radio:2,radioCristal:4})))}>Añadir</button></div></fieldset>;
+  return <fieldset><legend>Añadir ventanas</legend><div className="puerta-campos form-rejilla">{campos.map(([k,titulo])=><Numero key={k} titulo={titulo} unidad={k==='columnas'?'cantidad':'cm'} valor={fila[k]} cambiar={v=>setFila({...fila,[k]:v??0})}/>)}<button type="button" className="ghost-button" disabled={!Number.isInteger(fila.columnas)||fila.columnas<1||fila.columnas>20} onClick={()=>cambiar(Array.from({length:fila.columnas},(_,i)=>({x:fila.x+i*(fila.ancho+fila.pilar),y:fila.y,ancho:fila.ancho,alto:fila.alto,radio:2,radioCristal:4})))}>Añadir</button></div></fieldset>;
 }
 const hoy = () => new Date().toISOString().slice(0, 10);
 const nuevaLona = (): Puerta => ({ ...nuevaPuerta('SYSTEMDOCK'), material: REGLAS_SYSTEM_DOCK.material, color: REGLAS_SYSTEM_DOCK.color, rollo: REGLAS_SYSTEM_DOCK.rollo, ventanasConfirmadas: true });
@@ -836,7 +836,7 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
     setPedido({ ...pedido, elementos: [...pedido.elementos, { id: uid(), input }] });
     setIndice(pedido.elementos.length);
   };
-  return <div ref={espacio} className={`puertas-pantalla puerta-editor${sd?' systemdock-pantalla':''}`} onKeyDown={avanzarConIntro}>
+  return <div ref={espacio} className={`puertas-pantalla puerta-editor${sd?' systemdock-pantalla':''}${cortinaActiva?' puerta-editor-cortina':''}`} onKeyDown={avanzarConIntro}>
     {accionesDestino ? createPortal(acciones, accionesDestino) : acciones}
     <section className="puerta-cabecera order-header panel rem-cabecera"><div className="order-header-group order-header-general"><h3>Datos del pedido</h3><div className="order-header-grid">
       <div className="puerta-pedido"><label className="field puerta-campo"><span>Número de pedido</span><input aria-label={`Número de pedido de ${nombre}`} value={pedido.orderCode} placeholder="AR2600000" onChange={e=>setPedido({...pedido,orderCode:e.target.value})}/></label>

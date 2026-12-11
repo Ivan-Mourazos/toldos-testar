@@ -5,6 +5,7 @@ import type { GanadoResult } from '../../remolques/calc/ganado.ts';
 import { sinPosiciones, type ModoOllaos } from '../../remolques/calc/ollaos.ts';
 import { avisosGanchos, sinReves } from '../../remolques/calc/ganchos.ts';
 import { InputDecimal } from './InputDecimal';
+import { avanzarConIntro } from '../avanzarConIntro';
 
 // Resultados del cálculo, los de `Resultados.tsx` de la web de remolques: tarjetas de datos,
 // tabla del reparto de ollaos (o su editor cuando van «según se indica») y notas. Los
@@ -108,10 +109,11 @@ function TablaReparto({ reparto }: { reparto: RepartoOllaos }) {
   );
 }
 
-function EditorOllaos({ reparto, error, onChange }: {
+function EditorOllaos({ reparto, error, onChange, tituloId }: {
   reparto: RepartoOllaos;
   error?: string;
   onChange: (reparto: RepartoOllaos) => void;
+  tituloId?: string;
 }) {
   const cambiar = (clave: ClaveReparto, indice: number, valor: number | null) => {
     const siguiente = cambiarPosicion(reparto[clave], indice, valor);
@@ -121,7 +123,7 @@ function EditorOllaos({ reparto, error, onChange }: {
   return (
     <div className={`rem-ollaos-editor${error ? ' is-invalido' : ''}`} data-campo-grupo="ollaosManuales">
       <header>
-        <h4>Ollaos a medida</h4>
+        <h4 id={tituloId}>Ollaos a medida</h4>
         <span>Posiciones desde el origen · cm · Se añaden casillas al completar</span>
       </header>
       {filas.map(({ clave, nombre }) => {
@@ -151,6 +153,33 @@ function EditorOllaos({ reparto, error, onChange }: {
         );
       })}
       {error && <p role="alert" className="rem-error rem-ollaos-error">{error}</p>}
+    </div>
+  );
+}
+
+export function DialogoOllaos({ reparto, error, onChange }: Omit<React.ComponentProps<typeof EditorOllaos>, 'tituloId'>) {
+  const dialogo = React.useRef<HTMLDialogElement>(null);
+  const titulo = React.useId();
+  function abrir() {
+    const ventana = dialogo.current;
+    if (!ventana) return;
+    ventana.showModal();
+    ventana.querySelector<HTMLInputElement>('input[value=""]:enabled')?.focus();
+  }
+  return (
+    <div className="form-campo rem-span-2 rem-ollaos-acceso">
+      <button type="button" className="ghost-button" aria-haspopup="dialog" onClick={abrir}>
+        Editar ollaos a medida
+      </button>
+      <dialog ref={dialogo} className="panel rem-ollaos-dialogo" aria-labelledby={titulo} onKeyDown={(evento) => {
+        if (evento.key === 'Enter' && evento.target instanceof HTMLInputElement) {
+          avanzarConIntro(evento);
+          evento.stopPropagation();
+        }
+      }}>
+        <EditorOllaos reparto={reparto} error={error} onChange={onChange} tituloId={titulo} />
+        <form method="dialog"><button className="primary-button">Cerrar</button></form>
+      </dialog>
     </div>
   );
 }
@@ -273,6 +302,7 @@ type PropsComunes = {
   primerOllaoCabezas?: number;
   errorOllaos?: string;
   onOllaosChange: (reparto: RepartoOllaos) => void;
+  ollaosEnFormulario?: boolean;
   ganchos?: GanchosPantalla;
 };
 
@@ -283,7 +313,7 @@ function contornoPuntas(res: LonaResult): string {
   return `${fmt(res.contornoAjustado)} del. / ${detras} tras.`;
 }
 
-export function ResultadosLona({ res, modoOllaos, primerOllao, primerOllaoCabezas, errorOllaos, onOllaosChange, ganchos }: PropsComunes & { res: LonaResult }) {
+export function ResultadosLona({ res, modoOllaos, primerOllao, primerOllaoCabezas, errorOllaos, onOllaosChange, ollaosEnFormulario, ganchos }: PropsComunes & { res: LonaResult }) {
   const sesgada = res.contornoAtrasAjustado !== undefined;
   return (
     <div className="rem-resultados" aria-label="Resultados de la lona" role="group">
@@ -309,13 +339,14 @@ export function ResultadosLona({ res, modoOllaos, primerOllao, primerOllaoCabeza
         <Dato label="Recoge atrás" valor={res.recogeAtrasTexto} />
         <Dato label="Metros de tela" valor={res.metrosTela > 0 ? `${fmt(res.metrosTela)} m` : '—'} />
       </div>
-      <Ollaos modo={modoOllaos} reparto={res.reparto} primerOllao={primerOllao} primerCabezas={primerOllaoCabezas} error={errorOllaos} onChange={onOllaosChange} ganchos={ganchos} />
+      {(!ollaosEnFormulario || modoOllaos !== 'SEGUN SE INDICA')
+        && <Ollaos modo={modoOllaos} reparto={res.reparto} primerOllao={primerOllao} primerCabezas={primerOllaoCabezas} error={errorOllaos} onChange={onOllaosChange} ganchos={ganchos} />}
       <Notas notas={res.notas} />
     </div>
   );
 }
 
-export function ResultadosBaqueton({ res, modoOllaos, primerOllao, primerOllaoCabezas, errorOllaos, onOllaosChange, ganchos }: PropsComunes & { res: BaquetonResult }) {
+export function ResultadosBaqueton({ res, modoOllaos, primerOllao, primerOllaoCabezas, errorOllaos, onOllaosChange, ollaosEnFormulario, ganchos }: PropsComunes & { res: BaquetonResult }) {
   return (
     <div className="rem-resultados" aria-label="Resultados del baquetón" role="group">
       <div className="rem-datos">
@@ -328,7 +359,8 @@ export function ResultadosBaqueton({ res, modoOllaos, primerOllao, primerOllaoCa
         <Dato label="Superficie" valor={`${fmt(res.superficieM2)} m²/ud`} />
         <Dato label="Metros de tela" valor={res.metrosTela > 0 ? `${fmt(res.metrosTela)} m` : '—'} />
       </div>
-      <Ollaos modo={modoOllaos} reparto={res.reparto} primerOllao={primerOllao} primerCabezas={primerOllaoCabezas} error={errorOllaos} onChange={onOllaosChange} ganchos={ganchos} />
+      {(!ollaosEnFormulario || modoOllaos !== 'SEGUN SE INDICA')
+        && <Ollaos modo={modoOllaos} reparto={res.reparto} primerOllao={primerOllao} primerCabezas={primerOllaoCabezas} error={errorOllaos} onChange={onOllaosChange} ganchos={ganchos} />}
       <Notas notas={res.notas} />
     </div>
   );

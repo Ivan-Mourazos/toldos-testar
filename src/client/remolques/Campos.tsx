@@ -32,9 +32,8 @@ export function MarcaDelCliente() {
 }
 
 /** Un paso numerado del formulario, como los grupos de la tarjeta de toldo. */
-/** `recogidas`: dos columnas que se reparten lo que deja un Sí / No a su ancho. */
 export function PasoFormulario({ numero, titulo, children, columnas = 3 }: {
-  numero?: number; titulo: string; children: ReactNode; columnas?: 3 | 4 | 'recogidas';
+  numero?: number; titulo: string; children: ReactNode; columnas?: 3 | 4;
 }) {
   return (
     <section className="rem-paso">

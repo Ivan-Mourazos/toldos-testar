@@ -49,7 +49,7 @@ const sinVacios = (ficha: FichaCliente): FichaCliente =>
 
 /** Número con coma decimal (244,5), como los campos del formulario; vacío es «sin valor» (null). */
 function CampoNumFicha({ label, value, onChange }: { label: string; value: number | null; onChange: (v: number | null) => void }) {
-  return <label><span>{label}</span><InputDecimal value={value} onValor={onChange} /></label>;
+  return <label className="form-campo"><span>{label}</span><InputDecimal value={value} onValor={onChange} /></label>;
 }
 
 /** Texto que se escribe libre y se lee al salir del campo; si no se entiende, se queda el texto y se avisa. */
@@ -58,7 +58,7 @@ function CampoAlSalir<T>({ label, valor, leer, onChange, ayuda, errorLectura }: 
 }) {
   const [texto, setTexto] = useState(valor);
   const [ilegible, setIlegible] = useState(false);
-  return <label>
+  return <label className="form-campo">
     <span>{label}</span>
     <input value={texto} aria-invalid={ilegible || undefined} onChange={(e) => { setTexto(e.target.value); setIlegible(false); }} onBlur={() => {
       const leido = leer(texto);
@@ -210,8 +210,8 @@ function FichaEditor({ ficha, recogidasGenerales, onChange, onQuitar }: {
   const cambiarMedida = (i: number, patch: Partial<MedidaHabitual>) => onChange({ medidas: medidas.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
   return <>
     <ParameterBand number="01" title="Cliente" description="El nombre que se ve y sus códigos de cliente de RPS. Un código solo puede estar en una ficha.">
-      <div className="parameter-grid remolques-parameter-grid">
-        <TextField label="Nombre" value={controlLabel(ficha.nombre)} onChange={(nombre) => onChange({ nombre })} />
+      <div className="form-rejilla remolques-parametros-rejilla">
+        <label className="form-campo"><span>Nombre</span><input value={controlLabel(ficha.nombre)} onChange={(e) => onChange({ nombre: e.target.value })} /></label>
         <CampoAlSalir key={ficha.codigosRps.join(',')} label="Códigos de RPS" ayuda="Separados por comas" errorLectura={ERROR_CODIGOS} valor={ficha.codigosRps.join(', ')} leer={leerCodigos} onChange={(codigosRps) => onChange({ codigosRps })} />
         <SelectField label="Trabajo habitual" value={ficha.trabajo === 'lona' ? 'Lona' : ficha.trabajo === 'baqueton' ? 'Baquetón' : NADA} options={[NADA, 'Lona', 'Baquetón']}
           onChange={(v) => onChange({ trabajo: v === 'Lona' ? 'lona' : v === 'Baquetón' ? 'baqueton' : undefined })} />
@@ -220,7 +220,7 @@ function FichaEditor({ ficha, recogidasGenerales, onChange, onQuitar }: {
       <button type="button" className="ghost-button" aria-label={`Quitar la ficha ${ficha.nombre}`} onClick={onQuitar}><Trash2 aria-hidden="true" />Quitar ficha</button>
     </ParameterBand>
     <ParameterBand number="02" title="Perfil" description="El perfil habitual de sus lonas y sus medidas.">
-      <div className="parameter-grid remolques-parameter-grid">
+      <div className="form-rejilla remolques-parametros-rejilla">
         <SelectField label="Perfil" value={perfil ? PERFILES.find((p) => p.value === perfil.tipoPerfil)?.label ?? NADA : NADA} options={[NADA, ...PERFILES.map((p) => p.label)]}
           onChange={(label) => { const tipo = PERFILES.find((p) => p.label === label)?.value; onChange({ perfil: tipo ? { tipoPerfil: tipo } : undefined }); }} />
         {perfil && CAMPOS_POR_PERFIL[perfil.tipoPerfil].map(([campo, label]) => (
@@ -229,15 +229,15 @@ function FichaEditor({ ficha, recogidasGenerales, onChange, onQuitar }: {
       </div>
     </ParameterBand>
     <ParameterBand number="03" title="Recogidas" description="Las de Parámetros o la propia del cliente.">
-      <div className="parameter-grid remolques-parameter-grid">
+      <div className="form-rejilla remolques-parametros-rejilla">
         <SelectField label="Recogida delante" value={ficha.recogeDelante ?? NADA} options={recogidas} optionLabel={controlLabel} onChange={(v) => onChange({ recogeDelante: v === NADA ? undefined : v })} />
         <SelectField label="Recogida detrás" value={ficha.recogeAtras ?? NADA} options={recogidas} optionLabel={controlLabel} onChange={(v) => onChange({ recogeAtras: v === NADA ? undefined : v })} />
         <SelectField label="Bastilla de enfundar" value={deSiNo(ficha.bastillaEnfundar)} options={SI_NO} onChange={(v) => onChange({ bastillaEnfundar: aSiNo(v) })} />
       </div>
       <label className="remolques-parameter-check"><input type="checkbox" checked={Boolean(propia)} onChange={(e) => onChange({ recogidaPropia: e.target.checked ? recogidaVacia(`PUENTES ${ficha.nombre}`.trim()) : undefined })} /><span>Recogida propia del cliente</span></label>
-      {propia && <section className="remolques-parameter-row bloque-3d-hundido" aria-label="Recogida propia">
-        <div className="parameter-grid remolques-parameter-grid">
-          <TextField label="Nombre de la recogida" value={controlLabel(propia.nombre)} onChange={(nombre) => cambiarPropia({ nombre })} />
+      {propia && <section className="clientes-remolques-recogida" aria-label="Recogida propia">
+        <div className="form-rejilla remolques-parametros-rejilla">
+          <label className="form-campo"><span>Nombre de la recogida</span><input value={controlLabel(propia.nombre)} onChange={(e) => cambiarPropia({ nombre: e.target.value })} /></label>
           {([['delante', 'Delante (cm)'], ['atras', 'Detrás (cm)'], ['lateralSoloAtras', 'Extra lateral solo detrás (cm)'], ['lateralSoloDelante', 'Extra lateral solo delante (cm)']] as const).map(([campo, label]) => (
             <CampoNumFicha key={campo} label={label} value={propia[campo]} onChange={(v) => cambiarPropia({ [campo]: v ?? 0 })} />
           ))}
@@ -248,7 +248,7 @@ function FichaEditor({ ficha, recogidasGenerales, onChange, onQuitar }: {
       </section>}
     </ParameterBand>
     <ParameterBand number="04" title="Ventana, rotulación y material" description="El material es el texto del campo «Material» del formulario; lo cómodo es guardarlo desde un pedido.">
-      <div className="parameter-grid remolques-parameter-grid">
+      <div className="form-rejilla remolques-parametros-rejilla">
         <SelectField label="Ventana" value={deSiNo(ficha.ventana?.lleva)} options={SI_NO}
           onChange={(v) => { const lleva = aSiNo(v); onChange({ ventana: lleva === undefined ? undefined : lleva ? { ...ficha.ventana, lleva } : { lleva } }); }} />
         {ficha.ventana?.lleva && <>
@@ -256,7 +256,7 @@ function FichaEditor({ ficha, recogidasGenerales, onChange, onQuitar }: {
           <CampoNumFicha label="Alto ventana (cm)" value={ficha.ventana.alto ?? null} onChange={(v) => onChange({ ventana: { ...ficha.ventana!, alto: numero(v) } })} />
         </>}
         <SelectField label="Rotulación" value={deSiNo(ficha.rotulacion)} options={SI_NO} onChange={(v) => onChange({ rotulacion: aSiNo(v) })} />
-        <TextField label="Material" value={ficha.material ?? ''} onChange={(material) => onChange({ material })} />
+        <label className="form-campo"><span>Material</span><input value={ficha.material ?? ''} onChange={(e) => onChange({ material: e.target.value })} /></label>
         <CampoNumFicha label="Sesgo detrás (cm más ancho atrás)" value={ficha.sesgoDetras ?? null} onChange={(v) => onChange({ sesgoDetras: numero(v) })} />
         <CampoNumFicha label="Demasía de lona hecha (cm)" value={ficha.demasiaLonaHecha ?? null} onChange={(v) => onChange({ demasiaLonaHecha: v ?? undefined })} />
         <SelectField label="Cremallera del 9" value={deSiNo(ficha.cremallera)} options={SI_NO} onChange={(v) => onChange({ cremallera: aSiNo(v) })} />
@@ -269,7 +269,7 @@ function FichaEditor({ ficha, recogidasGenerales, onChange, onQuitar }: {
     <ParameterBand number="05" title="Extras de baquetón" description="Se suman a las demasías generales del baquetón cuando el baquetón es de este cliente.">
       <label className="remolques-parameter-check"><input type="checkbox" checked={Boolean(extras)} onChange={(e) => onChange({ extrasBaqueton: e.target.checked ? structuredClone(EXTRAS_VACIOS) : undefined })} /><span>Lleva extras de baquetón</span></label>
       {extras && <>
-        <div className="parameter-grid remolques-parameter-grid">
+        <div className="form-rejilla remolques-parametros-rejilla">
           {CAMPOS_EXTRAS.map((campo) => <CampoNumFicha key={campo} label={ETIQUETAS_EXTRAS[campo]} value={extras[campo]} onChange={(v) => onChange({ extrasBaqueton: { ...extras, [campo]: v ?? 0 } })} />)}
         </div>
         <label><span>Observaciones del baquetón · una por línea</span><textarea rows={Math.max(2, extras.observaciones.length)} value={extras.observaciones.join('\n')} onChange={(e) => onChange({ extrasBaqueton: { ...extras, observaciones: e.target.value.split('\n') } })} /></label>
@@ -280,8 +280,8 @@ function FichaEditor({ ficha, recogidasGenerales, onChange, onQuitar }: {
     </ParameterBand>
     <ParameterBand number="07" title="Medidas habituales" description="Largo × ancho del remolque y posiciones sobre la lona hecha: laterales de atrás a delante; cabezas de izquierda a derecha. La medida exacta manda. Si falta, la web propone adaptar cada lado desde una medida a un máximo de 5 cm y del 5 %.">
       <div className="remolques-parameter-rows">
-        {medidas.map((m, i) => <section key={i} className="remolques-parameter-row bloque-3d-hundido" aria-label={`Medida ${i + 1}`}>
-          <div className="parameter-grid remolques-parameter-grid">
+        {medidas.map((m, i) => <section key={i} className="remolques-parameter-row zona-interna" aria-label={`Medida ${i + 1}`}>
+          <div className="form-rejilla remolques-parametros-rejilla">
             <SelectField label="Elemento" value={m.tipo === 'lona' ? 'Lona' : 'Baquetón'} options={['Lona', 'Baquetón']} onChange={(v) => cambiarMedida(i, { tipo: v === 'Lona' ? 'lona' : 'baqueton' })} />
             <CampoNumFicha label="Largo (cm)" value={m.largo || null} onChange={(v) => cambiarMedida(i, { largo: v ?? 0 })} />
             <CampoNumFicha label="Ancho (cm)" value={m.ancho || null} onChange={(v) => cambiarMedida(i, { ancho: v ?? 0 })} />
@@ -289,7 +289,7 @@ function FichaEditor({ ficha, recogidasGenerales, onChange, onQuitar }: {
             <CampoNumFicha label="Ancho hecho de referencia (cm)" value={m.hecha?.ancho ?? null} onChange={(v) => cambiarMedida(i, { hecha: v == null && !m.hecha?.largo ? undefined : { largo: m.hecha?.largo ?? 0, ancho: v ?? 0, ...(m.hecha?.anchoAtras ? { anchoAtras: m.hecha.anchoAtras } : {}) } })} />
             <CampoNumFicha label="Ancho hecho detrás de referencia (cm)" value={m.hecha?.anchoAtras ?? null} onChange={(v) => cambiarMedida(i, { hecha: { largo: m.hecha?.largo ?? 0, ancho: m.hecha?.ancho ?? 0, anchoAtras: v ?? undefined } })} />
           </div>
-          <div className="clientes-remolques-ollaos">
+          <div className="clientes-remolques-ollaos form-rejilla">
             {LADOS.map(([lado, nombre]) => (
               <CampoAlSalir key={`${lado}-${m.ollaos[lado].join(',')}`} label={`${nombre} · posiciones`} ayuda="Separadas por «·» o espacios" errorLectura={ERROR_POSICIONES}
                 valor={escribirPosiciones(m.ollaos[lado])} leer={leerPosiciones} onChange={(p) => cambiarMedida(i, { ollaos: { ...m.ollaos, [lado]: p } })} />

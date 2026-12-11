@@ -280,7 +280,7 @@ export function ConfigurarAbrigo({ p, cambiar, vista, corte }: { p: Puerta; camb
         <header><h2>Configurador</h2><span>Portanova · medidas en mm</span></header>
         <fieldset>
           <legend>Abrigo de carga</legend>
-          <div className="puerta-campos">
+          <div className="puerta-campos form-rejilla">
             <SelectField label="Tipo de producto" value="abrigo" options={ficha.tipos.map(t => t.id)} optionLabel={v => ficha.tipos.find(t => t.id === v)?.nombre ?? v} onChange={v => cambiar(cambiarTipoDelCliente(p, v))} />
             <SelectField label="Pieza del abrigo" value={parte} options={Object.keys(nombres) as ParteAbrigo[]} optionLabel={v => nombres[v as ParteAbrigo]} onChange={v => cambiarParte(v as ParteAbrigo)} />
             <label className="field puerta-campo"><span>OF</span><input value={p.of} onChange={e => editar({ of: e.target.value })} /></label>

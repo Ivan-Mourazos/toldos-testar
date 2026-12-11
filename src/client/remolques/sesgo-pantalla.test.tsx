@@ -61,19 +61,19 @@ describe('«Detrás distinto» en el formulario', () => {
   it('arranca en Sí con medidas de detrás distintas y enseña ancho, alto y contorno de detrás', () => {
     const html = formulario(hpl({ contornoAtras: undefined }));
     expect(pulsado(html, 'Detrás distinto')).toBe('Sí');
-    for (const campo of ['anchoAtras', 'altoAtras', 'contornoAtras']) expect(html).toContain(`data-campo="${campo}"`);
-    expect(html).toContain('Contorno detrás');
+    for (const campo of ['anchoAtras', 'altoAtras']) expect(html).toContain(`data-campo="${campo}"`);
     // Sin escribir, el campo lleva el que calcula la web (Iván, 21/10/2026): con el ancho de detrás más la
     // demasía de la lona hecha (132,5) y el alto de detrás: 2 × 40 + 132,5.
-    const detras = html.slice(html.indexOf('data-campo="contornoAtras"'));
-    expect(detras).toMatch(/value="212[.,]5"/);
-    expect(detras).toContain('Calculado por la web');
-    expect(detras).not.toContain('Usar calculado');
-    // Escrito a mano y distinto: manda el suyo y se ofrece volver al calculado.
+    expect(html).toMatch(/Contorno detrás<\/span><output[^>]*>212,5<\/output><small><span[^>]*>Calculado por la web/);
+    expect(html).toContain('Escribir a mano · Contorno detrás');
+    expect(html).not.toContain('data-campo="contornoAtras"');
+    // Escrito a mano: manda el suyo y se ofrece volver al calculado.
     const aMano = formulario(hpl({ contornoAtras: 200 }));
     const detrasAMano = aMano.slice(aMano.indexOf('data-campo="contornoAtras"'));
     expect(detrasAMano).toContain('Escrito a mano');
-    expect(detrasAMano).toContain('Usar calculado: 212,5');
+    expect(detrasAMano).toContain('Volver al cálculo · Contorno detrás');
+    const igualAlCalculado = formulario(hpl({ contornoAtras: 212.5 }));
+    expect(igualAlCalculado).toContain('Volver al cálculo · Contorno detrás');
   });
   it('arranca en No sin medidas de detrás, o con las mismas que delante (como las trae RPS), y las esconde', () => {
     for (const input of [hpl({ anchoAtras: 0, altoAtras: 0, contornoAtras: undefined }), hpl({ anchoAtras: 130, altoAtras: 40, contornoAtras: undefined })]) {

@@ -211,7 +211,7 @@ export function ConfigurarSacoArena({ p, cambiar, corte, derecha, vistas }: {
         <header><h2>Configurador</h2><span>Portanova · medidas en mm</span></header>
         <fieldset>
           <legend>Saco confeccionado</legend>
-          <div className="puerta-campos">
+          <div className="puerta-campos form-rejilla">
             <div className="field puerta-campo">
               <label htmlFor={`${prefijo}-of`}>OF</label>
               <input id={`${prefijo}-of`} name="of" required value={p.of} placeholder="SIN OF" spellCheck={false} onChange={e => set('of', e.target.value)} />
@@ -230,7 +230,7 @@ export function ConfigurarSacoArena({ p, cambiar, corte, derecha, vistas }: {
         </fieldset>
         <fieldset>
           <legend>Material y restos</legend>
-          <div className="puerta-campos">
+          <div className="puerta-campos form-rejilla">
             <div className="field puerta-campo">
               <label htmlFor={`${prefijo}-material`}>Material</label>
               <input id={`${prefijo}-material`} name="material" required value={p.material} onChange={e => set('material', e.target.value)} />
