@@ -455,7 +455,9 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
   border: 1px solid var(--border);
   border-radius: 0.5rem;
 }
+.observation-lines.zona-interna { padding: 8px 6px; }
 .observation-lines-header { border-bottom-color: var(--border); }
+.observation-lines-list { padding: 3px; }
 .observation-lines-header > .form-seccion-titulo { margin: 0; }
 .observation-lines-header button {
   background: transparent;
@@ -469,6 +471,10 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 0.5rem;
+  grid-template-columns: 16px minmax(0, 1fr) 24px;
+  gap: 4px;
+  min-height: var(--control-height);
+  padding: 0 2px;
 }
 .observation-line:focus-within {
   border-color: var(--color-brand-400);
@@ -479,8 +485,23 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
   border: 0;
   box-shadow: none;
   color: var(--text);
+  min-width: 0;
+  padding-inline: 4px;
+  width: 100%;
+}
+/* Una línea lógica: el área crece al plegarse el texto. */
+.observation-line-texto {
+  display: block;
+  field-sizing: content;
+  height: auto;
+  line-height: 1.3;
+  overflow: hidden;
+  padding-block: 4px;
+  resize: none;
+  white-space: pre-wrap;
 }
 .observation-line :is(input, textarea)::placeholder { color: var(--text-muted); }
+.observation-line-remove { width: 100%; }
 .observation-line-remove:hover:not(:disabled) {
   background: var(--error-fondo);
   color: var(--error-texto);

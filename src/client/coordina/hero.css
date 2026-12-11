@@ -348,15 +348,18 @@ html[data-estilo="hero"] :is(.app-shell, dialog) {
   }
 
   & .segmented-option:hover:not(:disabled, [aria-pressed="true"]) {
-    background: var(--hero-relleno-encima);
     color: var(--text);
+    &:not(:where(.is-si-no > *)) { background: var(--hero-relleno-encima); }
   }
 
   & .segmented-option[aria-pressed="true"] {
-    background: var(--hero-pildora);
-    box-shadow: var(--hero-sombra-pildora);
     color: var(--text);
     font-weight: 650;
+
+    &:not(:where(.is-si-no[data-pildora] > *)) {
+      background: var(--hero-pildora);
+      box-shadow: var(--hero-sombra-pildora);
+    }
   }
 
   & .segmented-option:focus-visible { outline-offset: -3px; }
@@ -365,8 +368,13 @@ html[data-estilo="hero"] :is(.app-shell, dialog) {
 
 /* La píldora que se desliza (pildoraDeslizante.ts): con data-pildora, el fondo de la elegida lo pinta el ::before del
    contenedor, que se mueve de una opción a otra. */
-html[data-estilo="hero"]:root #root .tira-3d[data-pildora] { isolation: isolate; position: relative; }
-html[data-estilo="hero"]:root #root .tira-3d[data-pildora]::before {
+html[data-estilo="hero"]:root #root .tira-3d[data-pildora],
+html[data-estilo="hero"] :is(.app-shell, dialog) .segmented-control.is-si-no[data-pildora] {
+  isolation: isolate;
+  position: relative;
+}
+html[data-estilo="hero"]:root #root .tira-3d[data-pildora]::before,
+html[data-estilo="hero"] :is(.app-shell, dialog) .segmented-control.is-si-no[data-pildora]::before {
   background: var(--hero-pildora);
   border-radius: 999px;
   box-shadow: var(--hero-sombra-pildora);
@@ -376,18 +384,21 @@ html[data-estilo="hero"]:root #root .tira-3d[data-pildora]::before {
   position: absolute;
   top: 0;
   transform: translate(var(--px), var(--py));
+  transition-property: none;
   width: var(--pw);
   z-index: -1;
 }
-html[data-estilo="hero"]:root #root .tira-3d[data-pildora="lista"]::before {
-  transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1), width 320ms cubic-bezier(0.2, 0.8, 0.2, 1), height 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+@media (prefers-reduced-motion: no-preference) {
+  html[data-estilo="hero"]:root #root .tira-3d[data-pildora="lista"]::before {
+    transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1), width 320ms cubic-bezier(0.2, 0.8, 0.2, 1), height 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  html[data-estilo="hero"] :is(.app-shell, dialog) .segmented-control.is-si-no[data-pildora="lista"]::before {
+    transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
 }
 html[data-estilo="hero"]:root #root [data-pildora] > :is(.pestana-activa, .pestana-activa:hover, .glass-chip-activo, .glass-chip-activo:hover) {
   background: transparent;
   box-shadow: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  html[data-estilo="hero"]:root #root .tira-3d[data-pildora]::before { transition: none; }
 }
 /* Los pasos de la puerta, en una línea. */
 html[data-estilo="hero"]:root #root .puerta-pestanas { flex-wrap: nowrap; }

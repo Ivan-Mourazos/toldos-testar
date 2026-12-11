@@ -1,11 +1,11 @@
-// La píldora que se desliza (estilo HeroUI, Iván 26/10/2026: «que vaya así de fluido»): en cada tira de pestañas, la píldora blanca de la opción elegida pasa de una a otra en vez de saltar. No añade nodos (React manda en los
-// hijos): pone en el contenedor la posición y el tamaño de la elegida (--px, --py, --pw, --ph) y el CSS (hero.css) dibuja
+// La píldora que se desliza (estilo HeroUI, Iván 26/10/2026: «que vaya así de fluido»): en las pestañas y en los
+// controles No · Sí, la píldora pasa de una opción a otra. Pone en el contenedor la posición y el tamaño de la elegida (--px, --py, --pw, --ph) y el CSS (hero.css) dibuja
 // la píldora con un ::before que se mueve con transición.
 
 // La cabecera (30/11/2026) reparte sus pestañas en grupos y marca la actual con aria-current, no con clase: la píldora
 // recorre la cabecera entera, de un grupo a otro.
-const CONTENEDORES = '.tira-3d, .cabecera-pestanas';
-const ELEGIDA = ':scope > :is(.pestana-activa, .glass-chip-activo), :scope > .cabecera-grupo > .pestana[aria-current="page"]';
+const CONTENEDORES = '.tira-3d, .cabecera-pestanas, .segmented-control.is-si-no';
+const ELEGIDA = ':scope > :is(.pestana-activa, .glass-chip-activo, .segmented-option.active), :scope > .cabecera-grupo > .pestana[aria-current="page"]';
 
 function colocar(contenedor: HTMLElement) {
   const elegida = contenedor.querySelector<HTMLElement>(ELEGIDA);

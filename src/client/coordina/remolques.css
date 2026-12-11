@@ -518,8 +518,7 @@
 .app-shell .rem-material .fabric-input-wrap > svg { top: 0.5625rem; }
 .app-shell .rem-material .fabric-clear-button { top: 0.25rem; }
 .app-shell .rem-material textarea,
-.app-shell .rem-cabecera-cliente,
-.app-shell .observation-line-texto {
+.app-shell .rem-cabecera-cliente {
   display: block;
   field-sizing: content;
   height: auto;
@@ -534,10 +533,7 @@
   width: 100%;
 }
 .rem-material .fabric-stock-line { overflow-wrap: anywhere; }
-/* Las líneas siguen creciendo con su texto; la caja vacía y su cabecera ocupan lo justo. */
 .rem-form .observation-lines-header { padding: 2px 6px 2px 8px; }
-.rem-form .observation-lines-list { gap: 4px; padding: 4px; }
-.rem-form .observation-line { grid-template-columns: 20px minmax(0, 1fr) 24px; padding: 1px 3px; }
 .rem-form .read-note { padding: 6px 8px; }
 .rem-material-codigo {
   color: var(--text);
@@ -547,17 +543,6 @@
 }
 /* El cliente de la cabecera: la misma caja que sus vecinos, con el nombre entero. */
 .app-shell .rem-cabecera-cliente { padding-block: 0.4375rem; }
-/* Cada observación, entera: el área crece en vez de cortar la línea. */
-.app-shell .observation-line-texto {
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  color: var(--text);
-  font-size: 11px;
-  min-width: 0;
-  padding: 0.375rem 2px;
-  width: 100%;
-}
 
 /* ── Resultados: tarjetas de datos, reparto de ollaos y notas ── */
 .rem-resultados { display: grid; gap: 0.375rem; min-width: 0; }
