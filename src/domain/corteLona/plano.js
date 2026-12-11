@@ -536,8 +536,13 @@ function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado
       linea('corte', x + a, b, x + c, d);
     });
     arcosAlzado.push({ ...g.arco, x: x + g.arco.x, capa: 'corte' });
-    circulosAlzado.push({ ...g.tubo, x: x + g.tubo.x, capa: 'ROTULADOR' });
   } else contorno('corte', g.corte);
+  if (g.tubo) circulosAlzado.push({ ...g.tubo, x: x + g.tubo.x, capa: 'ROTULADOR' });
+  if (f.encuentroTubo === 'PEDIDO' && g.recorte) {
+    const pared = f.mano === 'MFD' ? g.referenciaDer : g.referenciaIzq;
+    cota('cotas', x + pared, g.recorte.y, x + g.recorte.x, g.recorte.y, f.anchoEncuentro, 13);
+    cota('cotas', x + g.recorte.x, g.recorte.y, x + g.recorte.x, g.recorte.eje, f.bajadaEncuentro, f.mano === 'MFD' ? -12 : 12);
+  }
   for (const l of [...g.rayas, ...(g.puerta ?? [])]) linea('ROTULADOR', x + l.x1, l.y1, x + l.x2, l.y2);
 
   cota('cotas', x + g.referenciaIzq, pi[1], x + g.referenciaDer, pd[1], frente, -12);

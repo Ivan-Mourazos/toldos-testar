@@ -42,9 +42,10 @@ export function normalizeFaldon(raw = {}) {
     tipo, mano: tipo === 'LATERAL' ? (['MFI', 'MFD'].includes(String(r.mano).toUpperCase()) ? String(r.mano).toUpperCase() : null) : null,
     medidaDesdePared: numero(r.medidaDesdePared), anchoFaldon: tipo === 'LATERAL' ? numero(r.anchoFaldon) : null, saliente: numero(r.saliente) ?? 0,
     alturaAtras: numero(r.alturaAtras), alturaDelante: numero(r.alturaDelante), diagonal: numero(r.diagonal),
-    encuentroTubo: r.encuentroTubo === 'MANUAL' ? 'MANUAL'
+    encuentroTubo: r.encuentroTubo === 'PEDIDO' ? 'PEDIDO' : r.encuentroTubo === 'MANUAL' ? 'MANUAL'
       : r.encuentroTubo === 'ESTANDAR' || numero(r.separacion) != null ? 'ESTANDAR' : null,
-    separacion: numero(r.separacion), medidaCentroACentro: numero(r.medidaCentroACentro),
+    anchoEncuentro: numero(r.anchoEncuentro), bajadaEncuentro: numero(r.bajadaEncuentro),
+    bajoDesdeSuelo: numero(r.bajoDesdeSuelo), separacion: numero(r.separacion), medidaCentroACentro: numero(r.medidaCentroACentro),
     alturaDesdeSueloAtras: numero(r.alturaDesdeSueloAtras), alturaDesdeSueloDelante: numero(r.alturaDesdeSueloDelante),
     desnivelBajo: numero(r.desnivelBajo),
     frente: numero(r.frente), alturaIzq: numero(r.alturaIzq), alturaDer: numero(r.alturaDer),
@@ -66,12 +67,22 @@ export function normalizeFaldon(raw = {}) {
 export function medidasTerminado(f) {
   if (f.tipo !== 'LATERAL') return { ancho: f.frente ?? 0, izq: f.alturaIzq, der: f.alturaDer };
   const ancho = f.anchoFaldon ?? cotasLateral(f).alcance;
-  const delante = f.anchoFaldon == null ? f.alturaDelante : lineaSuperiorLateral(f).frente;
-  return f.mano === 'MFD' ? { ancho, izq: delante, der: f.alturaAtras } : { ancho, izq: f.alturaAtras, der: delante };
+  let detras = f.alturaAtras, delante = f.alturaDelante;
+  if (f.anchoFaldon != null || f.bajoDesdeSuelo != null || f.encuentroTubo === 'PEDIDO') {
+    const { frente, pared, desnivel, yRecorte } = lineaSuperiorLateral(f);
+    detras = (yRecorte ?? pared) - desnivel;
+    delante = frente;
+  }
+  return f.mano === 'MFD' ? { ancho, izq: delante, der: detras } : { ancho, izq: detras, der: delante };
 }
 
 export function cotasLateral(f) {
   const alcance = f.medidaDesdePared - f.saliente;
+  if (f.bajoDesdeSuelo != null) {
+    return { alcance, desnivel: f.desnivelBajo ?? 0,
+      eje: (f.alturaDesdeSueloAtras ?? f.alturaAtras) - f.bajoDesdeSuelo,
+      carga: (f.alturaDesdeSueloDelante ?? f.alturaDelante) - f.bajoDesdeSuelo };
+  }
   const desnivel = f.desnivelBajo ?? (f.alturaDesdeSueloAtras != null && f.alturaDesdeSueloDelante != null
     ? (f.alturaDesdeSueloAtras - f.alturaAtras) - (f.alturaDesdeSueloDelante - f.alturaDelante) : 0);
   return { alcance, desnivel, eje: f.alturaAtras + desnivel, carga: f.alturaDelante };
@@ -85,14 +96,28 @@ export function lineaSuperiorLateral(f) {
   const desplazamiento = remate.tipo === 'ET_FLEJE' && (remate.flejeHasta ?? Infinity) >= f.alturaAtras - 17
     ? remate.desplazamientoFleje : 0;
   const s = f.separacion - desplazamiento;
-  const estandar = f.encuentroTubo === 'ESTANDAR' && f.separacion != null && s + 7 < alcance;
-  if (!estandar) {
+  const medido = f.encuentroTubo === 'PEDIDO';
+  const conRecorte = (f.encuentroTubo === 'ESTANDAR' || medido) && f.separacion != null && s + (medido ? 4 : 7) < alcance;
+  if (!conRecorte) {
     return { desnivel, frente: ancho === alcance ? carga : eje + (carga - eje) * ancho / alcance, pared: eje };
   }
   const horizontal = alcance - s, vertical = eje - carga - 3;
   // Tangente superior a un tubo de R4 que pasa 3 cm por encima del tornillo de carga.
   const m = (horizontal * vertical + 4 * Math.sqrt(horizontal ** 2 + vertical ** 2 - 16)) / (horizontal ** 2 - 16);
-  return { desnivel, frente: carga + 3 + m * (alcance - ancho), pared: carga + 3 + m * alcance, eje, s };
+  return { desnivel, frente: carga + 3 + m * (alcance - ancho), pared: carga + 3 + m * alcance,
+    eje, s, xRecorte: medido ? f.anchoEncuentro : s + 7, yRecorte: eje - (medido ? f.bajadaEncuentro : 17) };
+}
+
+/** Techo disponible para la ventana, medido desde el punto más alto del bajo. */
+export function limiteVentanaLateral(f) {
+  const ancho = f.anchoFaldon ?? cotasLateral(f).alcance;
+  const { frente, pared, desnivel, xRecorte, yRecorte } = lineaSuperiorLateral(f);
+  const v = f.ventana ?? VENTANA_POR_DEFECTO;
+  const desdePared = f.mano === 'MFD' ? v.derecha : v.izquierda;
+  const hasta = ancho - (f.mano === 'MFD' ? v.izquierda : v.derecha);
+  const altura = x => pared + (frente - pared) * x / ancho;
+  const techo = Math.min(altura(desdePared), altura(hasta), desdePared < xRecorte ? yRecorte : Infinity);
+  return techo - Math.max(0, desnivel);
 }
 
 export function avisoCentroACentro(f) {
@@ -115,13 +140,27 @@ export function faldonIssues(raw = {}) {
     if (f.saliente < 0 || (f.medidaDesdePared > 0 && f.saliente >= f.medidaDesdePared)) add('saliente', 'saliente menor que la medida desde pared');
     if (f.anchoFaldon != null) {
       const { alcance } = cotasLateral(f);
-      const { s } = lineaSuperiorLateral(f);
+      const { xRecorte } = lineaSuperiorLateral(f);
       if (!(f.anchoFaldon > 0) || f.anchoFaldon > alcance) add('anchoFaldon', 'ancho del faldón hasta la medida de la carga');
-      else if (s != null && f.anchoFaldon <= s + 7) add('anchoFaldon', 'ancho del faldón que deje sitio al recorte del tubo');
+      else if (xRecorte != null && f.anchoFaldon <= xRecorte) add('anchoFaldon', 'ancho del faldón que deje sitio al recorte del tubo');
     }
-    if (f.encuentroTubo === 'ESTANDAR' && f.separacion == null) add('separacion', 'separación (cm)');
-    else if (f.encuentroTubo === 'ESTANDAR' && (f.separacion < 0 || f.separacion + 7 >= cotasLateral(f).alcance
-      || f.separacion + aumentoRemate(f.remates.pared, false) < 3)) {
+    const conRecorte = ['ESTANDAR', 'PEDIDO'].includes(f.encuentroTubo);
+    if (f.bajoDesdeSuelo != null && (f.bajoDesdeSuelo < 0 || cotasLateral(f).carga <= 0 || cotasLateral(f).eje <= 0)) {
+      add('bajoDesdeSuelo', 'bajo desde el suelo que deje altura de faldón');
+    }
+    if (f.encuentroTubo === 'PEDIDO') {
+      const { alcance, desnivel } = cotasLateral(f);
+      const { xRecorte, yRecorte, frente, pared } = lineaSuperiorLateral(f);
+      const ancho = f.anchoFaldon ?? alcance;
+      if (!(f.anchoEncuentro > 0) || f.anchoEncuentro >= ancho) add('anchoEncuentro', 'ancho del encuentro dentro del faldón (cm)');
+      if (!(f.bajadaEncuentro > 0) || (yRecorte != null && (yRecorte <= desnivel
+        || yRecorte >= pared + (frente - pared) * xRecorte / ancho))) {
+        add('bajadaEncuentro', 'bajada del encuentro entre la pendiente superior y el bajo (cm)');
+      }
+    }
+    if (conRecorte && f.separacion == null) add('separacion', 'separación (cm)');
+    else if (conRecorte && (f.separacion < 0 || f.separacion + (f.encuentroTubo === 'PEDIDO' ? 4 : 7) >= cotasLateral(f).alcance
+      || (f.encuentroTubo === 'ESTANDAR' && f.separacion + aumentoRemate(f.remates.pared, false) < 3))) {
       add('separacion', 'separación que deje sitio al recorte del tubo');
     }
   } else {
@@ -151,12 +190,14 @@ export function faldonIssues(raw = {}) {
     if (['BN_OLLAOS', 'BN_TIRA'].includes(rem.tipo) && !(rem.pasoOllaos > 0)) add(`paso_${borde}`, `paso de ollaos ${borde} (cm)`);
   }
   const m = medidasTerminado(f), bajo = Math.min(m.izq, m.der);
+  const techoVentana = f.tipo === 'LATERAL' && (f.anchoFaldon != null || f.bajoDesdeSuelo != null || f.encuentroTubo === 'PEDIDO')
+    ? limiteVentanaLateral(f) : bajo;
   const medidasValidas = m.ancho > 0 && bajo > 0;
   if (f.ventana) {
     const { alto, izquierda, derecha, abajo } = f.ventana;
     if (!(alto > 0)) add('ventana', 'alto de la ventana (cm)');
     else if (Math.min(izquierda, derecha, abajo) < 0
-      || (medidasValidas && (m.ancho <= izquierda + derecha || bajo <= abajo + alto))) {
+      || (medidasValidas && (m.ancho <= izquierda + derecha || techoVentana <= abajo + alto))) {
       add('ventana', 'ventana que quepa en el faldón');
     }
   }

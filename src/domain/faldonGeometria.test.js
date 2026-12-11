@@ -9,6 +9,31 @@ const AR2602384B = { tipo: 'FRONTAL', frente: 337, alturaIzq: 204, alturaDer: 20
   remates: { izquierda: { tipo: 'BN_VELCRO', bastilla: 1 }, derecha: { tipo: 'BN', bastilla: 4 } } };
 
 describe('geometriaFaldon', () => {
+  it.each(['MFI', 'MFD'])('encuentro medido %s: 28 desde pared, 18 bajo el eje y 221 de pared útil', (mano) => {
+    const f = { mano, medidaDesdePared: 209, anchoFaldon: 128, alturaAtras: 249, alturaDelante: 208,
+      alturaDesdeSueloAtras: 249, alturaDesdeSueloDelante: 208, bajoDesdeSuelo: 10, separacion: 10,
+      encuentroTubo: 'PEDIDO', anchoEncuentro: 28, bajadaEncuentro: 18 };
+    const g = geometriaFaldon(f, { esPvc: false });
+    expect(g.arco.r).toBe(10);
+    expect(g.tubo.r).toBe(4);
+    expect(g.recorte.y).toBeCloseTo(g.tubo.y - 18);
+    const pared = mano === 'MFI' ? g.referenciaIzq : g.referenciaDer;
+    expect(Math.abs(g.recorte.x - pared)).toBeCloseTo(28);
+    expect(g.recorte.y - g.terminado[0][1]).toBeCloseTo(221);
+    expect(faldonIssues({ ...f, ventana: { alto: 152 } })).toContainEqual(expect.objectContaining({ field: 'faldon_ventana' }));
+    expect(faldonIssues({ ...f, ventana: { alto: 126 } })).toEqual([]);
+  });
+
+  it('un encuentro medido estrecho conserva la escuadra y avisa si faltan el radio y el tubo', () => {
+    const f = { mano: 'MFI', medidaDesdePared: 100, anchoFaldon: 50, alturaAtras: 220, alturaDelante: 190,
+      separacion: 10, encuentroTubo: 'PEDIDO', anchoEncuentro: 8, bajadaEncuentro: 18 };
+    const g = geometriaFaldon(f, { esPvc: false });
+    expect(g.arco).toBeUndefined();
+    expect(g.tubo).toBeNull();
+    expect(g.corte).toContainEqual([g.recorte.x, g.recorte.y]);
+    expect(g.avisosEncuentro).toHaveLength(2);
+  });
+
   it.each(['MFI', 'MFD'])('recorta en vertical un faldón parcial %s sobre la pendiente hasta la carga', (mano) => {
     const f = { mano, medidaDesdePared: 209, alturaAtras: 249, alturaDelante: 208, separacion: 10 };
     const entero = geometriaFaldon(f, { esPvc: false });

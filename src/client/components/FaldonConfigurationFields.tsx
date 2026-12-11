@@ -17,7 +17,7 @@ type Props = {
 };
 
 const laterales = ['separacion', 'medidaDesdePared', 'anchoFaldon', 'medidaCentroACentro', 'saliente',
-  'alturaAtras', 'alturaDelante', 'alturaDesdeSueloAtras', 'alturaDesdeSueloDelante', 'diagonal', 'desnivelBajo'] as const;
+  'alturaAtras', 'alturaDelante', 'alturaDesdeSueloAtras', 'alturaDesdeSueloDelante', 'bajoDesdeSuelo', 'diagonal', 'desnivelBajo'] as const;
 const frontales = ['frente', 'alturaIzq', 'alturaDer'] as const;
 const remateLabels: Record<string, string> = {
   ET: 'Entrada faldón', ET_BN: 'Entrada faldón y bastilla', ET_FLEJE: 'E.T. con fleje', BN_OLLAOS: 'Ojal en bastilla',
@@ -58,13 +58,17 @@ export function FaldonConfigurationFields({ value, onChange, onCopiarOtraMano, i
     {lateral ? <fieldset className="faldon-bloque">
       <legend>Cotas de obra</legend>
       <div className="faldon-encuentro">
-        <SelectField label="Encuentro con el tubo" value={f.encuentroTubo ?? 'ESTANDAR'} options={['ESTANDAR', 'MANUAL']}
-          optionLabel={(tipo) => tipo === 'MANUAL' ? 'A mano' : 'Estándar'}
+        <SelectField label="Encuentro con el tubo" value={f.encuentroTubo ?? 'ESTANDAR'} options={['ESTANDAR', 'PEDIDO', 'MANUAL']}
+          optionLabel={(tipo) => tipo === 'MANUAL' ? 'A mano' : tipo === 'PEDIDO' ? 'Con medidas del pedido' : 'Estándar'}
           onChange={(tipo) => commit({ encuentroTubo: tipo as FaldonConfiguration['encuentroTubo'] })} />
       </div>
+      {f.encuentroTubo === 'PEDIDO' && <div className="faldon-medidas">
+        {medida('anchoEncuentro', 'Encuentro desde la pared (cm)', f.anchoEncuentro, (anchoEncuentro) => commit({ anchoEncuentro }))}
+        {medida('bajadaEncuentro', 'Bajada bajo el tubo (cm)', f.bajadaEncuentro, (bajadaEncuentro) => commit({ bajadaEncuentro }))}
+      </div>}
       <div className="faldon-medidas">
         {laterales.map((key) => medida(key, faldonLabels[key], f[key], (n) => commit({ [key]: n }),
-          key === 'desnivelBajo' ? null : key === 'saliente' || key === 'separacion' ? 0 : 0.1))}
+          key === 'desnivelBajo' ? null : ['saliente', 'separacion', 'bajoDesdeSuelo'].includes(key) ? 0 : 0.1))}
       </div>
       {avisoMedida && <p className="faldon-aviso" role="status">{avisoMedida}</p>}
     </fieldset> : <div className="faldon-medidas">

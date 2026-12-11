@@ -60,7 +60,9 @@ export function calculateFaldon({ order, awning }) {
     error('Indica un ancho de rollo válido para el faldón.');
   }
   const aviso = avisoCentroACentro(f);
-  if (aviso) diagnostics.push({ level: 'warn', awningId: awning.id, message: aviso });
+  for (const message of [aviso, ...(g?.avisosEncuentro ?? [])].filter(Boolean)) {
+    diagnostics.push({ level: 'warn', awningId: awning.id, message });
+  }
   const ancho = g?.caja.ancho ?? 0, alto = g?.caja.alto ?? 0;
   return { of: awning.of, description: `FALDÓN ${f.tipo}${f.mano ? ` ${f.mano}` : ''}`, materials, despiece: null, diagnostics,
     calculation: { model: awning.model, valid: Boolean(g), minimumLine: 0,

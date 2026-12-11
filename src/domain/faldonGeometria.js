@@ -67,20 +67,31 @@ export function geometriaFaldon(raw, { esPvc }) {
   });
   const esquinas = LADOS.map((_, i) => cruce(bordesCorte[(i + 3) % 4], bordesCorte[i]));
   let corteSinMover = esquinas, centroTubo, arco, saltoArco, xPunta, yBase, paredFleje;
-  if (lateral?.s != null) {
-    const { s, eje } = lateral;
-    centroTubo = orientar([s, eje]);
-    const [x, y] = orientar([s - 3, eje - 7]);
-    arco = { x, y, r: 10, desde: espejo ? 180 : 270, hasta: espejo ? 270 : 360 };
-    [xPunta] = orientar([s + 7, eje]);
-    yBase = eje - 17;
+  const avisosEncuentro = [];
+  if (lateral?.xRecorte != null) {
+    const { s, eje, xRecorte, yRecorte } = lateral;
+    [xPunta] = orientar([xRecorte, eje]);
+    yBase = yRecorte;
     const punta = cruce(bordesCorte[2], [[xPunta, 0], [xPunta, 1]]);
-    const tangencias = [[xPunta, y], [x, yBase]];
+    const medido = f.encuentroTubo === 'PEDIDO';
+    const radio = !medido || (xRecorte >= 10 && punta[1] - yBase >= 10) ? 10 : 0;
+    const [x, y] = orientar([xRecorte - radio, yBase + radio]);
+    if (radio) {
+      arco = { x, y, r: radio, desde: espejo ? 180 : 270, hasta: espejo ? 270 : 360 };
+      saltoArco = espejo ? 3 : 4;
+    } else avisosEncuentro.push('El encuentro no deja espacio para R10. Se corta con la esquina a escuadra.');
+    const haciaFrente = s - (xRecorte - radio), haciaBajo = yBase + radio - eje;
+    const juntoAlArco = radio && haciaFrente > 0 && haciaBajo > 0;
+    const cabeTubo = s + 4 <= xRecorte && eje - 4 >= yBase
+      && (!juntoAlArco || Math.hypot(haciaFrente, haciaBajo) <= radio - 4);
+    if (!medido || cabeTubo) {
+      centroTubo = orientar([s, eje]);
+    } else avisosEncuentro.push('El círculo R4 del tubo no cabe en el recorte. Se omite su marca.');
+    const tangencias = radio ? [[xPunta, y], [x, yBase]] : [[xPunta, yBase]];
     const pared = [esquinas[espejo ? 2 : 3][0], yBase];
     corteSinMover = espejo
       ? [...esquinas.slice(0, 2), pared, ...tangencias.toReversed(), punta, esquinas[3]]
       : [...esquinas.slice(0, 3), punta, ...tangencias, pared];
-    saltoArco = espejo ? 3 : 4;
   }
   const ladoPared = espejo ? 'derecha' : 'izquierda';
   const rematePared = f.remates.pared;
@@ -88,7 +99,7 @@ export function geometriaFaldon(raw, { esPvc }) {
     && (rematePared.flejeDesde != null || rematePared.flejeHasta != null || rematePared.desplazamientoFleje !== 0)) {
     paredFleje = segmentosParedFleje({ remate: rematePared, margenEt: aumentos[ladoPared],
       xPared: espejo ? m.ancho : 0, yBajo: lateral.desnivel, yAlto: yBase ?? lateral.pared, sentido: espejo ? 1 : -1,
-      bordeBajo: bordesCorte[0], bordeAlto: bordesCorte[2], recorte: Boolean(arco) });
+      bordeBajo: bordesCorte[0], bordeAlto: bordesCorte[2], recorte: yBase != null });
     const [primero, ...tramos] = paredFleje.puntos;
     if (primero) {
       if (espejo) {
@@ -119,12 +130,12 @@ export function geometriaFaldon(raw, { esPvc }) {
       const [a, b] = desplazar([terminado[i], terminado[(i + 1) % 4]], -(desdeCorte - aumentos[l]));
       const previo = [terminado[(i + 3) % 4], terminado[i]], siguiente = [terminado[(i + 1) % 4], terminado[(i + 2) % 4]];
       let p1 = cruce([a, b], previo), p2 = cruce([a, b], siguiente);
-      if (arco && l === 'arriba') {
+      if (yBase != null && l === 'arriba') {
         const x = xPunta - x0;
         const extremo = cruce([a, b], [[x, 0], [x, 1]]);
         if (espejo) p1 = extremo; else p2 = extremo;
       }
-      if (arco && borde === 'pared') {
+      if (yBase != null && borde === 'pared') {
         const y = yBase - y0;
         const extremo = cruce([a, b], [[0, y], [1, y]]);
         if (espejo) p2 = extremo; else p1 = extremo;
@@ -166,5 +177,6 @@ export function geometriaFaldon(raw, { esPvc }) {
       filaOllaos: ancho / 4, ollaos }];
   });
   return { terminado, corte, caja: { ancho: Math.max(...xs), alto: Math.max(...ys) }, rayas, ventana, cristal, puerta, aumentos,
-    arco, saltoArco, tubo, referenciaIzq, referenciaDer, flejes, tiras };
+    arco, saltoArco, tubo, referenciaIzq, referenciaDer, flejes, tiras, avisosEncuentro,
+    recorte: yBase == null ? null : { x: xPunta - x0, y: yBase - y0, eje: lateral.eje - y0 } };
 }

@@ -69,6 +69,7 @@ const preferredLabels: Record<string, string> = {
 };
 
 export const faldonLabels = {
+  bajoDesdeSuelo: 'Bajo desde el suelo (cm)',
   anchoFaldon: 'Ancho del faldón (cm, vacío hasta la carga)',
   medidaDesdePared: 'Medida desde pared (cm)',
   separacion: 'Separación (cm)',

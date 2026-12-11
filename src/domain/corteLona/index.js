@@ -83,6 +83,9 @@ export function generarCorteLona(order, { ajustes = {}, ofStockSacos } = {}) {
         anchoRollo: c.fabricRollWidth, unidades: Number(toldo.units), tela: c.fabricDescription,
         faldon: toldo.faldon, esPvc: faldonCortaConDisco(tela),
         flejePvc: faldonCortaConDisco(tela) && !/^SOLTIS\b/i.test(tela.material), manual };
+      for (const d of calculo.diagnostics) {
+        if (d.awningId === toldo.id && d.level === 'warn') avisar(letra, toldo.of, d.message);
+      }
       agregar(t, tela, true);
       if (t.faldon.ventana && !manual) agregar({ ...t, soloCristal: true, anchoRollo: CRISTAL_FALDON.ancho },
         { ...CRISTAL_FALDON, nombreCorte: NOMBRE_CRISTAL_FALDON }, true);
