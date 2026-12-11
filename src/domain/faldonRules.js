@@ -32,8 +32,15 @@ export function calculateFaldon({ order, awning }) {
   let g = null, ml = 0;
   if (!diagnostics.length && fabric.width > EMPATE_CM) {
     g = geometriaFaldon(f, { esPvc: faldonCortaConDisco(fabric) });
+    if (g.tiras.some(tira => !tira.ollaos.length || !(tira.largo > 0) || tira.ancho > fabric.width - EMPATE_CM)) {
+      error('Revisa el largo, el paso de ollaos y que el ancho de las tiras quepa en el rollo.');
+      g = null;
+    }
+  }
+  if (g) {
     const uds = Number(awning.units) || 1;
-    ml = mlTelaFaldon(g.caja, fabric.width) * uds;
+    ml = (mlTelaFaldon(g.caja, fabric.width) + g.tiras.reduce((total, tira) =>
+      total + mlTelaFaldon({ ancho: tira.ancho, alto: tira.largo }, fabric.width), 0)) * uds;
     materials.push({ code: fabric.code, quantity: ml, description: fabric.description });
     if (g.cristal) materials.push({ code: CRISTAL_FALDON.code, quantity: mlCristalFaldon(g.cristal) * uds, description: CRISTAL_FALDON.description });
   }
@@ -47,7 +54,7 @@ export function calculateFaldon({ order, awning }) {
       const [x2, y2] = g.terminado[(i + 1) % lados.length];
       const entreExtremos = Math.max(0, Math.hypot(x2 - x1, y2 - y1) - 40);
       return cantidad + Math.ceil(entreExtremos / remate.pasoOllaos) + 1;
-    }, 0);
+    }, g.tiras.reduce((total, tira) => total + tira.ollaos.length, 0));
     if (ollaos) materials.push({ code: 'OLLAOLPN14', quantity: ollaos * (Number(awning.units) || 1), description: 'OLLAO :LATON PULIDO :N14' });
   } else if (!diagnostics.length) {
     error('Indica un ancho de rollo válido para el faldón.');

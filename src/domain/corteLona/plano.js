@@ -574,14 +574,19 @@ function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado
   texto(`FALDÓN ${t.letra} · ${f.mano || 'FRONTAL'}`, centro, alto + 65, 12, 0, 'texto', ancho);
   texto(`${f.cara} · ${t.tela} · OF ${t.of}${repeticion}`, centro, alto + 44, 8, 0, 'texto', ancho);
   let extremo = ancho;
-  const piezaAparte = (nombre, largo, h) => {
+  const piezaAparte = (nombre, largo, h, tira) => {
     const inicio = extremo + 100, fin = inicio + largo;
     contorno('corte', [[inicio, 0], [fin, 0], [fin, h], [inicio, h]]);
-    texto(nombre, x + (inicio + fin) / 2, h / 2, 8, 0, 'texto', largo);
+    texto(nombre, x + (inicio + fin) / 2, tira ? 0.77 * h : h / 2, Math.min(8, h / 2), 0, 'texto', largo);
+    if (tira) {
+      linea('ROTULADOR', x + inicio, tira.doblez, x + fin, tira.doblez);
+      circulosAlzado.push(...tira.ollaos.map(o => ({ x: x + inicio + o, y: tira.filaOllaos, r: 0.25, capa: 'ROTULADOR' })));
+    }
     cota('cotas', x + inicio, h, x + fin, h, largo, 15);
     cota('cotas', x + fin, 0, x + fin, h, h, 22);
     extremo = fin;
   };
+  for (const tira of g.tiras) piezaAparte(`${t.letra} ${tira.nombre}`, tira.largo, tira.ancho, tira);
   if (g.cristal) piezaAparte(NOMBRE_CRISTAL_FALDON, g.cristal.ancho, g.cristal.alto);
   if (t.flejePvc) for (const f of g.flejes) piezaAparte(`FLEJE ${f.borde.toUpperCase()}`, f.largo, f.ancho);
   return extremo;

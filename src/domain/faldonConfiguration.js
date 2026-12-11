@@ -30,6 +30,11 @@ export function normalizeFaldon(raw = {}) {
       flejeDesde: numero(dado.flejeDesde), flejeHasta: numero(dado.flejeHasta), desplazamientoFleje: numero(dado.desplazamientoFleje) ?? 0
     });
     if (t === 'BN_OLLAOS') rem.pasoOllaos = numero(rem.pasoOllaos) ?? PASO_OLLAOS_CM;
+    if (t === 'BN_TIRA') Object.assign(rem, {
+      anchoTira: numero(dado.anchoTira) ?? 12, largoTira: numero(dado.largoTira),
+      pasoOllaos: numero(dado.pasoOllaos) ?? PASO_OLLAOS_CM, extremoOllaos: numero(dado.extremoOllaos) ?? 20,
+      colocacionTira: numero(dado.colocacionTira) ?? (dado.tiraConOreja ? 16 : 0)
+    });
     remates[borde] = rem;
   }
   const v = r.ventana, p = r.puerta;
@@ -112,7 +117,13 @@ export function faldonIssues(raw = {}) {
       if (rem.flejeDesde != null && (rem.flejeDesde < 0 || rem.flejeDesde >= f.alturaAtras)) add('flejeDesde', 'inicio del fleje dentro de la pared');
       if (rem.flejeHasta != null && (rem.flejeHasta <= (rem.flejeDesde ?? 0) || rem.flejeHasta > f.alturaAtras)) add('flejeHasta', 'fin del fleje después del inicio y dentro de la pared');
     }
-    if (rem.tipo === 'BN_OLLAOS' && !(rem.pasoOllaos > 0)) add(`paso_${borde}`, `paso de ollaos ${borde} (cm)`);
+    if (rem.tipo === 'BN_TIRA') {
+      if (!(rem.anchoTira > 0)) add(`anchoTira_${borde}`, `ancho de corte de la tira ${borde} (cm)`);
+      if (rem.colocacionTira < 0) add(`colocacionTira_${borde}`, `distancia de colocación de la tira ${borde} (cm)`);
+      if (rem.largoTira != null && !(rem.largoTira > 0)) add(`largoTira_${borde}`, `largo de corte de la tira ${borde} (cm)`);
+      if (rem.extremoOllaos < 0) add(`extremoOllaos_${borde}`, `distancia de los ollaos al extremo de la tira ${borde}`);
+    }
+    if (['BN_OLLAOS', 'BN_TIRA'].includes(rem.tipo) && !(rem.pasoOllaos > 0)) add(`paso_${borde}`, `paso de ollaos ${borde} (cm)`);
   }
   const m = medidasTerminado(f), bajo = Math.min(m.izq, m.der);
   const medidasValidas = m.ancho > 0 && bajo > 0;
@@ -146,7 +157,7 @@ export function rayaRemate(rem, esPvc) {
   const a = aumentoRemate(rem, esPvc);
   if (rem.tipo === 'AL_CORTE' || rem.tipo === 'UNION_FRONTAL' || a <= 1) return [];
   if (rem.tipo === 'ET_BN') return [2 * a, a + BOLSILLO_ET_BAJO_CM];
-  return [2 * a];
+  return rem.tipo === 'BN_TIRA' && rem.colocacionTira > 0 ? [...new Set([2 * a, a + rem.colocacionTira])] : [2 * a];
 }
 
 export function etiquetaRemate(rem) {
@@ -161,7 +172,7 @@ export function etiquetaRemate(rem) {
     case 'BN_VELCRO': return `${bn} + VELCRO ${rem.velcro} ${rem.velcroCara}`;
     case 'UNION_FRONTAL': return `${bn} + VELCRO ${rem.velcro} ${rem.velcroCara} · PROLONGACIÓN ${n(rem.prolongacion)} CM`;
     case 'BN_SOLAPA': return `${bn} + SOLAPA CON VELCRO`;
-    case 'BN_TIRA': return `${bn} + ${rem.tiraConOreja ? 'TIRA CON OREJA' : 'TIRA DE OLLAOS'}`;
+    case 'BN_TIRA': return `${bn} + ${rem.tiraConOreja ? 'TIRA CON OREJA' : 'TIRA DE LLAOS'}`;
     default: return 'AL CORTE';
   }
 }

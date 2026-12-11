@@ -167,6 +167,19 @@ export function geometriaFaldon(raw, { esPvc }) {
     const largo = borde === 'pared' ? (remate.flejeHasta ?? (arco ? f.alturaAtras - RETIRADA_FLEJE_TUBO_CM : largoBorde)) - (remate.flejeDesde ?? 0) : largoBorde;
     return largo > 0 ? [{ borde, largo, ancho: ANCHO_FLEJE_CM }] : [];
   });
+  const tiras = LADOS.flatMap((lado, i) => {
+    const borde = bordeDeLado(f, lado), remate = f.remates[borde];
+    if (remate.tipo !== 'BN_TIRA') return [];
+    const largoBorde = borde === 'pared' && yBase != null ? yBase - lateral.desnivel : Math.hypot(...sub(...lados[i]));
+    const largo = remate.largoTira ?? largoBorde, ancho = remate.anchoTira;
+    const extremo = Math.min(remate.extremoOllaos, largo / 2);
+    const entreExtremos = largo - 2 * extremo;
+    const intervalos = Math.ceil(entreExtremos / remate.pasoOllaos);
+    const ollaos = Number.isFinite(intervalos) && intervalos >= 0 && intervalos < 10000
+      ? Array.from({ length: intervalos + 1 }, (_, j) => extremo + (intervalos ? j * entreExtremos / intervalos : 0)) : [];
+    return [{ nombre: remate.tiraConOreja ? 'TIRA OREJA' : 'TIRA LLAOS', largo, ancho, doblez: ancho / 2,
+      filaOllaos: ancho / 4, ollaos }];
+  });
   return { terminado, corte, caja: { ancho: Math.max(...xs), alto: Math.max(...ys) }, rayas, ventana, cristal, puerta, aumentos,
-    arco, saltoArco, tubo, referenciaIzq, referenciaDer, flejes };
+    arco, saltoArco, tubo, referenciaIzq, referenciaDer, flejes, tiras };
 }

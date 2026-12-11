@@ -116,9 +116,9 @@ export function lineasLonaToldos({ order, corteLona }, materiales) {
     if (cortes.conSacos.length) return cortes.conSacos.flatMap(corte => {
       if (corte.codigoTela === CRISTAL_FALDON.code) return [];
       // El trazado de faldones no mide el consumo del rollo. Se aplican los paños verticales de la reserva.
-      if (corte.sinAnidar) return corte.piezas.flatMap(({ of, unidades, piezas }) => piezas.map(({ largo, alto }) => ({
+      if (corte.sinAnidar) return corte.piezas.flatMap(({ of, unidades, piezas }) => piezas.map(({ largo, alto, tira }) => ({
         codigo: corte.codigoTela, descripcion: corte.material, ofs: [of], origen: 'reserva',
-        ml: mlTelaFaldon({ ancho: largo / 10, alto: alto / 10 }, corte.anchoRollo / 10) * unidades
+        ml: mlTelaFaldon({ ancho: (tira ? alto : largo) / 10, alto: (tira ? largo : alto) / 10 }, corte.anchoRollo / 10) * unidades
       })));
       const ofs = corte.colocadas.filter(p => !p.saco).map(p => p.of);
       return !ofs.length ? [] : [{

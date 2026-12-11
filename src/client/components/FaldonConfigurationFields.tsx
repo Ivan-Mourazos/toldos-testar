@@ -104,15 +104,25 @@ export function FaldonConfigurationFields({ value, onChange, onCopiarOtraMano, i
           <div className="faldon-medidas">
             <SelectField label={`Remate ${borde}`} value={elegido} options={opciones}
               optionLabel={(tipo) => lateral && tipo === 'UNION_FRONTAL' ? 'Unión con el frontal' : remateLabels[tipo] ?? controlLabel(tipo)}
-              onChange={(tipo) => remate(borde, tipo === 'TIRA_CON_OREJA' ? { tipo: 'BN_TIRA', tiraConOreja: true }
-                : { tipo: tipo as RemateFaldon['tipo'], tiraConOreja: false })} />
+              onChange={(tipo) => remate(borde, tipo === 'TIRA_CON_OREJA' ? { tipo: 'BN_TIRA', tiraConOreja: true, colocacionTira: null }
+                : { tipo: tipo as RemateFaldon['tipo'], tiraConOreja: false, colocacionTira: null })} />
             {!['ET', 'ET_FLEJE', 'AL_CORTE'].includes(r.tipo) && medida(`bastilla_${borde}`, `Bastilla ${borde} (cm)`, r.bastilla,
               (bastilla) => remate(borde, { tipo: r.tipo, bastilla }))}
             {r.tipo === 'UNION_FRONTAL' && medida(`prolongacion_${borde}`, `Prolongación ${borde} (cm)`, r.prolongacion,
               (prolongacion) => remate(borde, { tipo: r.tipo, prolongacion }), 0)}
-            {r.tipo === 'BN_OLLAOS' && medida(`paso_${borde}`, `Paso de ollaos ${borde} (cm)`, r.pasoOllaos,
+            {(r.tipo === 'BN_OLLAOS' || r.tipo === 'BN_TIRA') && medida(`paso_${borde}`, `Paso de ollaos ${borde} (cm)`, r.pasoOllaos,
               (pasoOllaos) => remate(borde, { tipo: r.tipo, pasoOllaos }))}
           </div>
+          {r.tipo === 'BN_TIRA' && <div className="faldon-medidas">
+            {medida(`anchoTira_${borde}`, 'Ancho de corte de la tira (cm)', r.anchoTira,
+              (anchoTira) => remate(borde, { tipo: r.tipo, anchoTira }))}
+            {medida(`largoTira_${borde}`, 'Largo de la tira (cm, vacío: como el borde)', r.largoTira,
+              (largoTira) => remate(borde, { tipo: r.tipo, largoTira }))}
+            {medida(`extremoOllaos_${borde}`, 'Ollaos desde los extremos (cm)', r.extremoOllaos,
+              (extremoOllaos) => remate(borde, { tipo: r.tipo, extremoOllaos }), 0)}
+            {medida(`colocacionTira_${borde}`, 'Colocación desde el borde terminado (cm)', r.colocacionTira,
+              (colocacionTira) => remate(borde, { tipo: r.tipo, colocacionTira }), 0)}
+          </div>}
           {r.tipo === 'ET_FLEJE' && lateral && borde === 'pared' && <div className="faldon-medidas">
             {medida('flejeDesde', 'Fleje desde el bajo (cm)', r.flejeDesde, (flejeDesde) => remate(borde, { tipo: r.tipo, flejeDesde }), 0)}
             {medida('flejeHasta', 'Fleje hasta (cm desde el bajo)', r.flejeHasta, (flejeHasta) => remate(borde, { tipo: r.tipo, flejeHasta }), 0)}

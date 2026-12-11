@@ -35,6 +35,16 @@ describe('reserva de faldones', () => {
     expect(r.materials).toContainEqual(expect.objectContaining({ code: 'OLLAOLPN14', quantity: 10 }));
   });
 
+  it('reserva las tiras y sus centros de ollao en la misma OF del cuerpo', () => {
+    const r = calculateFaldon({ order: { fabric: 'ACRILI2170P120' },
+      awning: { of: '0234183', units: 2, faldon: { mano: 'MFI', medidaDesdePared: 100, alturaAtras: 245,
+        alturaDelante: 200, remates: { pared: { tipo: 'BN_TIRA' }, abajo: { tipo: 'BN_TIRA', tiraConOreja: true } } } } });
+    expect(r.materials).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'ACRILI2170P120', quantity: 13 }),
+      expect.objectContaining({ code: 'OLLAOLPN14', quantity: 18 })
+    ]));
+  });
+
   it('calculateFaldon avisa si falta una medida', () => {
     const r = calculateFaldon({ order: { sameFabric: false }, awning: { id: 'a', of: '0000001', model: 'FALDON LATERAL', faldon: { tipo: 'LATERAL' } } });
     expect(r.diagnostics.some((d) => d.level === 'error')).toBe(true);
