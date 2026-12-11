@@ -173,8 +173,9 @@ export function geometriaFaldon(raw, { esPvc }) {
     const intervalos = Math.ceil(entreExtremos / remate.pasoOllaos);
     const ollaos = Number.isFinite(intervalos) && intervalos >= 0 && intervalos < 10000
       ? Array.from({ length: intervalos + 1 }, (_, j) => extremo + (intervalos ? j * entreExtremos / intervalos : 0)) : [];
-    return [{ nombre: remate.tiraConOreja ? 'TIRA OREJA' : 'TIRA LLAOS', largo, ancho, doblez: ancho / 2,
-      filaOllaos: ancho / 4, ollaos }];
+    const doblez = remate.doblezTira ?? ancho / 2;
+    return [{ nombre: remate.tiraConOreja ? 'TIRA OREJA' : 'TIRA LLAOS', largo, ancho, doblez,
+      filaOllaos: remate.filaOllaosTira ?? doblez / 2, ollaos }];
   });
   return { terminado, corte, caja: { ancho: Math.max(...xs), alto: Math.max(...ys) }, rayas, ventana, cristal, puerta, aumentos,
     arco, saltoArco, tubo, referenciaIzq, referenciaDer, flejes, tiras, avisosEncuentro,

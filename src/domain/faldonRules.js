@@ -6,7 +6,12 @@ import { bordeDeLado, geometriaFaldon } from './faldonGeometria.js';
 import { anchosCristal } from './corteLona/cristal.js';
 
 export { normalizeFaldon, faldonIssues } from './faldonConfiguration.js';
-export const CRISTAL_FALDON = Object.freeze({ code: 'CRISTATP140650', ancho: 140, description: 'CRISTAL 650 MICRAS 140' });
+const CRISTALES_FALDON = {
+  137: { code: 'CRISTATP137650', ancho: 137, description: 'CRISTAL 650 MICRAS 137' },
+  140: { code: 'CRISTATP140650', ancho: 140, description: 'CRISTAL 650 MICRAS 140' }
+};
+export const cristalFaldon = (ancho = 140) => CRISTALES_FALDON[ancho] ?? CRISTALES_FALDON[140];
+export const esCristalFaldon = (code) => Object.values(CRISTALES_FALDON).some(cristal => cristal.code === code);
 const EMPATE_CM = 2;
 
 /** Iván, 09/12/2026: el taller empata en vertical; la oficina no parte la pieza. */
@@ -15,10 +20,10 @@ export function mlTelaFaldon(caja, anchoRolloCm) {
   return roundFabricMeters(panos * caja.alto / 100);
 }
 
-export function mlCristalFaldon(cristal) {
+export function mlCristalFaldon(cristal, rollo = 140) {
   const { ancho, alto } = cristal;
-  const tramos = anchosCristal(ancho, alto, CRISTAL_FALDON.ancho);
-  const largo = alto <= CRISTAL_FALDON.ancho ? ancho : tramos.length * alto;
+  const tramos = anchosCristal(ancho, alto, rollo);
+  const largo = alto <= rollo ? ancho : tramos.length * alto;
   return roundFabricMeters(largo / 100);
 }
 
@@ -42,7 +47,10 @@ export function calculateFaldon({ order, awning }) {
     ml = (mlTelaFaldon(g.caja, fabric.width) + g.tiras.reduce((total, tira) =>
       total + mlTelaFaldon({ ancho: tira.ancho, alto: tira.largo }, fabric.width), 0)) * uds;
     materials.push({ code: fabric.code, quantity: ml, description: fabric.description });
-    if (g.cristal) materials.push({ code: CRISTAL_FALDON.code, quantity: mlCristalFaldon(g.cristal) * uds, description: CRISTAL_FALDON.description });
+    if (g.cristal) {
+      const cristal = cristalFaldon(f.ventana.rolloCristal);
+      materials.push({ code: cristal.code, quantity: mlCristalFaldon(g.cristal, cristal.ancho) * uds, description: cristal.description });
+    }
   }
   if (g) {
     // OLLAOLPN14 aparece en las imputaciones de faldones (AR2602384 A).

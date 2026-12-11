@@ -33,7 +33,8 @@ export function normalizeFaldon(raw = {}) {
     if (t === 'BN_TIRA') Object.assign(rem, {
       anchoTira: numero(dado.anchoTira) ?? 12, largoTira: numero(dado.largoTira),
       pasoOllaos: numero(dado.pasoOllaos) ?? PASO_OLLAOS_CM, extremoOllaos: numero(dado.extremoOllaos) ?? 20,
-      colocacionTira: numero(dado.colocacionTira) ?? (dado.tiraConOreja ? 16 : 0)
+      colocacionTira: numero(dado.colocacionTira) ?? (dado.tiraConOreja ? 16 : 0),
+      doblezTira: numero(dado.doblezTira), filaOllaosTira: numero(dado.filaOllaosTira)
     });
     remates[borde] = rem;
   }
@@ -51,7 +52,7 @@ export function normalizeFaldon(raw = {}) {
     frente: numero(r.frente), alturaIzq: numero(r.alturaIzq), alturaDer: numero(r.alturaDer),
     cara: String(r.cara ?? 'DERECHO').toUpperCase().replace('REVES', 'REVÉS') === 'REVÉS' ? 'REVÉS' : 'DERECHO',
     ventana: v && typeof v === 'object' ? {
-      alto: numero(v.alto),
+      alto: numero(v.alto), rolloCristal: numero(v.rolloCristal) ?? 140,
       izquierda: numero(v.izquierda) ?? VENTANA_POR_DEFECTO.izquierda,
       derecha: numero(v.derecha) ?? VENTANA_POR_DEFECTO.derecha,
       abajo: numero(v.abajo) ?? VENTANA_POR_DEFECTO.abajo
@@ -183,6 +184,12 @@ export function faldonIssues(raw = {}) {
     }
     if (rem.tipo === 'BN_TIRA') {
       if (!(rem.anchoTira > 0)) add(`anchoTira_${borde}`, `ancho de corte de la tira ${borde} (cm)`);
+      if (rem.doblezTira != null && !(rem.doblezTira > 0 && rem.doblezTira < rem.anchoTira)) {
+        add(`doblezTira_${borde}`, `doblez dentro de la tira ${borde}`);
+      }
+      if (rem.filaOllaosTira != null && !(rem.filaOllaosTira > 0 && rem.filaOllaosTira < rem.anchoTira)) {
+        add(`filaOllaosTira_${borde}`, `fila de ollaos dentro de la tira ${borde}`);
+      }
       if (rem.colocacionTira < 0) add(`colocacionTira_${borde}`, `distancia de colocación de la tira ${borde} (cm)`);
       if (rem.largoTira != null && !(rem.largoTira > 0)) add(`largoTira_${borde}`, `largo de corte de la tira ${borde} (cm)`);
       if (rem.extremoOllaos < 0) add(`extremoOllaos_${borde}`, `distancia de los ollaos al extremo de la tira ${borde}`);
@@ -194,7 +201,8 @@ export function faldonIssues(raw = {}) {
     ? limiteVentanaLateral(f) : bajo;
   const medidasValidas = m.ancho > 0 && bajo > 0;
   if (f.ventana) {
-    const { alto, izquierda, derecha, abajo } = f.ventana;
+    const { alto, izquierda, derecha, abajo, rolloCristal } = f.ventana;
+    if (![137, 140].includes(rolloCristal)) add('rolloCristal', 'rollo de cristal de 137 o 140 cm');
     if (!(alto > 0)) add('ventana', 'alto de la ventana (cm)');
     else if (Math.min(izquierda, derecha, abajo) < 0
       || (medidasValidas && (m.ancho <= izquierda + derecha || techoVentana <= abajo + alto))) {

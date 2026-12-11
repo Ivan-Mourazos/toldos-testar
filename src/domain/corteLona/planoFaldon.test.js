@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { calculateOrder } from '../rules.js';
 import { generarCorteLona } from './index.js';
 import { archivoCorte } from './opcionesArchivo.js';
 import { pedidoFaldon } from './fixtures/pedidoFaldon.js';
@@ -6,6 +7,18 @@ import { corteDelPlano, entidadesBot } from '../../flujoDwg/corteDwg.js';
 import { cortesDelDxf } from '../../cadPaginas/cortesDxf.ts';
 
 describe('plano de faldones', () => {
+  it('reserva y corta el cristal de 137 cuando lo indica la ficha', () => {
+    const pedido = pedidoFaldon();
+    pedido.awnings[0].faldon.ventana = { alto: 134, abajo: 60, rolloCristal: 137 };
+    const r = generarCorteLona(pedido, { ofStockSacos: '0230811' });
+    const cristal = r.cortes.conSacos.find(c => c.codigoTela === 'CRISTATP137650');
+    expect(cristal.anchoRollo).toBe(1370);
+    expect(cristal.piezas[0].piezas.map(p => [p.largo, p.alto])).toEqual([[1380, 1370], [1380, 1370], [1380, 310]]);
+    expect(r.plano[0].cristales).toEqual(['CRISTATP137650']);
+    expect(calculateOrder(pedido).ofs[0].materials).toContainEqual(
+      expect.objectContaining({ code: 'CRISTATP137650', quantity: 4.5 }));
+  });
+
   it('lleva el fleje y las curvas del tubo al plano y al DXF del pedido de PVC', () => {
     const pedido = pedidoFaldon();
     pedido.fabric = 'STPLUSMA13P300';

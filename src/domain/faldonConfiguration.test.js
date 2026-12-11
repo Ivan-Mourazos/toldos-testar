@@ -22,7 +22,7 @@ describe('faldonConfiguration', () => {
 
   it('ventana con márgenes por defecto 20/20/70', () => {
     const f = normalizeFaldon({ tipo: 'FRONTAL', frente: 337, alturaIzq: 204, alturaDer: 204, ventana: { alto: 109 } });
-    expect(f.ventana).toEqual({ alto: 109, izquierda: 20, derecha: 20, abajo: 70 });
+    expect(f.ventana).toEqual({ alto: 109, izquierda: 20, derecha: 20, abajo: 70, rolloCristal: 140 });
   });
 
   it('avisa de lo que falta', () => {

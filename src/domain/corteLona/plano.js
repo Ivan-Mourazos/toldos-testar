@@ -592,7 +592,7 @@ function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado
     extremo = fin;
   };
   for (const tira of g.tiras) piezaAparte(`${t.letra} ${tira.nombre}`, tira.largo, tira.ancho, tira);
-  if (g.cristal) piezaAparte(NOMBRE_CRISTAL_FALDON, g.cristal.ancho, g.cristal.alto);
+  if (g.cristal) piezaAparte(`${NOMBRE_CRISTAL_FALDON} · ROLLO ${f.ventana.rolloCristal}`, g.cristal.ancho, g.cristal.alto);
   if (t.flejePvc) for (const f of g.flejes) piezaAparte(`FLEJE ${f.borde.toUpperCase()}`, f.largo, f.ancho);
   return extremo;
 }

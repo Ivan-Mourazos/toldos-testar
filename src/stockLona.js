@@ -3,7 +3,7 @@ import { claveLona, leerLona, nombreLona } from './domain/lonaSimple.js';
 import { CODIGO_RPS, codigoStockMaterial } from './remolques/stockMaterial.ts';
 import { entregasPedido, numeroEntrega } from './entregas.js';
 import { generarCorteLona } from './domain/corteLona/index.js';
-import { CRISTAL_FALDON, mlTelaFaldon } from './domain/faldonRules.js';
+import { esCristalFaldon, mlTelaFaldon } from './domain/faldonRules.js';
 import { OF_STOCK_POR_DEFECTO } from './ofStockSacos.js';
 import { normalizeOf } from './reviewRules.js';
 export { textoAvisoStock } from './stockLonaAviso.js';
@@ -114,7 +114,7 @@ export function lineasLonaToldos({ order, corteLona }, materiales) {
   if (corteLona?.toldos?.length) {
     const { cortes } = generarCorteLona(order, { ajustes: corteLona.ajustes, ofStockSacos: corteLona.ofStockSacos ?? OF_STOCK_POR_DEFECTO });
     if (cortes.conSacos.length) return cortes.conSacos.flatMap(corte => {
-      if (corte.codigoTela === CRISTAL_FALDON.code) return [];
+      if (esCristalFaldon(corte.codigoTela)) return [];
       // El trazado de faldones no mide el consumo del rollo. Se aplican los paños verticales de la reserva.
       if (corte.sinAnidar) return corte.piezas.flatMap(({ of, unidades, piezas }) => piezas.map(({ largo, alto, tira }) => ({
         codigo: corte.codigoTela, descripcion: corte.material, ofs: [of], origen: 'reserva',

@@ -6,7 +6,7 @@ import { shortFabricName } from '../fabricShortName.js';
 import { ajustesDeToldo } from './ajustesToldo.js';
 import { avisoLetrasPedido, letraToldo } from '../awningCompleteness.js';
 import { corteReadiness, motivoCorteManual, telaConCorte, faldonCortaConDisco } from '../corteReadiness.js';
-import { CRISTAL_FALDON } from '../faldonRules.js';
+import { cristalFaldon } from '../faldonRules.js';
 import { dibujoFaldones, NOMBRE_CRISTAL_FALDON } from './faldon.js';
 import { opcionesCorte, PRESUPUESTO_TETRIS } from './colocacion.js';
 import { dibujo } from './dibujoCorte.js';
@@ -87,8 +87,11 @@ export function generarCorteLona(order, { ajustes = {}, ofStockSacos } = {}) {
         if (d.awningId === toldo.id && d.level === 'warn') avisar(letra, toldo.of, d.message);
       }
       agregar(t, tela, true);
-      if (t.faldon.ventana && !manual) agregar({ ...t, soloCristal: true, anchoRollo: CRISTAL_FALDON.ancho },
-        { ...CRISTAL_FALDON, nombreCorte: NOMBRE_CRISTAL_FALDON }, true);
+      if (t.faldon.ventana && !manual) {
+        const cristal = cristalFaldon(t.faldon.ventana.rolloCristal);
+        agregar({ ...t, soloCristal: true, anchoRollo: cristal.ancho },
+          { ...cristal, nombreCorte: NOMBRE_CRISTAL_FALDON }, true);
+      }
       modelos.add(toldo.model);
       continue;
     }

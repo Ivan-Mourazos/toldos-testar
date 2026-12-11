@@ -72,6 +72,8 @@ export type RemateFaldon = {
   largoTira?: number | null;
   extremoOllaos?: number | null;
   colocacionTira?: number | null;
+  doblezTira?: number | null;
+  filaOllaosTira?: number | null;
 };
 
 export type FaldonConfiguration = {
@@ -96,7 +98,7 @@ export type FaldonConfiguration = {
   alturaIzq?: number | null;
   alturaDer?: number | null;
   cara?: 'DERECHO' | 'REVÉS';
-  ventana?: { alto: number | null; izquierda: number | null; derecha: number | null; abajo: number | null } | null;
+  ventana?: { alto: number | null; izquierda: number | null; derecha: number | null; abajo: number | null; rolloCristal?: 137 | 140 } | null;
   puerta?: { ancho: number | null; desdeIzquierda: number | null; alto: number | null } | null;
   remates?: Record<string, RemateFaldon>;
 };

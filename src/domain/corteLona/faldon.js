@@ -1,5 +1,5 @@
 import { geometriaFaldon } from '../faldonGeometria.js';
-import { CRISTAL_FALDON } from '../faldonRules.js';
+import { cristalFaldon } from '../faldonRules.js';
 import { anchosCristal } from './cristal.js';
 import { anchoArial } from './texto.js';
 
@@ -48,7 +48,7 @@ export function piezasFaldon({ faldon, letra = 'A', esPvc = false, flejePvc = es
   }
   if (g.cristal) {
     const { ancho, alto } = g.cristal;
-    const rollo = CRISTAL_FALDON.ancho;
+    const rollo = cristalFaldon(faldon.ventana.rolloCristal).ancho;
     anchosCristal(ancho, alto, rollo).forEach((tramo, i, tramos) => {
       const nombre = tramos.length > 1 ? `${letra} CRISTAL ${i + 1}` : `${letra} CRISTAL`;
       // Cuando el ancho del paño va a través del rollo, el alto ocupa su largo.
