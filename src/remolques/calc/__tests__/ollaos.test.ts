@@ -46,6 +46,24 @@ describe("calcOllaos", () => {
     expect(res.anchoAtras.posiciones.at(-1)).toBe(247.5);
   });
 
+  it("AR2605947: primer ollao lejos del borde, distinto en laterales y cabezas, sin ollao de más", () => {
+    // Baquetón 201 × 131 (hecho 202 × 132): laterales 20 + 5 × 32 + 20, cabezas 17 + 3 × 32 + 17.
+    const a = calcOllaos(202, 132, 32, DEFAULT_PARAMS, 20, undefined, 32, 17);
+    expect(a.largo.posiciones).toEqual([20, 52.4, 84.8, 117.2, 149.6, 182]);
+    expect(a.ancho.posiciones).toEqual([17, 49.7, 82.3, 115]);
+    // Baquetón 171 × 251 (hecho 172 × 252): laterales 15,5 + 5 × 28, cabezas 17 + 7 × 31.
+    const b = calcOllaos(172, 252, 28, DEFAULT_PARAMS, 15.5, undefined, 31, 17);
+    expect(b.largo.n).toBe(6);
+    expect(b.largo.dist).toBe(28.2);
+    expect(b.ancho.n).toBe(8);
+    expect(b.ancho.dist).toBe(31.1);
+    // Baquetón 251 × 131 (hecho 252 × 132): laterales 13,5 + 7 × 32, cabezas 17 + 3 × 32.
+    const c = calcOllaos(252, 132, 32, DEFAULT_PARAMS, 13.5, undefined, 32, 17);
+    expect(c.largo.n).toBe(8);
+    expect(c.largo.posiciones.at(-1)).toBe(238.5);
+    expect(c.ancho.posiciones).toEqual([17, 49.7, 82.3, 115]);
+  });
+
   it("primer ollao indicado por planteamiento (ej. 2,7)", () => {
     const res = calcOllaos(161, 0, 35, DEFAULT_PARAMS, 2.7);
     expect(res.largo.posiciones[0]).toBe(2.7);

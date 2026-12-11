@@ -43,6 +43,7 @@ function ResultadosElemento({ elemento, params }: { elemento: ElementoEscena; pa
   const comunes = {
     modoOllaos: input.modoOllaos,
     primerOllao: input.primerOllao ?? params.primerOllao,
+    primerOllaoCabezas: input.primerOllaoCabezas,
     onOllaosChange: nada,
     ganchos: pantallaGanchos(input, undefined, nada),
   };

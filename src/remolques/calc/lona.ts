@@ -85,6 +85,8 @@ export interface LonaInput extends DefinicionChaflan {
   pasoOllaosCabezas?: number;
   /** Distancia del primer y último ollao al borde; por defecto la de los parámetros. */
   primerOllao?: number;
+  /** Primer y último ollao de delante y atrás; ausente = `primerOllao`. */
+  primerOllaoCabezas?: number;
   ollaosManuales: { laterales: number[]; atras: number[]; delante: number[] };
   /** Propuesta copiada de la ficha; se conserva con el pedido y solo el técnico decide guardarla. */
   ollaosAdaptados?: OllaosAdaptados;
@@ -300,6 +302,7 @@ export function calcLona(input: LonaInput, params: CalcParams): LonaResult {
   const ollaos = calcOllaos(
     lonaHecha.largo, lonaHecha.ancho, input.pasoOllaos, params,
     input.primerOllao, lonaHecha.anchoAtras, input.pasoOllaosCabezas,
+    input.primerOllaoCabezas ?? input.primerOllao,
   );
   const segunGanchos = input.modoOllaos === "SEGUN GANCHOS"
     ? ollaosSegunGanchos({

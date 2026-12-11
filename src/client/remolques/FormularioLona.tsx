@@ -360,12 +360,16 @@ export function FormularioLona({ input, materiales, params, errores = {}, metros
             onChange={(v) => set('modoOllaos', v as LonaInput['modoOllaos'])} />
           {input.modoOllaos === 'REPARTIDOS' ? (
             <>
+              {/* Cada lado con su primer ollao y su paso, como los marca el pedido (AR2605947). */}
+              <CampoNum name="primerOllao" error={errores.primerOllao} label="Primer laterales" value={input.primerOllao ?? DEFAULT_PARAMS.primerOllao}
+                onChange={(v) => onChange({ ...input, primerOllao: v, primerOllaoCabezas: input.primerOllaoCabezas ?? input.primerOllao ?? DEFAULT_PARAMS.primerOllao })} />
               <CampoNum name="pasoOllaos" error={errores.pasoOllaos} label="Paso laterales" value={input.pasoOllaos}
                 onChange={(v) => onChange({ ...input, pasoOllaos: v, pasoOllaosCabezas: input.pasoOllaosCabezas ?? input.pasoOllaos })} />
+              <CampoNum name="primerOllaoCabezas" error={errores.primerOllaoCabezas} label="Primer cabezas"
+                value={input.primerOllaoCabezas ?? input.primerOllao ?? DEFAULT_PARAMS.primerOllao}
+                onChange={(v) => set('primerOllaoCabezas', v)} />
               <CampoNum name="pasoOllaosCabezas" error={errores.pasoOllaosCabezas} label="Paso cabezas" value={input.pasoOllaosCabezas ?? input.pasoOllaos}
                 onChange={(v) => set('pasoOllaosCabezas', v)} />
-              <CampoNum name="primerOllao" error={errores.primerOllao} label="Primer ollao" value={input.primerOllao ?? DEFAULT_PARAMS.primerOllao}
-                onChange={(v) => set('primerOllao', v)} />
             </>
           ) : input.modoOllaos === 'SEGUN GANCHOS' ? (
             <>

@@ -128,6 +128,11 @@ export function erroresPlanteamiento(input: LonaInput | BaquetonInput | GanadoIn
       "primerOllao",
       "La distancia del primer ollao no puede ser negativa.",
     );
+    agregar(
+      input.primerOllaoCabezas != null && (!Number.isFinite(input.primerOllaoCabezas) || input.primerOllaoCabezas < 0),
+      "primerOllaoCabezas",
+      "La distancia del primer ollao de las cabezas no puede ser negativa.",
+    );
   } else if (input.modoOllaos === "SEGUN GANCHOS") {
     for (const error of erroresGanchos(input.ganchos ?? sinPosiciones(), medidasRemolque(input))) {
       errores.push({ campo: "ganchos", mensaje: error.mensaje });

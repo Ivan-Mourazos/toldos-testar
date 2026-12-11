@@ -18,6 +18,8 @@ export interface BaquetonInput {
   pasoOllaosCabezas?: number;
   /** Distancia del primer y último ollao al borde; por defecto la de los parámetros. */
   primerOllao?: number;
+  /** Primer y último ollao de delante y atrás; ausente = `primerOllao`. */
+  primerOllaoCabezas?: number;
   ollaosManuales: { laterales: number[]; atras: number[]; delante: number[] };
   ollaosAdaptados?: OllaosAdaptados;
   /** Con «SEGUN GANCHOS»: posiciones de los ganchos sobre el remolque, con el convenio de los ollaos. */
@@ -69,7 +71,7 @@ export function calcBaqueton(input: BaquetonInput, params: CalcParams): Baqueton
     ancho: r1(input.ancho + params.baquetonDemasiaFinal + cli.extraAnchoFinal),
   };
 
-  const ollaos = calcOllaos(remolqueHecho.largo, remolqueHecho.ancho, input.pasoOllaos, params, input.primerOllao, undefined, input.pasoOllaosCabezas);
+  const ollaos = calcOllaos(remolqueHecho.largo, remolqueHecho.ancho, input.pasoOllaos, params, input.primerOllao, undefined, input.pasoOllaosCabezas, input.primerOllaoCabezas ?? input.primerOllao);
   const segunGanchos = input.modoOllaos === "SEGUN GANCHOS"
     ? ollaosSegunGanchos({
         ganchos: input.ganchos ?? sinPosiciones(),

@@ -25,9 +25,11 @@ function eje(medida: number, paso: number, params: CalcParams, primerOllao?: num
   if (!(recorrido > 0)) return { n: 0, dist: 0, posiciones: [] };
   // Se fijan exactamente el primer y el último ollao; los intermedios se
   // reparten uniformemente buscando el paso objetivo indicado por producción.
-  // El Excel histórico decide el nº de intervalos con la medida completa y,
-  // después, reparte el tramo útil entre el primer y el último ollao.
-  const intervalos = Math.max(1, excelRound(medida / paso, 0));
+  // El Excel histórico cuenta los intervalos con la medida entera (primero a 2,5 del borde). Se
+  // conserva ese margen pero sobre el tramo útil: con el primero lejos del borde, la medida entera
+  // metía un ollao de más y encogía el paso (AR2605947: primero a 20 y paso 32 en 202 daba
+  // 7 ollaos a 27 en vez de 6 a 32,4). Con el primero a 2,5 sale lo mismo que en el Excel.
+  const intervalos = Math.max(1, excelRound((recorrido + 2 * params.primerOllao) / paso, 0));
   const distanciaExacta = recorrido / intervalos;
   const n = intervalos + 1;
   const posiciones = Array.from(
@@ -46,13 +48,15 @@ export function calcOllaos(
   medidaAnchoAtras?: number,
   /** Paso de las cabezas; ausente = el mismo que en los laterales. */
   pasoCabezas: number = paso,
+  /** Primer ollao de las cabezas; ausente = el mismo que en los laterales. */
+  primerCabezas: number | undefined = primerOllao,
 ): OllaosResult {
-  const ancho = eje(medidaAncho, pasoCabezas, params, primerOllao);
+  const ancho = eje(medidaAncho, pasoCabezas, params, primerCabezas);
   return {
     largo: eje(medidaLargo, paso, params, primerOllao),
     ancho,
     anchoAtras: medidaAnchoAtras != null && medidaAnchoAtras !== medidaAncho
-      ? eje(medidaAnchoAtras, pasoCabezas, params, primerOllao)
+      ? eje(medidaAnchoAtras, pasoCabezas, params, primerCabezas)
       : ancho,
   };
 }

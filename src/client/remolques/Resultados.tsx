@@ -204,10 +204,11 @@ function EditorGanchos({ ganchos, alReves, error, onChange }: GanchosPantalla) {
   );
 }
 
-function Ollaos({ modo, reparto, primerOllao, error, onChange, ganchos }: {
+function Ollaos({ modo, reparto, primerOllao, primerCabezas, error, onChange, ganchos }: {
   modo: ModoOllaos;
   reparto: RepartoOllaos;
   primerOllao: number;
+  primerCabezas?: number;
   error?: string;
   onChange: (reparto: RepartoOllaos) => void;
   ganchos?: GanchosPantalla;
@@ -240,7 +241,9 @@ function Ollaos({ modo, reparto, primerOllao, error, onChange, ganchos }: {
         </>
       )}
       {modo === 'REPARTIDOS' && (
-        <p className="rem-pie-ollaos">Primer y último ollao a {fmt(primerOllao)} cm del borde.</p>
+        <p className="rem-pie-ollaos">{primerCabezas == null || primerCabezas === primerOllao
+          ? `Primer y último ollao a ${fmt(primerOllao)} cm del borde.`
+          : `Primer y último ollao a ${fmt(primerOllao)} cm del borde en los laterales y a ${fmt(primerCabezas)} cm en las cabezas.`}</p>
       )}
       {modo === 'SEGUN GANCHOS' && (
         <p className="rem-pie-ollaos">
@@ -266,6 +269,8 @@ function Notas({ notas }: { notas: string[] }) {
 type PropsComunes = {
   modoOllaos: ModoOllaos;
   primerOllao: number;
+  /** Primer ollao de las cabezas; ausente = el de los laterales. */
+  primerOllaoCabezas?: number;
   errorOllaos?: string;
   onOllaosChange: (reparto: RepartoOllaos) => void;
   ganchos?: GanchosPantalla;
@@ -278,7 +283,7 @@ function contornoPuntas(res: LonaResult): string {
   return `${fmt(res.contornoAjustado)} del. / ${detras} tras.`;
 }
 
-export function ResultadosLona({ res, modoOllaos, primerOllao, errorOllaos, onOllaosChange, ganchos }: PropsComunes & { res: LonaResult }) {
+export function ResultadosLona({ res, modoOllaos, primerOllao, primerOllaoCabezas, errorOllaos, onOllaosChange, ganchos }: PropsComunes & { res: LonaResult }) {
   const sesgada = res.contornoAtrasAjustado !== undefined;
   return (
     <div className="rem-resultados" aria-label="Resultados de la lona" role="group">
@@ -304,13 +309,13 @@ export function ResultadosLona({ res, modoOllaos, primerOllao, errorOllaos, onOl
         <Dato label="Recoge atrás" valor={res.recogeAtrasTexto} />
         <Dato label="Metros de tela" valor={res.metrosTela > 0 ? `${fmt(res.metrosTela)} m` : '—'} />
       </div>
-      <Ollaos modo={modoOllaos} reparto={res.reparto} primerOllao={primerOllao} error={errorOllaos} onChange={onOllaosChange} ganchos={ganchos} />
+      <Ollaos modo={modoOllaos} reparto={res.reparto} primerOllao={primerOllao} primerCabezas={primerOllaoCabezas} error={errorOllaos} onChange={onOllaosChange} ganchos={ganchos} />
       <Notas notas={res.notas} />
     </div>
   );
 }
 
-export function ResultadosBaqueton({ res, modoOllaos, primerOllao, errorOllaos, onOllaosChange, ganchos }: PropsComunes & { res: BaquetonResult }) {
+export function ResultadosBaqueton({ res, modoOllaos, primerOllao, primerOllaoCabezas, errorOllaos, onOllaosChange, ganchos }: PropsComunes & { res: BaquetonResult }) {
   return (
     <div className="rem-resultados" aria-label="Resultados del baquetón" role="group">
       <div className="rem-datos">
@@ -323,7 +328,7 @@ export function ResultadosBaqueton({ res, modoOllaos, primerOllao, errorOllaos, 
         <Dato label="Superficie" valor={`${fmt(res.superficieM2)} m²/ud`} />
         <Dato label="Metros de tela" valor={res.metrosTela > 0 ? `${fmt(res.metrosTela)} m` : '—'} />
       </div>
-      <Ollaos modo={modoOllaos} reparto={res.reparto} primerOllao={primerOllao} error={errorOllaos} onChange={onOllaosChange} ganchos={ganchos} />
+      <Ollaos modo={modoOllaos} reparto={res.reparto} primerOllao={primerOllao} primerCabezas={primerOllaoCabezas} error={errorOllaos} onChange={onOllaosChange} ganchos={ganchos} />
       <Notas notas={res.notas} />
     </div>
   );

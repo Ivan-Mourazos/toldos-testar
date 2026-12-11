@@ -326,6 +326,7 @@ export function RemolquesView({ controlRef, usuario, notify, askForConfirmation,
                   res={resLona}
                   modoOllaos={lona.modoOllaos}
                   primerOllao={lona.primerOllao ?? params.primerOllao}
+                  primerOllaoCabezas={lona.primerOllaoCabezas}
                   errorOllaos={ws.erroresVisibles.ollaosManuales}
                   onOllaosChange={(ollaosManuales) => ws.cambiarInput({ ...lona, ollaosManuales })}
                   ganchos={pantallaGanchos(lona, ws.erroresVisibles.ganchos,
@@ -338,6 +339,7 @@ export function RemolquesView({ controlRef, usuario, notify, askForConfirmation,
                   res={resBaq}
                   modoOllaos={baq.modoOllaos}
                   primerOllao={baq.primerOllao ?? params.primerOllao}
+                  primerOllaoCabezas={baq.primerOllaoCabezas}
                   errorOllaos={ws.erroresVisibles.ollaosManuales}
                   onOllaosChange={(ollaosManuales) => ws.cambiarInput({ ...baq, ollaosManuales })}
                   ganchos={pantallaGanchos(baq, ws.erroresVisibles.ganchos,
