@@ -24,6 +24,15 @@ function cruce([a, b], [c, d]) {
   return [a[0] + t * r[0], a[1] + t * r[1]];
 }
 
+function tramoElevado(bajo, alto) {
+  return bajo.map(([x, y]) => [x, y + alto]);
+}
+
+function escalonInferior(bajo, alto, x, pared) {
+  const escalon = [[x, 0], [x, 1]], elevado = tramoElevado(bajo, alto);
+  return [cruce(elevado, pared), cruce(elevado, escalon), cruce(bajo, escalon)];
+}
+
 function segmentosParedFleje({ remate, margenEt, xPared, yBajo, yAlto, sentido, bordeBajo, bordeAlto, recorte }) {
   const limitar = (y) => Math.max(yBajo, Math.min(yAlto, y));
   const desde = limitar(yBajo + (remate.flejeDesde ?? 0));
@@ -95,11 +104,15 @@ export function geometriaFaldon(raw, { esPvc }) {
   }
   const ladoPared = espejo ? 'derecha' : 'izquierda';
   const rematePared = f.remates.pared;
+  const bajo = lateral && f.recorteAbajo?.ancho > 0 && f.recorteAbajo?.alto > 0 ? f.recorteAbajo : null;
+  const xEscalon = bajo ? orientar([bajo.ancho, 0])[0] : null;
+  const sentidoPared = espejo ? 1 : -1;
+  const iPared = espejo ? 1 : 0;
   if (lateral && rematePared.tipo === 'ET_FLEJE'
     && (rematePared.flejeDesde != null || rematePared.flejeHasta != null || rematePared.desplazamientoFleje !== 0)) {
     paredFleje = segmentosParedFleje({ remate: rematePared, margenEt: aumentos[ladoPared],
-      xPared: espejo ? m.ancho : 0, yBajo: lateral.desnivel, yAlto: yBase ?? lateral.pared, sentido: espejo ? 1 : -1,
-      bordeBajo: bordesCorte[0], bordeAlto: bordesCorte[2], recorte: yBase != null });
+      xPared: espejo ? m.ancho : 0, yBajo: lateral.desnivel + (bajo?.alto ?? 0), yAlto: yBase ?? lateral.pared, sentido: espejo ? 1 : -1,
+      bordeBajo: bajo ? tramoElevado(bordesCorte[0], bajo.alto) : bordesCorte[0], bordeAlto: bordesCorte[2], recorte: yBase != null });
     const [primero, ...tramos] = paredFleje.puntos;
     if (primero) {
       if (espejo) {
@@ -109,6 +122,16 @@ export function geometriaFaldon(raw, { esPvc }) {
         corteSinMover = [primero, ...corteSinMover.slice(1, -1), ...tramos.toReversed()];
       }
     }
+  }
+  let recorteAbajo = null;
+  if (bajo) {
+    const xPared = base[iPared][0];
+    recorteAbajo = escalonInferior(lados[0], bajo.alto, xEscalon, [[xPared, 0], [xPared, 1]]);
+    const xCortePared = corteSinMover[iPared][0];
+    const escalon = escalonInferior(bordesCorte[0], bajo.alto, xEscalon + sentidoPared * aumentos.abajo,
+      [[xCortePared, 0], [xCortePared, 1]]);
+    corteSinMover.splice(iPared, 1, ...(espejo ? escalon.reverse() : escalon));
+    if (arco) saltoArco += 2;
   }
   const x0 = Math.min(...corteSinMover.map((p) => p[0])), y0 = Math.min(...corteSinMover.map((p) => p[1]));
   const mover = (p) => [p[0] - x0, p[1] - y0];
@@ -140,7 +163,21 @@ export function geometriaFaldon(raw, { esPvc }) {
         const extremo = cruce([a, b], [[0, y], [1, y]]);
         if (espejo) p2 = extremo; else p1 = extremo;
       }
-      rayas.push({ borde: l, distancia: desdeCorte, x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1] });
+      let puntos = [p1, p2];
+      if (bajo && l === 'abajo') {
+        const xPared = terminado[iPared][0];
+        const paso = xEscalon - x0 - sentidoPared * (desdeCorte - aumentos.abajo);
+        const escalon = escalonInferior([a, b], bajo.alto, paso, [[xPared, 0], [xPared, 1]]);
+        puntos = espejo ? [p1, ...escalon.reverse()] : [...escalon, p2];
+      }
+      if (bajo && borde === 'pared') {
+        const extremoBajo = cruce([a, b], tramoElevado(terminado.slice(0, 2), bajo.alto));
+        puntos[espejo ? 0 : 1] = extremoBajo;
+      }
+      for (let j = 1; j < puntos.length; j++) {
+        const [[x1, y1], [x2, y2]] = puntos.slice(j - 1, j + 1);
+        rayas.push({ borde: l, distancia: desdeCorte, x1, y1, x2, y2 });
+      }
     }
   });
   let ventana = null, cristal = null;
@@ -163,17 +200,20 @@ export function geometriaFaldon(raw, { esPvc }) {
     const largo = borde === 'pared' ? (remate.flejeHasta ?? (arco ? f.alturaAtras - RETIRADA_FLEJE_TUBO_CM : largoBorde)) - (remate.flejeDesde ?? 0) : largoBorde;
     return largo > 0 ? [{ borde, largo, ancho: ANCHO_FLEJE_CM }] : [];
   });
-  const ollaosTiras = LADOS.reduce((total, lado, i) => {
+  const ollaosPorTira = Object.fromEntries(LADOS.flatMap((lado, i) => {
     const borde = bordeDeLado(f, lado), remate = f.remates[borde];
-    if (remate.tipo !== 'BN_TIRA' || !(remate.pasoOllaos > 0)) return total;
-    const largoBorde = borde === 'pared' && yBase != null ? yBase - lateral.desnivel : Math.hypot(...sub(...lados[i]));
+    if (remate.tipo !== 'BN_TIRA' || !(remate.pasoOllaos > 0)) return [];
+    const largoBorde = borde === 'pared' ? (yBase ?? lateral.pared) - lateral.desnivel - (bajo?.alto ?? 0)
+      : Math.hypot(...sub(...lados[i]));
     const largo = remate.largoTira ?? largoBorde;
     const extremo = Math.min(remate.extremoOllaos, largo / 2);
     const entreExtremos = largo - 2 * extremo;
     const intervalos = Math.ceil(entreExtremos / remate.pasoOllaos);
-    return total + intervalos + 1;
-  }, 0);
+    return [[borde, intervalos + 1]];
+  }));
+  const ollaosTiras = Object.values(ollaosPorTira).reduce((total, cantidad) => total + cantidad, 0);
   return { terminado, corte, caja: { ancho: Math.max(...xs), alto: Math.max(...ys) }, rayas, ventana, cristal, puerta, aumentos,
-    arco, saltoArco, tubo, referenciaIzq, referenciaDer, flejes, ollaosTiras, avisosEncuentro,
+    arco, saltoArco, tubo, referenciaIzq, referenciaDer, flejes, ollaosTiras, ollaosPorTira, avisosEncuentro,
+    recorteAbajo: recorteAbajo?.map(mover) ?? null,
     recorte: yBase == null ? null : { x: xPunta - x0, y: yBase - y0, eje: lateral.eje - y0 } };
 }

@@ -10,6 +10,16 @@ describe('faldonConfiguration', () => {
     expect(faldonIssues(lateral)).toEqual([]);
   });
 
+  it('comprueba la diagonal desde el tramo elevado y exige dos medidas válidas del recorte', () => {
+    const f = { mano: 'MFI', medidaDesdePared: 185, anchoFaldon: 128, alturaAtras: 249,
+      alturaDelante: 208, bajoDesdeSuelo: 0, diagonal: 271, recorteAbajo: { ancho: 28, alto: 10 } };
+    expect(avisoDiagonal(normalizeFaldon(f))).toBeNull();
+    expect(avisoDiagonal(normalizeFaldon({ ...f, recorteAbajo: null }))).toMatch(/173,7/);
+    expect(faldonIssues(f)).toEqual([]);
+    expect(faldonIssues({ ...f, recorteAbajo: { ancho: 128, alto: null } }).map(x => x.field))
+      .toEqual(expect.arrayContaining(['faldon_anchoRecorteAbajo', 'faldon_altoRecorteAbajo']));
+  });
+
   it('lateral con los valores por defecto de la auditoría', () => {
     const f = normalizeFaldon({ tipo: 'LATERAL', mano: 'MFI', medidaDesdePared: 377, saliente: 4, alturaAtras: 373, alturaDelante: 214 });
     expect(f.remates.arriba).toMatchObject({ tipo: 'ET' });

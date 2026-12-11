@@ -36,7 +36,8 @@ async function generar() {
   assert.deepEqual(archivos.map(f => f.filename), nombres);
   assert.equal(archivos[0].contents.subarray(0, 6).toString(), 'AC1032');
   const dxfRevision = await oda.convertir(archivos[0].contents, { desde: 'dwg', hasta: 'dxf' });
-  const paginas = renderizarPaginasDxf(dxfRevision);
+  // La diagonal se ve en CAD. La capa de obra de FALDON.dwg está excluida al imprimir.
+  const paginas = renderizarPaginasDxf(dxfRevision, { trazosModelo: true, mostrarCapasNoImprimibles: ['vent-pre-noimpr'] });
   assert.deepEqual(paginas.map(p => p.nombre), ['FALDÓN A', 'FALDÓN B']);
   const browser = await chromium.launch({ headless: true });
   try {

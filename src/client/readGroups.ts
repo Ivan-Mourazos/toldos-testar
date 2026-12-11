@@ -30,6 +30,7 @@ const byLabel: Record<string, ReadGroupId> = {
   'Ancho del faldón (cm, vacío hasta la carga)': 'medidas',
   'Bajo desde el suelo (cm)': 'medidas', 'Encuentro desde la pared (cm)': 'medidas',
   'Bajada bajo el tubo (cm)': 'medidas',
+  'Recorte abajo junto a la pared': 'medidas', 'Ancho del recorte inferior (cm)': 'medidas', 'Alto del recorte inferior (cm)': 'medidas',
   'Medida desde pared (cm)': 'medidas', 'Medida desde centro a centro (cm)': 'medidas',
   'Altura del faldón atrás (cm)': 'medidas', 'Altura del faldón delante (cm)': 'medidas',
   'Altura desde suelo atrás (cm)': 'medidas', 'Altura desde suelo delante (cm)': 'medidas',

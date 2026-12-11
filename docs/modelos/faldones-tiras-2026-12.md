@@ -53,10 +53,30 @@ acortamiento de montaje en una obligación para todos los faldones.
 
 ## AR2605652 · OF 0234183
 
-La pared del MFI se corrigió a **185 cm** a partir de la diagonal de 271 cm
-y los 198 cm de altura desde el bajo hasta el tornillo
-(208 − 10). También cuadra con los 181 cm entre centros. Iván confirmó
-las ventanas de 126 y 135,2 cm.
+El MFI tiene **128 cm** desde la pared. En los primeros **28 cm** hay un
+recorte superior de **18 cm** bajo el eje y otro inferior de **10 cm**
+sobre el suelo. Quedan **221 cm** en el tramo de pared (249 − 18 − 10).
+Los otros 100 cm llegan al suelo. El punto de partida de la diagonal
+está a 10 cm del suelo y el tornillo a 208 cm. De la diagonal de 271 cm
+sale una medida desde pared de **185 cm** (√(271² − 198²)), compatible
+con los 181 cm entre centros.
 
-Reserva de pruebas: **8 m** de ACRILI2170P120 para los cuerpos,
-**2,5 m** de CRISTATP137650 y **16** OLLAOLPN14.
+Iván confirmó el MFD con bajo a nivel del suelo, sin recorte inferior y
+con encuentro superior estándar. Con los 185 cm de pared y 212 cm de altura al
+tornillo, la diagonal geométrica es 281,4 cm. La ficha conserva los 273 cm
+de la hoja y muestra el aviso sin bloquear el pedido.
+
+| Lateral | Caja de corte (cm) | Hueco de ventana (cm) | Cristal (cm) |
+| --- | ---: | ---: | ---: |
+| A · MFI | 136 × 259 | 88 × 126 | 92 × 130 |
+| B · MFD | 108 × 265,6 | 60 × 135,2 | 64 × 139,2 |
+
+Iván confirmó los altos de ambas ventanas. El cristal B se gira en el
+rollo de 137 cm. La OF 0234183 reserva **8 ML** de ACRILI2170P120 para los
+cuerpos (aprox. 7,835 ML antes de redondear), **2,5 ML** de
+CRISTATP137650 y **16 uds.** de OLLAOLPN14.
+
+El alzado toma las cotas XERAL, el texto Arial y las capas del ejemplo de
+230,3 cm de `FALDON.dwg`. La diagonal amarilla se conserva en
+`vent-pre-noimpr`, visible en CAD y en los PNG de revisión, excluida al
+plotear como en el DWG de la oficina.

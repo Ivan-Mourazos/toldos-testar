@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { faldonIssues, normalizeFaldon } from './faldonConfiguration.js';
+import { pedido5652 } from './corteLona/fixtures/pedido5652.js';
 import { geometriaFaldon } from './faldonGeometria.js';
 
 const r = (v) => Math.round(v * 10) / 10;
@@ -9,6 +10,21 @@ const AR2602384B = { tipo: 'FRONTAL', frente: 337, alturaIzq: 204, alturaDer: 20
   remates: { izquierda: { tipo: 'BN_VELCRO', bastilla: 1 }, derecha: { tipo: 'BN', bastilla: 4 } } };
 
 describe('geometriaFaldon', () => {
+  it.each(['MFI', 'MFD'])('AR2605652 A con los dos recortes, mano %s', (mano) => {
+    const { faldon } = pedido5652().awnings[0];
+    const g = geometriaFaldon({ ...faldon, mano }, { esPvc: false });
+    const reflejar = ([x, y]) => [mano === 'MFI' ? x : g.caja.ancho - x, y].map(r);
+    expect(g.recorteAbajo.map(reflejar)).toEqual([[4, 14], [32, 14], [32, 4]]);
+    expect(g.corte.map(reflejar)).toEqual(expect.arrayContaining([[0, 10], [28, 10], [28, 0]]));
+    const doblez = g.rayas.filter(l => l.borde === 'abajo');
+    const rayas = doblez.flatMap(l => [[l.x1, l.y1], [l.x2, l.y2]]).map(reflejar);
+    expect(rayas).toEqual(expect.arrayContaining([[36, 18], [36, 8]]));
+    expect(doblez).toHaveLength(3);
+    expect(g.recorte.y - g.recorteAbajo[0][1]).toBeCloseTo(221);
+    expect(g.corte[g.saltoArco]).toEqual(expect.arrayContaining([expect.any(Number), expect.any(Number)]));
+    expect(g.tubo.r).toBe(4);
+  });
+
   it.each(['MFI', 'MFD'])('encuentro medido %s: 28 desde pared, 18 bajo el eje y 221 de pared útil', (mano) => {
     const f = { mano, medidaDesdePared: 209, anchoFaldon: 128, alturaAtras: 249, alturaDelante: 208,
       alturaDesdeSueloAtras: 249, alturaDesdeSueloDelante: 208, bajoDesdeSuelo: 10, separacion: 10,

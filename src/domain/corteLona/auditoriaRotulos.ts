@@ -81,7 +81,7 @@ export function recortesRotulos(primitivas: RotuloAuditable[], tolerancia = .1) 
  * Se comprueban las líneas de confección y las del bloque de cada cota.
  */
 export function crucesRotulosLineas(primitivas: RotuloAuditable[], margen = .08, cajas = cajasRotulos(primitivas)) {
-  const lineas = primitivas.filter(p => p.tipo === 'raya' && p.a && p.b && (p.deCota || ['DISCO1', 'ROTULADOR', 'cortes - lona', 'corte', 'corte (vent)', 'marca', 'ejes', 'borrar', 'referencias', 'referencia-1'].includes(p.capa ?? '')));
+  const lineas = primitivas.filter(p => p.tipo === 'raya' && p.a && p.b && (p.deCota || ['DISCO1', 'ROTULADOR', 'cortes - lona', 'corte', 'corte (vent)', 'marca', 'ejes', 'borrar', 'referencias', 'referencia-1', 'vent-pre-noimpr'].includes(p.capa ?? '')));
   const cruces: Array<{ texto: string; capa: string; a: number[]; b: number[]; caja: CajaRotulo; handle?: string }> = [];
   for (const c of cajas) for (const l of lineas) {
     const a = l.a!, b = l.b!, dx = b[0] - a[0], dy = b[1] - a[1];

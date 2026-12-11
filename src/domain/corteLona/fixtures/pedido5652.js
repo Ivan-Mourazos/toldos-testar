@@ -1,7 +1,7 @@
 import { normalizeFaldon, VENTANA_POR_DEFECTO } from '../../faldonConfiguration.js';
 
 const pedido = 'AR2605652', of = '0234183', tela = 'ACRILI2170P120';
-const medidasComunes = { tipo: 'LATERAL', separacion: 10, medidaCentroACentro: 181, bajoDesdeSuelo: 10,
+const medidasComunes = { tipo: 'LATERAL', separacion: 10, medidaCentroACentro: 181, bajoDesdeSuelo: 0,
   remates: { pared: { tipo: 'BN_TIRA' }, abajo: { tipo: 'BN_TIRA', tiraConOreja: true } } };
 
 function lateral(letra, alto, medidas) {
@@ -16,7 +16,7 @@ export function pedido5652() {
       // Pared del MFI por la diagonal: raíz de 271² menos (208 − 10)².
       lateral('A', 126, { mano: 'MFI', medidaDesdePared: 185, alturaAtras: 249, alturaDelante: 208,
         alturaDesdeSueloAtras: 249, alturaDesdeSueloDelante: 208, diagonal: 271, anchoFaldon: 128,
-        encuentroTubo: 'PEDIDO', anchoEncuentro: 28, bajadaEncuentro: 18 }),
+        encuentroTubo: 'PEDIDO', anchoEncuentro: 28, bajadaEncuentro: 18, recorteAbajo: { ancho: 28, alto: 10 } }),
       lateral('B', 135.2, { mano: 'MFD', medidaDesdePared: 185, alturaAtras: 253, alturaDelante: 212,
         alturaDesdeSueloAtras: 253, alturaDesdeSueloDelante: 212, diagonal: 273, anchoFaldon: 100, encuentroTubo: 'ESTANDAR' })
     ]

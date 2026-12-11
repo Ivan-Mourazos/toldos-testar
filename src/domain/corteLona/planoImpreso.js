@@ -6,6 +6,8 @@ import { auditarDxf } from './auditoriaPlano.js';
 import { anchoArial } from './texto.js';
 
 const dentro = (x, y, z) => x >= z.x0 - 1e-6 && x <= z.x1 + 1e-6 && y >= z.y0 - 1e-6 && y <= z.y1 + 1e-6;
+// La diagonal de obra del faldón se ve en CAD incluso cuando no se plotea.
+const rayaDeObra = p => p.tipo === 'raya' && p.capa === 'vent-pre-noimpr' && !p.deCota;
 const igual = (a, b) => Math.abs(a - b) < 2e-6;
 const coincide = (t, p) => p.tipo === 'texto' && !p.deCota && p.capa === t.capa && p.valor === t.valor && igual(t.x, p.punto[0]) && igual(t.y, p.punto[1]);
 // La vista previa y el PDF piden a menudo el mismo plano. Caché acotada, por entrada completa y sin referencias compartidas.
@@ -109,7 +111,7 @@ function resolverPlano(plano, cabecera, { familia = 'toldos', conservarDisposici
       const pool = corte ? plano.corte : plano;
       const ts = (pool.textos ?? []).filter(t => dentro(t.x, t.y, z));
       const qs = (pool.cotas ?? []).filter(c => dentro((c.x1 + c.x2) / 2, (c.y1 + c.y2) / 2, z));
-      const visibles = modelo.modelo.filter(p => modelo.imprime(p) && enZona(p, z));
+      const visibles = modelo.modelo.filter(p => (modelo.imprime(p) || rayaDeObra(p)) && enZona(p, z));
       const fijos = visibles.filter(p => p.tipo === 'texto' && (p.deCota ? familia === 'puertas' && !glifosMoviles.has(p.handle) : !ts.some(t => coincide(t, p))));
       const clave = `${corte}:${ts.map(id)}:${qs.map(id)}:${fijos.map(p => p.handle)}`;
       let g = grupos.get(clave);
@@ -188,7 +190,7 @@ function resolverPlano(plano, cabecera, { familia = 'toldos', conservarDisposici
       actual = cotas.find(c => c.capa === p.capa && c.estilo === p.estilo && igual(c.x1, p.a[0]) && igual(c.y1, p.a[1]) && igual(c.x2, p.b[0]) && igual(c.y2, p.b[1]));
       continue;
     }
-    if (!preparado.imprime(p) || p.capa === 'RECUADROS') continue;
+    if ((!preparado.imprime(p) && !rayaDeObra(p)) || p.capa === 'RECUADROS') continue;
     for (const l of segmentos(p, error)) {
       if (p.deCota && actual && (familia !== 'puertas' || moviles.has(actual))) {
         const e = ejeCota(actual), cruz = q => (q[0] - e.origen[0]) * e.u[1] - (q[1] - e.origen[1]) * e.u[0];

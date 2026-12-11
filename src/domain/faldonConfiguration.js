@@ -44,6 +44,8 @@ export function normalizeFaldon(raw = {}) {
     encuentroTubo: r.encuentroTubo === 'PEDIDO' ? 'PEDIDO' : r.encuentroTubo === 'MANUAL' ? 'MANUAL'
       : r.encuentroTubo === 'ESTANDAR' || numero(r.separacion) != null ? 'ESTANDAR' : null,
     anchoEncuentro: numero(r.anchoEncuentro), bajadaEncuentro: numero(r.bajadaEncuentro),
+    recorteAbajo: tipo === 'LATERAL' && r.recorteAbajo && typeof r.recorteAbajo === 'object'
+      ? { ancho: numero(r.recorteAbajo.ancho), alto: numero(r.recorteAbajo.alto) } : null,
     bajoDesdeSuelo: numero(r.bajoDesdeSuelo), separacion: numero(r.separacion), medidaCentroACentro: numero(r.medidaCentroACentro),
     alturaDesdeSueloAtras: numero(r.alturaDesdeSueloAtras), alturaDesdeSueloDelante: numero(r.alturaDesdeSueloDelante),
     desnivelBajo: numero(r.desnivelBajo),
@@ -67,9 +69,9 @@ export function medidasTerminado(f) {
   if (f.tipo !== 'LATERAL') return { ancho: f.frente ?? 0, izq: f.alturaIzq, der: f.alturaDer };
   const ancho = f.anchoFaldon ?? cotasLateral(f).alcance;
   let detras = f.alturaAtras, delante = f.alturaDelante;
-  if (f.anchoFaldon != null || f.bajoDesdeSuelo != null || f.encuentroTubo === 'PEDIDO') {
+  if (f.anchoFaldon != null || f.bajoDesdeSuelo != null || f.encuentroTubo === 'PEDIDO' || f.recorteAbajo) {
     const { frente, pared, desnivel, yRecorte } = lineaSuperiorLateral(f);
-    detras = (yRecorte ?? pared) - desnivel;
+    detras = (yRecorte ?? pared) - desnivel - (f.recorteAbajo?.alto ?? 0);
     delante = frente;
   }
   return f.mano === 'MFD' ? { ancho, izq: delante, der: detras } : { ancho, izq: detras, der: delante };
@@ -131,7 +133,7 @@ export function avisoCentroACentro(f) {
 export function avisoDiagonal(f) {
   if (f.tipo !== 'LATERAL' || !(f.diagonal > 0) || !(f.medidaDesdePared > 0) || !(f.alturaDelante > 0)) return null;
   const { carga, desnivel } = cotasLateral(f);
-  const altura = Math.abs(carga - desnivel);
+  const altura = Math.abs(carga - desnivel - (f.recorteAbajo?.alto ?? 0));
   if (f.diagonal <= altura) return 'Revisa la diagonal desde el bajo junto a la pared hasta el tornillo de carga.';
   const prevista = Math.sqrt(f.diagonal ** 2 - altura ** 2);
   if (Math.abs(prevista - f.medidaDesdePared) <= 2) return null;
@@ -166,6 +168,19 @@ export function faldonIssues(raw = {}) {
       if (!(f.bajadaEncuentro > 0) || (yRecorte != null && (yRecorte <= desnivel
         || yRecorte >= pared + (frente - pared) * xRecorte / ancho))) {
         add('bajadaEncuentro', 'bajada del encuentro entre la pendiente superior y el bajo (cm)');
+      }
+    }
+    if (f.recorteAbajo) {
+      const { ancho, alto } = f.recorteAbajo;
+      const anchoPieza = f.anchoFaldon ?? cotasLateral(f).alcance;
+      const { desnivel, frente, pared, yRecorte, xRecorte } = lineaSuperiorLateral(f);
+      if (!(ancho > 0) || ancho >= anchoPieza) add('anchoRecorteAbajo', 'ancho del recorte inferior dentro del faldón (cm)');
+      const techoBajo = ancho > 0 && ancho < anchoPieza
+        ? pared + (frente - pared + desnivel) * ancho / anchoPieza - desnivel : Infinity;
+      const techoPared = (yRecorte ?? pared) - desnivel;
+      const techoEscalon = xRecorte > 0 && xRecorte < ancho ? yRecorte - desnivel * (1 - xRecorte / anchoPieza) : Infinity;
+      if (!(alto > 0) || alto >= Math.min(techoPared, techoBajo, techoEscalon)) {
+        add('altoRecorteAbajo', 'alto del recorte inferior que deje sitio bajo el borde superior (cm)');
       }
     }
     if (conRecorte && f.separacion == null) add('separacion', 'separación (cm)');
@@ -206,7 +221,9 @@ export function faldonIssues(raw = {}) {
     if (![137, 140].includes(rolloCristal)) add('rolloCristal', 'rollo de cristal de 137 o 140 cm');
     if (!(alto > 0)) add('ventana', 'alto de la ventana (cm)');
     else if (Math.min(izquierda, derecha, abajo) < 0
-      || (medidasValidas && (m.ancho <= izquierda + derecha || techoVentana <= abajo + alto))) {
+      || (medidasValidas && (m.ancho <= izquierda + derecha || techoVentana <= abajo + alto
+        || (f.recorteAbajo?.alto > 0 && (f.mano === 'MFD' ? derecha : izquierda) < f.recorteAbajo.ancho
+          && abajo <= f.recorteAbajo.alto)))) {
       add('ventana', 'ventana que quepa en el faldón');
     }
   }

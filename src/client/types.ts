@@ -78,6 +78,7 @@ export type FaldonConfiguration = {
   encuentroTubo?: 'ESTANDAR' | 'PEDIDO' | 'MANUAL' | null;
   anchoEncuentro?: number | null;
   bajadaEncuentro?: number | null;
+  recorteAbajo?: { ancho: number | null; alto: number | null } | null;
   bajoDesdeSuelo?: number | null;
   separacion?: number | null;
   medidaCentroACentro?: number | null;

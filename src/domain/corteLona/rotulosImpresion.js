@@ -265,7 +265,7 @@ function colocar(v, lineas, plano) {
     const referencias = [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3], [6, 0], [-6, 0], [0, 6], [0, -6]]
       .map(([x, y]) => bordeCercano([referencia[0] + x, referencia[1] + y], bordes, ocupadas));
     let elegida, enlaceElegido;
-    const maximo = t === v.titulo ? 20 : 24;
+    const maximo = t.posicionFija ? 0 : t === v.titulo ? 20 : 24;
     const factores = v.factoresTexto ?? [1, .92, .84, .76, .68, .6, .52, .44, .36, .28, .2];
     const fases = v.cercaPrimero && v.corte ? [{ radio: 4.5, factores: factores.slice(0, 6) }, { radio: maximo, factores }]
       : [{ radio: maximo, factores: t === v.titulo ? [1] : factores }];

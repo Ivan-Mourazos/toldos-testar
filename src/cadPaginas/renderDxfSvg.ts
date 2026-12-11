@@ -20,6 +20,7 @@ export interface PaginaCadSvg {
 interface CapaInfo {
   color: number;
   trueColor?: number;
+  tipoLinea: string;
   imprime: boolean;
   visible: boolean;
   handle: string;
@@ -48,7 +49,7 @@ interface Zona {
 type Transform = (x: number, y: number) => [number, number];
 
 type Primitiva =
-  | { tipo: 'raya'; capa: string; color: string; a: [number, number]; b: [number, number]; curva: number; recorte?: VentanaInfo }
+  | { tipo: 'raya'; capa: string; color: string; a: [number, number]; b: [number, number]; curva: number; trazos?: number[]; recorte?: VentanaInfo }
   | { tipo: 'arco'; capa: string; color: string; punto: [number, number]; r: number; desde: number; hasta: number; circulo: boolean; recorte?: VentanaInfo }
   | { tipo: 'texto'; capa: string; color: string; punto: [number, number]; h: number; ancho: number; escalaX: number; giro: number; ancla: number; valor: string; recorte?: VentanaInfo }
   | { tipo: 'relleno'; capa: string; color: string; bucles: Array<Array<[number, number]>>; solido: boolean; recorte?: VentanaInfo };
@@ -313,7 +314,8 @@ const enZona = (p: Primitiva, z: Zona) => {
 };
 
 function transformarPrimitiva(p: Primitiva, T: Transform, escala: number, giroVentana: number): Primitiva {
-  if (p.tipo === 'raya') return { ...p, a: T(p.a[0], p.a[1]), b: T(p.b[0], p.b[1]) };
+  if (p.tipo === 'raya') return { ...p, a: T(p.a[0], p.a[1]), b: T(p.b[0], p.b[1]),
+    trazos: p.trazos?.map(largo => largo * escala) };
   if (p.tipo === 'arco') {
     return {
       ...p,
@@ -348,12 +350,13 @@ function construirSvg(primitivas: Primitiva[], zona: Zona, trazo: number, prefij
   for (const [i, p] of primitivas.entries()) {
     let cuerpo = '';
     if (p.tipo === 'raya') {
+      const dash = p.trazos ? ` stroke-dasharray="${p.trazos.map(fmt).join(' ')}"` : '';
       if (Math.abs(p.curva) > 1e-6) {
         const largo = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]);
         const r = largo * (1 + p.curva ** 2) / (4 * Math.abs(p.curva));
-        cuerpo = `<path d="M ${fmt(p.a[0])} ${fmt(-p.a[1])} A ${fmt(r)} ${fmt(r)} 0 ${Math.abs(p.curva) > 1 ? 1 : 0} ${p.curva > 0 ? 0 : 1} ${fmt(p.b[0])} ${fmt(-p.b[1])}" fill="none" stroke="${p.color}"/>`;
+        cuerpo = `<path d="M ${fmt(p.a[0])} ${fmt(-p.a[1])} A ${fmt(r)} ${fmt(r)} 0 ${Math.abs(p.curva) > 1 ? 1 : 0} ${p.curva > 0 ? 0 : 1} ${fmt(p.b[0])} ${fmt(-p.b[1])}" fill="none" stroke="${p.color}"${dash}/>`;
       } else {
-        cuerpo = `<line x1="${fmt(p.a[0])}" y1="${fmt(-p.a[1])}" x2="${fmt(p.b[0])}" y2="${fmt(-p.b[1])}" stroke="${p.color}"/>`;
+        cuerpo = `<line x1="${fmt(p.a[0])}" y1="${fmt(-p.a[1])}" x2="${fmt(p.b[0])}" y2="${fmt(-p.b[1])}" stroke="${p.color}"${dash}/>`;
       }
     } else if (p.tipo === 'arco') {
       const [x, y] = p.punto;
@@ -438,12 +441,17 @@ function construirSvg(primitivas: Primitiva[], zona: Zona, trazo: number, prefij
  * Renderiza todas las presentaciones (layouts de espacio papel) de un DXF en páginas SVG sobre fondo blanco.
  * Si el DXF no tiene presentaciones de papel, devuelve una página «Modelo» encuadrada a su dibujo.
  */
-export function renderizarPaginasDxf(entrada: string | Uint8Array, opciones: { soloVentana?: boolean } = {}): PaginaCadSvg[] {
+export function renderizarPaginasDxf(entrada: string | Uint8Array, opciones: { soloVentana?: boolean; mostrarCapasNoImprimibles?: string[]; trazosModelo?: boolean } = {}): PaginaCadSvg[] {
   const src = typeof entrada === 'string' ? entrada : textoDxf(entrada);
   const dxf = leerDxf(src);
 
+  const tiposLinea = new Map<string, number[]>();
   const capas = new Map<string, CapaInfo>();
   for (const r of dxf.sections.TABLES ?? []) {
+    if (opciones.trazosModelo && r.type === 'LTYPE' && values(r, 74).every(v => Number(v) === 0)) {
+      const patron = values(r, 49).map(v => Math.abs(Number(v)));
+      if (patron.length > 1 && patron.some(v => v > 0)) tiposLinea.set(value(r, 2).toUpperCase(), patron);
+    }
     if (r.type !== 'LAYER') continue;
     const colorRaw = number(r, 62, 7);
     const flags = number(r, 70, 0);
@@ -451,6 +459,7 @@ export function renderizarPaginasDxf(entrada: string | Uint8Array, opciones: { s
     capas.set(value(r, 2), {
       color: Math.abs(colorRaw),
       trueColor: tc,
+      tipoLinea: value(r, 6),
       imprime: number(r, 290, 1) !== 0,
       visible: colorRaw > 0 && !(flags & 1),
       handle: value(r, 5)
@@ -509,10 +518,13 @@ export function renderizarPaginasDxf(entrada: string | Uint8Array, opciones: { s
       const capaRaw = value(r, 8);
       const capa = (!capaRaw || capaRaw === '0') && capaPadre ? capaPadre : (capaRaw || capaPadre || '0');
       const color = resolverColor(r, capa, colorPadre);
+      const tipoLinea = value(r, 6).toUpperCase();
+      const tipo = !tipoLinea || tipoLinea === 'BYLAYER' ? capas.get(capa)?.tipoLinea.toUpperCase() ?? '' : tipoLinea;
+      const trazos = tiposLinea.get(tipo)?.map(largo => largo * number(r, 48, 1));
       const P = (cx = 10, cy = 20): [number, number] => T(number(r, cx, 0), number(r, cy, 0));
       const agregarSegmento = (a: [number, number], b: [number, number], curva = 0) => {
         if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-10) return;
-        salida.push({ tipo: 'raya', capa, color, a, b, curva: espejoPadre ? -curva : curva });
+        salida.push({ tipo: 'raya', capa, color, a, b, curva: espejoPadre ? -curva : curva, trazos });
       };
 
       if (r.type === 'LINE') {
@@ -629,7 +641,7 @@ export function renderizarPaginasDxf(entrada: string | Uint8Array, opciones: { s
 
   const imprime = (p: Primitiva) => {
     const c = capas.get(p.capa);
-    return c?.imprime !== false && c?.visible !== false;
+    return c?.visible !== false && (c?.imprime !== false || opciones.mostrarCapasNoImprimibles?.includes(p.capa));
   };
 
   const capaPorHandle = new Map<string, string>();
