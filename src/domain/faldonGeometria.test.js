@@ -40,6 +40,17 @@ describe('geometriaFaldon', () => {
     expect(faldonIssues({ ...f, ventana: { alto: 126 } })).toEqual([]);
   });
 
+  it.each(['MFI', 'MFD'])('mide el margen de la ventana en el extremo más estrecho del frente %s', mano => {
+    const f = { ...pedido5652().awnings[0].faldon, mano, ventana: { izquierda: 15, derecha: 20, abajo: 70, alto: 126 } };
+    expect(f.medidaDesdePared).toBe(209);
+    const g = geometriaFaldon(f, { esPvc: false });
+    const paso = 81 * 70 / 208;
+    expect(g.ventana[0][0] - g.referenciaIzq).toBeCloseTo(15 - (mano === 'MFD' ? paso : 0));
+    expect(g.referenciaDer - g.ventana[1][0]).toBeCloseTo(20 - (mano === 'MFI' ? paso : 0));
+    expect(g.cristal.ancho).toBeCloseTo(128 + paso - 35 + 4);
+    expect(faldonIssues({ ...f, ventana: { ...f.ventana, izquierda: 115 } })).toEqual([]);
+  });
+
   it('un encuentro medido estrecho conserva la escuadra y avisa si faltan el radio y el tubo', () => {
     const f = { mano: 'MFI', medidaDesdePared: 100, anchoFaldon: 50, alturaAtras: 220, alturaDelante: 190,
       separacion: 10, encuentroTubo: 'PEDIDO', anchoEncuentro: 8, bajadaEncuentro: 18 };
@@ -50,16 +61,26 @@ describe('geometriaFaldon', () => {
     expect(g.avisosEncuentro).toHaveLength(2);
   });
 
-  it.each(['MFI', 'MFD'])('recorta en vertical un faldón parcial %s sobre la pendiente hasta la carga', (mano) => {
+  it.each(['MFI', 'MFD'])('inclina el frente %s hasta la carga y conserva el aumento perpendicular', (mano) => {
     const f = { mano, medidaDesdePared: 209, alturaAtras: 249, alturaDelante: 208, separacion: 10 };
     const entero = geometriaFaldon(f, { esPvc: false });
     const parcial = geometriaFaldon({ ...f, anchoFaldon: 128 }, { esPvc: false });
     const [altoFrente, altoPared] = mano === 'MFI' ? [2, 3] : [3, 2];
-    const diferencia = entero.terminado[altoFrente][1] - entero.terminado[altoPared][1];
-    expect(parcial.caja.ancho).toBeCloseTo(136);
-    expect(parcial.terminado[altoFrente][1] - parcial.terminado[altoPared][1]).toBeCloseTo(diferencia * 128 / 209);
+    const [xa, ya] = parcial.tornillo, [xb, yb] = parcial.terminado[3 - altoFrente];
+    expect(parcial.terminado[altoFrente]).toEqual([xa, ya + 3]);
+    expect(Math.abs(xa - parcial.terminado[altoPared][0])).toBeCloseTo(209);
+    expect(Math.abs(xa - xb)).toBeCloseTo(81);
+    expect(ya - yb).toBeCloseTo(208);
+    expect(entero.terminado[altoFrente][0]).toBeCloseTo(entero.terminado[3 - altoFrente][0]);
+    const distancia = (x, y) => ((x - xb) * (ya - yb) - (y - yb) * (xa - xb)) / Math.hypot(xa - xb, ya - yb);
+    const signo = mano === 'MFI' ? 1 : -1;
+    const marca = parcial.rayas.find(l => l.borde === (signo === 1 ? 'derecha' : 'izquierda'));
+    expect(parcial.corte.filter(([x]) => Math.abs(x - xa - 4 * signo) < 1e-6)).toHaveLength(2);
+    expect(distancia(marca.x1, marca.y1)).toBeCloseTo(-4 * signo);
+    expect(distancia(marca.x2, marca.y2)).toBeCloseTo(-4 * signo);
+    expect(parcial.corte.filter(p => Math.abs(distancia(...p) - 4 * signo) < 1e-6)).toHaveLength(2);
     expect(faldonIssues({ ...f, anchoFaldon: 210 })).toContainEqual(expect.objectContaining({ field: 'faldon_anchoFaldon' }));
-    expect(faldonIssues({ ...f, anchoFaldon: 16 })).toContainEqual(expect.objectContaining({ field: 'faldon_anchoFaldon' }));
+    expect(faldonIssues({ ...f, anchoFaldon: 16 })).toEqual([]);
   });
 
   it.each([

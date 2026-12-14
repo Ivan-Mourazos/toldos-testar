@@ -1,4 +1,4 @@
-import { normalizeFaldon, medidasTerminado, aumentoRemate, rayaRemate, lineaSuperiorLateral } from './faldonConfiguration.js';
+import { normalizeFaldon, medidasTerminado, aumentoRemate, rayaRemate, lineaSuperiorLateral, cotasLateral, anchoEnVentana } from './faldonConfiguration.js';
 
 // Lados del polígono terminado en orden antihorario desde abajo-izquierda: abajo, derecha, arriba, izquierda.
 const LADOS = ['abajo', 'derecha', 'arriba', 'izquierda'];
@@ -60,7 +60,9 @@ export function geometriaFaldon(raw, { esPvc }) {
   const lateral = f.tipo === 'LATERAL' ? lineaSuperiorLateral(f) : null;
   const espejo = f.mano === 'MFD';
   const orientar = ([x, y]) => [espejo ? m.ancho - x : x, y];
-  const baseLateral = lateral && [[0, lateral.desnivel], [m.ancho, 0], [m.ancho, lateral.frente], [0, lateral.pared]];
+  const obra = lateral && cotasLateral(f);
+  const tornillo = obra && orientar([obra.alcance, obra.carga]);
+  const baseLateral = lateral && [[0, lateral.desnivel], [m.ancho, 0], [obra.alcance, lateral.frente], [0, lateral.pared]];
   const prolongacion = (borde) => f.remates[borde]?.tipo === 'UNION_FRONTAL' ? f.remates[borde].prolongacion : 0;
   const pIzq = prolongacion('izquierda'), pDer = prolongacion('derecha');
   const base = baseLateral
@@ -68,6 +70,10 @@ export function geometriaFaldon(raw, { esPvc }) {
     : [[-pIzq, tope - m.izq], [m.ancho + pDer, tope - m.der], [m.ancho + pDer, tope], [-pIzq, tope]];
   const aumentos = Object.fromEntries(LADOS.map((l) => [l, aumentoRemate(f.remates[bordeDeLado(f, l)], esPvc)]));
   const lados = LADOS.map((l, i) => [base[i], base[(i + 1) % 4]]);
+  // El delantero llega al tornillo. Los últimos 3 cm hasta la tangente son verticales.
+  const iFrente = espejo ? 3 : 1;
+  const subida = lateral?.xRecorte != null && m.ancho !== obra.alcance;
+  if (subida) lados[iFrente][espejo ? 0 : 1] = tornillo;
   // La unión del lateral prolonga el corte desde el eje delantero. Las cotas de obra
   // y los márgenes de ventana se siguen midiendo desde ese eje.
   const bordesCorte = LADOS.map((lado, i) => {
@@ -101,6 +107,17 @@ export function geometriaFaldon(raw, { esPvc }) {
     corteSinMover = espejo
       ? [...esquinas.slice(0, 2), pared, ...tangencias.toReversed(), punta, esquinas[3]]
       : [...esquinas.slice(0, 3), punta, ...tangencias, pared];
+    if (subida) {
+      const margen = aumentos[LADOS[iFrente]] + prolongacion('delante');
+      const u = tornillo[0] + (espejo ? -margen : margen);
+      const vertical = [[u, 0], [u, 1]];
+      const fin = cruce(vertical, bordesCorte[iFrente]), alto = cruce(vertical, bordesCorte[2]);
+      if (espejo) corteSinMover.splice(-1, 1, alto, fin);
+      else {
+        corteSinMover.splice(2, 1, fin, alto);
+        if (arco) saltoArco++;
+      }
+    }
   }
   const ladoPared = espejo ? 'derecha' : 'izquierda';
   const rematePared = f.remates.pared;
@@ -140,6 +157,7 @@ export function geometriaFaldon(raw, { esPvc }) {
   const referenciaIzq = terminado[0][0] + pIzq, referenciaDer = terminado[1][0] - pDer;
   const tubo = centroTubo ? { x: centroTubo[0] - x0, y: centroTubo[1] - y0, r: 4 } : null;
   if (arco) { arco.x -= x0; arco.y -= y0; }
+  const tramos = lados.map(lado => lado.map(mover));
   const rayas = [];
   LADOS.forEach((l, i) => {
     const borde = bordeDeLado(f, l);
@@ -150,8 +168,8 @@ export function geometriaFaldon(raw, { esPvc }) {
     }
     for (const desdeCorte of rayaRemate(f.remates[borde], esPvc)) {
       // Raya paralela al lado terminado, hacia dentro, a (desdeCorte − aumento) del terminado; de esquina a esquina del terminado.
-      const [a, b] = desplazar([terminado[i], terminado[(i + 1) % 4]], -(desdeCorte - aumentos[l]));
-      const previo = [terminado[(i + 3) % 4], terminado[i]], siguiente = [terminado[(i + 1) % 4], terminado[(i + 2) % 4]];
+      const [a, b] = desplazar(tramos[i], -(desdeCorte - aumentos[l]));
+      const previo = tramos[(i + 3) % 4], siguiente = tramos[(i + 1) % 4];
       let p1 = cruce([a, b], previo), p2 = cruce([a, b], siguiente);
       if (yBase != null && l === 'arriba') {
         const x = xPunta - x0;
@@ -182,7 +200,10 @@ export function geometriaFaldon(raw, { esPvc }) {
   });
   let ventana = null, cristal = null;
   if (f.ventana) {
-    const v = f.ventana, xa = referenciaIzq + v.izquierda, xb = referenciaDer - v.derecha;
+    const v = f.ventana;
+    const avance = lateral ? anchoEnVentana(f) - m.ancho : 0;
+    const xa = referenciaIzq + v.izquierda - (espejo ? avance : 0);
+    const xb = referenciaDer - v.derecha + (espejo ? 0 : avance);
     const ya = Math.max(terminado[0][1], terminado[1][1]) + v.abajo, yb = ya + v.alto;
     ventana = [[xa, ya], [xb, ya], [xb, yb], [xa, yb]];
     cristal = { ancho: xb - xa + 4, alto: v.alto + 4 };
@@ -214,6 +235,7 @@ export function geometriaFaldon(raw, { esPvc }) {
   const ollaosTiras = Object.values(ollaosPorTira).reduce((total, cantidad) => total + cantidad, 0);
   return { terminado, corte, caja: { ancho: Math.max(...xs), alto: Math.max(...ys) }, rayas, ventana, cristal, puerta, aumentos,
     arco, saltoArco, tubo, referenciaIzq, referenciaDer, flejes, ollaosTiras, ollaosPorTira, avisosEncuentro,
+    tornillo: tornillo ? mover(tornillo) : null,
     recorteAbajo: recorteAbajo?.map(mover) ?? null,
     recorte: yBase == null ? null : { x: xPunta - x0, y: yBase - y0, eje: lateral.eje - y0 } };
 }

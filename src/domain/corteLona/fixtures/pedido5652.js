@@ -13,8 +13,8 @@ function lateral(letra, alto, medidas) {
 export function pedido5652() {
   return { orderCode: pedido, customer: 'MAHOU, S.A. - VINOTECA CANGAS', technician: 'WEB',
     orderDate: '2026-12-11', sameFabric: true, fabric: tela, awnings: [
-      // Pared del MFI por la diagonal: raíz de 271² menos (208 − 10)².
-      lateral('A', 126, { mano: 'MFI', medidaDesdePared: 185, alturaAtras: 249, alturaDelante: 208,
+      // Iván: la carga está a 209 de pared y el bajo termina a 28 + 100.
+      lateral('A', 126, { mano: 'MFI', medidaDesdePared: 209, alturaAtras: 249, alturaDelante: 208,
         alturaDesdeSueloAtras: 249, alturaDesdeSueloDelante: 208, diagonal: 271, anchoFaldon: 128,
         encuentroTubo: 'PEDIDO', anchoEncuentro: 28, bajadaEncuentro: 18, recorteAbajo: { ancho: 28, alto: 10 } }),
       lateral('B', 135.2, { mano: 'MFD', medidaDesdePared: 185, alturaAtras: 253, alturaDelante: 212,

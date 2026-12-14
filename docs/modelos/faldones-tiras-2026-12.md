@@ -53,13 +53,16 @@ acortamiento de montaje en una obligación para todos los faldones.
 
 ## AR2605652 · OF 0234183
 
-El MFI tiene **128 cm** desde la pared. En los primeros **28 cm** hay un
+Iván corrigió la forma el 14/12. El MFI mide **209 cm arriba y 128 abajo**.
+El MFD mide **185 cm arriba y 100 abajo**. Cada delantero es una recta
+desde la carga hasta el extremo del bajo. La tangente al tubo arranca
+3 cm en vertical sobre la carga. En los primeros 28 cm de A hay un
 recorte superior de **18 cm** bajo el eje y otro inferior de **10 cm**
 sobre el suelo. Quedan **221 cm** en el tramo de pared (249 − 18 − 10).
 Los otros 100 cm llegan al suelo. El punto de partida de la diagonal
-está a 10 cm del suelo y el tornillo a 208 cm. De la diagonal de 271 cm
-sale una medida desde pared de **185 cm** (√(271² − 198²)), compatible
-con los 181 cm entre centros.
+está a 10 cm del suelo y el tornillo a 208 cm. La diagonal geométrica
+es 287,9 cm y entre centros salen 203,2 cm. Los 271 y 181 cm de la hoja
+se mantienen como comprobaciones con aviso.
 
 Iván confirmó el MFD con bajo a nivel del suelo, sin recorte inferior y
 con encuentro superior estándar. Con los 185 cm de pared y 212 cm de altura al
@@ -68,12 +71,12 @@ de la hoja y muestra el aviso sin bloquear el pedido.
 
 | Lateral | Caja de corte (cm) | Hueco de ventana (cm) | Cristal (cm) |
 | --- | ---: | ---: | ---: |
-| A · MFI | 136 × 259 | 88 × 126 | 92 × 130 |
-| B · MFD | 108 × 265,6 | 60 × 135,2 | 64 × 139,2 |
+| A · MFI | 217 × 259,4 | 115,3 × 126 | 119,3 × 130 |
+| B · MFD | 193 × 265,6 | 88,1 × 135,2 | 92,1 × 139,2 |
 
 Iván confirmó los altos de ambas ventanas. El cristal B se gira en el
-rollo de 137 cm. La OF 0234183 reserva **8 ML** de ACRILI2170P120 para los
-cuerpos (aprox. 7,835 ML antes de redondear), **2,5 ML** de
+rollo de 137 cm. La OF 0234183 reserva **11 ML** de ACRILI2170P120 para los
+cuerpos (aprox. 10,5003 ML antes de redondear), **3 ML** de
 CRISTATP137650 y **16 uds.** de OLLAOLPN14.
 
 El alzado toma las cotas XERAL, el texto Arial y las capas del ejemplo de

@@ -36,11 +36,13 @@ describe('plano de faldones', () => {
         && Math.abs(l.y1 - l.y2) < 1e-8 && l.y1 > rematesBajo[i].y && l.y1 < rotulo.y);
       expect(raya).toBeDefined();
     }
-    expect(geometria.textos.filter(t => t.valor === 'B.N.(4)' && Math.abs(t.giro) === 90)).toHaveLength(4);
+    expect(geometria.textos.filter(t => t.valor === 'B.N.(4)' && Math.abs(t.giro) === 90)).toHaveLength(2);
+    expect(geometria.textos.filter(t => t.valor === 'B.N.(4)' && Math.abs(t.giro) > 60 && Math.abs(t.giro) < 80)).toHaveLength(2);
     expect(geometria.polilineas.filter(p => p.capa === 'marca')).toHaveLength(2);
     expect(geometria.polilineas.filter(p => p.capa === 'ejes')).toHaveLength(2);
+    expect(geometria.lineas.filter(l => l.capa === 'cotas')).toEqual([]);
     const referencias = geometria.lineas.filter(l => l.capa === 'referencia-1');
-    expect(referencias).toHaveLength(24); // dos tiras por mano, línea y cinco segmentos de flecha
+    expect(referencias).toHaveLength(12); // una oreja por mano, línea y cinco segmentos de flecha
     const obra = geometria.lineas.filter(l => l.capa === 'vent-pre-noimpr');
     const diagonales = obra.filter(l => l.y1 !== l.y2);
     const horizontales = obra.filter(l => l.y1 === l.y2);
@@ -51,15 +53,31 @@ describe('plano de faldones', () => {
       const tubo = geometria.circulos[i];
       expect(h.x1).toBeCloseTo(tubo.x - signo * 0.1);
       expect(h.y1).toBeCloseTo(tubo.y - 0.41);
-      expect(h.x2 - h.x1).toBeCloseTo(signo * 1.85);
+      const ancho = i ? 185 : 209;
+      expect(h.x2 - h.x1).toBeCloseTo(signo * ancho / 100);
+      const puntos = cuerpos[i].puntos;
+      const j = puntos.findIndex(([x, y]) => Math.hypot(x - h.x2, y - h.y2) < 1e-6);
+      expect(j).toBeGreaterThan(-1);
+      const [x, y] = puntos[j - signo], [u, v] = puntos[j - 2 * signo];
+      expect(x).toBeCloseTo(h.x2, 6);
+      expect(y).toBeCloseTo(h.y2 + 0.03, 6);
+      const distancia = Math.abs((u - x) * (tubo.y - y) - (v - y) * (tubo.x - x)) / Math.hypot(u - x, v - y);
+      expect(distancia).toBeCloseTo(0.04, 6);
+      expect(geometria.cotas.some(c => c.valor === 3 && c.giro === 90 && c.y1 === h.y2 && c.x1 === h.x2)).toBe(true);
+      expect(geometria.cotas).toContainEqual(expect.objectContaining({
+        capa: 'vent-pre-noimpr', valor: ancho, x1: h.x1, x2: h.x2, d: h.y1
+      }));
+      const medida = geometria.cotas.find(c => c.capa === 'vent-pre-noimpr' && c.valor === ancho);
+      expect(medida.posicionTexto[1]).toBeGreaterThan(h.y1);
       expect(d).toMatchObject({ x1: h.x1, x2: h.x2, y2: h.y2 });
       expect(d.y2 - d.y1).toBeCloseTo(i ? 2.12 : 1.98);
-      expect(Math.hypot(d.x2 - d.x1, d.y2 - d.y1) * 100).toBeCloseTo(i ? 281.37 : 270.98);
+      expect(Math.hypot(d.x2 - d.x1, d.y2 - d.y1) * 100).toBeCloseTo(i ? 281.37 : 287.9);
       const base = d.y1 - (i ? 0 : 0.1);
       expect(referencias.some(l => Math.abs(l.y1 - base - 0.235) < 1e-6 && l.y1 === l.y2)).toBe(true);
-      expect(referencias.some(l => Math.abs(l.x1 - h.x1 - signo * 0.135) < 1e-6 && l.x1 === l.x2)).toBe(true);
+      expect(geometria.lineas.filter(l => l.capa === 'marca' && l.x1 === l.x2
+        && Math.abs(l.x1 - h.x1) < 0.15 && Math.abs(l.y1 - l.y2) > 1)).toHaveLength(1);
       expect(rematesBajo[i].y).toBeLessThan(base);
-      const margenes = geometria.cotas.filter(c => c.valor === 20 && c.giro === 0 && Math.abs(c.x1 - h.x1) < 1.5);
+      const margenes = geometria.cotas.filter(c => c.valor === 20 && c.giro === 0 && Math.abs(c.x1 - h.x1) < 2.2);
       expect(margenes).toHaveLength(2);
       expect(margenes.every(c => Math.abs(c.d - h.y1) > 0.035)).toBe(true);
     }
@@ -72,7 +90,7 @@ describe('plano de faldones', () => {
     expect(geometria.corte.textos.filter(t => t.valor === 'ACR NEGRO')).toHaveLength(1);
     expect(geometria.corte.textos.map(t => t.valor)).toContain('CRISTAL · ROLLO 137');
     expect(geometria.corte.cotas.map(c => c.valor.toFixed(1))).toEqual(expect.arrayContaining([
-      '136.0', '108.0', '92.0', '139.2', '259.0', '265.6', '130.0', '64.0'
+      '217.0', '259.4', '193.0', '265.6', '119.3', '139.2', '130.0', '92.1'
     ]));
     const capturas = renderizarPaginasDxf(dxf, { trazosModelo: true, mostrarCapasNoImprimibles: ['vent-pre-noimpr'] });
     expect(capturas.map(p => p.svg.includes('stroke-dasharray='))).toEqual([true, true]);

@@ -66,11 +66,20 @@ no lleva círculo en ninguno. No se rotulan H, D o C con su nombre.
 | Refuerzo | Arcos auxiliares en ejes con radios distintos (28,5 en 2011, 29 en 3365, 30 en 2384). | FALTA si lo pide el montaje. Pendiente de especificación, no ordenar refuerzo ni asignar radio por defecto. |
 
 **Aplicación a AR2605652, hoja 2.** Con X desde pared hacia fuera e Y desde
-suelo, A une (0, 208) y (0, 10) con (185, 208), D = 270,98. B une (0, 212)
+suelo, A une (0, 208) y (0, 10) con (209, 208), D = 287,90. B une (0, 212)
 y (0, 0) con (185, 212), D = 281,37. Los ejes están en (10, 249) y
-(10, 253). La pendiente de tela termina a 128 y 100, respectivamente.
-Se mantiene la [decisión de Iván](faldones-tiras-2026-12.md) sobre los
-273 de B y el aviso. La ficha no distingue todos los orígenes auxiliares
+(10, 253). Según la [corrección de Iván](faldones-tiras-2026-12.md) del
+14/12, 128 y 100 son los anchos **abajo**. El delantero llega al tornillo.
+Desde el cruce amarillo se suben 3 cm en vertical, también con el delantero
+inclinado. La tangente rosa al tubo R4 arranca en (209, 211) y (185, 215).
+H se acota en su capa como en STORBOX300.
+Los márgenes se miden en la base de la ventana a 70 sobre el bajo, donde
+el delantero está más cerca. Se reduce la escala de trazos a 0,035 para
+reconocer todo el solape. En pared quedan el doblez y T.O, sin las dos
+paralelas auxiliares de la plantilla. La flecha de oreja queda en el bajo.
+
+La ficha conserva los avisos de diagonal y entre centros sin ajustar las
+medidas de obra. No distingue todos los orígenes auxiliares
 de visita (suelo separado del bajo, mampara), ni trae revisor ni un
 refuerzo de esquina definido. No se deducen de estos ejemplos.
 

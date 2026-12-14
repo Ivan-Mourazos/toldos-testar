@@ -91,7 +91,6 @@ export function cotasLateral(f) {
 
 export function lineaSuperiorLateral(f) {
   const { alcance, desnivel, eje, carga } = cotasLateral(f);
-  const ancho = f.anchoFaldon ?? alcance;
   const remate = f.remates.pared;
   // La separación se mide desde la referencia de pared a la altura del tubo.
   const desplazamiento = remate.tipo === 'ET_FLEJE' && (remate.flejeHasta ?? Infinity) >= f.alturaAtras - 17
@@ -100,22 +99,33 @@ export function lineaSuperiorLateral(f) {
   const medido = f.encuentroTubo === 'PEDIDO';
   const conRecorte = (f.encuentroTubo === 'ESTANDAR' || medido) && f.separacion != null && s + (medido ? 4 : 7) < alcance;
   if (!conRecorte) {
-    return { desnivel, frente: ancho === alcance ? carga : eje + (carga - eje) * ancho / alcance, pared: eje };
+    return { desnivel, frente: carga, pared: eje };
   }
-  const horizontal = alcance - s, vertical = eje - carga - 3;
-  // Tangente superior a un tubo de R4 que pasa 3 cm por encima del tornillo de carga.
+  // La tangente arranca 3 cm en vertical sobre el tornillo, incluso con el frente inclinado.
+  const frente = carga + 3;
+  const horizontal = alcance - s, vertical = eje - frente;
+  // Tangente superior al tubo de R4 desde la esquina delantera.
   const m = (horizontal * vertical + 4 * Math.sqrt(horizontal ** 2 + vertical ** 2 - 16)) / (horizontal ** 2 - 16);
-  return { desnivel, frente: carga + 3 + m * (alcance - ancho), pared: carga + 3 + m * alcance,
+  return { desnivel, frente, pared: frente + m * alcance,
     eje, s, xRecorte: medido ? f.anchoEncuentro : s + 7, yRecorte: eje - (medido ? f.bajadaEncuentro : 17) };
+}
+
+/** El margen delantero se toma en la base de la ventana, donde hay menos tela. */
+export function anchoEnVentana(f) {
+  const { alcance, desnivel, carga } = cotasLateral(f);
+  const bajo = f.anchoFaldon ?? alcance;
+  if (bajo === alcance || !(carga > 0)) return bajo;
+  const nivel = Math.max(0, desnivel) + (f.ventana ?? VENTANA_POR_DEFECTO).abajo;
+  return bajo + (alcance - bajo) * nivel / carga;
 }
 
 /** Techo disponible para la ventana, medido desde el punto más alto del bajo. */
 export function limiteVentanaLateral(f) {
-  const ancho = f.anchoFaldon ?? cotasLateral(f).alcance;
+  const ancho = cotasLateral(f).alcance;
   const { frente, pared, desnivel, xRecorte, yRecorte } = lineaSuperiorLateral(f);
   const v = f.ventana ?? VENTANA_POR_DEFECTO;
   const desdePared = f.mano === 'MFD' ? v.derecha : v.izquierda;
-  const hasta = ancho - (f.mano === 'MFD' ? v.izquierda : v.derecha);
+  const hasta = anchoEnVentana(f) - (f.mano === 'MFD' ? v.izquierda : v.derecha);
   const altura = x => pared + (frente - pared) * x / ancho;
   const techo = Math.min(altura(desdePared), altura(hasta), desdePared < xRecorte ? yRecorte : Infinity);
   return techo - Math.max(0, desnivel);
@@ -152,9 +162,7 @@ export function faldonIssues(raw = {}) {
     if (f.saliente < 0 || (f.medidaDesdePared > 0 && f.saliente >= f.medidaDesdePared)) add('saliente', 'saliente menor que la medida desde pared');
     if (f.anchoFaldon != null) {
       const { alcance } = cotasLateral(f);
-      const { xRecorte } = lineaSuperiorLateral(f);
-      if (!(f.anchoFaldon > 0) || f.anchoFaldon > alcance) add('anchoFaldon', 'ancho del faldón hasta la medida de la carga');
-      else if (xRecorte != null && f.anchoFaldon <= xRecorte) add('anchoFaldon', 'ancho del faldón que deje sitio al recorte del tubo');
+      if (!(f.anchoFaldon > 0) || f.anchoFaldon > alcance) add('anchoFaldon', 'ancho abajo hasta la medida de la carga');
     }
     const conRecorte = ['ESTANDAR', 'PEDIDO'].includes(f.encuentroTubo);
     if (f.bajoDesdeSuelo != null && (f.bajoDesdeSuelo < 0 || cotasLateral(f).carga <= 0 || cotasLateral(f).eje <= 0)) {
@@ -163,20 +171,20 @@ export function faldonIssues(raw = {}) {
     if (f.encuentroTubo === 'PEDIDO') {
       const { alcance, desnivel } = cotasLateral(f);
       const { xRecorte, yRecorte, frente, pared } = lineaSuperiorLateral(f);
-      const ancho = f.anchoFaldon ?? alcance;
-      if (!(f.anchoEncuentro > 0) || f.anchoEncuentro >= ancho) add('anchoEncuentro', 'ancho del encuentro dentro del faldón (cm)');
+      if (!(f.anchoEncuentro > 0) || f.anchoEncuentro >= alcance) add('anchoEncuentro', 'ancho del encuentro dentro del faldón (cm)');
       if (!(f.bajadaEncuentro > 0) || (yRecorte != null && (yRecorte <= desnivel
-        || yRecorte >= pared + (frente - pared) * xRecorte / ancho))) {
+        || yRecorte >= pared + (frente - pared) * xRecorte / alcance))) {
         add('bajadaEncuentro', 'bajada del encuentro entre la pendiente superior y el bajo (cm)');
       }
     }
     if (f.recorteAbajo) {
       const { ancho, alto } = f.recorteAbajo;
-      const anchoPieza = f.anchoFaldon ?? cotasLateral(f).alcance;
+      const { alcance } = cotasLateral(f);
+      const anchoPieza = f.anchoFaldon ?? alcance;
       const { desnivel, frente, pared, yRecorte, xRecorte } = lineaSuperiorLateral(f);
       if (!(ancho > 0) || ancho >= anchoPieza) add('anchoRecorteAbajo', 'ancho del recorte inferior dentro del faldón (cm)');
       const techoBajo = ancho > 0 && ancho < anchoPieza
-        ? pared + (frente - pared + desnivel) * ancho / anchoPieza - desnivel : Infinity;
+        ? pared + (frente - pared) * ancho / alcance - desnivel * (1 - ancho / anchoPieza) : Infinity;
       const techoPared = (yRecorte ?? pared) - desnivel;
       const techoEscalon = xRecorte > 0 && xRecorte < ancho ? yRecorte - desnivel * (1 - xRecorte / anchoPieza) : Infinity;
       if (!(alto > 0) || alto >= Math.min(techoPared, techoBajo, techoEscalon)) {
@@ -217,11 +225,12 @@ export function faldonIssues(raw = {}) {
     ? limiteVentanaLateral(f) : bajo;
   const medidasValidas = m.ancho > 0 && bajo > 0;
   if (f.ventana) {
+    const anchoDisponible = f.tipo === 'LATERAL' ? anchoEnVentana(f) : m.ancho;
     const { alto, izquierda, derecha, abajo, rolloCristal } = f.ventana;
     if (![137, 140].includes(rolloCristal)) add('rolloCristal', 'rollo de cristal de 137 o 140 cm');
     if (!(alto > 0)) add('ventana', 'alto de la ventana (cm)');
     else if (Math.min(izquierda, derecha, abajo) < 0
-      || (medidasValidas && (m.ancho <= izquierda + derecha || techoVentana <= abajo + alto
+      || (medidasValidas && (anchoDisponible <= izquierda + derecha || techoVentana <= abajo + alto
         || (f.recorteAbajo?.alto > 0 && (f.mano === 'MFD' ? derecha : izquierda) < f.recorteAbajo.ancho
           && abajo <= f.recorteAbajo.alto)))) {
       add('ventana', 'ventana que quepa en el faldón');

@@ -4,18 +4,21 @@ import { pedido5652 } from './corteLona/fixtures/pedido5652.js';
 import { calculateFaldon, mlTelaFaldon, mlCristalFaldon } from './faldonRules.js';
 
 describe('reserva de faldones', () => {
-  it('AR2605652 reserva 8 m de acrílico para los cuerpos y conserva 2,5 m de cristal', () => {
+  it('AR2605652 reserva 11 m de acrílico y 3 m de cristal con ambos delanteros inclinados', () => {
     const order = pedido5652();
     const { ofs, diagnostics } = calculateOrder(order);
-    // El bajo a nivel de suelo del MFD deja la diagonal de la hoja sin confirmar.
-    expect(diagnostics).toEqual([expect.objectContaining({ awningId: 'B', level: 'warn', message: expect.stringMatching(/diagonal.*172 cm/) })]);
+    expect(diagnostics).toEqual([
+      expect.objectContaining({ awningId: 'A', level: 'warn', message: expect.stringMatching(/centro a centro.*203,2 cm/) }),
+      expect.objectContaining({ awningId: 'A', level: 'warn', message: expect.stringMatching(/diagonal.*185 cm/) }),
+      expect.objectContaining({ awningId: 'B', level: 'warn', message: expect.stringMatching(/diagonal.*172 cm/) })
+    ]);
     const suma = codigo => ofs.flatMap(o => o.materials).filter(m => m.code === codigo).reduce((ml, m) => ml + m.quantity, 0);
-    expect(suma('ACRILI2170P120')).toBe(8);
-    expect(suma('CRISTATP137650')).toBe(2.5);
+    expect(suma('ACRILI2170P120')).toBe(11);
+    expect(suma('CRISTATP137650')).toBe(3);
     expect(suma('OLLAOLPN14')).toBe(16);
 
     order.awnings[1].of = '0234184';
-    expect(calculateOrder(order).ofs.map(o => o.calculation.reservedFabricMl)).toEqual([5.5, 3]);
+    expect(calculateOrder(order).ofs.map(o => o.calculation.reservedFabricMl)).toEqual([5.5, 5.5]);
   });
 
   it('las tiras indicadas no suman tela aunque no quepan en los retales', () => {

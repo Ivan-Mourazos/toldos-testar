@@ -61,6 +61,7 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
     const vertical = direccion === 'vertical' || (!alineada && x1 === x2);
     Q.push({ capa, estilo, x1, y1, x2, y2, giro: vertical ? 90 : 0, d: (vertical ? x1 : y1) + lado, valor,
       ...(alineada ? { alineada, desvio: lado } : {}) });
+    return Q.at(-1);
   };
 
   // Los mininúmeros del corte, del mismo tamaño y en el mismo sitio de cada pieza en el dibujo (Iván, 22/10/2026).
@@ -366,6 +367,7 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
     polilineas: ps.map((p) => ({ ...p, puntos: p.puntos.map(([a, b]) => [px(a + ox), py(b + oy)]) })),
     textos: ts.map((t) => ({ ...t, valor: t.literal ? String(t.valor) : String(t.valor).toUpperCase(), x: px(t.x + ox), y: py(t.y + oy), h: m(t.h) })),
     cotas: qs.map((q) => ({ ...q, x1: px(q.x1 + ox), y1: py(q.y1 + oy), x2: px(q.x2 + ox), y2: py(q.y2 + oy), d: q.giro ? px(q.d + ox) : py(q.d + oy),
+      ...(q.posicionTexto ? { posicionTexto: [px(q.posicionTexto[0] + ox), py(q.posicionTexto[1] + oy)] } : {}),
       ...(q.alineada ? { desvio: m(q.desvio) } : {}) }))
   });
   const curva = (a, ox = 0, oy = 0) => ({ ...a, x: px(a.x + ox), y: py(a.y + oy), r: m(a.r) });
@@ -531,16 +533,16 @@ function alzadoCortina(t, piezas, x0, { linea, rect, texto, cota, mini, S }) {
 }
 
 // En FALDON.dwg la flecha sale del centro de la segunda línea hacia la marca de la tira.
-function indicarTira(marcar, a, b, normal) {
+function indicarTira(marcar, [a, b], [c, d], normal) {
   const punto = ([u, v], d, ancho = 0) => [u + normal[0] * d + normal[1] * ancho, v + normal[1] * d - normal[0] * ancho];
-  const centro = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const centro = [(c[0] + d[0]) / 2, (c[1] + d[1]) / 2];
   const trazo = (p, q) => marcar('referencia-1', p, q);
   marcar('marca', a, b);
-  trazo(punto(a, 7.5), punto(b, 7.5));
-  const cuello = punto(centro, 6.5), punta = punto(centro, 4.5);
-  trazo(punto(centro, 7.5), cuello);
+  trazo(c, d);
+  const cuello = punto(centro, -1), punta = punto(centro, -3);
+  trazo(centro, cuello);
   for (const lado of [-1, 1]) {
-    const ala = punto(centro, 6.5, lado);
+    const ala = punto(centro, -1, lado);
     trazo(cuello, ala);
     trazo(ala, punta);
   }
@@ -554,7 +556,7 @@ function detalleAlzadoLateral(f, g, x, punta, { linea, texto, cota, contorno }) 
   const paredAlto = [paredBajo[0], g.recorte?.y ?? (derecha ? sd[1] : si[1])];
   const delanteBajo = derecha ? pi : pd, delanteAlto = derecha ? si : sd;
   const superior = derecha ? [si, punta ?? sd] : [punta ?? si, sd];
-  const { alcance, carga } = cotasLateral(f);
+  const { carga } = cotasLateral(f);
   const acotar = (a, b, medida, separacion, estilo = 'XERAL', direccion) =>
     cota('cotas', x + a[0], a[1], x + b[0], b[1], medida, separacion, estilo, direccion);
   const marcar = (capa, a, b) => linea(capa, x + a[0], a[1], x + b[0], b[1]);
@@ -574,10 +576,11 @@ function detalleAlzadoLateral(f, g, x, punta, { linea, texto, cota, contorno }) 
   rotulo(nombre('arriba'), a, b, 16);
 
   // AR2603365: el saliente desplaza el pie de la diagonal respecto a la pared.
-  // AR2605652: el tornillo puede quedar más allá del frente de tela.
-  const tornillo = [paredBajo[0] + sentido * alcance, delanteBajo[1] + carga];
+  const { tornillo } = g;
   const paredObra = paredBajo[0] - sentido * f.saliente;
   marcar('vent-pre-noimpr', [paredObra, tornillo[1]], tornillo);
+  const anchoObra = cota('vent-pre-noimpr', x + paredObra, tornillo[1], x + tornillo[0], tornillo[1], f.medidaDesdePared, 0, 'XERAL 5');
+  anchoObra.posicionTexto = [x + (paredObra + tornillo[0]) / 2, tornillo[1] + 5];
   if (f.diagonal > 0) marcar('vent-pre-noimpr', paredBajo, tornillo);
 
   const eje = g.tubo ? [g.tubo.x, g.tubo.y] : paredAlto;
@@ -594,16 +597,15 @@ function detalleAlzadoLateral(f, g, x, punta, { linea, texto, cota, contorno }) 
       acotar(paredAlto, [u, v - r], v - r - paredAlto[1], -19 * sentido, 'XERAL 5', 'vertical');
     }
   }
-  if (g.tubo && Math.abs(tornillo[0] - delanteAlto[0]) < 1e-6) {
-    acotar(delanteBajo, tornillo, carga, 48 * sentido, 'XERAL', 'vertical');
+  const avance = delanteAlto[0] - delanteBajo[0];
+  acotar(delanteBajo, tornillo, carga, avance + 48 * sentido, 'XERAL', 'vertical');
+  if (delanteAlto[1] > tornillo[1] + 1e-6) {
     acotar(tornillo, delanteAlto, delanteAlto[1] - tornillo[1], 48 * sentido, 'XERAL 5', 'vertical');
-  } else acotar(delanteBajo, delanteAlto, delanteAlto[1] - delanteBajo[1], 48 * sentido);
+  }
   rotulo(nombre('pared'), ...(derecha ? [paredBajo, paredAlto] : [paredAlto, paredBajo]), -15);
-  rotulo(nombre('delante'), ...(derecha ? [delanteAlto, delanteBajo] : [delanteBajo, delanteAlto]), -14);
+  rotulo(nombre('delante'), ...(derecha ? [tornillo, delanteBajo] : [delanteBajo, tornillo]), -14);
   if (f.remates.pared.tipo === 'BN_TIRA') {
-    const u = paredBajo[0] + sentido * 6;
-    indicarTira(marcar, [u, paredBajo[1]], [u, paredAlto[1]], [sentido, 0]);
-    texto('T.O', x + paredBajo[0] + sentido * 22, paredBajo[1] + (paredAlto[1] - paredBajo[1]) * 0.22, 7, 0, 'texto');
+    texto('T.O', x + paredBajo[0] + sentido * 16, paredBajo[1] + (paredAlto[1] - paredBajo[1]) * 0.17, 7, 0, 'texto');
   }
 
   const bajo = g.recorteAbajo ? (derecha ? [pi, g.recorteAbajo[2]] : [g.recorteAbajo[2], pd]) : [pi, pd];
@@ -617,17 +619,24 @@ function detalleAlzadoLateral(f, g, x, punta, { linea, texto, cota, contorno }) 
   }
 
   const xFrente = delanteBajo[0], yBajo = delanteBajo[1];
-  const cadena = (a, b, valor, estilo) => acotar(a, b, valor, xFrente + sentido * 23 - a[0], estilo, 'vertical');
+  const cadena = (a, b, valor) => acotar(a, b, valor, delanteAlto[0] + sentido * 23 - a[0], 'XERAL', 'vertical');
   const conOreja = f.remates.abajo.tipo === 'BN_TIRA' && f.remates.abajo.tiraConOreja;
   const pendiente = (pd[1] - pi[1]) / (pd[0] - pi[0]);
   if (conOreja) {
     const factor = Math.hypot(1, pendiente);
     const deltaOreja = ALTURA_OREJA_CM * factor;
-    const extremos = pasoPared && f.recorteAbajo.alto >= deltaOreja ? bajo : [pi, pd];
-    const raya = extremos.map(([u, v]) => [u, v + deltaOreja]);
-    indicarTira(marcar, ...raya, [-pendiente / factor, 1 / factor]);
+    // Intersección de las dos paralelas al bajo con el frente inclinado.
+    const paralela = distancia => {
+      const subida = distancia * factor;
+      const extremos = pasoPared && f.recorteAbajo.alto >= subida ? bajo : [pi, pd];
+      const t = subida / (carga - avance * pendiente);
+      return extremos.map(([u, v]) => u === xFrente
+        ? [u + avance * t, v + carga * t] : [u, v + subida]);
+    };
+    const raya = paralela(ALTURA_OREJA_CM);
+    indicarTira(marcar, raya, paralela(ALTURA_OREJA_CM + 7.5), [-pendiente / factor, 1 / factor]);
     rotulo(`T.ORELLA (${g.ollaosPorTira.abajo} OLLADOS)`, ...raya, 16, derecha ? 0.34 : 0.66, true);
-    acotar(delanteBajo, [xFrente, yBajo + deltaOreja], deltaOreja, 11 * sentido, 'XERAL 5');
+    acotar(delanteBajo, [xFrente, yBajo + deltaOreja], deltaOreja, 18 * sentido, 'XERAL 5');
   }
   if (f.remates.abajo.tipo === 'BN_TIRA' && !conOreja) rotulo('T.O', ...bajo, 20);
 
@@ -636,11 +645,12 @@ function detalleAlzadoLateral(f, g, x, punta, { linea, texto, cota, contorno }) 
     const s = (g.cristal.ancho - (der - izq)) / 2;
     contorno('marca', g.ventana);
     contorno('ejes', [[izq - s, suelo - s], [der + s, suelo - s], [der + s, techo + s], [izq - s, techo + s]],
-      { tipoLinea: 'JIS_02_1.0' });
-    // Dejar libre la horizontal de obra si pasa justo encima de la ventana.
-    const margen = Math.abs(techo + 13 - tornillo[1]) < 4 ? 7 : 13;
-    acotar([g.referenciaIzq, techo], [izq, techo], f.ventana.izquierda, margen);
-    acotar([der, techo], [g.referenciaDer, techo], f.ventana.derecha, margen);
+      { tipoLinea: 'JIS_02_1.0', escalaLinea: 0.035 });
+    // En el frente inclinado el margen horizontal se mide al pie del hueco.
+    const nivel = avance ? suelo : techo;
+    const margen = avance ? -12 : (Math.abs(techo + 13 - tornillo[1]) < 4 ? 7 : 13);
+    acotar([izq - f.ventana.izquierda, nivel], [izq, nivel], f.ventana.izquierda, margen);
+    acotar([der, nivel], [der + f.ventana.derecha, nivel], f.ventana.derecha, margen);
     const xVentana = derecha ? izq : der;
     cadena([xVentana, suelo], [xVentana, techo], f.ventana.alto);
     if (suelo > yBajo) cadena(delanteBajo, [xVentana, suelo], suelo - yBajo);
@@ -655,8 +665,7 @@ function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado
   const { ancho: frente, izq, der } = medidasTerminado(f);
   const esLateral = f.tipo === 'LATERAL';
   const derecha = f.mano === 'MFD';
-  const reservaIzquierda = esLateral
-    ? Math.max(0, derecha ? cotasLateral(f).alcance - g.referenciaDer : f.saliente - g.referenciaIzq) : 0;
+  const reservaIzquierda = esLateral && !derecha ? Math.max(0, f.saliente - g.referenciaIzq) : 0;
   x += reservaIzquierda;
   const xDer = x + ancho;
   const [pi, pd, sd, si] = g.terminado;
@@ -675,9 +684,10 @@ function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado
     const comun = g.arco && g.arco.y <= punta[1];
     const horizontal = [comun ? g.arco.x : xr, yr];
     const vertical = [xr, comun ? g.arco.y : yr];
+    const pasoCarga = (derecha ? pi[0] !== si[0] : pd[0] !== sd[0]) ? [g.tornillo] : [];
     const puntos = derecha
-      ? [horizontal, pared, ...bajoTerminado.toReversed(), si, punta, vertical]
-      : [vertical, punta, sd, ...bajoTerminado.toReversed(), pared, horizontal];
+      ? [horizontal, pared, ...bajoTerminado.toReversed(), ...pasoCarga, si, punta, vertical]
+      : [vertical, punta, sd, ...pasoCarga, ...bajoTerminado.toReversed(), pared, horizontal];
     contorno('referencias', comun ? puntos : puntos.slice(0, -1), { ...estiloTerminado, cerrada: !comun });
   } else contorno('referencias', [...bajoTerminado, sd, si], estiloTerminado);
   if (g.arco) {
