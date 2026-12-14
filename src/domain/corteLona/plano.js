@@ -252,7 +252,8 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
   cerrarHoja();
   cerrarDibujo();
   const arriba = (ts, qs) => Math.max(...ts.map((t) => t.y), ...qs.filter((q) => !q.giro).map((q) => q.d + 9)) + 20;
-  const toldos = { x0: -60, y0: -30, x1: x - ENTRE_TOLDOS + 60, y1: arriba(T, Q) };
+  const basePlano = ts => ts.some(t => t.faldon?.tipo === 'LATERAL') ? -60 : -30;
+  const toldos = { x0: -60, y0: basePlano(datos.toldos), x1: x - ENTRE_TOLDOS + 60, y1: arriba(T, Q) };
   // El corte, con los textos al tamaño de todo el pedido, como antes de las presentaciones por toldo.
   escalaTexto = Math.min(1.3, Math.max(0.55, tamano(datos.toldos) / 450));
 
@@ -383,7 +384,7 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
       const tipo = h.toldos.every((t) => t.faldon) ? 'FALDÓN' : h.toldos.every((t) => t.embudo) ? 'EMBUDO' : h.toldos.every((t) => t.solapas) ? 'SOLAPA' : h.toldos.every((t) => t.cortina) ? 'CORTINA' : 'TOLDO';
       return {
         nombre: letras.length === 1 ? `${tipo} ${letras[0]}` : `${tipo}S ${letras.slice(0, -1).join(', ')} + ${letras.at(-1)}`,
-        zona: zona({ x0: h.x0 - 60, x1: h.x1 + 60, y0: -30, y1: arriba(h.T, h.Q) }),
+        zona: zona({ x0: h.x0 - 60, x1: h.x1 + 60, y0: basePlano(h.toldos), y1: arriba(h.T, h.Q) }),
         cajetin: { OF: [...new Set(h.toldos.map((t) => t.of))].join(' / '), HOJA: `${i + 1}/${dibujos.length}` }
       };
     }),
@@ -529,6 +530,22 @@ function alzadoCortina(t, piezas, x0, { linea, rect, texto, cota, mini, S }) {
   return W;
 }
 
+// En FALDON.dwg la flecha sale del centro de la segunda línea hacia la marca de la tira.
+function indicarTira(marcar, a, b, normal) {
+  const punto = ([u, v], d, ancho = 0) => [u + normal[0] * d + normal[1] * ancho, v + normal[1] * d - normal[0] * ancho];
+  const centro = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const trazo = (p, q) => marcar('referencia-1', p, q);
+  marcar('marca', a, b);
+  trazo(punto(a, 7.5), punto(b, 7.5));
+  const cuello = punto(centro, 6.5), punta = punto(centro, 4.5);
+  trazo(punto(centro, 7.5), cuello);
+  for (const lado of [-1, 1]) {
+    const ala = punto(centro, 6.5, lado);
+    trazo(cuello, ala);
+    trazo(ala, punta);
+  }
+}
+
 // Convenciones de FALDON.dwg para los laterales, en cm del modelo.
 function detalleAlzadoLateral(f, g, x, punta, { linea, texto, cota, contorno }) {
   const [pi, pd, sd, si] = g.terminado;
@@ -554,24 +571,48 @@ function detalleAlzadoLateral(f, g, x, punta, { linea, texto, cota, contorno }) 
     return etiquetaRemate(remate.tipo === 'BN_TIRA' ? { ...remate, tipo: 'BN' } : remate).replace('E.T. FALDÓN', 'E.T.FALDÓN');
   };
   const [a, b] = superior;
-  const largo = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  acotar(a, b, largo, 29, 'XERAL', 'alineada');
-  rotulo(nombre('arriba'), b, a, 21);
-  if (f.diagonal > 0) marcar('vent-pre-noimpr', paredBajo, [paredBajo[0] + sentido * alcance, delanteBajo[1] + carga]);
+  rotulo(nombre('arriba'), a, b, 16);
 
-  acotar(paredBajo, paredAlto, paredAlto[1] - paredBajo[1], -34 * sentido);
-  acotar(delanteBajo, delanteAlto, delanteAlto[1] - delanteBajo[1], 48 * sentido);
-  rotulo(nombre('pared'), ...(derecha ? [paredBajo, paredAlto] : [paredAlto, paredBajo]), 11);
-  rotulo(nombre('delante'), ...(derecha ? [delanteAlto, delanteBajo] : [delanteBajo, delanteAlto]), 11);
+  // AR2603365: el saliente desplaza el pie de la diagonal respecto a la pared.
+  // AR2605652: el tornillo puede quedar más allá del frente de tela.
+  const tornillo = [paredBajo[0] + sentido * alcance, delanteBajo[1] + carga];
+  const paredObra = paredBajo[0] - sentido * f.saliente;
+  marcar('vent-pre-noimpr', [paredObra, tornillo[1]], tornillo);
+  if (f.diagonal > 0) marcar('vent-pre-noimpr', paredBajo, tornillo);
+
+  const eje = g.tubo ? [g.tubo.x, g.tubo.y] : paredAlto;
+  const aMedida = g.tubo && f.encuentroTubo === 'PEDIDO';
+  if (aMedida) acotar(paredBajo, paredAlto, paredAlto[1] - paredBajo[1], -29 * sentido);
+  acotar(paredBajo, eje, eje[1] - paredBajo[1], (aMedida ? -46 : -38) * sentido, 'XERAL', 'vertical');
+  if (g.tubo) {
+    const { x: u, y: v, r } = g.tubo;
+    const separacion = Math.abs(u - paredAlto[0]);
+    if (separacion > 0) acotar(paredAlto, eje, separacion, v + 18 - paredAlto[1], 'XERAL 5');
+    if (f.encuentroTubo === 'ESTANDAR') {
+      const borde = u + sentido * r;
+      acotar([borde, v], [g.recorte.x, v], Math.abs(g.recorte.x - borde), 18, 'XERAL 5');
+      acotar(paredAlto, [u, v - r], v - r - paredAlto[1], -19 * sentido, 'XERAL 5', 'vertical');
+    }
+  }
+  if (g.tubo && Math.abs(tornillo[0] - delanteAlto[0]) < 1e-6) {
+    acotar(delanteBajo, tornillo, carga, 48 * sentido, 'XERAL', 'vertical');
+    acotar(tornillo, delanteAlto, delanteAlto[1] - tornillo[1], 48 * sentido, 'XERAL 5', 'vertical');
+  } else acotar(delanteBajo, delanteAlto, delanteAlto[1] - delanteBajo[1], 48 * sentido);
+  rotulo(nombre('pared'), ...(derecha ? [paredBajo, paredAlto] : [paredAlto, paredBajo]), -15);
+  rotulo(nombre('delante'), ...(derecha ? [delanteAlto, delanteBajo] : [delanteBajo, delanteAlto]), -14);
   if (f.remates.pared.tipo === 'BN_TIRA') {
-    texto('T.O', x + paredBajo[0] + sentido * 14, paredBajo[1] + (paredAlto[1] - paredBajo[1]) * 0.24, 7, 0, 'texto');
+    const u = paredBajo[0] + sentido * 6;
+    indicarTira(marcar, [u, paredBajo[1]], [u, paredAlto[1]], [sentido, 0]);
+    texto('T.O', x + paredBajo[0] + sentido * 22, paredBajo[1] + (paredAlto[1] - paredBajo[1]) * 0.22, 7, 0, 'texto');
   }
 
   const bajo = g.recorteAbajo ? (derecha ? [pi, g.recorteAbajo[2]] : [g.recorteAbajo[2], pd]) : [pi, pd];
-  rotulo(nombre('abajo'), ...bajo, 8);
+  rotulo(nombre('abajo'), ...bajo, -14);
+  const nivelAncho = Math.min(paredBajo[1], delanteBajo[1]) - (g.recorteAbajo ? 42 : 30);
+  acotar(paredBajo, delanteBajo, g.referenciaDer - g.referenciaIzq, nivelAncho - paredBajo[1]);
   const [pasoPared, pasoAlto, pasoBajo] = g.recorteAbajo ?? [];
   if (pasoPared) {
-    acotar(pasoPared, pasoAlto, f.recorteAbajo.ancho, -29, 'XERAL 5');
+    acotar(pasoPared, pasoAlto, f.recorteAbajo.ancho, -f.recorteAbajo.alto - 20, 'XERAL 5');
     acotar(pasoBajo, pasoAlto, f.recorteAbajo.alto, -12 * sentido, 'XERAL 5');
   }
 
@@ -579,14 +620,14 @@ function detalleAlzadoLateral(f, g, x, punta, { linea, texto, cota, contorno }) 
   const cadena = (a, b, valor, estilo) => acotar(a, b, valor, xFrente + sentido * 23 - a[0], estilo, 'vertical');
   const conOreja = f.remates.abajo.tipo === 'BN_TIRA' && f.remates.abajo.tiraConOreja;
   const pendiente = (pd[1] - pi[1]) / (pd[0] - pi[0]);
-  const deltaOreja = ALTURA_OREJA_CM * Math.hypot(1, pendiente);
-  const yOreja = yBajo + (conOreja ? deltaOreja : 0);
   if (conOreja) {
+    const factor = Math.hypot(1, pendiente);
+    const deltaOreja = ALTURA_OREJA_CM * factor;
     const extremos = pasoPared && f.recorteAbajo.alto >= deltaOreja ? bajo : [pi, pd];
     const raya = extremos.map(([u, v]) => [u, v + deltaOreja]);
-    marcar('marca', ...raya);
-    rotulo(`T.ORELLA (${g.ollaosPorTira.abajo} OLLADOS)`, ...raya, 7, derecha ? 0.43 : 0.61, true);
-    cadena(delanteBajo, [xFrente, yOreja], ALTURA_OREJA_CM, 'XERAL 5');
+    indicarTira(marcar, ...raya, [-pendiente / factor, 1 / factor]);
+    rotulo(`T.ORELLA (${g.ollaosPorTira.abajo} OLLADOS)`, ...raya, 16, derecha ? 0.34 : 0.66, true);
+    acotar(delanteBajo, [xFrente, yBajo + deltaOreja], deltaOreja, 11 * sentido, 'XERAL 5');
   }
   if (f.remates.abajo.tipo === 'BN_TIRA' && !conOreja) rotulo('T.O', ...bajo, 20);
 
@@ -595,14 +636,16 @@ function detalleAlzadoLateral(f, g, x, punta, { linea, texto, cota, contorno }) 
     const s = (g.cristal.ancho - (der - izq)) / 2;
     contorno('marca', g.ventana);
     contorno('ejes', [[izq - s, suelo - s], [der + s, suelo - s], [der + s, techo + s], [izq - s, techo + s]],
-      { tipoLinea: 'JIS_02_1.0', escalaLinea: 0.035 });
-    acotar([g.referenciaIzq, techo], [izq, techo], f.ventana.izquierda, 13);
-    acotar([der, techo], [g.referenciaDer, techo], f.ventana.derecha, 13);
+      { tipoLinea: 'JIS_02_1.0' });
+    // Dejar libre la horizontal de obra si pasa justo encima de la ventana.
+    const margen = Math.abs(techo + 13 - tornillo[1]) < 4 ? 7 : 13;
+    acotar([g.referenciaIzq, techo], [izq, techo], f.ventana.izquierda, margen);
+    acotar([der, techo], [g.referenciaDer, techo], f.ventana.derecha, margen);
     const xVentana = derecha ? izq : der;
     cadena([xVentana, suelo], [xVentana, techo], f.ventana.alto);
-    if (suelo > yOreja) cadena([xFrente, yOreja], [xVentana, suelo], suelo - yOreja);
+    if (suelo > yBajo) cadena(delanteBajo, [xVentana, suelo], suelo - yBajo);
   }
-  return Math.max(g.caja.ancho, paredBajo[0] + sentido * alcance);
+  return Math.max(g.caja.ancho, tornillo[0], paredObra);
 }
 
 function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado }) {
@@ -612,8 +655,8 @@ function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado
   const { ancho: frente, izq, der } = medidasTerminado(f);
   const esLateral = f.tipo === 'LATERAL';
   const derecha = f.mano === 'MFD';
-  const reservaIzquierda = esLateral && derecha && f.diagonal > 0
-    ? Math.max(0, cotasLateral(f).alcance - g.referenciaDer) : 0;
+  const reservaIzquierda = esLateral
+    ? Math.max(0, derecha ? cotasLateral(f).alcance - g.referenciaDer : f.saliente - g.referenciaIzq) : 0;
   x += reservaIzquierda;
   const xDer = x + ancho;
   const [pi, pd, sd, si] = g.terminado;
@@ -623,7 +666,7 @@ function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado
   const bajoTerminado = !g.recorteAbajo ? [pi, pd] : derecha
     ? [pi, ...g.recorteAbajo.toReversed()] : [...g.recorteAbajo, pd];
   let punta = null;
-  const estiloTerminado = { tipoLinea: 'JIS_02_1.0', escalaLinea: 0.06 };
+  const estiloTerminado = esLateral ? {} : { tipoLinea: 'JIS_02_1.0', escalaLinea: 0.06 };
   if (g.recorte) {
     const { x: xr, y: yr } = g.recorte;
     const pared = [derecha ? sd[0] : si[0], yr];
@@ -688,8 +731,13 @@ function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado
   }
 
   const centro = x + ancho / 2, repeticion = t.unidades > 1 ? ` · ${t.unidades} UDS` : '';
-  texto(`FALDÓN ${t.letra} · ${f.mano || 'FRONTAL'}`, centro, alto + 65, 12, 0, 'texto', ancho);
-  texto(`${f.cara} · ${t.tela} · OF ${t.of}${repeticion}`, centro, alto + 44, 8, 0, 'texto', ancho);
+  if (esLateral) {
+    texto(t.letra, centro, alto / 2, 15, 0, 'texto', ancho);
+    if (f.cara === 'REVÉS' || repeticion) texto(`${f.cara}${repeticion}`, centro, alto + 32, 8, 0, 'texto', ancho);
+  } else {
+    texto(`FALDÓN ${t.letra} · FRONTAL`, centro, alto + 65, 12, 0, 'texto', ancho);
+    texto(`${f.cara} · ${t.tela} · OF ${t.of}${repeticion}`, centro, alto + 44, 8, 0, 'texto', ancho);
+  }
   let extremo = ancho;
   const piezaAparte = (nombre, largo, h) => {
     const inicio = Math.max(extremo + 100, anchoAlzado + 35), fin = inicio + largo;
@@ -701,7 +749,8 @@ function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado
     cota('cotas', x + fin, 0, x + fin, h, h, 22);
     extremo = fin;
   };
-  if (g.cristal) piezaAparte([NOMBRE_CRISTAL_FALDON, `ROLLO ${f.ventana.rolloCristal}`], g.cristal.ancho, g.cristal.alto);
+  // En el lateral automático el cristal ya se dibuja y acota en la vista de corte.
+  if (g.cristal && (!esLateral || t.manual)) piezaAparte([NOMBRE_CRISTAL_FALDON, `ROLLO ${f.ventana.rolloCristal}`], g.cristal.ancho, g.cristal.alto);
   if (t.flejePvc) for (const f of g.flejes) piezaAparte(`FLEJE ${f.borde.toUpperCase()}`, f.largo, f.ancho);
   return reservaIzquierda + Math.max(extremo, anchoAlzado);
 }

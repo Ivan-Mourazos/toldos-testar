@@ -18,11 +18,11 @@ describe('plano de faldones', () => {
     const cuerpos = geometria.polilineas.filter(p => p.capa === 'referencias' && p.puntos.length > 4);
     expect(cuerpos).toHaveLength(2);
     const superiores = geometria.cotas.filter(c => c.alineada);
-    expect(superiores).toHaveLength(2);
-    for (const c of superiores) {
-      expect(Math.abs(c.y2 - c.y1)).toBeGreaterThan(0.1);
-      expect(c.valor).toBeCloseTo(100 * Math.hypot(c.x2 - c.x1, c.y2 - c.y1));
-    }
+    expect(superiores).toHaveLength(0);
+    expect(cuerpos.every(p => !p.tipoLinea)).toBe(true);
+    expect(geometria.polilineas.filter(p => p.capa === 'corte')).toHaveLength(0);
+    expect(geometria.textos.map(t => t.valor)).toEqual(expect.arrayContaining(['A', 'B']));
+    expect(geometria.textos.some(t => t.valor.startsWith('FALDÓN '))).toBe(false);
     const rematesArriba = geometria.textos.filter(t => t.valor === 'E.T.FALDÓN');
     expect(rematesArriba).toHaveLength(2);
     expect(rematesArriba.every(t => Math.abs(t.giro) > 5)).toBe(true);
@@ -32,21 +32,43 @@ describe('plano de faldones', () => {
     const rematesBajo = geometria.textos.filter(t => t.valor === 'B.N.(4)' && t.giro === 0);
     for (const [i, rotulo] of etiquetasOreja.entries()) {
       // La oreja queda encima de su raya y el rótulo de la bastilla debajo.
-      const raya = geometria.lineas.find(l => l.capa === 'marca' && l.x2 - l.x1 > 0.9 && l.x1 < rotulo.x && rotulo.x < l.x2
+      const raya = geometria.lineas.find(l => l.capa === 'referencia-1' && l.x2 - l.x1 > 0.9 && l.x1 < rotulo.x && rotulo.x < l.x2
         && Math.abs(l.y1 - l.y2) < 1e-8 && l.y1 > rematesBajo[i].y && l.y1 < rotulo.y);
       expect(raya).toBeDefined();
     }
     expect(geometria.textos.filter(t => t.valor === 'B.N.(4)' && Math.abs(t.giro) === 90)).toHaveLength(4);
     expect(geometria.polilineas.filter(p => p.capa === 'marca')).toHaveLength(2);
     expect(geometria.polilineas.filter(p => p.capa === 'ejes')).toHaveLength(2);
-    const diagonales = geometria.lineas.filter(l => l.capa === 'vent-pre-noimpr');
+    const referencias = geometria.lineas.filter(l => l.capa === 'referencia-1');
+    expect(referencias).toHaveLength(24); // dos tiras por mano, línea y cinco segmentos de flecha
+    const obra = geometria.lineas.filter(l => l.capa === 'vent-pre-noimpr');
+    const diagonales = obra.filter(l => l.y1 !== l.y2);
+    const horizontales = obra.filter(l => l.y1 === l.y2);
     expect(diagonales).toHaveLength(2);
-    expect(diagonales[0].x2 - diagonales[0].x1).toBeCloseTo(1.85);
-    expect(diagonales[0].y2 - diagonales[0].y1).toBeCloseTo(1.98);
+    expect(horizontales).toHaveLength(2);
+    for (const [i, h] of horizontales.entries()) {
+      const d = diagonales[i], signo = i ? -1 : 1;
+      const tubo = geometria.circulos[i];
+      expect(h.x1).toBeCloseTo(tubo.x - signo * 0.1);
+      expect(h.y1).toBeCloseTo(tubo.y - 0.41);
+      expect(h.x2 - h.x1).toBeCloseTo(signo * 1.85);
+      expect(d).toMatchObject({ x1: h.x1, x2: h.x2, y2: h.y2 });
+      expect(d.y2 - d.y1).toBeCloseTo(i ? 2.12 : 1.98);
+      expect(Math.hypot(d.x2 - d.x1, d.y2 - d.y1) * 100).toBeCloseTo(i ? 281.37 : 270.98);
+      const base = d.y1 - (i ? 0 : 0.1);
+      expect(referencias.some(l => Math.abs(l.y1 - base - 0.235) < 1e-6 && l.y1 === l.y2)).toBe(true);
+      expect(referencias.some(l => Math.abs(l.x1 - h.x1 - signo * 0.135) < 1e-6 && l.x1 === l.x2)).toBe(true);
+      expect(rematesBajo[i].y).toBeLessThan(base);
+      const margenes = geometria.cotas.filter(c => c.valor === 20 && c.giro === 0 && Math.abs(c.x1 - h.x1) < 1.5);
+      expect(margenes).toHaveLength(2);
+      expect(margenes.every(c => Math.abs(c.d - h.y1) > 0.035)).toBe(true);
+    }
     const delanteA = geometria.cotas.find(c => c.valor === 126);
     const cadenaA = geometria.cotas.filter(c => c.giro === 90 && Math.abs(c.d - delanteA.d) < 1e-8);
-    expect(cadenaA.map(c => c.valor)).toEqual(expect.arrayContaining([126, 54, 16]));
-    expect(geometria.cotas.map(c => c.valor.toFixed(1))).toEqual(expect.arrayContaining(['28.0', '18.0', '10.0', '20.0', '221.0', '135.2']));
+    expect(cadenaA.map(c => c.valor)).toEqual(expect.arrayContaining([126, 70]));
+    expect(geometria.cotas.map(c => c.valor.toFixed(1))).toEqual(expect.arrayContaining([
+      '28.0', '18.0', '10.0', '20.0', '221.0', '239.0', '253.0', '128.0', '100.0', '135.2', '16.0', '3.0', '13.0'
+    ]));
     expect(geometria.corte.textos.filter(t => t.valor === 'ACR NEGRO')).toHaveLength(1);
     expect(geometria.corte.textos.map(t => t.valor)).toContain('CRISTAL · ROLLO 137');
     expect(geometria.corte.cotas.map(c => c.valor.toFixed(1))).toEqual(expect.arrayContaining([
@@ -63,6 +85,27 @@ describe('plano de faldones', () => {
         [d.x1, d.x2].every(v => v >= z.x0 && v <= z.x1) && [d.y1, d.y2].every(v => v >= z.y0 && v <= z.y1))).toBe(true);
       expect([...hoja.solapes, ...hoja.cruces, ...hoja.recortes, ...hoja.encimaCajetin]).toEqual([]);
     }
+  });
+
+  it.each([
+    ['AR2603365', 'MFD', 377, 4, 373, 214, 0, 430],
+    ['AR2602384', 'MFI', 245.6, 0, 309, 207.5, 6.29, 317.5]
+  ])('%s conserva la horizontal de pared y el origen propio de la diagonal', (_, mano, medidaDesdePared, saliente,
+    alturaAtras, alturaDelante, desnivelBajo, diagonal) => {
+    const pedido = pedidoFaldon();
+    pedido.awnings = [{ ...pedido.awnings[0], model: 'FALDON LATERAL',
+      faldon: { tipo: 'LATERAL', mano, medidaDesdePared, saliente, alturaAtras, alturaDelante, desnivelBajo,
+        diagonal, separacion: saliente ? 8 : 12 } }];
+    const [{ geometria }] = generarCorteLona(pedido, { ofStockSacos: '0230811' }).plano;
+    const obra = geometria.lineas.filter(l => l.capa === 'vent-pre-noimpr');
+    const h = obra.find(l => l.y1 === l.y2), d = obra.find(l => l.y1 !== l.y2);
+    expect(Math.abs(h.x2 - h.x1) * 100).toBeCloseTo(medidaDesdePared);
+    expect(d).toMatchObject({ x2: h.x2, y2: h.y2 });
+    expect(Math.abs(h.x1 - d.x1) * 100).toBeCloseTo(saliente);
+    expect(Math.hypot(d.x2 - d.x1, d.y2 - d.y1) * 100).toBeCloseTo(diagonal, 1);
+    expect(geometria.cotas.some(c => c.giro === 0 && c.valor === medidaDesdePared - saliente)).toBe(true);
+    expect(geometria.cotas.filter(c => c.giro === 90).map(c => Math.round(c.valor * 10) / 10))
+      .toEqual(expect.arrayContaining([alturaAtras, alturaDelante, 3, 13]));
   });
 
   it('lleva al DXF de máquina el escalón inferior A con su aumento y su raya BN', () => {
@@ -108,6 +151,10 @@ describe('plano de faldones', () => {
     const resultado = generarCorteLona(pedido, { ofStockSacos: '0230811' });
     const [{ dxf, geometria }] = resultado.plano;
     expect(dxf.includes('E.T.FALDÓN + FLEJE')).toBe(true);
+    const obra = geometria.lineas.filter(l => l.capa === 'vent-pre-noimpr');
+    expect(obra).toHaveLength(1);
+    expect(obra[0].y1).toBe(obra[0].y2);
+    expect(obra[0].x2 - obra[0].x1).toBeCloseTo(2.6);
     expect(geometria.cotas.map(c => c.valor)).toEqual(expect.arrayContaining([19, 372]));
     const archivo = archivoCorte(resultado.cortes, 'AR2603626');
     expect(archivo.dibujo.circulos).toEqual([expect.objectContaining({ capa: 'ROTULADOR', r: 40 })]);
@@ -118,12 +165,14 @@ describe('plano de faldones', () => {
     const pedido = pedidoFaldon();
     pedido.awnings = [{ ...pedido.awnings[0], model: 'FALDON LATERAL',
       faldon: { tipo: 'LATERAL', mano: 'MFD', medidaDesdePared: 272, alturaAtras: 295, alturaDelante: 206,
-        encuentroTubo: 'MANUAL' } }];
+        encuentroTubo: 'MANUAL', ventana: { alto: 109 } } }];
     const resultado = generarCorteLona(pedido, { ofStockSacos: '0230811' });
     expect(resultado.cortes.conSacos).toHaveLength(0);
     expect(resultado.avisos.join(' ')).toMatch(/encuentro con el tubo.*a mano/i);
     expect(resultado.plano[0].geometria.hojas.map(h => h.nombre)).toEqual(['FALDÓN B']);
     expect(resultado.plano[0].dxf).toContain('ENCUENTRO CON EL TUBO A MANO');
+    // Sin vista de corte de máquina, el cristal se acota junto al alzado.
+    expect(resultado.plano[0].geometria.textos.map(t => t.valor)).toContain('TRANSPARENTE 650 MI');
   });
   it('rótulos y cotas del frontal AR2602384 B', () => {
     const r = generarCorteLona(pedidoFaldon(), { ofStockSacos: '0230811' });
