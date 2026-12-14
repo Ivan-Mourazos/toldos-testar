@@ -205,20 +205,26 @@ function SimboloRecogida({ costura, tipo, haciaDentro }: { costura: Costura; tip
   const alto = yBase - yTop;
   if (alto < 14 || tipo === "NO" || !tipo) return null;
 
-  if (tipo === "PUENTES ESVA") {
-    // Iván, 14/12/2026: «los puentes Esva son atrás». La solapa del lateral dobla la esquina sobre
-    // el paño y los puentes, con su cincha, van en ella, cerca de su borde y no en la costura.
+  if (tipo === "PUENTES ESVA" || tipo === "PUENTES LATERALES") {
+    // Esva dobla sobre el paño. Los laterales se representan en la costura.
+    const enPano = tipo === "PUENTES ESVA";
     const ancho = ANCHO_SOLAPA_ESVA();
     const lado = tamanoSimbolo(9);
-    const xPuentes = x + haciaDentro * (ancho - lado / 2 - 2);
+    const xPuentes = enPano ? x + haciaDentro * (lado / 2 + 2) : x;
+    const cinta = tamanoSimbolo(4);
     const trabillas: number[] = [];
     for (let y = yBase - 12; y > yTop + 6; y -= 22) trabillas.push(y);
     return (
-      <g data-recogida="puentes-en-pano" stroke={COLOR_RECOGIDA} strokeWidth={TRAZO_ARISTA} fill="#ffffff">
-        <rect x={Math.min(x, x + haciaDentro * ancho)} y={yTop} width={ancho} height={alto} fill="none" strokeWidth={TRAZO_FINO} />
-        <line x1={xPuentes} y1={yTop} x2={xPuentes} y2={yBase} strokeWidth={TRAZO_FINO} />
-        {trabillas.map((y, i) => (
-          <rect key={i} x={xPuentes - lado / 2} y={y - lado / 2} width={lado} height={lado} rx={2} />
+      <g data-recogida={enPano ? "puentes-en-pano" : "puentes-laterales"} stroke={COLOR_RECOGIDA} strokeWidth={TRAZO_ARISTA} fill="#ffffff">
+        {enPano && (
+          <rect x={Math.min(x, x + haciaDentro * ancho)} y={yTop} width={ancho} height={alto} fill="none" strokeWidth={TRAZO_FINO} />
+        )}
+        {trabillas.map((y) => (
+          <ellipse key={y} cx={xPuentes} cy={y} rx={lado / 2} ry={lado / 2} fill={COLOR_RECOGIDA} stroke="none" />
+        ))}
+        <rect data-puente="cinta" x={xPuentes - cinta / 2} y={yTop} width={cinta} height={alto} />
+        {trabillas.map((y) => (
+          <rect key={y} data-puente="hebilla" x={xPuentes - lado / 2} y={y - 2} width={lado} height={4} rx={1} fill="#bcbcbc" />
         ))}
       </g>
     );

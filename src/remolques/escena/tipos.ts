@@ -37,6 +37,8 @@ export interface CierreEsquina {
    *  lateral (casi todas). «pano»: lo que le sobra al lateral dobla la esquina sobre el paño de
    *  delante o de atrás (puentes Esva; Iván, 14/12/2026: «los puentes Esva son atrás»). */
   solapaEn: "lateral" | "pano";
+  /** En Esva y laterales la hebilla asoma por el ollao de la solapa. */
+  puentesConOllao: boolean;
   /** Alturas de los puentes, repartidas a lo alto con el paso de los ollaos. */
   alturas: number[];
   /** Ganchos corazón, de abajo arriba, alternando la fila de la oreja y la del lateral a un lado y

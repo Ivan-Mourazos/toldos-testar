@@ -128,7 +128,6 @@ describe('cierres en 3D', () => {
     const [c] = cierre('PUENTES ESVA');
     const [semi, , z] = c.base;
     const r = piezasCierres([c]);
-    expect(r.piezas).toHaveLength(1 + c.alturas.length * 2 + 1);
     for (const p of r.piezas) {
       const b = caja(p.geometria);
       // Por fuera del paño de delante, de la esquina hacia el centro: nada en el lateral.
@@ -139,10 +138,68 @@ describe('cierres en 3D', () => {
     expect(solapa.min.x).toBeCloseTo(semi - c.oreja, 5);
   });
 
+  it('Esva: en las cuatro esquinas el centro del cierre queda a 4 cm de la arista', () => {
+    const { cierres } = escenaDePrueba({ recogeDelante: 'PUENTES ESVA', recogeAtras: 'PUENTES ESVA' });
+    expect(cierres).toHaveLength(4);
+    for (const c of cierres) {
+      for (const p of piezasCierres([c]).piezas.filter((p) => p.material !== 'lona')) {
+        const centro = caja(p.geometria).getCenter(new THREE.Vector3());
+        expect((c.base[0] - centro.x) * c.normal[0]).toBeCloseTo(4);
+      }
+    }
+  });
+
+  it('Esva: en cada altura se ve el hueco a los lados de la cinta y la hebilla la cruza por fuera', () => {
+    const [c] = cierre('PUENTES ESVA');
+    const { piezas } = piezasCierres([c]);
+    const cajas = (material: string) => piezas.filter((p) => p.material === material).map((p) => caja(p.geometria));
+    const [cinta] = cajas('cincha');
+    const huecos = piezas
+      .filter((p) => p.material === 'oscuro' && p.geometria instanceof THREE.CircleGeometry)
+      .map((p) => caja(p.geometria));
+    const hebillas = cajas('chapa');
+    expect(huecos).toHaveLength(c.alturas.length);
+    expect(hebillas).toHaveLength(c.alturas.length);
+    c.alturas.forEach((y, i) => {
+      const hueco = huecos[i];
+      const hebilla = hebillas[i];
+      for (const b of [hueco, hebilla]) {
+        expect((b.min.y + b.max.y) / 2).toBeCloseTo(y);
+        expect(b.min.x).toBeLessThan(cinta.min.x);
+        expect(b.max.x).toBeGreaterThan(cinta.max.x);
+      }
+      expect(hueco.max.z).toBeLessThan(cinta.min.z);
+      expect(hebilla.max.z).toBeGreaterThan(cinta.max.z);
+      expect(cinta.min.y).toBeLessThan(y);
+      expect(cinta.max.y).toBeGreaterThan(y);
+      expect(hebilla.max.y).toBeLessThan(hueco.max.y);
+    });
+  });
+
+  it('Esva: en una solapa estrecha caben también los bordes del cierre', () => {
+    const [c] = cierre('PUENTES ESVA');
+    const { piezas } = piezasCierres([{ ...c, oreja: 3 }]);
+    expect(piezas.some((p) => p.material === 'cincha')).toBe(true);
+    for (const p of piezas) {
+      const b = caja(p.geometria);
+      expect(b.min.x).toBeGreaterThanOrEqual(c.base[0] - 3);
+      expect(b.max.x).toBeLessThanOrEqual(c.base[0]);
+    }
+  });
+
   it('puentes laterales: la oreja del paño dobla sobre el lateral y los puentes van de lado', () => {
     const [c] = cierre('PUENTES LATERALES');
     const [semi, , z] = c.base;
-    for (const p of piezasCierres([c]).piezas) {
+    const { piezas } = piezasCierres([c]);
+    const huecos = piezas.filter((p) => p.material === 'oscuro' && p.geometria instanceof THREE.CircleGeometry);
+    const hebillas = piezas.filter((p) => p.material === 'chapa');
+    const cinta = caja(piezas.find((p) => p.material === 'cincha')!.geometria);
+    expect(huecos).toHaveLength(c.alturas.length);
+    expect(hebillas).toHaveLength(c.alturas.length);
+    for (const p of huecos) expect(caja(p.geometria).max.x).toBeLessThan(cinta.min.x);
+    for (const p of hebillas) expect(caja(p.geometria).max.x).toBeGreaterThan(cinta.max.x);
+    for (const p of piezas) {
+      if (p.material !== 'lona') expect(caja(p.geometria).getCenter(new THREE.Vector3()).z).toBeCloseTo(z - c.oreja + 4);
       const b = caja(p.geometria);
       expect(b.min.x).toBeGreaterThan(semi);
       expect(b.max.z).toBeLessThanOrEqual(z + 1e-6);

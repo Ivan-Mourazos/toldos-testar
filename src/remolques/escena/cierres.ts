@@ -158,6 +158,7 @@ export function cierresLona(
       normal: [lado, 0, 0],
       oreja,
       solapaEn,
+      puentesConOllao: nombre === "PUENTES ESVA" || nombre === "PUENTES LATERALES",
       alturas: tipo === "PUENTES" ? alturasCierre(alto, paso) : [],
       corazon: tipo === "CORAZON" ? ganchosCorazon(base, alto, hacia, oreja, paso) : null,
       gomaDiagonal: tipo === "GOMA"

@@ -27,7 +27,10 @@ const DIENTE = { ancho: 0.7, alto: 0.6, paso: 1.5, grueso: 0.25 };
 /** El cursor, un poco más ancho que la banda, y la lengüeta que cuelga de él. */
 const CURSOR = { ancho: 4.2, alto: 3.6, grueso: 0.8 };
 const LENGUETA_CREMALLERA = { ancho: 2.4, alto: 6.5, grueso: 0.4 };
-/** Los puentes van a esta distancia del borde de la solapa. */
+/** Esva: cm de la arista al centro del puente. Referencia de dibujo pendiente de confirmar con Iván. */
+const PUENTE_ESVA_A_ESQUINA = 4;
+const RADIO_HUECO_PUENTE = 3.8;
+/** Laterales e Hijos de Pedro López: distancia al borde libre de la solapa. */
 const PUENTE_EN_SOLAPA = 4;
 const ANCHO_CINCHA = 2.5;
 const CINCHA_SUELTA = 12;
@@ -165,6 +168,29 @@ export function piezasCierres(cierres: CierreEsquina[]): CierresEnMallas {
         colocar(plano(largo, ANCHO_CINCHA), punto(largo / 2, centro, 0.6), 'cincha');
         colocar(new THREE.BoxGeometry(HEBILLA.ancho, HEBILLA.alto, 0.4), punto(hebilla, centro, 0.8), 'herraje');
       }
+    }
+
+    if (c.tipo === 'PUENTES' && c.puentesConOllao) {
+      // Esva se mide desde la esquina y los laterales desde el borde libre.
+      const a = enPano ? Math.min(PUENTE_ESVA_A_ESQUINA, c.oreja / 2) : desdeBorde(PUENTE_EN_SOLAPA);
+      // Agrandamos el hueco y el arco para que se lean en la hoja, sin salir de la solapa.
+      const escala = Math.min(1, Math.min(a, c.oreja - a) / RADIO_HUECO_PUENTE);
+      for (const y of c.alturas) {
+        const hueco = new THREE.CircleGeometry(RADIO_HUECO_PUENTE, 24).scale(escala, 1.15, 1);
+        colocar(hueco, punto(a, y, 0.45), 'oscuro');
+        // Las patas salen del ollao a ambos lados de la cinta y el travesaño pasa por encima.
+        const arco = unir([
+          new THREE.BoxGeometry(6, 1.8, 0.6).translate(0, 0, 1.2),
+          ...[-2.6, 2.6].map((x) => new THREE.BoxGeometry(0.8, 1.8, 1).translate(x, 0, 0.5)),
+        ]).scale(escala, 1, 1);
+        colocar(arco, punto(a, y, 0.45), 'chapa');
+      }
+      // El borde oscuro separa la cinta clara de la lona gris al imprimir.
+      const largo = c.alto + CINCHA_SUELTA;
+      const centro = (c.alto - CINCHA_SUELTA) / 2;
+      colocar(plano((ANCHO_CINCHA + 1.4) * escala, largo), punto(a, centro, 0.6), 'oscuro');
+      colocar(plano(ANCHO_CINCHA * escala, largo), punto(a, centro, 0.7), 'cincha');
+      continue;
     }
 
     if (c.tipo === 'PUENTES') {
