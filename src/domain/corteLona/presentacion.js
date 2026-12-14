@@ -505,13 +505,13 @@ function cotaDxf(c, numero, nuevo, ent) {
   const nombre = `*D${numero}`;
   const dentro = (tipo, sub, cuerpo) => `  0\n${tipo}\n  5\n${nuevo()}\n330\n${registro}\n100\nAcDbEntity\n  8\n0\n 62\n     0\n100\n${sub}\n${cuerpo}`;
   const linea = (a, b) => dentro('LINE', 'AcDbLine', ` 10\n${n(a[0])}\n 20\n${n(a[1])}\n 30\n0.0\n 11\n${n(b[0])}\n 21\n${n(b[1])}\n 31\n0.0\n`);
-  let cuerpo = referencias.map(([a, b]) => linea(a, b)).join('');
+  let cuerpo = (c.trazos ? [] : referencias).map(([a, b]) => linea(a, b)).join('');
   for (const [punta, sentido] of [[a, 1], [b, -1]]) {
     const base = punta + sentido * e.flecha;
     const [p1, p2, p3] = [xy(base, c.d + e.flecha / 6), xy(base, c.d - e.flecha / 6), xy(punta, c.d)];
     cuerpo += dentro('SOLID', 'AcDbTrace', ` 10\n${n(p1[0])}\n 20\n${n(p1[1])}\n 30\n0.0\n 11\n${n(p2[0])}\n 21\n${n(p2[1])}\n 31\n0.0\n 12\n${n(p3[0])}\n 22\n${n(p3[1])}\n 32\n0.0\n 13\n${n(p3[0])}\n 23\n${n(p3[1])}\n 33\n0.0\n`);
   }
-  cuerpo += bases.map(([a, b]) => linea(a, b)).join('');
+  cuerpo += (c.trazos ?? bases).map(([a, b]) => linea(a, b)).join('');
   const giroTexto = c.giroTexto == null ? null : c.giroTexto * Math.PI / 180;
   if (c.enlaceTexto) {
     if (Array.isArray(c.enlaceTexto)) cuerpo += linea(c.enlaceTexto[0], c.enlaceTexto[1]);

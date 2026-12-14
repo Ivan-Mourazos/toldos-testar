@@ -59,15 +59,19 @@ desde la carga hasta el extremo del bajo. La tangente al tubo arranca
 3 cm en vertical sobre la carga. En los primeros 28 cm de A hay un
 recorte superior de **18 cm** bajo el eje y otro inferior de **10 cm**
 sobre el suelo. Quedan **221 cm** en el tramo de pared (249 − 18 − 10).
-Los otros 100 cm llegan al suelo. El punto de partida de la diagonal
-está a 10 cm del suelo y el tornillo a 208 cm. La diagonal geométrica
-es 287,9 cm y entre centros salen 203,2 cm. Los 271 y 181 cm de la hoja
-se mantienen como comprobaciones con aviso.
+Los otros 100 cm llegan al suelo. Las dos diagonales llegan al tornillo
+a 208 cm. Desde la pared a 10 cm del suelo salen 287,9 cm (288 en la hoja).
+Desde el pie del recorte, a 28 cm de pared, salen 275,7 cm (271 en la hoja).
+La ficha avisa de esta segunda diferencia y de la medida «centro a centro»
+de 203,1 cm desde la tangencia del tubo hasta la carga frente a los 181 cm
+anotados.
 
 Iván confirmó el MFD con bajo a nivel del suelo, sin recorte inferior y
 con encuentro superior estándar. Con los 185 cm de pared y 212 cm de altura al
-tornillo, la diagonal geométrica es 281,4 cm. La ficha conserva los 273 cm
-de la hoja y muestra el aviso sin bloquear el pedido.
+tornillo, la diagonal geométrica es 281,4 cm. Iván interpreta el apunte
+dudoso de la hoja como 273 cm (podría leerse 373). La ficha usa 273 cm y
+muestra el aviso sin bloquear el pedido. La tangente hasta
+la carga mide 179,7 cm, dentro del margen de 2 cm respecto a los 181 cm.
 
 | Lateral | Caja de corte (cm) | Hueco de ventana (cm) | Cristal (cm) |
 | --- | ---: | ---: | ---: |
@@ -80,6 +84,6 @@ cuerpos (aprox. 10,5003 ML antes de redondear), **3 ML** de
 CRISTATP137650 y **16 uds.** de OLLAOLPN14.
 
 El alzado toma las cotas XERAL, el texto Arial y las capas del ejemplo de
-230,3 cm de `FALDON.dwg`. La diagonal amarilla se conserva en
-`vent-pre-noimpr`, visible en CAD y en los PNG de revisión, excluida al
+230,3 cm de `FALDON.dwg`. Las diagonales amarillas se conservan en
+`vent-pre-noimpr`, visibles en CAD y en los PNG de revisión, excluidas al
 plotear como en el DWG de la oficina.

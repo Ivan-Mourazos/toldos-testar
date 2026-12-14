@@ -14,6 +14,23 @@ const PORDEFECTO = {
 
 export const bordesFaldon = (f) => Object.keys(PORDEFECTO[f.tipo] ?? PORDEFECTO.LATERAL);
 
+export function origenesDiagonal(f) {
+  return f.recorteAbajo ? ['PARED', 'RECORTE', 'ESCALON', 'DELANTE'] : ['PARED', 'DELANTE'];
+}
+
+function normalizarDiagonales(r) {
+  const opciones = origenesDiagonal(r);
+  const primero = r.origenDiagonal ?? 'PARED', segundo = r.origenDiagonal2;
+  // Al retirar el recorte, una medida que partía de él no pasa a otra esquina.
+  const origenDiagonal = opciones.includes(primero) ? primero : opciones.find(o => o !== segundo);
+  const origenDiagonal2 = opciones.includes(segundo) && segundo !== origenDiagonal
+    ? segundo : opciones.find(o => o !== origenDiagonal);
+  return {
+    origenDiagonal, diagonal: primero === origenDiagonal ? numero(r.diagonal) : null,
+    origenDiagonal2, diagonal2: segundo == null || segundo === origenDiagonal2 ? numero(r.diagonal2) : null
+  };
+}
+
 export function normalizeFaldon(raw = {}) {
   const r = raw ?? {};
   const tipo = String(r.tipo ?? 'LATERAL').trim().toUpperCase() === 'FRONTAL' ? 'FRONTAL' : 'LATERAL';
@@ -40,7 +57,8 @@ export function normalizeFaldon(raw = {}) {
   return {
     tipo, mano: tipo === 'LATERAL' ? (['MFI', 'MFD'].includes(String(r.mano).toUpperCase()) ? String(r.mano).toUpperCase() : null) : null,
     medidaDesdePared: numero(r.medidaDesdePared), anchoFaldon: tipo === 'LATERAL' ? numero(r.anchoFaldon) : null, saliente: numero(r.saliente) ?? 0,
-    alturaAtras: numero(r.alturaAtras), alturaDelante: numero(r.alturaDelante), diagonal: numero(r.diagonal),
+    alturaAtras: numero(r.alturaAtras), alturaDelante: numero(r.alturaDelante),
+    ...(tipo === 'LATERAL' ? normalizarDiagonales(r) : { diagonal: numero(r.diagonal) }),
     encuentroTubo: r.encuentroTubo === 'PEDIDO' ? 'PEDIDO' : r.encuentroTubo === 'MANUAL' ? 'MANUAL'
       : r.encuentroTubo === 'ESTANDAR' || numero(r.separacion) != null ? 'ESTANDAR' : null,
     anchoEncuentro: numero(r.anchoEncuentro), bajadaEncuentro: numero(r.bajadaEncuentro),
@@ -131,24 +149,50 @@ export function limiteVentanaLateral(f) {
   return techo - Math.max(0, desnivel);
 }
 
-export function avisoCentroACentro(f) {
-  if (f.tipo !== 'LATERAL' || f.separacion == null || !(f.medidaCentroACentro > 0) || !(f.alturaAtras > 0) || !(f.alturaDelante > 0)) return null;
+/** Tangente superior de la medición desde el tornillo, 3 cm por debajo del arranque del terminado. */
+export function tangenteCentroACentro(f) {
+  if (f.tipo !== 'LATERAL' || !(f.medidaCentroACentro > 0) || !(f.alturaAtras > 0) || !(f.alturaDelante > 0)) return null;
   const { alcance, eje, carga } = cotasLateral(f);
-  if (alcance <= f.separacion) return null;
-  const prevista = Math.hypot(alcance - f.separacion, eje - carga);
-  if (Math.abs(prevista - f.medidaCentroACentro) <= 2) return null;
-  return `La medida desde centro a centro debería rondar ${prevista.toLocaleString('es-ES', { maximumFractionDigits: 1 })} cm con las cotas indicadas. Revisa los puntos de medida.`;
+  const { s } = lineaSuperiorLateral(f);
+  if (s == null) return null;
+  const dx = alcance - s, dy = carga - eje, r = 4;
+  const distancia2 = dx ** 2 + dy ** 2;
+  const medida = Math.sqrt(distancia2 - r ** 2);
+  // Radio perpendicular a la tangente, en coordenadas que crecen desde la pared.
+  return { x: s + r * (r * dx - medida * dy) / distancia2,
+    y: eje + r * (r * dy + medida * dx) / distancia2, medida };
 }
 
-export function avisoDiagonal(f) {
-  if (f.tipo !== 'LATERAL' || !(f.diagonal > 0) || !(f.medidaDesdePared > 0) || !(f.alturaDelante > 0)) return null;
-  const { carga, desnivel } = cotasLateral(f);
-  const altura = Math.abs(carga - desnivel - (f.recorteAbajo?.alto ?? 0));
-  if (f.diagonal <= altura) return 'Revisa la diagonal desde el bajo junto a la pared hasta el tornillo de carga.';
-  const prevista = Math.sqrt(f.diagonal ** 2 - altura ** 2);
-  if (Math.abs(prevista - f.medidaDesdePared) <= 2) return null;
-  const medida = prevista.toLocaleString('es-ES', { maximumFractionDigits: 1 });
-  return `Con la diagonal indicada, la medida desde pared debería rondar ${medida} cm. Revisa las cotas del bajo y del tornillo de carga.`;
+const cm = n => n.toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' cm';
+
+export function avisoCentroACentro(f) {
+  const t = tangenteCentroACentro(f);
+  if (!t || Math.abs(t.medida - f.medidaCentroACentro) <= 2) return null;
+  return `Medida desde centro a centro de ${cm(f.medidaCentroACentro)} en la hoja y ${cm(t.medida)} en el plano. Revisa los puntos de medida.`;
+}
+
+/** En cm desde el pie de la pared, con el cero vertical a la altura del bajo delantero. */
+export function diagonalesLateral(f) {
+  if (f.tipo !== 'LATERAL' || !(f.medidaDesdePared > 0) || !(f.alturaDelante > 0)) return [];
+  const { carga, desnivel, alcance } = cotasLateral(f);
+  const bajo = f.anchoFaldon ?? alcance;
+  if (!(bajo > 0 && carga > 0)) return [];
+  const { ancho, alto } = f.recorteAbajo ?? { ancho: 0, alto: 0 };
+  if (f.recorteAbajo && !(ancho > 0 && alto > 0)) return [];
+  const pie = desnivel * (1 - ancho / bajo);
+  const esquinas = {
+    PARED: [0, desnivel + alto], RECORTE: [ancho, pie], ESCALON: [ancho, pie + alto], DELANTE: [bajo, 0]
+  };
+  return [[f.diagonal, f.origenDiagonal], [f.diagonal2, f.origenDiagonal2]].flatMap(([hoja, origen], i) => {
+    if (!(hoja > 0)) return [];
+    const [x, y] = esquinas[origen];
+    return [{ numero: i + 1, hoja, x, y, medida: Math.hypot(alcance - x, carga - y) }];
+  });
+}
+
+export function avisosDiagonales(f) {
+  return diagonalesLateral(f).filter(d => Math.abs(d.medida - d.hoja) > 2)
+    .map(d => `Diagonal ${d.numero} de ${cm(d.hoja)} en la hoja y ${cm(d.medida)} en el plano. Revisa la esquina y la medida.`);
 }
 
 export function faldonIssues(raw = {}) {

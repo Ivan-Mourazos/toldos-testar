@@ -1,7 +1,7 @@
 import { resolveFabric } from './fabricCatalog.js';
 import { faldonCortaConDisco, telaValidaFaldon } from './corteReadiness.js';
 import { roundFabricMeters } from './reservationFabrics.js';
-import { avisoCentroACentro, avisoDiagonal, normalizeFaldon, faldonIssues } from './faldonConfiguration.js';
+import { avisoCentroACentro, avisosDiagonales, normalizeFaldon, faldonIssues } from './faldonConfiguration.js';
 import { bordeDeLado, geometriaFaldon } from './faldonGeometria.js';
 import { colocarEnColumnas } from './corteLona/colocacion.js';
 import { anchosCristal } from './corteLona/cristal.js';
@@ -142,7 +142,7 @@ export function calculateFaldon({ order, awning, diferirReservaFaldon = false })
     error('Indica un ancho de rollo válido para el faldón.');
   }
   const aviso = avisoCentroACentro(f);
-  for (const message of [aviso, avisoDiagonal(f), ...(g?.avisosEncuentro ?? [])].filter(Boolean)) {
+  for (const message of [aviso, ...avisosDiagonales(f), ...(g?.avisosEncuentro ?? [])].filter(Boolean)) {
     diagnostics.push({ level: 'warn', awningId: awning.id, message });
   }
   const ancho = g?.caja.ancho ?? 0, alto = g?.caja.alto ?? 0;

@@ -8,9 +8,9 @@ describe('reserva de faldones', () => {
     const order = pedido5652();
     const { ofs, diagnostics } = calculateOrder(order);
     expect(diagnostics).toEqual([
-      expect.objectContaining({ awningId: 'A', level: 'warn', message: expect.stringMatching(/centro a centro.*203,2 cm/) }),
-      expect.objectContaining({ awningId: 'A', level: 'warn', message: expect.stringMatching(/diagonal.*185 cm/) }),
-      expect.objectContaining({ awningId: 'B', level: 'warn', message: expect.stringMatching(/diagonal.*172 cm/) })
+      expect.objectContaining({ awningId: 'A', level: 'warn', message: expect.stringMatching(/centro a centro.*181 cm.*203,1 cm/) }),
+      expect.objectContaining({ awningId: 'A', level: 'warn', message: expect.stringMatching(/Diagonal 2.*271 cm.*275,7 cm/) }),
+      expect.objectContaining({ awningId: 'B', level: 'warn', message: expect.stringMatching(/Diagonal 1.*273 cm.*281,4 cm/) })
     ]);
     const suma = codigo => ofs.flatMap(o => o.materials).filter(m => m.code === codigo).reduce((ml, m) => ml + m.quantity, 0);
     expect(suma('ACRILI2170P120')).toBe(11);

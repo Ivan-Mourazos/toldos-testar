@@ -72,6 +72,8 @@ export type RemateFaldon = {
   extremoOllaos?: number | null;
 };
 
+export type OrigenDiagonal = 'PARED' | 'RECORTE' | 'ESCALON' | 'DELANTE';
+
 export type FaldonConfiguration = {
   tipo: 'LATERAL' | 'FRONTAL';
   mano?: 'MFI' | 'MFD' | null;
@@ -91,6 +93,9 @@ export type FaldonConfiguration = {
   alturaAtras?: number | null;
   alturaDelante?: number | null;
   diagonal?: number | null;
+  origenDiagonal?: OrigenDiagonal;
+  diagonal2?: number | null;
+  origenDiagonal2?: OrigenDiagonal;
   frente?: number | null;
   alturaIzq?: number | null;
   alturaDer?: number | null;

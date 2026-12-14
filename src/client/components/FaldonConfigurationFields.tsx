@@ -1,6 +1,6 @@
 import React, { useId } from 'react';
-import { avisoCentroACentro, avisoDiagonal, bordesFaldon, normalizeFaldon, VENTANA_POR_DEFECTO } from '../../domain/faldonConfiguration.js';
-import type { FaldonConfiguration, RemateFaldon } from '../types';
+import { avisoCentroACentro, avisosDiagonales, bordesFaldon, normalizeFaldon, origenesDiagonal, VENTANA_POR_DEFECTO } from '../../domain/faldonConfiguration.js';
+import type { FaldonConfiguration, OrigenDiagonal, RemateFaldon } from '../types';
 import { controlLabel, faldonLabels } from './controlLabels';
 import { NumberField } from './NumberField';
 import { ReadPair, useReadMode } from './ReadMode';
@@ -17,7 +17,10 @@ type Props = {
 };
 
 const laterales = ['separacion', 'medidaDesdePared', 'anchoFaldon', 'medidaCentroACentro', 'saliente',
-  'alturaAtras', 'alturaDelante', 'alturaDesdeSueloAtras', 'alturaDesdeSueloDelante', 'bajoDesdeSuelo', 'diagonal', 'desnivelBajo'] as const;
+  'alturaAtras', 'alturaDelante', 'alturaDesdeSueloAtras', 'alturaDesdeSueloDelante', 'bajoDesdeSuelo', 'desnivelBajo'] as const;
+const esquinas: Record<OrigenDiagonal, string> = {
+  PARED: 'Bajo junto a la pared', RECORTE: 'Pie del recorte', ESCALON: 'Alto del recorte', DELANTE: 'Bajo delantero'
+};
 const frontales = ['frente', 'alturaIzq', 'alturaDer'] as const;
 const remateLabels: Record<string, string> = {
   ET: 'Entrada faldón', ET_BN: 'Entrada faldón y bastilla', ET_FLEJE: 'E.T. con fleje', BN_OLLAOS: 'Ojal en bastilla',
@@ -30,13 +33,24 @@ export function FaldonConfigurationFields({ value, onChange, onCopiarOtraMano, i
   const id = useId();
   const f = normalizeFaldon(value) as FaldonConfiguration;
   const lateral = f.tipo === 'LATERAL';
-  const avisoMedida = [avisoCentroACentro(f), avisoDiagonal(f)].filter(Boolean).join(' ');
+  const avisoMedida = [avisoCentroACentro(f), ...avisosDiagonales(f)].filter(Boolean).join(' ');
   const commit = (patch: Partial<FaldonConfiguration>) => onChange({ ...f, ...patch });
   const medida = (key: string, label: string, value: number | null | undefined, change: (n: number | null) => void, min: number | null = 0.1) => (
     <div key={label} data-faldon-campo={`faldon_${key}`}>
       <NumberField label={label} value={value ?? null} min={min ?? undefined} step={0.1} missing={isMissing(`faldon_${key}`)} onChange={change} />
     </div>
   );
+  const diagonal = (segunda: boolean) => {
+    const campo = segunda ? 'diagonal2' : 'diagonal';
+    const origen = segunda ? 'origenDiagonal2' : 'origenDiagonal';
+    const otro = segunda ? 'origenDiagonal' : 'origenDiagonal2';
+    return <div className="faldon-medidas">
+      {medida(campo, faldonLabels[campo], f[campo], n => commit({ [campo]: n }))}
+      <SelectField label={segunda ? 'Origen de la diagonal 2' : 'Origen de la diagonal 1'}
+        value={f[origen]!} options={origenesDiagonal(f)} optionLabel={o => esquinas[o as OrigenDiagonal]}
+        onChange={o => commit({ [origen]: o, ...(o === f[otro] ? { [otro]: f[origen] } : {}) })} />
+    </div>;
+  };
   const siNo = (label: string, checked: boolean, change: (checked: boolean) => void) => (
     <div className="faldon-medidas">
       <SegmentedField label={label} value={checked ? 'SI' : 'NO'} options={['NO', 'SI']} onChange={(opcion) => change(opcion === 'SI')} />
@@ -76,13 +90,16 @@ export function FaldonConfigurationFields({ value, onChange, onCopiarOtraMano, i
             key === 'desnivelBajo' ? null : ['saliente', 'separacion', 'bajoDesdeSuelo'].includes(key) ? 0 : 0.1))}
         </div>
         {siNo('Recorte abajo junto a la pared', Boolean(f.recorteAbajo),
-          (con) => commit({ recorteAbajo: con ? { ancho: null, alto: null } : null }))}
+          (con) => commit({ recorteAbajo: con ? { ancho: null, alto: null } : null,
+            origenDiagonal2: con && f.diagonal2 == null ? undefined : f.origenDiagonal2 }))}
         {f.recorteAbajo && <div className="faldon-medidas">
           {medida('anchoRecorteAbajo', 'Ancho del recorte inferior (cm)', f.recorteAbajo.ancho,
             (ancho) => commit({ recorteAbajo: { ancho, alto: f.recorteAbajo!.alto } }))}
           {medida('altoRecorteAbajo', 'Alto del recorte inferior (cm)', f.recorteAbajo.alto,
             (alto) => commit({ recorteAbajo: { ancho: f.recorteAbajo!.ancho, alto } }))}
         </div>}
+        {diagonal(false)}
+        {diagonal(true)}
         {avisoMedida && <p className="faldon-aviso" role="status">{avisoMedida}</p>}
       </> : <div className="faldon-medidas">
         {frontales.map((key) => medida(key, faldonLabels[key], f[key], (n) => commit({ [key]: n })))}

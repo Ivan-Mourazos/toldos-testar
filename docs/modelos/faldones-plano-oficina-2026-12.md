@@ -66,13 +66,14 @@ no lleva círculo en ninguno. No se rotulan H, D o C con su nombre.
 | Refuerzo | Arcos auxiliares en ejes con radios distintos (28,5 en 2011, 29 en 3365, 30 en 2384). | FALTA si lo pide el montaje. Pendiente de especificación, no ordenar refuerzo ni asignar radio por defecto. |
 
 **Aplicación a AR2605652, hoja 2.** Con X desde pared hacia fuera e Y desde
-suelo, A une (0, 208) y (0, 10) con (209, 208), D = 287,90. B une (0, 212)
+suelo, A une (0, 208), (0, 10) y (28, 0) con (209, 208). Las diagonales
+miden 287,90 y 275,73 frente a 288 y 271 en la hoja. B une (0, 212)
 y (0, 0) con (185, 212), D = 281,37. Los ejes están en (10, 249) y
 (10, 253). Según la [corrección de Iván](faldones-tiras-2026-12.md) del
 14/12, 128 y 100 son los anchos **abajo**. El delantero llega al tornillo.
 Desde el cruce amarillo se suben 3 cm en vertical, también con el delantero
 inclinado. La tangente rosa al tubo R4 arranca en (209, 211) y (185, 215).
-H se acota en su capa como en STORBOX300.
+H queda como referencia amarilla, sin cota.
 Los márgenes se miden en la base de la ventana a 70 sobre el bajo, donde
 el delantero está más cerca. Se reduce la escala de trazos a 0,035 para
 reconocer todo el solape. En pared quedan el doblez y T.O, sin las dos
@@ -83,7 +84,13 @@ medidas de obra. No distingue todos los orígenes auxiliares
 de visita (suelo separado del bajo, mampara), ni trae revisor ni un
 refuerzo de esquina definido. No se deducen de estos ejemplos.
 
-En el plano corregido se dibuja H siempre y D si consta en la ficha.
+En el plano corregido se dibuja H siempre. Por indicación de Iván se
+añaden solo las diagonales de la hoja, incluida «centro a centro» desde
+la tangencia superior del R4 hasta el tornillo. Esta última mide 203,1 en A
+y 179,7 en B. La rosa parte 3 cm más arriba. Las rayas van en amarillo
+sin imprimir y sus cotas alineadas XERAL en verde, con la longitud real.
+La ficha avisa si la diferencia supera 2 cm. Se abren huecos en los trazos
+verdes donde se cruzarían con las rayas de obra o con otras cotas del alzado.
 Se conserva la cota útil de 221 en el encuentro a medida de A junto a los
 239 hasta el eje. En el lateral manual se mantiene el cristal acotado aparte
 porque no hay vista de máquina. El cajetín y la distribución de las vistas

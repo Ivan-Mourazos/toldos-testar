@@ -22,6 +22,21 @@ describe('Ficha de faldones', () => {
     expect(html).not.toContain('Con puerta');
   });
 
+  it('conserva los orígenes y medidas del borrador y avisa solo por la segunda diagonal', () => {
+    const { faldon } = sanitizeAwning({ model: 'FALDON LATERAL', faldon: { mano: 'MFI', medidaDesdePared: 209,
+      alturaDelante: 208, alturaAtras: 249, separacion: 10, medidaCentroACentro: 181, anchoFaldon: 128, recorteAbajo: { ancho: 28, alto: 10 }, diagonal: 288, diagonal2: 271,
+      origenDiagonal: 'PARED', origenDiagonal2: 'RECORTE' } });
+    expect(faldon).toMatchObject({ diagonal: 288, diagonal2: 271, origenDiagonal: 'PARED', origenDiagonal2: 'RECORTE' });
+    const html = render(faldon!);
+    for (const texto of ['Origen de la diagonal 1', 'Origen de la diagonal 2', 'Bajo junto a la pared', 'Pie del recorte']) {
+      expect(html).toContain(texto);
+    }
+    expect(html).toMatch(/centro a centro.*181 cm.*203,1 cm/);
+    expect(html).toMatch(/Diagonal 2.*271 cm.*275,7 cm/);
+    expect(html).not.toContain('287,9 cm');
+    expect(render({ tipo: 'FRONTAL' })).not.toContain('Origen de la diagonal');
+  });
+
   it('conserva la ventana sin terminar al abrir un borrador y aplica los márgenes de partida', () => {
     const awning = sanitizeAwning({ model: 'FALDON FRONTAL', faldon: { frente: 337, alturaIzq: 204, alturaDer: 204, ventana: { alto: null } } });
     expect(awning.faldon).toMatchObject({ tipo: 'FRONTAL', ventana: { alto: null, izquierda: 20, derecha: 20, abajo: 70 } });

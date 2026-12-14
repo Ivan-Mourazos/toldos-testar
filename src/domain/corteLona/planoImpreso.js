@@ -1,5 +1,5 @@
 // Ajuste de lectura por ventana. El modelo conserva sus contornos, capas y anidado.
-import { escribirDxfPlano } from './presentacion.js';
+import { escribirDxfPlano, geometriaCota } from './presentacion.js';
 import { leerPlanoTexto, presentacionesDxf, enZona } from '../../flujoDwg/planoDxf.js';
 import { prepararGrupo, colocar, segmentos, ejeCota, limites } from './rotulosImpresion.js';
 import { auditarDxf } from './auditoriaPlano.js';
@@ -19,6 +19,45 @@ export function handlesRotulosMarcados(auditoria) {
     const cajas = [...h.cruces.map(c => c.caja), ...h.solapes.flatMap(s => [s.a, s.b]), ...h.recortes];
     return h.textos.filter(t => cajas.some(c => c.texto === t.texto && ['x0', 'x1', 'y0', 'y1'].every(k => igual(c[k], t.caja[k])))).map(t => t.handle);
   }));
+}
+
+// Abrir un hueco de 3 cm en el trazo verde deja continua la raya amarilla hasta el tornillo.
+function interrumpirTrazo([a, b], obstaculos) {
+  const u = [b[0] - a[0], b[1] - a[1]];
+  const largo = Math.hypot(...u);
+  const cruz = (p, q) => p[0] * q[1] - p[1] * q[0];
+  const cruces = obstaculos.flatMap(([c, d]) => {
+    const v = [d[0] - c[0], d[1] - c[1]];
+    const divisor = cruz(u, v);
+    if (Math.abs(divisor) < 1e-10) return [];
+    const w = [c[0] - a[0], c[1] - a[1]];
+    const t = cruz(w, v) / divisor, s = cruz(w, u) / divisor;
+    return t > 0 && t < 1 && s >= 0 && s <= 1 ? [t] : [];
+  }).sort((a, b) => a - b);
+  if (!cruces.length) return [[a, b]];
+  const punto = t => [a[0] + t * u[0], a[1] + t * u[1]];
+  const margen = 0.015 / largo, tramos = [];
+  let desde = 0;
+  for (const t of cruces) {
+    if (t - margen > desde) tramos.push([punto(desde), punto(t - margen)]);
+    desde = t + margen;
+  }
+  if (desde < 1) tramos.push([punto(desde), b]);
+  return tramos;
+}
+
+function despejarCotasDeObra({ cotas, lineas }) {
+  if (!cotas.some(c => c.deObra)) return;
+  const obra = lineas.filter(l => l.capa === 'vent-pre-noimpr').map(l => [[l.x1, l.y1], [l.x2, l.y2]]);
+  const normal = cotas.filter(c => !c.deObra && c.capa === 'cotas');
+  const obstaculos = [...obra];
+  const aplicar = (c, rayas) => {
+    const { bases, referencias } = geometriaCota(c);
+    c.trazos = [...referencias, ...bases].flatMap(l => interrumpirTrazo(l, rayas));
+    obstaculos.push(...c.trazos);
+  };
+  for (const c of normal) aplicar(c, obra);
+  for (const c of cotas.filter(c => c.deObra)) aplicar(c, obstaculos);
 }
 
 /** Opciones expresas: las familias no participantes siguen llamando al escritor histórico. */
@@ -202,7 +241,10 @@ function resolverPlano(plano, cabecera, { familia = 'toldos', conservarDisposici
   for (const c of cotas.filter(c => c.capa !== 'vent-pre-noimpr' && (familia !== 'puertas' || moviles.has(c)))) {
     const e = ejeCota(c); lineas.push({ tipo: 'raya', capa: 'cotas', deCota: true, a: e.origen, b: e.punto(e.largo), cota: c, esBase: true });
   }
-  for (const g of grupos.values()) colocar(g.vista, lineas, plano);
+  for (const g of grupos.values()) {
+    colocar(g.vista, lineas, plano);
+    if (!g.corte) despejarCotasDeObra(g.entidades);
+  }
   if (familia === 'toldos' || usarHojaCompleta) plano.presentacion = { ventanas: {}, textos: [] };
   plano.hojas = paginas.map(({ vistas, ...h }) => ({ ...h, ventanas: Object.fromEntries(vistas.map(({ grupo: g, area, id }) => {
     const v = g.vista, z = v.zona, w = v.giro ? z.y1 - z.y0 : z.x1 - z.x0, alto = v.giro ? z.x1 - z.x0 : z.y1 - z.y0;

@@ -1,23 +1,46 @@
 import { describe, expect, it } from 'vitest';
-import { avisoDiagonal, normalizeFaldon, faldonIssues, aumentoRemate, rayaRemate, etiquetaRemate, bordesFaldon } from './faldonConfiguration.js';
+import { avisosDiagonales, diagonalesLateral, normalizeFaldon, faldonIssues, aumentoRemate, rayaRemate, etiquetaRemate, bordesFaldon } from './faldonConfiguration.js';
 
 describe('faldonConfiguration', () => {
-  it('revisa la pared desde el bajo con la diagonal sin invalidar el lateral', () => {
+  it('compara la diagonal real con la de la hoja sin invalidar el lateral', () => {
     const lateral = { mano: 'MFI', medidaDesdePared: 209, alturaAtras: 249, alturaDelante: 208,
       bajoDesdeSuelo: 10, diagonal: 271, separacion: 10, medidaCentroACentro: 181 };
-    expect(avisoDiagonal(normalizeFaldon(lateral))).toMatch(/185.*cm/);
-    expect(avisoDiagonal(normalizeFaldon({ ...lateral, medidaDesdePared: 185 }))).toBeNull();
+    expect(avisosDiagonales(normalizeFaldon(lateral))).toEqual([expect.stringMatching(/271 cm.*287,9 cm/)]);
+    expect(avisosDiagonales(normalizeFaldon({ ...lateral, medidaDesdePared: 185 }))).toEqual([]);
     expect(faldonIssues(lateral)).toEqual([]);
   });
 
   it('comprueba la diagonal desde el tramo elevado y exige dos medidas válidas del recorte', () => {
     const f = { mano: 'MFI', medidaDesdePared: 185, anchoFaldon: 128, alturaAtras: 249,
       alturaDelante: 208, bajoDesdeSuelo: 0, diagonal: 271, recorteAbajo: { ancho: 28, alto: 10 } };
-    expect(avisoDiagonal(normalizeFaldon(f))).toBeNull();
-    expect(avisoDiagonal(normalizeFaldon({ ...f, recorteAbajo: null }))).toMatch(/173,7/);
+    expect(avisosDiagonales(normalizeFaldon(f))).toEqual([]);
+    expect(avisosDiagonales(normalizeFaldon({ ...f, recorteAbajo: null }))).toEqual([expect.stringMatching(/271 cm.*278,4 cm/)]);
     expect(faldonIssues(f)).toEqual([]);
     expect(faldonIssues({ ...f, recorteAbajo: { ancho: 128, alto: null } }).map(x => x.field))
       .toEqual(expect.arrayContaining(['faldon_anchoRecorteAbajo', 'faldon_altoRecorteAbajo']));
+  });
+
+  it('solo avisa si la diferencia supera 2 cm y descuenta el saliente', () => {
+    const f = { medidaDesdePared: 84, saliente: 4, alturaDelante: 60, diagonal: 98 };
+    expect(avisosDiagonales(normalizeFaldon(f))).toEqual([]);
+    expect(avisosDiagonales(normalizeFaldon({ ...f, diagonal: 102.1 }))).toEqual([expect.stringMatching(/102,1 cm.*100 cm/)]);
+  });
+
+  it('permite elegir las dos esquinas del escalón sobre un bajo con desnivel', () => {
+    const f = normalizeFaldon({ medidaDesdePared: 180, alturaDelante: 210, anchoFaldon: 100, desnivelBajo: 10,
+      recorteAbajo: { ancho: 30, alto: 12 }, diagonal: 220, origenDiagonal: 'RECORTE', diagonal2: '230,5', origenDiagonal2: 'ESCALON' });
+    expect(diagonalesLateral(f).map(d => [d.x, d.y, d.hoja])).toEqual([[30, 7, 220], [30, 19, 230.5]]);
+    expect(avisosDiagonales(f)).toHaveLength(2);
+    expect(diagonalesLateral(normalizeFaldon({ ...f, diagonal2: '', origenDiagonal: 'DELANTE' })))
+      .toEqual([expect.objectContaining({ x: 100, y: 0 })]);
+  });
+
+  it('al quitar el recorte descarta solo la medida de la esquina que desaparece', () => {
+    const f = normalizeFaldon({ medidaDesdePared: 209, alturaDelante: 208, anchoFaldon: 128,
+      recorteAbajo: { ancho: 28, alto: 10 }, diagonal: 271, origenDiagonal: 'RECORTE', diagonal2: 288, origenDiagonal2: 'PARED' });
+    const sin = normalizeFaldon({ ...f, recorteAbajo: null });
+    expect(sin).toMatchObject({ diagonal: null, diagonal2: 288, origenDiagonal2: 'PARED' });
+    expect(diagonalesLateral(sin)).toEqual([expect.objectContaining({ numero: 2, x: 0, y: 0 })]);
   });
 
   it('lateral con los valores por defecto de la auditoría', () => {

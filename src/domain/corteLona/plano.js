@@ -9,7 +9,7 @@ import { anchoArial } from './texto.js';
 import { piezasCortina, REGLAS_CORTINA } from './cortina.js';
 import { separacionCorte } from './presentacion.js';
 import { normalizeEmbudo, etiquetasEmbudo } from '../embudoConfiguration.js';
-import { cotasLateral, etiquetaRemate, medidasTerminado } from '../faldonConfiguration.js';
+import { cotasLateral, diagonalesLateral, etiquetaRemate, medidasTerminado, tangenteCentroACentro } from '../faldonConfiguration.js';
 import { bordeDeLado, geometriaFaldon } from '../faldonGeometria.js';
 import { NOMBRE_CRISTAL_FALDON } from './faldon.js';
 
@@ -556,7 +556,7 @@ function detalleAlzadoLateral(f, g, x, punta, { linea, texto, cota, contorno }) 
   const paredAlto = [paredBajo[0], g.recorte?.y ?? (derecha ? sd[1] : si[1])];
   const delanteBajo = derecha ? pi : pd, delanteAlto = derecha ? si : sd;
   const superior = derecha ? [si, punta ?? sd] : [punta ?? si, sd];
-  const { carga } = cotasLateral(f);
+  const { carga, alcance } = cotasLateral(f);
   const acotar = (a, b, medida, separacion, estilo = 'XERAL', direccion) =>
     cota('cotas', x + a[0], a[1], x + b[0], b[1], medida, separacion, estilo, direccion);
   const marcar = (capa, a, b) => linea(capa, x + a[0], a[1], x + b[0], b[1]);
@@ -579,9 +579,20 @@ function detalleAlzadoLateral(f, g, x, punta, { linea, texto, cota, contorno }) 
   const { tornillo } = g;
   const paredObra = paredBajo[0] - sentido * f.saliente;
   marcar('vent-pre-noimpr', [paredObra, tornillo[1]], tornillo);
-  const anchoObra = cota('vent-pre-noimpr', x + paredObra, tornillo[1], x + tornillo[0], tornillo[1], f.medidaDesdePared, 0, 'XERAL 5');
-  anchoObra.posicionTexto = [x + (paredObra + tornillo[0]) / 2, tornillo[1] + 5];
-  if (f.diagonal > 0) marcar('vent-pre-noimpr', paredBajo, tornillo);
+  const acotarDiagonal = (d, separacion) => {
+    const inicio = [paredBajo[0] + sentido * d.x, delanteBajo[1] + d.y];
+    marcar('vent-pre-noimpr', inicio, tornillo);
+    // Acotar de izquierda a derecha mantiene legible el número en las dos manos.
+    const [p, q] = derecha ? [tornillo, inicio] : [inicio, tornillo];
+    acotar(p, q, d.medida, separacion, 'XERAL', 'alineada').deObra = true;
+  };
+  const tangente = tangenteCentroACentro(f);
+  if (tangente) acotarDiagonal(tangente, 32);
+  const diagonales = diagonalesLateral(f);
+  // Las dos cotas quedan a ambos lados de las rayas, según su origen geométrico.
+  const inclinacion = d => Math.atan2(carga - d.y, alcance - d.x);
+  const superiorDiagonal = diagonales.toSorted((a, b) => inclinacion(a) - inclinacion(b))[0];
+  for (const d of diagonales) acotarDiagonal(d, d === superiorDiagonal && diagonales.length > 1 ? 13 : -13);
 
   const eje = g.tubo ? [g.tubo.x, g.tubo.y] : paredAlto;
   const aMedida = g.tubo && f.encuentroTubo === 'PEDIDO';
@@ -605,7 +616,9 @@ function detalleAlzadoLateral(f, g, x, punta, { linea, texto, cota, contorno }) 
   rotulo(nombre('pared'), ...(derecha ? [paredBajo, paredAlto] : [paredAlto, paredBajo]), -15);
   rotulo(nombre('delante'), ...(derecha ? [tornillo, delanteBajo] : [delanteBajo, tornillo]), -14);
   if (f.remates.pared.tipo === 'BN_TIRA') {
-    texto('T.O', x + paredBajo[0] + sentido * 16, paredBajo[1] + (paredAlto[1] - paredBajo[1]) * 0.17, 7, 0, 'texto');
+    const dosDiagonales = diagonales.length === 2;
+    const nivel = (paredAlto[1] - paredBajo[1]) * (dosDiagonales ? 0.184 : 0.17);
+    texto('T.O', x + paredBajo[0] + sentido * (dosDiagonales ? 13 : 16), paredBajo[1] + nivel, 7, 0, 'texto', 0, true);
   }
 
   const bajo = g.recorteAbajo ? (derecha ? [pi, g.recorteAbajo[2]] : [g.recorteAbajo[2], pd]) : [pi, pd];
@@ -635,7 +648,8 @@ function detalleAlzadoLateral(f, g, x, punta, { linea, texto, cota, contorno }) 
     };
     const raya = paralela(ALTURA_OREJA_CM);
     indicarTira(marcar, raya, paralela(ALTURA_OREJA_CM + 7.5), [-pendiente / factor, 1 / factor]);
-    rotulo(`T.ORELLA (${g.ollaosPorTira.abajo} OLLADOS)`, ...raya, 16, derecha ? 0.34 : 0.66, true);
+    const posicion = diagonales.length === 2 ? 0.79 : derecha && diagonales.length ? 0.72 : 0.66;
+    rotulo(`T.ORELLA (${g.ollaosPorTira.abajo} OLLADOS)`, ...raya, derecha && diagonales.length ? 12 : 16, derecha ? 1 - posicion : posicion, true);
     acotar(delanteBajo, [xFrente, yBajo + deltaOreja], deltaOreja, 18 * sentido, 'XERAL 5');
   }
   if (f.remates.abajo.tipo === 'BN_TIRA' && !conOreja) rotulo('T.O', ...bajo, 20);
@@ -742,7 +756,8 @@ function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado
 
   const centro = x + ancho / 2, repeticion = t.unidades > 1 ? ` · ${t.unidades} UDS` : '';
   if (esLateral) {
-    texto(t.letra, centro, alto / 2, 15, 0, 'texto', ancho);
+    const centroVentana = g.ventana && g.ventana[0].map((v, i) => (v + g.ventana[2][i]) / 2);
+    texto(t.letra, centroVentana ? x + centroVentana[0] : centro, centroVentana?.[1] ?? alto / 2, 15, 0, 'texto', ancho);
     if (f.cara === 'REVÉS' || repeticion) texto(`${f.cara}${repeticion}`, centro, alto + 32, 8, 0, 'texto', ancho);
   } else {
     texto(`FALDÓN ${t.letra} · FRONTAL`, centro, alto + 65, 12, 0, 'texto', ancho);
