@@ -34,6 +34,18 @@ describe('cremallera en el dibujo de respaldo', () => {
   });
 });
 
+describe('puentes en el dibujo de respaldo', () => {
+  // Iván, 14/12/2026: «los puentes Esva son atrás, y los laterales sí van de lado».
+  const dibujo = (recogida: string) => renderToStaticMarkup(
+    <Escena3D modo="lona" medidasHechas={{ largo: 251, ancho: 121 }} largo={250} ancho={120} altoDelante={90} altoAtras={0}
+      tipoPerfil="TIPO 02" aguas={8} recogeDelante={recogida} recogeAtras="NO" />,
+  );
+  it('los Esva van en el paño, con la solapa en cada esquina; los laterales, sobre la costura', () => {
+    expect(dibujo('PUENTES ESVA').match(/data-recogida="puentes-en-pano"/g)).toHaveLength(2);
+    expect(dibujo('PUENTES LATERALES')).not.toContain('puentes-en-pano');
+  });
+});
+
 describe('cotas del dibujo de respaldo', () => {
   it('las aguas se acotan delante y detrás', () => {
     const html = renderToStaticMarkup(

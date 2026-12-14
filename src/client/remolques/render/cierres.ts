@@ -6,7 +6,8 @@ import { plano, sobreCara, v3, type Pieza } from './piezas';
 
 // Cierres de las esquinas como los hace el taller (docs/remolques/cierres-y-acabados.md):
 // la oreja o solapa del paño dobla sobre el lateral y encima va el velcro o los puentes con su
-// cincha; la cremallera va en el paño de delante o de atrás, cerca de la esquina; con goma, de los ollaos de la oreja bajan gomas en diagonal, cruzando
+// cincha (en los puentes Esva es la solapa del lateral la que dobla sobre el paño, y los puentes
+// van en el paño); la cremallera va en el paño de delante o de atrás, cerca de la esquina; con goma, de los ollaos de la oreja bajan gomas en diagonal, cruzando
 // la esquina, a ganchos del cajón en la cara del paño; con ganchos corazón, dos filas de ganchos a
 // un lado y otro del borde de la oreja y un cordón blanco en zigzag entre ellos, anudado abajo.
 
@@ -68,9 +69,12 @@ export function piezasCierres(cierres: CierreEsquina[]): CierresEnMallas {
   for (const c of cierres) {
     if (c.tipo === 'NO') continue;
     const base = v3(c.base);
-    const hacia = v3(c.haciaLateral);
-    const normal = v3(c.normal);
-    /** Punto sobre el lateral: `a` cm desde la esquina, a `y` de alto y `fuera` cm hacia fuera. */
+    // La solapa va sobre el lateral, alejándose del paño; o, con la solapa en el paño (puentes
+    // Esva), sobre el paño de la esquina hacia el centro, y su cara mira hacia delante o atrás.
+    const enPano = c.solapaEn === 'pano';
+    const hacia = enPano ? v3(c.normal).negate() : v3(c.haciaLateral);
+    const normal = enPano ? v3(c.haciaLateral).negate() : v3(c.normal);
+    /** Punto sobre la cara de la solapa: `a` cm desde la esquina, a `y` de alto y `fuera` cm hacia fuera. */
     const punto = (a: number, y: number, fuera: number) =>
       base.clone().addScaledVector(hacia, a).add(new THREE.Vector3(0, y, 0)).addScaledVector(normal, fuera);
     const colocar = (geometria: THREE.BufferGeometry, centro: THREE.Vector3, material: Pieza['material']) => {

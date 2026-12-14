@@ -31,8 +31,12 @@ export interface CierreEsquina {
   haciaLateral: Vec3;
   /** Normal hacia fuera del lateral. */
   normal: Vec3;
-  /** Ancho de la oreja o solapa que dobla sobre el lateral; 0 si no lleva. */
+  /** Ancho de la oreja o solapa; 0 si no lleva. */
   oreja: number;
+  /** Dónde queda la solapa y lo que va encima. «lateral»: la oreja del paño dobla sobre el
+   *  lateral (casi todas). «pano»: lo que le sobra al lateral dobla la esquina sobre el paño de
+   *  delante o de atrás (puentes Esva; Iván, 14/12/2026: «los puentes Esva son atrás»). */
+  solapaEn: "lateral" | "pano";
   /** Alturas de los puentes, repartidas a lo alto con el paso de los ollaos. */
   alturas: number[];
   /** Ganchos corazón, de abajo arriba, alternando la fila de la oreja y la del lateral a un lado y

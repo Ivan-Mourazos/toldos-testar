@@ -38,6 +38,16 @@ export function orejaRecogida(params: CalcParams, nombre: string, cara: "delante
   return r1(Math.max(0, (columna - sinRecogida) / 2));
 }
 
+/** Recogidas cuya solapa sale del lateral y dobla sobre el paño, con los puentes en esa cara. */
+const SOLAPA_EN_PANO = new Set(["PUENTES ESVA"]);
+
+/** Solapa del lateral que dobla sobre el paño: lo que le sobra al lateral en esa punta, igual que
+ *  en calcLona (delante, «lateral solo delante»; detrás, «lateral solo atrás»). */
+export function solapaLateral(params: CalcParams, nombre: string, cara: "delante" | "atras"): number {
+  const rec = findRecogida(params, nombre);
+  return r1(Math.max(0, cara === "delante" ? rec.lateralSoloDelante : rec.lateralSoloAtras));
+}
+
 /** Dónde acaba de verdad una goma que querría ir a `punto`, y si ese gancho hay que ponerlo. */
 export type ElegirGancho = (punto: Vec3) => { punto: Vec3; nuevo: boolean };
 
@@ -137,7 +147,8 @@ export function cierresLona(
     const alto = Math.max(perfil[1][1] - desde, 0);
     const semi = perfil[perfil.length - 1][0];
     const conOreja = tipo === "GOMA" || tipo === "CORAZON" || tipo === "VELCRO" || tipo === "PUENTES" || tipo === "CORREAS";
-    const oreja = conOreja ? orejaRecogida(params, nombre, cara) : 0;
+    const solapaEn = SOLAPA_EN_PANO.has(nombre) ? "pano" : "lateral";
+    const oreja = !conOreja ? 0 : solapaEn === "pano" ? solapaLateral(params, nombre, cara) : orejaRecogida(params, nombre, cara);
     const base: Vec3 = [lado * semi, desde, z];
     return {
       esquina, tipo,
@@ -146,6 +157,7 @@ export function cierresLona(
       haciaLateral: hacia,
       normal: [lado, 0, 0],
       oreja,
+      solapaEn,
       alturas: tipo === "PUENTES" ? alturasCierre(alto, paso) : [],
       corazon: tipo === "CORAZON" ? ganchosCorazon(base, alto, hacia, oreja, paso) : null,
       gomaDiagonal: tipo === "GOMA"

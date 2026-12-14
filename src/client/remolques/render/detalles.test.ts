@@ -122,6 +122,33 @@ describe('cierres en 3D', () => {
     expect(r.piezas.at(-1)!.material).toBe('cincha');
   });
 
+  // Iván, 14/12/2026: «los puentes Esva son atrás, y los laterales sí van de lado».
+  const caja = (geo: THREE.BufferGeometry) => { geo.computeBoundingBox(); return geo.boundingBox!; };
+  it('puentes Esva: la solapa del lateral dobla sobre el paño y los puentes y la cincha van en esa cara', () => {
+    const [c] = cierre('PUENTES ESVA');
+    const [semi, , z] = c.base;
+    const r = piezasCierres([c]);
+    expect(r.piezas).toHaveLength(1 + c.alturas.length * 2 + 1);
+    for (const p of r.piezas) {
+      const b = caja(p.geometria);
+      // Por fuera del paño de delante, de la esquina hacia el centro: nada en el lateral.
+      expect(b.min.z).toBeGreaterThan(z);
+      expect(b.max.x).toBeLessThanOrEqual(semi + 1e-6);
+    }
+    const solapa = caja(r.piezas[0].geometria);
+    expect(solapa.min.x).toBeCloseTo(semi - c.oreja, 5);
+  });
+
+  it('puentes laterales: la oreja del paño dobla sobre el lateral y los puentes van de lado', () => {
+    const [c] = cierre('PUENTES LATERALES');
+    const [semi, , z] = c.base;
+    for (const p of piezasCierres([c]).piezas) {
+      const b = caja(p.geometria);
+      expect(b.min.x).toBeGreaterThan(semi);
+      expect(b.max.z).toBeLessThanOrEqual(z + 1e-6);
+    }
+  });
+
   it('ganchos corazón: la oreja, una placa con sus remaches por gancho y un cordón en zigzag anudado abajo', () => {
     const [c] = cierre('GANCHOS CORAZON');
     const { ganchos, nudo } = c.corazon!;

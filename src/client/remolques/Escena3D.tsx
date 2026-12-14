@@ -200,10 +200,29 @@ interface Costura { x: number; yBase: number; yTop: number }
  * `tamanoSimbolo` para que las variaciones se distingan de un vistazo, tal
  * como pidieron los operarios. La posición de la costura no se toca.
  */
-function SimboloRecogida({ costura, tipo }: { costura: Costura; tipo: string }) {
+function SimboloRecogida({ costura, tipo, haciaDentro }: { costura: Costura; tipo: string; haciaDentro: 1 | -1 }) {
   const { x, yBase, yTop } = costura;
   const alto = yBase - yTop;
   if (alto < 14 || tipo === "NO" || !tipo) return null;
+
+  if (tipo === "PUENTES ESVA") {
+    // Iván, 14/12/2026: «los puentes Esva son atrás». La solapa del lateral dobla la esquina sobre
+    // el paño y los puentes, con su cincha, van en ella, cerca de su borde y no en la costura.
+    const ancho = ANCHO_SOLAPA_ESVA();
+    const lado = tamanoSimbolo(9);
+    const xPuentes = x + haciaDentro * (ancho - lado / 2 - 2);
+    const trabillas: number[] = [];
+    for (let y = yBase - 12; y > yTop + 6; y -= 22) trabillas.push(y);
+    return (
+      <g data-recogida="puentes-en-pano" stroke={COLOR_RECOGIDA} strokeWidth={TRAZO_ARISTA} fill="#ffffff">
+        <rect x={Math.min(x, x + haciaDentro * ancho)} y={yTop} width={ancho} height={alto} fill="none" strokeWidth={TRAZO_FINO} />
+        <line x1={xPuentes} y1={yTop} x2={xPuentes} y2={yBase} strokeWidth={TRAZO_FINO} />
+        {trabillas.map((y, i) => (
+          <rect key={i} x={xPuentes - lado / 2} y={y - lado / 2} width={lado} height={lado} rx={2} />
+        ))}
+      </g>
+    );
+  }
 
   if (tipo === "GOMA") {
     // cuerda elástica en zigzag a lo largo de la costura
@@ -300,6 +319,8 @@ function Cremallera({ tramo }: { tramo: TramoCremallera }) {
 interface TramoCremallera { x: number; yBase: number; yTop: number }
 /** La banda se identifica, no se mide: pasa por la exageración de símbolos. */
 const ANCHO_BANDA_CREMALLERA = () => tamanoSimbolo(7);
+/** Solapa de los puentes Esva sobre el paño: se identifica, no se mide. */
+const ANCHO_SOLAPA_ESVA = () => tamanoSimbolo(18);
 
 /** Exportada, con calcularVista, para el test que comprueba que el dibujo
  *  cabe en el panel: el margen es ahora estrecho y a mano no se ve. */
@@ -688,6 +709,7 @@ function PanelVista({
   colores: ReturnType<typeof coloresMaterial>;
 }) {
   const hayRecogida = recogida !== "" && recogida !== "NO";
+  const retiroEtiqueta = recogida === "PUENTES ESVA" ? ANCHO_SOLAPA_ESVA() : 0;
   return (
     <g>
       <text
@@ -803,8 +825,8 @@ function PanelVista({
       {/* Recogida: unión del paño de contorno con el paño de esta cara. */}
       {hayRecogida && (
         <g>
-          <SimboloRecogida costura={d.costuraIzq} tipo={recogida} />
-          <SimboloRecogida costura={d.costuraDcha} tipo={recogida} />
+          <SimboloRecogida costura={d.costuraIzq} tipo={recogida} haciaDentro={1} />
+          <SimboloRecogida costura={d.costuraDcha} tipo={recogida} haciaDentro={-1} />
           {recogida === "CREMALLERA" && (
             <>
               <Cremallera tramo={d.cremalleras.izquierda} />
@@ -812,14 +834,15 @@ function PanelVista({
             </>
           )}
           {/* La anotación se une con un trazo a lo que nombra: sin línea de
-              referencia, el nombre flota y hay que adivinar a qué se refiere. */}
+              referencia, el nombre flota y hay que adivinar a qué se refiere.
+              Con la solapa de los puentes Esva en el paño, el nombre va a su izquierda. */}
           <line
-            x1={d.costuraDcha.x - 14} y1={(d.costuraDcha.yBase + d.costuraDcha.yTop) / 2 - 4}
-            x2={d.costuraDcha.x - 7} y2={(d.costuraDcha.yBase + d.costuraDcha.yTop) / 2 - 4}
+            x1={d.costuraDcha.x - retiroEtiqueta - 14} y1={(d.costuraDcha.yBase + d.costuraDcha.yTop) / 2 - 4}
+            x2={d.costuraDcha.x - retiroEtiqueta - 7} y2={(d.costuraDcha.yBase + d.costuraDcha.yTop) / 2 - 4}
             stroke={COLOR_GUIA} strokeWidth={TRAZO_FINO}
           />
           <text
-            x={d.costuraDcha.x - 16}
+            x={d.costuraDcha.x - retiroEtiqueta - 16}
             y={(d.costuraDcha.yBase + d.costuraDcha.yTop) / 2}
             textAnchor="end"
             fontSize={recogida.length > 16 ? 9 : 11}

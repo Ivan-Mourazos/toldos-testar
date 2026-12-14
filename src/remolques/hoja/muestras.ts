@@ -10,7 +10,7 @@ import type { ElementoPedidoHoja } from "./tipos.ts";
 
 export interface CasoFixture { caso: string; tipo: TipoPlanteamiento; input: LonaInput | BaquetonInput }
 
-export const NOMBRES_MUESTRAS = ["lona-ventana", "baqueton", "segun-ganchos", "bastilla", "perfiles", "varios", "sesgado", "cremallera", "ollaos-largos", "correas", "delantera-arriba", "trasera-abajo"] as const;
+export const NOMBRES_MUESTRAS = ["lona-ventana", "baqueton", "segun-ganchos", "bastilla", "perfiles", "varios", "sesgado", "cremallera", "ollaos-largos", "correas", "delantera-arriba", "trasera-abajo", "puentes"] as const;
 export type NombreMuestra = (typeof NOMBRES_MUESTRAS)[number];
 
 const OBSERVACIONES_LARGAS = "REFORZAR LAS ESQUINAS DE DETRÁS CON DOBLE COSTURA. EL CLIENTE QUIERE LA ROTULACIÓN "
@@ -111,5 +111,11 @@ export function muestrasHoja(casos: CasoFixture[]): Record<NombreMuestra, Elemen
     "trasera-abajo": [copia(casos, "lona-02", "AR.26.99988", "10", {
       ventana: false, recogeDelante: "NO", altoDelante: 80, altoAtras: 97, traseraPorArriba: true,
     })],
+    // Puentes Esva y laterales (Iván, 14/12/2026): los Esva van en el paño, con la solapa del
+    // lateral doblada sobre él; los laterales, de lado, sobre la oreja del paño.
+    "puentes": [
+      copia(casos, "lona-02", "AR.26.99987", "10", { ventana: false, recogeDelante: "PUENTES ESVA", recogeAtras: "PUENTES ESVA" }),
+      copia(casos, "lona-02", "AR.26.99987", "11", { ventana: false, recogeDelante: "PUENTES LATERALES", recogeAtras: "PUENTES LATERALES" }),
+    ],
   };
 }
