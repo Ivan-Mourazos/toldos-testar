@@ -280,7 +280,7 @@ export function ConfigurarAbrigo({ p, cambiar, vista, corte }: { p: Puerta; camb
         <header><h2>Configurador</h2><span>Portanova · medidas en mm</span></header>
         <fieldset>
           <legend>Abrigo de carga</legend>
-          <div className="puerta-campos">
+          <div className="puerta-campos form-rejilla">
             <SelectField label="Tipo de producto" value="abrigo" options={ficha.tipos.map(t => t.id)} optionLabel={v => ficha.tipos.find(t => t.id === v)?.nombre ?? v} onChange={v => cambiar(cambiarTipoDelCliente(p, v))} />
             <SelectField label="Pieza del abrigo" value={parte} options={Object.keys(nombres) as ParteAbrigo[]} optionLabel={v => nombres[v as ParteAbrigo]} onChange={v => cambiarParte(v as ParteAbrigo)} />
             <label className="field puerta-campo"><span>OF</span><input value={p.of} onChange={e => editar({ of: e.target.value })} /></label>
@@ -292,7 +292,7 @@ export function ConfigurarAbrigo({ p, cambiar, vista, corte }: { p: Puerta; camb
           <p className="puerta-ayuda">{materialesAbrigo[parte]} · Consumo en ML según la OF.</p>
           {parte === 'laterales' && <p className="puerta-ayuda">Un ollao N14 y una arandela N30 por lateral.</p>}
         </fieldset>
-        <div className="puerta-confirmaciones">
+        <div className="puerta-cierre">
           <label className="puerta-casilla">
             <input type="checkbox" checked={p.confirmada} onChange={e => cambiar({ ...p, confirmada: e.target.checked })} />
             Medidas y cantidad confirmadas con el pedido

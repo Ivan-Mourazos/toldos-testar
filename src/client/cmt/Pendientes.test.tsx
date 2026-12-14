@@ -39,7 +39,7 @@ describe('decisiones del corte', () => {
       pendientes={{ marcos: [{ x0: 0, y0: 0, x1: 1000, y1: 500 }, { x0: 0, y0: 0, x1: 2000, y1: 900 }], cruces: 3,
         solapes: [{ clave: 'CUTTER|DISCO1', capas: ['CUTTER', 'DISCO1'], mm: 120, zonas: [] }] }} />);
     expect(html).not.toContain('type="radio"');
-    expect(html).toMatch(/class="segmented-option tecla-3d active" aria-pressed="true">Marco 2 \(/);
+    expect(html).toMatch(/aria-pressed="true">Marco 2 \(/);
     expect(html).toMatch(/aria-pressed="true">Dejarlos fuera</);
     expect(html).toMatch(/aria-pressed="true">Se queda CUTTER</);
     expect(html).toContain('3 elementos cruzan el borde del marco');

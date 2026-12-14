@@ -48,7 +48,7 @@
 .is-new-order .rem-cabecera .order-header-grid { align-items: start; grid-template-columns: 8.5rem minmax(0, 1fr) 8.5rem; max-width: none; }
 .is-new-order .order-header-group { gap: 6px; }
 .is-new-order .order-header-group h3 { margin: 0; }
-.app-shell .order-customer { box-sizing: border-box; font: inherit; font-size: 12px; line-height: 1.25; min-height: 2rem; overflow-y: hidden; padding: 0.4375rem 0.625rem; resize: none; width: 100%; }
+.app-shell .order-customer { box-sizing: border-box; font: inherit; font-size: 12px; line-height: 1.25; overflow-y: hidden; padding: 0.4375rem 0.625rem; resize: none; width: 100%; }
 .is-new-order .order-autofill-summary { border-top: 1px solid var(--border); margin-top: 2px; padding-top: 6px; }
 
 .order-progress { align-items: center; color: var(--aviso-texto); display: flex; flex-wrap: wrap; font-size: 11px; gap: 4px 8px; margin-top: 4px; }
@@ -70,17 +70,13 @@
 .is-new-order .rem-editor-etiqueta { font-size: 10px; }
 .is-new-order .awning-column { gap: 6px; }
 .is-new-order .awning-form-section { padding-block: 4px; }
-.is-new-order :is(.awning-column, .rem-form) label > span:first-child { font-size: 10px; }
-.is-new-order .rem-form .select-control,
-.is-new-order .rem-form .rem-campo > input { min-height: 28px; }
-.is-new-order .rem-campo .segmented-option { min-height: 26px; }
 .is-new-order :is(.fabric-proposal-pending, .rem-del-cliente) { border-radius: 4px; font-size: 10px; font-weight: 600; padding: 2px 5px; }
 .is-new-order :is(.rem-pdf-falta, .awning-status, .rem-editor-estado) { border-radius: 6px; font-size: 11px; line-height: 1.4; }
 /* Cabecera de Toldos: una fila de identidad y una sola referencia de tela visible. */
 .app-shell .order-header-simple { align-items: start; display: grid; gap: 8px 16px; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); padding: 12px; }
 .app-shell .order-header-simple > .order-header-group { border: 0; padding: 0; }
 .app-shell .order-header-simple .order-header-grid { align-items: start; }
-.app-shell .order-header-simple .order-customer { line-height: 16px; min-height: 28px; padding: 5px 10px; }
+.app-shell .order-header-simple .order-customer { line-height: 16px; padding: 5px 10px; }
 .order-header-simple .order-header-general > h3 { display: none; }
 .app-shell .order-header-simple > .order-header-material { border: 0; padding: 0; }
 .order-header-simple .order-header-material > h3 { display: none; }

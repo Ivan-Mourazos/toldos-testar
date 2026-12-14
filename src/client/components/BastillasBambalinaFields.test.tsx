@@ -36,6 +36,12 @@ describe('Bastillas de la bambalina en el formulario (Iván, 20/11/2026)', () =>
     const html = formulario('BAMBALINA', acrilico);
     for (const texto of ['Punta izquierda', 'Punta derecha', 'Abajo', 'Arriba (varilla)']) expect(html).toContain(texto);
   });
+  test('va dentro de Tela, antes de Obs. tela y fuera del pie de notas', () => {
+    const html = formulario('BAMBALINA', pvc);
+    expect(html.indexOf('Bastillas de la bambalina')).toBeGreaterThan(html.indexOf('data-group="tela"'));
+    expect(html.indexOf('Bastillas de la bambalina')).toBeLessThan(html.indexOf('Obs. tela'));
+    expect(html).not.toContain('awning-form-footnotes"><div class="awning-valance-hems');
+  });
   test('no sale en la bamba de un toldo', () => {
     expect(formulario('GALICIA', pvc)).not.toContain('Arriba (varilla)');
   });

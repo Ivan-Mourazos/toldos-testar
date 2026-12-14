@@ -33,3 +33,12 @@
 .clientes-remolques-lista small.clientes-remolques-pendiente { color: var(--accent-text); font-weight: 600; }
 .clientes-remolques-nueva { display: flex; flex-direction: column; gap: 0.5rem; }
 .clientes-remolques-nueva .clientes-remolques-acciones { justify-content: flex-end; }
+
+.remolques-parameters .parameter-band { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.remolques-parameters .parameter-band-title p { max-inline-size: 80ch; }
+.remolques-parameters .remolques-parametros-rejilla { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.clientes-remolques-ficha .remolques-parametros-rejilla { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.remolques-parameters .remolques-parameter-row-heading { align-items: end; }
+.remolques-parameters .remolques-parameter-row-heading > label { display: grid; gap: 3px; }
+.remolques-parameters .remolques-parameter-rows > button { justify-self: start; }
+.clientes-remolques-recogida, .remolques-extras-generales { display: grid; gap: 8px; }

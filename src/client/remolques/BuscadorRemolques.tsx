@@ -31,7 +31,7 @@ const LADOS: Opcion<FormularioBusqueda['ladoRecogida']>[] = [
   { value: 'cualquiera', label: 'Cualquier lado' }, { value: 'delante', label: 'Delante' }, { value: 'detras', label: 'Detrás' },
 ];
 const SI_NO: Opcion<FormularioBusqueda['ventana']>[] = [
-  { value: '', label: 'Da igual' }, { value: 'si', label: 'Sí' }, { value: 'no', label: 'No' },
+  { value: '', label: 'Da igual' }, { value: 'no', label: 'No' }, { value: 'si', label: 'Sí' },
 ];
 const CAMPOS_SI_NO = [
   ['ventana', 'Ventana'], ['rotulacion', 'Rotulación'], ['bastilla', 'Bastilla de enfundar'], ['detrasDistinto', 'Detrás distinto'],

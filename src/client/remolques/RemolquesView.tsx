@@ -297,10 +297,7 @@ export function RemolquesView({ controlRef, usuario, notify, askForConfirmation,
                 {estadoActivo?.lista ? 'Listo.' : `Falta: ${estadoActivo?.falta}`}
               </p>
             </div>
-            {/* Los editores de «A medida» y «Según ganchos» viven aquí, fuera de los formularios, y el onBlur
-                de éstos no los alcanza. Este manejador (focusout burbujea) marca el campo como tocado al salir
-                de cualquier casilla, o del «Medido al revés»: la casilla trae su data-campo o, si no, el
-                editor lo declara en data-campo-grupo. Sin esto el error de bloqueo nunca llegaría a verse. */}
+            {/* «Según ganchos» se edita junto al dibujo. Al salir de sus casillas se marca el grupo como tocado. */}
             <div
               className="rem-editor-derecha"
               ref={dibujoFluido}
@@ -325,6 +322,7 @@ export function RemolquesView({ controlRef, usuario, notify, askForConfirmation,
                 <ResultadosLona
                   res={resLona}
                   modoOllaos={lona.modoOllaos}
+                  ollaosEnFormulario
                   primerOllao={lona.primerOllao ?? params.primerOllao}
                   primerOllaoCabezas={lona.primerOllaoCabezas}
                   errorOllaos={ws.erroresVisibles.ollaosManuales}
@@ -338,6 +336,7 @@ export function RemolquesView({ controlRef, usuario, notify, askForConfirmation,
                 <ResultadosBaqueton
                   res={resBaq}
                   modoOllaos={baq.modoOllaos}
+                  ollaosEnFormulario
                   primerOllao={baq.primerOllao ?? params.primerOllao}
                   primerOllaoCabezas={baq.primerOllaoCabezas}
                   errorOllaos={ws.erroresVisibles.ollaosManuales}

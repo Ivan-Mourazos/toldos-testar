@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { escrituraNumeroValida, formatearNumeroEs, leerNumeroEs } from './numeroEs';
 
-type PropsInput = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type' | 'inputMode'>;
+type PropsInput = Omit<React.ComponentPropsWithRef<'input'>, 'value' | 'onChange' | 'type' | 'inputMode'>;
 
 /**
  * Casilla numérica con coma decimal (2,5), como el resto de la web.

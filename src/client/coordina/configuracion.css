@@ -280,8 +280,9 @@
 .workflow-route-copy small { color: var(--text-muted); font-size: 11px; line-height: 1rem; }
 .workflow-route-card input { font-family: var(--font-mono); font-size: 0.75rem; }
 
-/* El interruptor de generar archivos: un bloque hundido (`bloque-3d-hundido` en el JSX). */
-.workflow-production-switch {
+/* Opciones de producción y capas de corte dentro del panel de configuración. */
+.workflow-production-switch,
+.cmt-config-capas {
   border-radius: 0.75rem;
   margin-top: 0.5rem;
   padding: 0.75rem 1rem;
@@ -289,7 +290,6 @@
 .workflow-production-switch svg { color: var(--accent-text); height: 1.25rem; width: 1.25rem; }
 .workflow-production-switch strong { color: var(--text); font-size: 0.75rem; font-weight: 600; line-height: 1rem; }
 .workflow-production-switch small { color: var(--text-muted); font-size: 11px; line-height: 1rem; }
-.workflow-toggle > span { color: var(--text); font-size: 0.75rem; font-weight: 600; }
 /* CoordinaOT no tiene interruptores: es una casilla con el dorado de lo activo (el de las
    pestañas y los filtros) y la tinta oscura de sus botones dorados. */
 .workflow-toggle input {

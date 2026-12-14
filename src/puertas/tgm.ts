@@ -20,6 +20,9 @@ const decima = (x: number) => Math.round(x * 10) / 10;
 const positivo = (x: number) => Number.isFinite(x) && x > 0;
 
 export const SOLDADURA_BASE_TGM = 5; // cm, referencia de cierreBajo y marcaCierre en la ficha
+// Iván, 11/12/2026: con 5 tubos pesa demasiado y el tubo de enrolle coge forma.
+export const MAX_TUBOS_TGM = 4;
+const demasiadosTubos = (p: Puerta) => !usaCotasCliente(p) && (p.tgm?.nTubos ?? 0) > MAX_TUBOS_TGM;
 
 export function rotuloCierreTgm(p: Puerta) {
   if (!p.tgm || p.tgm.abajo === 'saco' || p.tgm.lona === 'rejilla') return null;
@@ -70,7 +73,7 @@ function medidasEnrolleTgm(p: Puerta) {
   if (!t || ![p.frente, t.anchoEt].every(positivo)) return null;
   const manual = usaCotasCliente(p);
   if (!manual && (![t.altoHueco, t.diametroEnrolle, t.grosor].every(positivo)
-    || !Number.isInteger(t.nTubos) || t.nTubos < 1)) return null;
+    || !Number.isInteger(t.nTubos) || t.nTubos < 1 || demasiadosTubos(p))) return null;
 
   const altoLona = manual ? p.alto : t.altoTotal !== null && positivo(t.altoTotal) ? t.altoTotal : t.altoHueco + t.anadido;
   const rejilla = abajoRejillaTgm(p);
@@ -206,6 +209,8 @@ export function calcularTgm(p: Puerta, calcularEnrollable: (p: Puerta) => Result
     return vacio('TGM_VARILLA', 'Elige la varilla de arriba: blanca (5,5) o negra (4,5).');
   }
   const manual = usaCotasCliente(p);
+  if (demasiadosTubos(p))
+    return vacio('TGM_MAX_TUBOS', `Pon ${MAX_TUBOS_TGM} tubos o menos: con más pesa demasiado y el tubo de enrolle se dobla.`);
   if (t?.ventanal && (t.lona !== 'pvc' || (!manual && t.laterales === 'bastilla')))
     return vacio('TGM_VENTANAL', manual ? 'Selecciona lona de PVC para confeccionar el ventanal.'
       : 'El ventanal de lado a lado se confecciona en PVC con los laterales al corte.');

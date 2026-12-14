@@ -257,6 +257,17 @@ describe("cierres de las esquinas", () => {
     expect(e.cierres.find((x) => x.esquina === "delante-derecha")!.correas).toEqual([]);
   });
 
+  it("puentes Esva en la cara del paño, con la solapa del lateral; los demás puentes, de lado", () => {
+    // Iván, 14/12/2026: «los puentes Esva son atrás, y los laterales sí van de lado». La solapa
+    // es lo que le sobra al lateral (19 en Parámetros), que dobla la esquina sobre el paño.
+    const esva = escenaLona({ recogeDelante: "PUENTES ESVA", recogeAtras: "PUENTES ESVA" })!;
+    for (const c of esva.cierres) expect(c).toMatchObject({ tipo: "PUENTES", solapaEn: "pano", oreja: 19, alturas: [10, 50, 90] });
+    for (const nombre of ["PUENTES LATERALES", "PUENTES HIJOS DE PEDRO LOPEZ", "GOMA"]) {
+      const e = escenaLona({ recogeAtras: nombre })!;
+      expect(e.cierres.find((x) => x.esquina === "atras-derecha")!.solapaEn).toBe("lateral");
+    }
+  });
+
   it("los puentes siguen el paso de los ollaos del elemento; sin paso, el de Parámetros", () => {
     const atras = (pasoOllaos: number) =>
       escenaLona({ recogeAtras: "PUENTES HIJOS DE PEDRO LOPEZ", pasoOllaos })!.cierres.find((x) => x.esquina === "atras-derecha")!.alturas;

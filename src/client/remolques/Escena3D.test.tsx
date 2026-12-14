@@ -34,6 +34,50 @@ describe('cremallera en el dibujo de respaldo', () => {
   });
 });
 
+describe('puentes en el dibujo de respaldo', () => {
+  // Iván, 14/12/2026: «los puentes Esva son atrás, y los laterales sí van de lado».
+  const dibujo = (recogida: string) => renderToStaticMarkup(
+    <Escena3D modo="lona" medidasHechas={{ largo: 251, ancho: 121 }} largo={250} ancho={120} altoDelante={90} altoAtras={0}
+      tipoPerfil="TIPO 02" aguas={8} recogeDelante={recogida} recogeAtras="NO" />,
+  );
+  it('los Esva van en el paño, con la solapa en cada esquina; los laterales, sobre la costura', () => {
+    expect(dibujo('PUENTES ESVA').match(/data-recogida="puentes-en-pano"/g)).toHaveLength(2);
+    for (const tipo of ['PUENTES LATERALES', 'PUENTES HIJOS DE PEDRO LOPEZ']) {
+      expect(dibujo(tipo)).not.toContain('puentes-en-pano');
+    }
+  });
+
+  it('los laterales muestran huecos, cinta y hebillas en las costuras y los de Hijos de Pedro López conservan sus trabillas', () => {
+    const svg = dibujo('PUENTES LATERALES');
+    expect(svg.match(/data-recogida="puentes-laterales"/g)).toHaveLength(2);
+    expect(svg.match(/data-puente="cinta"/g)).toHaveLength(2);
+    expect(svg).toContain('<ellipse');
+    expect(svg).toContain('data-puente="hebilla"');
+    expect(dibujo('PUENTES HIJOS DE PEDRO LOPEZ')).not.toContain('data-puente=');
+  });
+
+  it('Esva: en ambas solapas la cinta pasa junto a la costura, sobre los huecos y bajo las hebillas', () => {
+    const solapas = dibujo('PUENTES ESVA').split('data-recogida="puentes-en-pano"').slice(1);
+    expect(solapas).toHaveLength(2);
+    solapas.forEach((grupo, i) => {
+      const svg = grupo.split('</g>')[0];
+      const [, inicio, ancho] = svg.match(/<rect x="([^"]+)"[^>]* width="([^"]+)"/)!;
+      const huecos = [...svg.matchAll(/<ellipse cx="([^"]+)"/g)];
+      expect(huecos.length).toBeGreaterThan(0);
+      const eje = Number(huecos[0][1]);
+      const fraccion = (eje - Number(inicio)) / Number(ancho);
+      const desdeCostura = i === 0 ? fraccion : 1 - fraccion;
+      expect(desdeCostura).toBeGreaterThan(0);
+      expect(desdeCostura).toBeLessThan(0.5);
+      const [, x, anchoCinta] = svg.match(/data-puente="cinta" x="([^"]+)"[^>]* width="([^"]+)"/)!;
+      expect(Number(x) + Number(anchoCinta) / 2).toBeCloseTo(eje);
+      const [fondo, frente] = svg.split('data-puente="cinta"');
+      expect(fondo.match(/<ellipse/g)).toHaveLength(huecos.length);
+      expect(frente.match(/data-puente="hebilla"/g)).toHaveLength(huecos.length);
+    });
+  });
+});
+
 describe('cotas del dibujo de respaldo', () => {
   it('las aguas se acotan delante y detrás', () => {
     const html = renderToStaticMarkup(

@@ -9,10 +9,10 @@ const TRAZADO: TrazadoGanado = { corte: '', terminado: '', marcas: '', ollaos: '
 const CIERRES = Object.entries(CIERRES_TRASEROS).map(([value, label]) => ({ value, label }));
 const PUERTAS = [{ value: 'VELCRO', label: 'Con velcro' }, { value: 'PUENTES', label: 'Con puentes' }];
 
-function Coordenadas({ name, label, value, onChange }: {
-  name: string; label: string; value: string; onChange: (v: string) => void;
+function Coordenadas({ name, label, value, onChange, filaCompleta = false }: {
+  name: string; label: string; value: string; onChange: (v: string) => void; filaCompleta?: boolean;
 }) {
-  return <label className="rem-campo">
+  return <label className={filaCompleta ? 'rem-campo rem-span-4' : 'rem-campo'}>
     <span>{label}</span>
     <textarea name={name} data-campo="medidasCal" rows={3} value={value} onChange={e => onChange(e.target.value)} />
   </label>;
@@ -46,7 +46,7 @@ export function RecogidasGanadoCampos({ m, onChange }: { m: MedidasCal; onChange
           ['margenBajo', 'Bastilla inferior'], ['margenOreja', 'Añadido por cada lado'], ['margenSuperior', 'Costura superior'],
         ] as const).map(([k, label]) => <CampoNum key={k} name={`ganadoTrasero-${k}`} label={`${label} (cm)`} value={t[k] ?? (k === 'oreja' ? 10 : t.margenBajo)}
           onChange={v => set({ ...r, trasero: { ...t, [k]: v } })} />)}
-        <Coordenadas name="ollaosGanadoTrasero" label="Ollaos traseros (x / y, cm)" value={t.ollaos ?? ''}
+        <Coordenadas filaCompleta name="ollaosGanadoTrasero" label="Ollaos traseros (x / y, cm)" value={t.ollaos ?? ''}
           onChange={ollaos => set({ ...r, trasero: { ...t, ollaos } })} />
       </>}
       {r.atras === 'VELCRO' && <>
@@ -102,7 +102,7 @@ export function RecogidasGanadoCampos({ m, onChange }: { m: MedidasCal; onChange
               <CampoSelect name={`pieza-hebillas-${zona}`} label={`Pieza de las hebillas · ${nombre}`} value={s.pieza}
                 opciones={PIEZAS_CON_HEBILLA.map(value => ({ value, label: value }))}
                 onChange={pieza => set({ ...r, sujeciones: { ...r.sujeciones, [zona]: { ...s, pieza: pieza as typeof s.pieza } } })} />
-              <Coordenadas name={`posiciones-hebillas-${zona}`} label={`Centros y giro · ${nombre}`} value={s.posiciones}
+              <Coordenadas filaCompleta name={`posiciones-hebillas-${zona}`} label={`Centros y giro · ${nombre}`} value={s.posiciones}
                 onChange={posiciones => set({ ...r, sujeciones: { ...r.sujeciones, [zona]: { ...s, posiciones } } })} />
             </>}
           </div>;

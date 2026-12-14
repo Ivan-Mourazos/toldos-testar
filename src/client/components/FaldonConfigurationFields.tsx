@@ -1,9 +1,9 @@
-import React, { useId } from 'react';
+import React from 'react';
 import { avisoCentroACentro, avisosDiagonales, bordesFaldon, normalizeFaldon, origenesDiagonal, VENTANA_POR_DEFECTO } from '../../domain/faldonConfiguration.js';
 import type { FaldonConfiguration, OrigenDiagonal, RemateFaldon } from '../types';
 import { controlLabel, faldonLabels } from './controlLabels';
 import { NumberField } from './NumberField';
-import { ReadPair, useReadMode } from './ReadMode';
+import { useReadMode } from './ReadMode';
 import { SelectField } from './SelectField';
 import { SegmentedField } from './SegmentedField';
 import '../coordina/faldones.css';
@@ -30,7 +30,6 @@ const remateLabels: Record<string, string> = {
 
 export function FaldonConfigurationFields({ value, onChange, onCopiarOtraMano, isMissing }: Props) {
   const reading = useReadMode();
-  const id = useId();
   const f = normalizeFaldon(value) as FaldonConfiguration;
   const lateral = f.tipo === 'LATERAL';
   const avisoMedida = [avisoCentroACentro(f), ...avisosDiagonales(f)].filter(Boolean).join(' ');
@@ -44,7 +43,7 @@ export function FaldonConfigurationFields({ value, onChange, onCopiarOtraMano, i
     const campo = segunda ? 'diagonal2' : 'diagonal';
     const origen = segunda ? 'origenDiagonal2' : 'origenDiagonal';
     const otro = segunda ? 'origenDiagonal' : 'origenDiagonal2';
-    return <div className="faldon-medidas">
+    return <div className="form-rejilla faldon-medidas">
       {medida(campo, faldonLabels[campo], f[campo], n => commit({ [campo]: n }))}
       <SelectField label={segunda ? 'Origen de la diagonal 2' : 'Origen de la diagonal 1'}
         value={f[origen]!} options={origenesDiagonal(f)} optionLabel={o => esquinas[o as OrigenDiagonal]}
@@ -52,9 +51,7 @@ export function FaldonConfigurationFields({ value, onChange, onCopiarOtraMano, i
     </div>;
   };
   const siNo = (label: string, checked: boolean, change: (checked: boolean) => void) => (
-    <div className="faldon-medidas">
-      <SegmentedField label={label} value={checked ? 'SI' : 'NO'} options={['NO', 'SI']} onChange={(opcion) => change(opcion === 'SI')} />
-    </div>
+    <SegmentedField label={label} value={checked ? 'SÍ' : 'NO'} options={['NO', 'SÍ']} onChange={(opcion) => { if ((opcion === 'SÍ') !== checked) change(opcion === 'SÍ'); }} />
   );
   const remate = (borde: string, datos: RemateFaldon) => {
     const actual = f.remates![borde];
@@ -62,72 +59,66 @@ export function FaldonConfigurationFields({ value, onChange, onCopiarOtraMano, i
   };
   return <div className="faldon-ficha">
     {lateral && <div className="faldon-mano">
-      {reading ? <ReadPair label="Mano" value={f.mano} /> : <div className="field" data-faldon-campo="faldon_mano">
-        <span id={`${id}-mano`}>Mano</span>
-        <div className="faldon-opciones-mano" role="radiogroup" aria-labelledby={`${id}-mano`} aria-invalid={isMissing('faldon_mano') || undefined}>
-          {(['MFI', 'MFD'] as const).map((mano) => <label key={mano}>
-            <input type="radio" name={`${id}-mano`} checked={f.mano === mano} onChange={() => commit({ mano })} />{mano}
-          </label>)}
-        </div>
-      </div>}
+      <div className="faldon-mano-campo" data-faldon-campo="faldon_mano">
+        <SegmentedField label="Mano" value={f.mano ?? ''} options={['MFI', 'MFD']} missing={isMissing('faldon_mano')}
+          onChange={(mano) => commit({ mano: mano as FaldonConfiguration['mano'] })} />
+      </div>
       {!reading && f.mano && onCopiarOtraMano && <button className="faldon-copiar" type="button"
         onClick={() => onCopiarOtraMano({ ...f, mano: f.mano === 'MFI' ? 'MFD' : 'MFI' })}>Copiar a la otra mano</button>}
     </div>}
-    <section className="faldon-grupo" aria-labelledby={`${id}-cotas`}>
-      <h3 id={`${id}-cotas`} className="awning-form-section-title">Cotas de obra</h3>
-      {lateral ? <>
-        <div className="faldon-medidas">
-          <SelectField label="Encuentro con el tubo" value={f.encuentroTubo ?? 'ESTANDAR'} options={['ESTANDAR', 'PEDIDO', 'MANUAL']}
-            optionLabel={(tipo) => tipo === 'MANUAL' ? 'A mano' : tipo === 'PEDIDO' ? 'Con medidas del pedido' : 'Estándar'}
-            onChange={(tipo) => commit({ encuentroTubo: tipo as FaldonConfiguration['encuentroTubo'] })} />
-        </div>
-        {f.encuentroTubo === 'PEDIDO' && <div className="faldon-medidas">
-          {medida('anchoEncuentro', 'Encuentro desde la pared (cm)', f.anchoEncuentro, (anchoEncuentro) => commit({ anchoEncuentro }))}
-          {medida('bajadaEncuentro', 'Bajada bajo el tubo (cm)', f.bajadaEncuentro, (bajadaEncuentro) => commit({ bajadaEncuentro }))}
-        </div>}
-        <div className="faldon-medidas">
-          {laterales.map((key) => medida(key, faldonLabels[key], f[key], (n) => commit({ [key]: n }),
-            key === 'desnivelBajo' ? null : ['saliente', 'separacion', 'bajoDesdeSuelo'].includes(key) ? 0 : 0.1))}
-        </div>
-        {siNo('Recorte abajo junto a la pared', Boolean(f.recorteAbajo),
-          (con) => commit({ recorteAbajo: con ? { ancho: null, alto: null } : null,
-            origenDiagonal2: con && f.diagonal2 == null ? undefined : f.origenDiagonal2 }))}
-        {f.recorteAbajo && <div className="faldon-medidas">
-          {medida('anchoRecorteAbajo', 'Ancho del recorte inferior (cm)', f.recorteAbajo.ancho,
-            (ancho) => commit({ recorteAbajo: { ancho, alto: f.recorteAbajo!.alto } }))}
-          {medida('altoRecorteAbajo', 'Alto del recorte inferior (cm)', f.recorteAbajo.alto,
-            (alto) => commit({ recorteAbajo: { ancho: f.recorteAbajo!.ancho, alto } }))}
-        </div>}
-        {diagonal(false)}
-        {diagonal(true)}
-        {avisoMedida && <p className="faldon-aviso" role="status">{avisoMedida}</p>}
-      </> : <div className="faldon-medidas">
-        {frontales.map((key) => medida(key, faldonLabels[key], f[key], (n) => commit({ [key]: n })))}
+    {lateral ? <fieldset className="faldon-bloque">
+      <legend>Cotas de obra</legend>
+      <div className="faldon-encuentro">
+        <SelectField label="Encuentro con el tubo" value={f.encuentroTubo ?? 'ESTANDAR'} options={['ESTANDAR', 'PEDIDO', 'MANUAL']}
+          optionLabel={(tipo) => tipo === 'MANUAL' ? 'A mano' : tipo === 'PEDIDO' ? 'Con medidas del pedido' : 'Estándar'}
+          onChange={(tipo) => commit({ encuentroTubo: tipo as FaldonConfiguration['encuentroTubo'] })} />
+      </div>
+      {f.encuentroTubo === 'PEDIDO' && <div className="form-rejilla faldon-medidas">
+        {medida('anchoEncuentro', 'Encuentro desde la pared (cm)', f.anchoEncuentro, (anchoEncuentro) => commit({ anchoEncuentro }))}
+        {medida('bajadaEncuentro', 'Bajada bajo el tubo (cm)', f.bajadaEncuentro, (bajadaEncuentro) => commit({ bajadaEncuentro }))}
       </div>}
-    </section>
-    <section className="faldon-grupo" aria-labelledby={`${id}-ventana`}>
-      <h3 id={`${id}-ventana`} className="awning-form-section-title">Ventana</h3>
+      <div className="form-rejilla faldon-medidas">
+        {laterales.map((key) => medida(key, faldonLabels[key], f[key], (n) => commit({ [key]: n }),
+          key === 'desnivelBajo' ? null : ['saliente', 'separacion', 'bajoDesdeSuelo'].includes(key) ? 0 : 0.1))}
+      </div>
+      {siNo('Recorte abajo junto a la pared', Boolean(f.recorteAbajo),
+        (con) => commit({ recorteAbajo: con ? { ancho: null, alto: null } : null,
+          origenDiagonal2: con && f.diagonal2 == null ? undefined : f.origenDiagonal2 }))}
+      {f.recorteAbajo && <div className="form-rejilla faldon-medidas">
+        {medida('anchoRecorteAbajo', 'Ancho del recorte inferior (cm)', f.recorteAbajo.ancho,
+          (ancho) => commit({ recorteAbajo: { ancho, alto: f.recorteAbajo!.alto } }))}
+        {medida('altoRecorteAbajo', 'Alto del recorte inferior (cm)', f.recorteAbajo.alto,
+          (alto) => commit({ recorteAbajo: { ancho: f.recorteAbajo!.ancho, alto } }))}
+      </div>}
+      {diagonal(false)}
+      {diagonal(true)}
+      {avisoMedida && <p className="faldon-aviso" role="status">{avisoMedida}</p>}
+    </fieldset> : <div className="form-rejilla faldon-medidas">
+      {frontales.map((key) => medida(key, faldonLabels[key], f[key], (n) => commit({ [key]: n })))}
+    </div>}
+    <fieldset className="faldon-bloque">
+      <legend>Ventana</legend>
       {siNo('Con ventana', Boolean(f.ventana), (con) => commit({ ventana: con ? { ...VENTANA_POR_DEFECTO, alto: null } : null }))}
-      {f.ventana && <div className="faldon-medidas">
+      {f.ventana && <div className="form-rejilla faldon-medidas">
         <SelectField label="Rollo de cristal (cm)" value={String(f.ventana.rolloCristal ?? 140)} options={['137', '140']}
           onChange={(rollo) => commit({ ventana: { ...f.ventana!, rolloCristal: rollo === '137' ? 137 : 140 } })} />
         {medida('ventana', faldonLabels.ventana, f.ventana.alto, (alto) => commit({ ventana: { ...f.ventana!, alto } }))}
         {(['izquierda', 'derecha', 'abajo'] as const).map((borde) => medida('margen', `Margen ${borde} (cm)`, f.ventana![borde],
           (n) => commit({ ventana: { ...f.ventana!, [borde]: n } }), 0))}
       </div>}
-    </section>
-    {!lateral && <section className="faldon-grupo" aria-labelledby={`${id}-puerta`}>
-      <h3 id={`${id}-puerta`} className="awning-form-section-title">Puerta</h3>
+    </fieldset>
+    {!lateral && <fieldset className="faldon-bloque">
+      <legend>Puerta</legend>
       {siNo('Con puerta', Boolean(f.puerta), (con) => commit({ puerta: con ? { ancho: null, desdeIzquierda: 0, alto: null } : null }))}
-      {f.puerta && <div className="faldon-medidas">
+      {f.puerta && <div className="form-rejilla faldon-medidas">
         {medida('puerta', faldonLabels.puerta, f.puerta.ancho, (ancho) => commit({ puerta: { ...f.puerta!, ancho } }))}
         {medida('puertaPosicion', 'Desde la izquierda (cm)', f.puerta.desdeIzquierda,
           (desdeIzquierda) => commit({ puerta: { ...f.puerta!, desdeIzquierda } }), 0)}
         {medida('puertaAlto', 'Alto de la puerta (cm)', f.puerta.alto, (alto) => commit({ puerta: { ...f.puerta!, alto } }))}
       </div>}
-    </section>}
-    <section className="faldon-grupo" aria-labelledby={`${id}-remates`}>
-      <h3 id={`${id}-remates`} className="awning-form-section-title">Remates</h3>
+    </fieldset>}
+    <fieldset className="faldon-bloque">
+      <legend>Remates</legend>
       {bordesFaldon(f).map((borde: string) => {
         const r = f.remates![borde];
         const conVelcro = r.tipo === 'BN_VELCRO' || r.tipo === 'BN_SOLAPA' || r.tipo === 'UNION_FRONTAL';
@@ -137,8 +128,8 @@ export function FaldonConfigurationFields({ value, onChange, onCopiarOtraMano, i
         if (admiteUnion) opciones.splice(1, 0, 'UNION_FRONTAL');
         const elegido = r.tiraConOreja && r.tipo === 'BN_TIRA' ? 'TIRA_CON_OREJA' : r.tipo;
         if (!opciones.includes(elegido)) opciones.unshift(elegido);
-        return <div key={borde} className="faldon-remate bloque-3d-hundido">
-          <div className="faldon-medidas">
+        return <div key={borde} className="faldon-remate zona-interna">
+          <div className="form-rejilla faldon-medidas">
             <SelectField label={`Remate ${borde}`} value={elegido} options={opciones}
               optionLabel={(tipo) => lateral && tipo === 'UNION_FRONTAL' ? 'Unión con el frontal' : remateLabels[tipo] ?? controlLabel(tipo)}
               onChange={(tipo) => remate(borde, tipo === 'TIRA_CON_OREJA' ? { tipo: 'BN_TIRA', tiraConOreja: true }
@@ -150,19 +141,19 @@ export function FaldonConfigurationFields({ value, onChange, onCopiarOtraMano, i
             {(r.tipo === 'BN_OLLAOS' || r.tipo === 'BN_TIRA') && medida(`paso_${borde}`, `Paso de ollaos ${borde} (cm)`, r.pasoOllaos,
               (pasoOllaos) => remate(borde, { tipo: r.tipo, pasoOllaos }))}
           </div>
-          {r.tipo === 'BN_TIRA' && <div className="faldon-medidas">
+          {r.tipo === 'BN_TIRA' && <div className="form-rejilla faldon-medidas">
             {medida(`largoTira_${borde}`, 'Largo de la tira (cm, vacío como el borde)', r.largoTira,
               (largoTira) => remate(borde, { tipo: r.tipo, largoTira }))}
             {medida(`extremoOllaos_${borde}`, 'Ollaos desde los extremos (cm)', r.extremoOllaos,
               (extremoOllaos) => remate(borde, { tipo: r.tipo, extremoOllaos }), 0)}
           </div>}
-          {r.tipo === 'ET_FLEJE' && lateral && borde === 'pared' && <div className="faldon-medidas">
+          {r.tipo === 'ET_FLEJE' && lateral && borde === 'pared' && <div className="form-rejilla faldon-medidas">
             {medida('flejeDesde', 'Fleje desde el bajo (cm)', r.flejeDesde, (flejeDesde) => remate(borde, { tipo: r.tipo, flejeDesde }), 0)}
             {medida('flejeHasta', 'Fleje hasta (cm desde el bajo)', r.flejeHasta, (flejeHasta) => remate(borde, { tipo: r.tipo, flejeHasta }), 0)}
             {medida('desplazamientoFleje', 'Desplazamiento de la referencia del fleje (cm)', r.desplazamientoFleje,
               (desplazamientoFleje) => remate(borde, { tipo: r.tipo, desplazamientoFleje }), 0)}
           </div>}
-          {conVelcro && <div className="faldon-medidas">
+          {conVelcro && <div className="form-rejilla faldon-medidas">
             <SegmentedField label={`Velcro ${borde}`} value={r.velcro ?? 'SUAVE'} options={['BRAVO', 'SUAVE']}
               onChange={(velcro) => remate(borde, { tipo: r.tipo, velcro: velcro as RemateFaldon['velcro'] })} />
             <SegmentedField label={`Cara del velcro ${borde}`} value={r.velcroCara ?? 'REVÉS'} options={['DERECHO', 'REVÉS']}
@@ -172,8 +163,10 @@ export function FaldonConfigurationFields({ value, onChange, onCopiarOtraMano, i
           </div>}
         </div>;
       })}
-    </section>
-    <SegmentedField label="Cara del faldón" value={f.cara ?? 'DERECHO'} options={['DERECHO', 'REVÉS']}
-      onChange={(cara) => commit({ cara: cara as FaldonConfiguration['cara'] })} />
+    </fieldset>
+    <div className="faldon-cara">
+      <SegmentedField label="Cara del faldón" value={f.cara ?? 'DERECHO'} options={['DERECHO', 'REVÉS']}
+        onChange={(cara) => commit({ cara: cara as FaldonConfiguration['cara'] })} />
+    </div>
   </div>;
 }

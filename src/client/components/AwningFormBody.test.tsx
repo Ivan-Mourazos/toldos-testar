@@ -3,6 +3,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { Awning } from '../types';
 import { AwningFormBody } from './AwningFormBody';
+import { NumberField } from './NumberField';
+import { SegmentedField } from './SegmentedField';
+import { SelectField } from './SelectField';
 import { TextField } from './TextField';
 
 function anchos(model: string, etiquetas: string[]) {
@@ -58,5 +61,62 @@ describe('anchos de las opciones del formulario', () => {
     expect(anchos('CORTINA', ['Medida a ventana desde', 'Esquina', 'Suelo-ventana', 'Altura ventana'])).toEqual({
       'Medida a ventana desde': 6, Esquina: 2, 'Suelo-ventana': 2, 'Altura ventana': 2,
     });
+  });
+
+  it('no estira campos cortos al final de fila (Galicia, Hera, Embudo, Solapas y Faldón)', () => {
+    const noop = () => undefined;
+    const medir = (model: string, children: React.ReactNode) => {
+      const markup = renderToStaticMarkup(<AwningFormBody reading={false} awning={{ model } as Awning}>{children}</AwningFormBody>);
+      return Object.fromEntries(
+        [...markup.matchAll(/data-field="([^"]+)"[^>]*style="grid-column:(\d+) \/ span (\d+);grid-row:(\d+) \/ span 2"/g)]
+          .map(m => [m[1], { col: Number(m[2]), span: Number(m[3]), row: Number(m[4]) }])
+      );
+    };
+    const galicia = medir('GALICIA', <>
+      <NumberField label="Bamba (cm)" value={0} onChange={noop} />
+      <NumberField label="Ajuste de tela (cm)" value={0} onChange={noop} />
+      <SegmentedField label="Rotulación tela" value="NO" options={['NO', 'SI']} onChange={noop} />
+    </>);
+    expect(galicia['Rotulación tela'].span).toBe(3);
+
+    const hera = medir('HERA', <>
+      <NumberField label="Ajuste de tela (cm)" value={0} onChange={noop} />
+      <SegmentedField label="Empate indicado por cliente" value="HORIZONTAL" options={['NINGUNO', 'VERTICAL', 'HORIZONTAL']} onChange={noop} />
+      <SegmentedField label="Cara hacia el interior (ventana)" value="DERECHO" options={['DERECHO', 'REVÉS']} onChange={noop} />
+    </>);
+    expect(hera['Cara hacia el interior (ventana)'].span).toBe(6);
+
+    const embudo = medir('EMBUDO', <>
+      <TextField label="OF" value="0230230" onChange={noop} />
+      <SegmentedField label="Forma del embudo" value="CÓNICO" options={['CÓNICO', 'RECTO']} onChange={noop} />
+      <NumberField label="Alto del embudo (cm)" value={145} onChange={noop} />
+      <NumberField label="Contorno de arriba (cm)" value={180} onChange={noop} />
+      <NumberField label="Contorno de abajo (cm)" value={110} onChange={noop} />
+      <NumberField label="Cierre (cm)" value={6} onChange={noop} />
+      <NumberField label="Cantidad" value={4} onChange={noop} />
+      <SelectField label="Remate de arriba" value="BASTILLA" options={['REFUERZO 10', 'BASTILLA']} onChange={noop} />
+      <NumberField label="Bastilla de arriba (cm)" value={4} onChange={noop} />
+      <SelectField label="Remate de abajo" value="BASTILLA" options={['REFUERZO 10', 'BASTILLA']} onChange={noop} />
+      <NumberField label="Bastilla de abajo (cm)" value={3} onChange={noop} />
+      <SelectField label="Sujeción del embudo" value="MORDAZA" options={['MORDAZA']} onChange={noop} />
+      <NumberField label="Ancho de cinta (mm)" value={45} onChange={noop} />
+      <NumberField label="Largo de cinta larga (cm)" value={80} onChange={noop} />
+      <NumberField label="Largo de cinta corta (cm)" value={40} onChange={noop} />
+    </>);
+    expect(embudo.Cantidad.span).toBe(3);
+    expect(embudo['Remate de abajo'].row).toBe(embudo['Bastilla de abajo (cm)'].row);
+    expect(embudo['Largo de cinta corta (cm)'].span).toBe(3);
+
+    const solapas = medir('SOLAPAS', <>
+      <SegmentedField label="Solapa A · cara velcro 2" value="SUAVE" options={['BRAVO', 'SUAVE']} onChange={noop} />
+      <SegmentedField label="Solapa A · lado velcro 2" value="POR DERECHO" options={['POR REVÉS', 'POR DERECHO']} onChange={noop} />
+      <SegmentedField label="Solapa A · color velcro 2" value="NEGRO" options={['BLANCO', 'NEGRO']} onChange={noop} />
+      <NumberField label="Solapa A · ancho velcro 2 (cm)" value={3} onChange={noop} />
+    </>);
+    expect(solapas['Solapa A · ancho velcro 2 (cm)'].span).toBe(4);
+    expect(solapas['Solapa A · ancho velcro 2 (cm)'].col).toBe(1);
+
+    const faldon = medir('FALDON LATERAL', <TextField label="OF" value="0230240" onChange={noop} />);
+    expect(faldon.OF.span).toBe(4);
   });
 });

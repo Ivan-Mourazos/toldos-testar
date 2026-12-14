@@ -20,6 +20,7 @@ export function StructureEditor({ awning, editor, armCount, onUpdate, onEditingC
   const [rows, setRows] = useState<StructureRow[]>([]);
   const [signature, setSignature] = useState('');
   const [searchRow, setSearchRow] = useState('');
+  const [cortesAbiertos, setCortesAbiertos] = useState<string[]>([]);
   const [error, setError] = useState('');
   const lastUnits = useRef(new Map<string, number>());
   useEffect(() => {
@@ -29,7 +30,7 @@ export function StructureEditor({ awning, editor, armCount, onUpdate, onEditingC
   }, [editing, onEditingChange]);
   const changedDuringEdit = editing && signature !== editor.signature;
   const updateRow = (id: string, patch: Partial<StructureRow>) => setRows((current) => current.map((row) => row.id === id ? { ...row, ...patch } : row));
-  const begin = () => { lastUnits.current = new Map(editor.rows.map((row) => [row.id, row.units])); setRows(structuredClone(editor.rows)); setSignature(editor.signature); setError(''); setEditing(true); };
+  const begin = () => { lastUnits.current = new Map(editor.rows.map((row) => [row.id, row.units])); setRows(structuredClone(editor.rows)); setCortesAbiertos([]); setSignature(editor.signature); setError(''); setEditing(true); };
   function save() {
     if (changedDuringEdit) { setError('El cálculo cambió mientras editabas. Cancela y vuelve a abrir el editor para revisarlo.'); return; }
     if (rows.some((row) => !row.name.trim() || !(row.units > 0) || !Number.isFinite(row.reservationQuantity) || row.reservationQuantity < 0 || (row.length !== null && (!Number.isFinite(row.length) || row.length < 0)))) {
@@ -59,11 +60,14 @@ export function StructureEditor({ awning, editor, armCount, onUpdate, onEditingC
       <p>Las unidades son piezas del despiece. «Reserva RPS» es la cantidad de almacén: puede ser distinta y no cambia al editar la longitud de corte. Para cambiar los brazos y recalcular sus piezas, usa el selector superior antes de editar las filas.</p>
       {error && <p role="alert" className="structure-editor-warning">{error}</p>}
       <div className="structure-edit-scroll"><table className="despiece-table structure-edit-table"><thead><tr><th>Nº</th><th>Pieza / artículo RPS</th><th>Unidades</th><th>Corte (cm)</th><th>Reserva RPS</th>{editor.stale && <th>Cálculo actual</th>}<th>Acciones</th></tr></thead>
-        <tbody>{rows.map((row) => { const original = editor.baseRows.find((item) => item.id === row.id); const changed = !original || ['name', 'reference', 'units', 'length', 'reservationQuantity'].some((key) => row[key as keyof StructureRow] !== original[key as keyof StructureRow]); return <tr key={row.id} className={changed ? 'structure-row-modified' : ''}>
-          <td>{row.kind === 'anchoring' ? 'Anclaje' : row.num}{changed && <small>Modificada</small>}</td>
+        <tbody>{rows.map((row) => { const original = editor.baseRows.find((item) => item.id === row.id); const changed = !original || ['name', 'reference', 'units', 'length', 'reservationQuantity'].some((key) => row[key as keyof StructureRow] !== original[key as keyof StructureRow]); const sinCorte = original?.length === null && row.length === null && !cortesAbiertos.includes(row.id); return <tr key={row.id} className={changed ? 'structure-row-modified' : ''}>
+          <td><span className="structure-row-num">{row.kind === 'anchoring' ? 'Anclaje' : row.num}</span>{changed && <small>Modificada</small>}</td>
           <td><input aria-label={'Descripción fila ' + row.num} value={row.name} onChange={(event) => updateRow(row.id, { name: event.target.value })} /><small>{row.reference || 'Sin referencia de reserva'}</small></td>
           <td><input aria-label={'Unidades fila ' + row.num} type="number" min="0.001" step="any" value={Number.isFinite(row.units) ? row.units : ''} disabled={awning.model === 'ANTICA' && original?.name === 'BRAZO ANTICA'} onChange={(event) => { const units = event.target.value === '' ? NaN : Number(event.target.value); const previous = lastUnits.current.get(row.id) ?? row.units; updateRow(row.id, { units, reservationQuantity: units > 0 && previous > 0 && row.reservationQuantity > 0 ? Math.round(row.reservationQuantity * units / previous * 1000000) / 1000000 : row.reservationQuantity }); if (units > 0 && Number.isFinite(units)) lastUnits.current.set(row.id, units); }} /></td>
-          <td><input aria-label={'Longitud fila ' + row.num} type="number" min="0" step="any" value={row.length ?? ''} onChange={(event) => updateRow(row.id, { length: event.target.value === '' ? null : Number(event.target.value) })} /></td>
+          <td>{sinCorte ? <button type="button" className="structure-no-cut" title="Indicar longitud de corte"
+            aria-label={`Sin corte en fila ${row.num}. Indicar longitud`}
+            onClick={() => setCortesAbiertos(ids => [...ids, row.id])}>—</button> : <input
+            autoFocus={cortesAbiertos.at(-1) === row.id} aria-label={'Longitud fila ' + row.num} type="number" min="0" step="any" value={row.length ?? ''} onChange={(event) => updateRow(row.id, { length: event.target.value === '' ? null : Number(event.target.value) })} />}</td>
           <td><input aria-label={'Reserva fila ' + row.num} type="number" min="0" step="any" value={Number.isFinite(row.reservationQuantity) ? row.reservationQuantity : ''} onChange={(event) => updateRow(row.id, { reservationQuantity: event.target.value === '' ? NaN : Number(event.target.value) })} /><small>{row.unitCode || (row.reservationQuantity === 0 ? 'Sin reserva' : 'Almacén')}</small></td>
           {editor.stale && <td>{original ? <>{original.name}<br />{original.reference || 'Sin referencia'}<br />{formatDecimal(original.units)} un. · corte {formatDecimal(original.length)} · reserva {formatDecimal(original.reservationQuantity)}</> : 'No existe en el cálculo actual'}</td>}
           <td><div className="structure-row-actions"><button type="button" aria-label={'Buscar o sustituir artículo RPS de la fila ' + row.num} title="Buscar o sustituir en RPS" onClick={() => setSearchRow(row.id)}><Search aria-hidden="true" /></button><button type="button" aria-label={'Eliminar fila ' + row.num} title="Eliminar pieza" onClick={() => setRows((current) => current.filter((item) => item.id !== row.id))}><Trash2 aria-hidden="true" /></button></div></td>

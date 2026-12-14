@@ -1,52 +1,65 @@
-/* Cotas a dos columnas y una zona por cada remate. */
+/* Ficha de faldón: medias filas alineadas con subgrid y una zona interna por remate. */
 .faldon-ficha {
   display: grid;
-  gap: var(--sp-3);
+  gap: 12px;
 }
 .faldon-medidas {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sp-2);
-  align-items: end;
+  gap: 8px;
 }
-.faldon-grupo, .faldon-remate {
-  min-inline-size: 0;
+@supports (grid-template-rows: subgrid) {
+  .faldon-medidas > [data-faldon-campo],
+  .faldon-medidas > [data-faldon-campo] > .form-campo {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    align-items: start;
+    min-width: 0;
+    row-gap: 3px;
+  }
+  .faldon-medidas > [data-faldon-campo] > .form-campo > span:first-child {
+    align-self: end;
+    overflow-wrap: anywhere;
+  }
+}
+.faldon-bloque {
   display: grid;
-  gap: var(--sp-2);
+  gap: 8px;
+  min-inline-size: 0;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  padding: 10px 0 0;
 }
-.faldon-grupo h3 { margin: 0; }
-.faldon-remate { padding: var(--sp-3); }
+.faldon-bloque legend {
+  margin-block-end: 2px;
+  padding: 0;
+}
 .faldon-mano {
   display: flex;
   align-items: end;
   justify-content: space-between;
-  gap: var(--sp-2);
+  gap: 8px;
 }
-.faldon-opciones-mano {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  min-block-size: var(--sp-8);
+.faldon-mano-campo {
+  width: min(180px, 100%);
 }
-.awning-column .faldon-opciones-mano label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
+.faldon-encuentro,
+.faldon-cara {
+  max-width: calc((100% - 8px) / 2);
 }
-.faldon-opciones-mano input { accent-color: var(--color-brand-400); }
-.awning-column .faldon-ficha :is(input[type="number"], .select-control, .segmented-control) {
-  block-size: var(--sp-8);
-  min-block-size: var(--sp-8);
+.faldon-remate {
+  display: grid;
+  gap: 8px;
 }
-.awning-column .faldon-ficha .segmented-option { min-block-size: 0; }
 .faldon-aviso {
-  margin: 0;
+  margin: 4px 0 0;
   color: var(--text-muted);
   font-size: 12px;
 }
 .faldon-copiar {
-  min-block-size: var(--sp-8);
-  padding: 0;
+  padding: 5px 0;
   border: 0;
   background: transparent;
   color: var(--text);

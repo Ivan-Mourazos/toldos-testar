@@ -849,3 +849,93 @@ html:root .app-shell .cabecera-buscador-campo input:placeholder-shown { text-ove
   line-height: 1rem;
   white-space: nowrap;
 }
+
+/* Rótulos, ayudas y grupos de formulario. */
+:is(.app-shell, dialog) :is(.field, .rem-campo, .puerta-campo, .form-campo, .dato-calculado) > span:first-child,
+:is(.app-shell, dialog) label:has(> :is(input:not([type="checkbox"], [type="radio"]), select, textarea)) > span:first-child {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+:is(.app-shell, dialog) :is(.field-hint, .form-ayuda) { font-size: 11px; }
+
+.form-campo { display: grid; gap: 3px; min-inline-size: 0; }
+
+.form-rejilla {
+  display: grid;
+  align-items: start;
+  gap: 6px;
+}
+
+/* Cada celda comparte tres pistas con sus vecinas: rótulo, control y ayudas. */
+@supports (grid-template-rows: subgrid) {
+  :is(.form-rejilla, .rem-rejilla, .rem-fila, .rem-banda) > :is(.form-campo, .rem-campo, .field, .dato-calculado) {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    align-items: start;
+    min-width: 0;
+    row-gap: 3px;
+  }
+
+  :is(.form-rejilla, .rem-rejilla, .rem-fila, .rem-banda) > :is(.form-campo, .rem-campo, .field, .dato-calculado) > span:first-child {
+    align-self: end;
+    overflow-wrap: anywhere;
+  }
+}
+
+:is(.app-shell, dialog) :is(.form-seccion-titulo, .awning-form-section-title, .awning-edit-group-title, .read-group-title, fieldset > legend) {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.35;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+:is(.form-seccion-titulo, .awning-edit-group-title, .read-group-title) { margin: 0 0 4px; }
+
+:is(.awning-edit-group-title, .read-group-title) {
+  grid-column: 1 / -1;
+}
+
+:is(.awning-edit-group-title, .read-group-title):not(:first-of-type) {
+  border-top: 1px solid var(--border);
+  margin-top: 6px;
+  padding-top: 8px;
+}
+
+:is(.app-shell, dialog) .zona-interna {
+  min-inline-size: 0;
+  padding: 12px;
+  background: var(--hero-zona, var(--zone));
+  border: 0;
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+
+.dato-calculado {
+  display: grid;
+  gap: 3px;
+  min-inline-size: 0;
+}
+
+.dato-calculado > output {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--control-height);
+  padding-inline: 10px 4px;
+  border-inline-start: 2px solid var(--border-strong);
+  color: var(--text);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.dato-calculado > small {
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.35;
+}

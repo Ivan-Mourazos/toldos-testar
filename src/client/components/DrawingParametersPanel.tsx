@@ -7,6 +7,7 @@ import {
 import { controlLabel } from './controlLabels';
 import { LoQueSaleHoy } from './LoQueSaleHoy';
 import { SegmentedField } from './SegmentedField';
+import { SelectField } from './SelectField';
 
 type ConditionOption = { field: DrawingConditionField; label: string; values: string[] };
 const USES = { manual: 'Solo a mano', auto: 'Automático cuando…' } as const;
@@ -179,9 +180,10 @@ function DrawingRuleCard({ model, conditionOptions, variant, index, canMoveDown,
       <input ref={input} hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void importImage(file); }} />
     </div>
     <div className="drawing-rule-content">
-      <div className="drawing-rule-title">
-        <label>Nombre del dibujo<input value={variant.name} onChange={(event) => onChange({ name: event.target.value })} /></label>
-        <label className="drawing-enabled" title="Si lo desactivas, se guarda pero no sale en ningún PDF ni en la tarjeta"><input type="checkbox" checked={variant.enabled} onChange={(event) => onChange({ enabled: event.target.checked })} />Se usa</label>
+      <div className="drawing-rule-title form-rejilla">
+        <label className="form-campo"><span>Nombre del dibujo</span><input value={variant.name} onChange={(event) => onChange({ name: event.target.value })} /></label>
+        <SegmentedField label="Se usa" value={variant.enabled ? 'SÍ' : 'NO'} options={['NO', 'SÍ']}
+          onChange={(value) => onChange({ enabled: value === 'SÍ' })} />
         <button className="icon-button danger" type="button" aria-label={`Eliminar ${variant.name}`} onClick={onDelete}><Trash2 aria-hidden="true" /></button>
       </div>
       <div className="drawing-usage">
@@ -224,19 +226,22 @@ function ConditionRow({ model, options, condition, onChange, onRemove }: {
   const review = drawingConditionNeedsReview(model, condition);
   const shown = drawingConditionShownValue(model, condition);
   const label = drawingConditionLabels[condition.field as keyof typeof drawingConditionLabels] ?? condition.field;
-  return <div className={`drawing-condition${review ? ' needs-review' : ''}`}>
-    <select aria-label="Campo de la condición" value={condition.field} onChange={(event) => {
-      const field = event.target.value as DrawingConditionField;
-      onChange({ field, value: options.find((item) => item.field === field)?.values[0] ?? '' });
-    }}>
-      {options.map((item) => <option key={item.field} value={item.field}>{item.label}</option>)}
-      {!option && <option value={condition.field}>{label} (revisar)</option>}
-    </select>
-    <span>=</span>
-    <select aria-label={`Valor de ${label}`} value={shown} onChange={(event) => onChange({ field: condition.field, value: event.target.value })}>
-      {(option?.values ?? []).map((value) => <option key={value} value={value}>{controlLabel(drawingConditionValueLabel(value))}</option>)}
-      {review && <option value={shown}>{shown || 'Sin valor'} (revisar)</option>}
-    </select>
+  const campos = options.map((item) => item.field as string);
+  if (!option) campos.push(condition.field);
+  const valores = [...(option?.values ?? [])];
+  if (review && !valores.includes(shown)) valores.push(shown);
+  const valorAnterior = `${shown || 'Sin valor'} (revisar)`;
+  return <div className="drawing-condition form-rejilla">
+    <SelectField label="Campo de la condición" value={condition.field} options={campos}
+      optionLabel={(field) => options.find((item) => item.field === field)?.label ?? `${label} (revisar)`}
+      onChange={(value) => {
+        const field = value as DrawingConditionField;
+        onChange({ field, value: options.find((item) => item.field === field)?.values[0] ?? '' });
+      }} />
+    <SelectField label={`Valor de ${label}`} value={shown} options={valores} missing={review}
+      placeholder={review ? valorAnterior : undefined}
+      optionLabel={(value) => review && value === shown ? valorAnterior : controlLabel(drawingConditionValueLabel(value))}
+      onChange={(value) => onChange({ field: condition.field, value })} />
     <button className="icon-button" type="button" aria-label="Quitar condición" onClick={onRemove}><Trash2 aria-hidden="true" /></button>
     {review && <small className="drawing-condition-review" role="note"><AlertTriangle aria-hidden="true" />Revisar: «{shown || 'sin valor'}» no es un valor de {label} en este modelo. Elige uno de la lista.</small>}
   </div>;

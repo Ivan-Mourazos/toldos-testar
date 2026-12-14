@@ -44,7 +44,7 @@ export function FormularioGanado({ input, materiales, errores = {}, metrosTela =
         <CampoNum name="cantidad" error={errores.cantidad} label="Cantidad" value={input.cantidad} onChange={(v) => set('cantidad', v)} />
       </PasoFormulario>
 
-      <PasoFormulario numero={1} titulo="Modelo" columnas={4}>
+      <PasoFormulario titulo="Modelo" columnas={4}>
         <CampoSelect name="ganado" span={4} label="Modelo de la plantilla" value={input.ganado} opciones={MODELOS}
           sinElegir="Elige el modelo" error={errores.ganado} onChange={elegirModelo} />
         {ficha && <p className="gan-dibujo-nota rem-span-4">{ficha.fuente}</p>}
@@ -55,7 +55,7 @@ export function FormularioGanado({ input, materiales, errores = {}, metrosTela =
         onChange({ ...input, medidasCal: m, ancho: m.ancho, largo: q > 0 ? Math.round((m.recto + Math.sqrt(q)) * 10) / 10 : m.recto });
       }} />}
 
-      <PasoFormulario numero={2} titulo="Material y comprobación" columnas={4}>
+      <PasoFormulario titulo="Material y comprobación" columnas={4}>
         <CampoMaterial span={4} value={input.material} opciones={materiales} error={errores.material}
           metrosTela={metrosTela} ofsPedido={ofsPedido} onChange={(v) => set('material', v)} />
         {/* Iván, 23/10/2026: hay remolques que llegaron con los arcos distintos; se comprueban antes de cortar. */}
@@ -64,11 +64,9 @@ export function FormularioGanado({ input, materiales, errores = {}, metrosTela =
         {!input.arcosComprobados && <p className="gan-aviso rem-span-4" role="note">Comprueba los arcos del remolque antes de cortar.</p>}
       </PasoFormulario>
 
-      <PasoFormulario numero={3} titulo="Observaciones" columnas={4}>
-        <div className="rem-span-4">
-          <ObservationLines label="Observaciones" value={input.observaciones} onChange={(v) => set('observaciones', v)} ajustarTexto />
-        </div>
-      </PasoFormulario>
+      <section className="rem-paso">
+        <ObservationLines label="Observaciones" value={input.observaciones} onChange={(v) => set('observaciones', v)} ajustarTexto />
+      </section>
     </div>
   );
 }

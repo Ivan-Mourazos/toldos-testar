@@ -6,6 +6,8 @@ import { OrderIdentity } from './OrderIdentity';
 import { FabricCombobox } from './FabricCombobox';
 import { ObservationLines } from './ObservationLines';
 import { ReadModeContext } from './ReadMode';
+import { DatoFijo } from './DatoFijo';
+import { SegmentedField } from './SegmentedField';
 import { fabricSelectionLabel } from '../../domain/fabricCatalog.js';
 import { FabricStockLine } from './FabricStockLine';
 
@@ -57,24 +59,18 @@ export function OrderHeader(props: Props) {
         <h3>Tela</h3>
         <div className="order-material-clusters">
           <section className="order-material-cluster order-fabric-cluster">
-            <div className={`order-fabric-row${props.sameFabric ? '' : ' is-per-awning'}`}>
+            <div className="form-rejilla order-fabric-row">
               {/* Con «Por toldo» la tela común no es la del pedido: enseñarla en gris hacía
                   creer que había una elegida (F4). */}
               {props.sameFabric
                 ? <FabricCombobox label="Referencia" value={props.fabric} onlyPvc={props.onlyPvc} onChange={(v) => props.set({ fabric: v })} />
-                : <div className="field order-fabric-per-awning-field"><span>Referencia</span><p className="order-fabric-per-awning-value">Tela por {props.elemento ?? 'toldo'} · se elige en cada tarjeta</p></div>}
-              {/* En lectura no se puede cambiar: el interruptor sobra y solo se indica si
-                  cada toldo lleva su propia tela. */}
-              {props.readOnly
-                ? !props.sameFabric && <span className="order-fabric-per-awning-note">Tela por {props.elemento ?? 'toldo'}</span>
-                : <label className="order-fabric-per-awning">
-                  <input
-                    type="checkbox"
-                    checked={!props.sameFabric}
-                    onChange={(event) => props.set({ sameFabric: !event.target.checked })}
-                  />
-                  <span>Por {props.elemento ?? 'toldo'}</span>
-                </label>}
+                : <DatoFijo label="Referencia" value={`Tela por ${props.elemento ?? 'toldo'} · se elige en cada tarjeta`} />}
+              <SegmentedField
+                label={`Por ${props.elemento ?? 'toldo'}`}
+                value={props.sameFabric ? 'NO' : 'SÍ'}
+                options={['NO', 'SÍ']}
+                onChange={(value) => props.set({ sameFabric: value !== 'SÍ' })}
+              />
             </div>
             {props.sameFabric && !props.readOnly && props.fabric && <div className="order-fabric-common-meta">
               <FabricStockLine selection={props.fabric} neededMl={props.fabricNeedMl} ofs={props.ofsPedido} />

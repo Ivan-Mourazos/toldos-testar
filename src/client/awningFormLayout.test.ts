@@ -34,6 +34,29 @@ describe('filas de las tarjetas de toldo', () => {
     expect(repartirFilas([3, 6, 3, 3], [false, false, true, false])).toEqual([3, 9, 3, 9]);
   });
 
+  it('no estira el último campo si lleva tope y deja columnas vacías a la derecha', () => {
+    // Galicia (Tela sin bamba): Bamba (3) + Ajuste (3) + Rotulación tela No·Sí (3, tope 3)
+    expect(repartirFilas([3, 3, 3], [], [3, 3, 3])).toEqual([3, 3, 3]);
+    // Hera (Tela): Ajuste (3) + Empate (6, tope 9) / Cara hacia el interior (6, tope 6)
+    expect(repartirFilas([3, 6, 6], [], [3, 9, 6])).toEqual([3, 9, 6]);
+    // Embudo (Medidas): OF, Forma, Alto, Contorno arriba / Contorno abajo, Cierre, Cantidad (tope 3)
+    expect(repartirFilas([3, 3, 3, 3, 3, 3, 3], [], [4, 6, 3, 3, 3, 3, 3])).toEqual([3, 3, 3, 3, 3, 3, 3]);
+    // Embudo (Tela): Remate arriba + Bastilla arriba / Remate abajo + Bastilla abajo / Sujeción + cintas
+    expect(repartirFilas(
+      [6, 4, 6, 4, 3, 3, 3, 3],
+      [false, false, true, false, true, false, false, false],
+      [6, 4, 6, 4, 6, 3, 3, 3]
+    )).toEqual([6, 4, 6, 4, 3, 3, 3, 3]);
+    // Solapas (velcro 2): cara/lado/color (4+4+4) / ancho velcro 2 (4, tope 4, sin estirarse a 12)
+    expect(repartirFilas(
+      [4, 4, 4, 4],
+      [true, false, false, true],
+      [6, 6, 6, 4]
+    )).toEqual([4, 4, 4, 4]);
+    // OF sola (p. ej. Faldón): no ocupa las 12 columnas
+    expect(repartirFilas([3], [], [4])).toEqual([4]);
+  });
+
   it('conserva todos los campos, sus mínimos y filas completas en cualquier combinación', () => {
     for (let caso = 0; caso < 512; caso++) {
       const anchos = Array.from({ length: caso % 9 }, (_, i) => [2, 3, 4, 6, 12][(caso >> i) % 5]);

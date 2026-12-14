@@ -6,7 +6,8 @@ import { plano, sobreCara, v3, type Pieza } from './piezas';
 
 // Cierres de las esquinas como los hace el taller (docs/remolques/cierres-y-acabados.md):
 // la oreja o solapa del paño dobla sobre el lateral y encima va el velcro o los puentes con su
-// cincha; la cremallera va en el paño de delante o de atrás, cerca de la esquina; con goma, de los ollaos de la oreja bajan gomas en diagonal, cruzando
+// cincha (en los puentes Esva es la solapa del lateral la que dobla sobre el paño, y los puentes
+// van en el paño); la cremallera va en el paño de delante o de atrás, cerca de la esquina; con goma, de los ollaos de la oreja bajan gomas en diagonal, cruzando
 // la esquina, a ganchos del cajón en la cara del paño; con ganchos corazón, dos filas de ganchos a
 // un lado y otro del borde de la oreja y un cordón blanco en zigzag entre ellos, anudado abajo.
 
@@ -26,10 +27,12 @@ const DIENTE = { ancho: 0.7, alto: 0.6, paso: 1.5, grueso: 0.25 };
 /** El cursor, un poco más ancho que la banda, y la lengüeta que cuelga de él. */
 const CURSOR = { ancho: 4.2, alto: 3.6, grueso: 0.8 };
 const LENGUETA_CREMALLERA = { ancho: 2.4, alto: 6.5, grueso: 0.4 };
-/** Los puentes van a esta distancia del borde de la solapa. */
+/** Esva: cm de la arista al centro del puente. Confirmado por Iván el 14/12/2026. */
+const PUENTE_ESVA_A_ESQUINA = 4;
+const RADIO_HUECO_PUENTE = 3.8;
+/** Laterales e Hijos de Pedro López: distancia al borde libre de la solapa. */
 const PUENTE_EN_SOLAPA = 4;
 const ANCHO_CINCHA = 2.5;
-const CINCHA_SUELTA = 12;
 /** Hebilla de la correa, en el lateral (cm), y lo que sobra de cinta pasada la hebilla. */
 const HEBILLA = { ancho: 3, alto: 3.6 };
 const CORREA_SOBRANTE = 4;
@@ -68,9 +71,12 @@ export function piezasCierres(cierres: CierreEsquina[]): CierresEnMallas {
   for (const c of cierres) {
     if (c.tipo === 'NO') continue;
     const base = v3(c.base);
-    const hacia = v3(c.haciaLateral);
-    const normal = v3(c.normal);
-    /** Punto sobre el lateral: `a` cm desde la esquina, a `y` de alto y `fuera` cm hacia fuera. */
+    // La solapa va sobre el lateral, alejándose del paño; o, con la solapa en el paño (puentes
+    // Esva), sobre el paño de la esquina hacia el centro, y su cara mira hacia delante o atrás.
+    const enPano = c.solapaEn === 'pano';
+    const hacia = enPano ? v3(c.normal).negate() : v3(c.haciaLateral);
+    const normal = enPano ? v3(c.haciaLateral).negate() : v3(c.normal);
+    /** Punto sobre la cara de la solapa: `a` cm desde la esquina, a `y` de alto y `fuera` cm hacia fuera. */
     const punto = (a: number, y: number, fuera: number) =>
       base.clone().addScaledVector(hacia, a).add(new THREE.Vector3(0, y, 0)).addScaledVector(normal, fuera);
     const colocar = (geometria: THREE.BufferGeometry, centro: THREE.Vector3, material: Pieza['material']) => {
@@ -163,6 +169,30 @@ export function piezasCierres(cierres: CierreEsquina[]): CierresEnMallas {
       }
     }
 
+    if (c.tipo === 'PUENTES' && c.puentesConOllao) {
+      // Esva se mide desde la esquina y los laterales desde el borde libre.
+      const a = enPano ? Math.min(PUENTE_ESVA_A_ESQUINA, c.oreja / 2) : desdeBorde(PUENTE_EN_SOLAPA);
+      // Agrandamos el hueco y el arco para que se lean en la hoja, sin salir de la solapa.
+      const escala = Math.min(1, Math.min(a, c.oreja - a) / RADIO_HUECO_PUENTE);
+      for (const y of c.alturas) {
+        const hueco = new THREE.CircleGeometry(RADIO_HUECO_PUENTE, 24).scale(escala, 1.15, 1);
+        colocar(hueco, punto(a, y, 0.45), 'oscuro');
+        // Las patas salen del ollao a ambos lados de la cinta y el travesaño pasa por encima.
+        const arco = unir([
+          new THREE.BoxGeometry(6, 1.8, 0.6).translate(0, 0, 1.2),
+          ...[-2.6, 2.6].map((x) => new THREE.BoxGeometry(0.8, 1.8, 1).translate(x, 0, 0.5)),
+        ]).scale(escala, 1, 1);
+        colocar(arco, punto(a, y, 0.45), 'chapa');
+      }
+      // El borde oscuro separa la cinta clara de la lona gris al imprimir.
+      // De abajo a arriba de la pared: la cinta no baja más que la lona (Iván, 14/12/2026).
+      const largo = c.alto;
+      const centro = c.alto / 2;
+      colocar(plano((ANCHO_CINCHA + 1.4) * escala, largo), punto(a, centro, 0.6), 'oscuro');
+      colocar(plano(ANCHO_CINCHA * escala, largo), punto(a, centro, 0.7), 'cincha');
+      continue;
+    }
+
     if (c.tipo === 'PUENTES') {
       const a = desdeBorde(PUENTE_EN_SOLAPA);
       for (const y of c.alturas) {
@@ -170,8 +200,9 @@ export function piezasCierres(cierres: CierreEsquina[]): CierresEnMallas {
         colocar(placa, punto(a, y, 0.5), 'herraje');
         colocar(new THREE.BoxGeometry(3.2, 1.2, 0.5), punto(a, y, 0.9), 'herraje');
       }
-      // La cincha sube por los puentes y abajo queda suelta para abrochar.
-      colocar(plano(ANCHO_CINCHA, c.alto + CINCHA_SUELTA), punto(a, (c.alto - CINCHA_SUELTA) / 2, 1.3), 'cincha');
+      // La cincha sube por los puentes, de abajo a arriba de la pared: no baja más que la lona
+      // (Iván, 14/12/2026).
+      colocar(plano(ANCHO_CINCHA, c.alto), punto(a, c.alto / 2, 1.3), 'cincha');
     }
   }
   return r;

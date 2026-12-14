@@ -4,9 +4,33 @@ import { READ_GROUPS, readGroupOf } from '../readGroups';
 import type { ReadGroupId } from '../readGroups';
 import { repartirFilas } from '../awningFormLayout';
 import { IrisSquaringDiagram } from './IrisSquaringDiagram';
+import { DatoFijo } from './DatoFijo';
+import { NumberField } from './NumberField';
+import { SegmentedField } from './SegmentedField';
+import { SelectField } from './SelectField';
+import { controlLabel } from './controlLabels';
 
-type Item = { key: string; node: React.ReactNode; label: string; group: ReadGroupId; minimum: number; after?: string; start?: boolean };
-type NodeProps = { children?: React.ReactNode; label?: string; className?: string; role?: string; part?: string; 'aria-label'?: string; 'data-form-group'?: ReadGroupId };
+type Item = { key: string; node: React.ReactNode; label: string; group: ReadGroupId; minimum: number; maximum?: number; after?: string; start?: boolean };
+type NodeProps = { children?: React.ReactNode; label?: string; options?: string[]; className?: string; role?: string; part?: string; 'aria-label'?: string; 'data-form-group'?: ReadGroupId };
+
+function esSiNo(options?: string[]) {
+  if (!options || options.length !== 2) return false;
+  const labels = options.map(controlLabel);
+  return labels.includes('No') && labels.includes('Sí');
+}
+
+function topeDeCampo(node: React.ReactElement<NodeProps>, label: string, minimum: number): number {
+  if (label === 'OF') return Math.max(minimum, 4);
+  if (node.type === NumberField || node.type === DatoFijo) return minimum;
+  if (node.type === SegmentedField) {
+    const options = node.props.options;
+    if (!options || options.length <= 1 || esSiNo(options)) return Math.max(minimum, 3);
+    if (options.length === 2) return Math.max(minimum, 6);
+    return Math.max(minimum, 9);
+  }
+  if (node.type === SelectField && label !== 'Dibujo de confección') return Math.max(minimum, 6);
+  return 12;
+}
 
 const orden = [
   'OF', 'Frente', 'Frente de tela', 'Salida', 'Caída', 'Salida brazo', 'Caída de tela', 'Alto terminado (cm)', 'Bamba (cm)',
@@ -36,7 +60,8 @@ function prioridad(label: string, model: string) {
   if (model === 'EMBUDO') {
     const embudo = ['OF', 'Forma del embudo', 'Alto del embudo (cm)', 'Contorno (cm)', 'Contorno de arriba (cm)',
       'Contorno de abajo (cm)', 'Cierre (cm)', 'Cantidad', 'Tela', 'Remate de arriba', 'Bastilla de arriba (cm)',
-      'Remate de abajo', 'Bastilla de abajo (cm)', 'Sujeción del embudo', 'Ancho de cinta (mm)', 'Largo de cinta (cm)'];
+      'Remate de abajo', 'Bastilla de abajo (cm)', 'Sujeción del embudo', 'Ancho de cinta (mm)',
+      'Largo de cinta (cm)', 'Largo de cinta larga (cm)', 'Largo de cinta corta (cm)'];
     if (embudo.includes(label)) return embudo.indexOf(label) - 100;
   }
   if (model === 'CAMBIO ANTICA' && label === 'Configuración Antica') return -1;
@@ -143,6 +168,10 @@ export function AwningFormBody({ reading, awning, children }: { reading: boolean
       if (item.label === 'Remate') item.minimum = 3;
       if (item.label === 'Dibujo de confección' && items.some(field => field.label === 'Color remate')) item.minimum = 3;
     }
+    if (awning.model === 'EMBUDO') {
+      if (item.label === 'Remate de arriba' || item.label === 'Remate de abajo') { item.minimum = 6; item.maximum = 6; }
+      if (item.label === 'Remate de abajo' || item.label === 'Sujeción del embudo') item.start = true;
+    }
     // Las tres bastillas son medidas del mismo bloque y caben en tercios.
     if (item.label.startsWith('Bastilla ')) item.minimum = 4;
     if (['Cara del velcro', 'Lado del velcro', 'Color del velcro'].includes(item.label)) item.minimum = 4;
@@ -155,11 +184,14 @@ export function AwningFormBody({ reading, awning, children }: { reading: boolean
     if (/^Solapa [A-Z0-9]+ · ancho \(cm\)$/.test(item.label)) item.minimum = 4;
     if (/^Solapa [A-Z0-9]+ · ancho punta 1/.test(item.label)) { item.start = true; item.minimum = 6; }
     if (/^Solapa [A-Z0-9]+ · ancho punta 2/.test(item.label)) item.minimum = 6;
-    if (/^Solapa [A-Z0-9]+ · cara velcro/.test(item.label)) { item.start = true; item.minimum = 4; }
-    if (/^Solapa [A-Z0-9]+ · lado velcro/.test(item.label)) item.minimum = 4;
-    if (/^Solapa [A-Z0-9]+ · color velcro/.test(item.label)) item.minimum = 4;
-    if (/^Solapa [A-Z0-9]+ · ancho velcro/.test(item.label)) { item.start = true; item.minimum = 4; }
-    if (/^Solapa [A-Z0-9]+ · segundo lado largo$/.test(item.label)) item.minimum = 8;
+    if (/^Solapa [A-Z0-9]+ · cara velcro( 2)?$/.test(item.label)) { item.start = true; item.minimum = 4; item.maximum = 4; }
+    if (/^Solapa [A-Z0-9]+ · lado velcro( 2)?$/.test(item.label)) { item.minimum = 4; item.maximum = 4; }
+    if (/^Solapa [A-Z0-9]+ · color velcro( 2)?$/.test(item.label)) { item.minimum = 4; item.maximum = 4; }
+    if (/^Solapa [A-Z0-9]+ · ancho velcro( 2)? \(cm\)$/.test(item.label)) { item.start = true; item.minimum = 4; item.maximum = 4; }
+    if (/^Solapa [A-Z0-9]+ · segundo lado largo$/.test(item.label)) { item.minimum = 4; item.maximum = 8; }
+    if (item.maximum === undefined && isValidElement<NodeProps>(item.node) && item.label) {
+      item.maximum = topeDeCampo(item.node, item.label, item.minimum);
+    }
   }
 
   // Al editar se leen tres bloques; los controles conservan sus claves y su padre.
@@ -197,7 +229,11 @@ export function AwningFormBody({ reading, awning, children }: { reading: boolean
     // croquis, los avisos y las notas, a todo lo ancho.
     const spans = reading
       ? group.fields.map(item => (item.label && group.id !== 'pie' ? 6 : 12))
-      : repartirFilas(group.fields.map(item => item.minimum), group.fields.map(item => !!item.start));
+      : repartirFilas(
+        group.fields.map(item => item.minimum),
+        group.fields.map(item => !!item.start),
+        group.fields.map(item => item.maximum ?? 12)
+      );
     let columna = 1;
     let avisos: Item[] = [];
     const cerrarFila = () => {
@@ -213,9 +249,8 @@ export function AwningFormBody({ reading, awning, children }: { reading: boolean
       celdas.push(<h5 className={reading ? 'read-group-title' : 'awning-edit-group-title'} data-group={group.id} key={`titulo-${group.id}`} style={{ gridColumn: '1 / -1', gridRow: fila++ }}>{group.title}</h5>);
     }
     group.fields.forEach((item, index) => {
-      // Lo que no cabe en lo que queda de fila empieza la siguiente (en edición nunca pasa:
-      // repartirFilas ya llena cada fila).
-      if (columna > 1 && columna + spans[index] > 13) cerrarFila();
+      // Lo que pide fila nueva o no cabe en lo que queda empieza la siguiente.
+      if (columna > 1 && ((!reading && item.start) || columna + spans[index] > 13)) cerrarFila();
       celdas.push(<div className={`awning-cell${group.id === 'pie' ? ' awning-form-footnotes' : ''}`} data-field={item.label || undefined} data-logical-group={item.group} key={item.key} style={{ gridColumn: `${columna} / span ${spans[index]}`, gridRow: `${fila} / span 2` }}>{item.node}</div>);
       avisos.push(...items.filter(aviso => aviso.after === item.label));
       columna += spans[index];

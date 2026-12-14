@@ -17,6 +17,7 @@ import { avanzarConIntro } from '../avanzarConIntro';
 import { isConfiguredCurtain } from '../../domain/curtainConfiguration.js';
 import { SelectField } from './SelectField';
 import { lacadoLabel } from '../../domain/lacados.js';
+import { DatoFijo } from './DatoFijo';
 import { SegmentedField } from './SegmentedField';
 import { FabricCombobox } from './FabricCombobox';
 import { FabricStockLine } from './FabricStockLine';
@@ -370,6 +371,7 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
     });
   }
 
+  const opcionesBrazos = fields.galicia ? fields.armOptions : awning.armConfiguration === 'CROSSED' ? [2] : [2, 3];
   return (
     <fieldset
       className={`awning-column panel${fabricOnly ? ' fabric-only-column' : ''}${readOnly ? ' is-readonly' : ''}`}
@@ -391,8 +393,8 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
           </span>
           {!readOnly && onChangeModel
             ? (
-              <button type="button" className="awning-model-title awning-model-change" title="Cambiar el modelo: sigue en el mismo puesto" aria-label={`Cambiar el modelo del ${fabricOnly ? 'trabajo' : 'toldo'} ${letraToldo(awning, index)}: ${controlLabel(awning.model)}`} onClick={() => onChangeModel(awning.id)}>
-                {controlLabel(awning.model)}<ChevronDown aria-hidden="true" />
+              <button type="button" className="awning-model-title awning-model-change" title={`${controlLabel(awning.model)}: cambiar el modelo, sigue en el mismo puesto`} aria-label={`Cambiar el modelo del ${fabricOnly ? 'trabajo' : 'toldo'} ${letraToldo(awning, index)}: ${controlLabel(awning.model)}`} onClick={() => onChangeModel(awning.id)}>
+                <span>{controlLabel(awning.model)}</span><ChevronDown aria-hidden="true" />
               </button>
             )
             : <strong className="awning-model-title">{controlLabel(awning.model)}</strong>}
@@ -554,7 +556,7 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
               <SegmentedField
                 label="Hueco escuadrado"
                 value={awning.irisAssumeSquare ? 'SÍ' : 'NO'}
-                options={['SÍ', 'NO']}
+                options={['NO', 'SÍ']}
                 onChange={(value) => update({ irisAssumeSquare: value === 'SÍ' })}
               />
               {/* El dibujo y su leyenda siguen a las medidas del hueco. */}
@@ -594,7 +596,7 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
               <SegmentedField
                 label="Secur Wind Block"
                 value={awning.irisWindBlock ? 'SÍ' : 'NO'}
-                options={['SÍ', 'NO']}
+                options={['NO', 'SÍ']}
                 onChange={(value) => update({ irisWindBlock: value === 'SÍ' })}
               />
               {/* Iván, 07/10/2026 (AR2604748): el telón también puede ser todo de cristal. */}
@@ -703,7 +705,7 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
           )}
           {/* En PVC y Soltis van al corte; en acrílico, sin corte, van indicadas en el dibujo (Iván, 20/11/2026). */}
           {standaloneValance && (
-            <BastillasBambalinaFields value={awning.bambaBastillas} onda={Boolean(formaBambalina(awning.valanceCurve))} onChange={(bambaBastillas) => update({ bambaBastillas })} />
+            <BastillasBambalinaFields data-form-group="tela" value={awning.bambaBastillas} onda={Boolean(formaBambalina(awning.valanceCurve))} onChange={(bambaBastillas) => update({ bambaBastillas })} />
           )}
           {fields.implemented && supportsFabricDropAdjustment(awning.model) && (
             <div className="fabric-drop-adjust awning-wide-field">
@@ -758,12 +760,14 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
                 {awning.armConfiguration === 'CROSSED' && <p className="awning-note">Brazos cruzados: dos brazos, kit en el soporte izquierdo, inclinación máxima 30°. Kit inferior para Evo 80.</p>}
                 {awning.armConfiguration === 'CROSSED' && <SelectField label="Terminales · confirmar con taller" value={awning.crossedAdditionalTerminals === true ? 'JUEGO ADICIONAL' : awning.crossedAdditionalTerminals === false ? 'SOLO LOS DEL KIT' : ''} options={['SOLO LOS DEL KIT', 'JUEGO ADICIONAL']} placeholder="Pendiente de confirmar…" onChange={(value) => update({ crossedAdditionalTerminals: value === 'JUEGO ADICIONAL' ? true : value === 'SOLO LOS DEL KIT' ? false : null })} />}
               </>}
-              <SegmentedField
-                label="Nº de brazos"
-                value={fields.arzua ? '2' : awning.armCount == null ? '' : String(awning.armCount)}
-                options={(fields.galicia ? fields.armOptions : awning.armConfiguration === 'CROSSED' ? [2] : [2, 3]).map(String)}
-                onChange={fields.galicia ? (value) => update({ armCount: Number(value) }) : chooseArms}
-              />
+              {opcionesBrazos.length === 1
+                ? <DatoFijo label="Nº de brazos" value={String(opcionesBrazos[0])} />
+                : <SegmentedField
+                    label="Nº de brazos"
+                    value={fields.arzua ? '2' : awning.armCount == null ? '' : String(awning.armCount)}
+                    options={opcionesBrazos.map(String)}
+                    onChange={fields.galicia ? (value) => update({ armCount: Number(value) }) : chooseArms}
+                  />}
               {fields.tubeLoad && (
                 <SegmentedField label="Tubo de carga" missing={isMissing('tubeLoad')} value={awning.tubeLoad} options={fields.tubeOptions} onChange={(tubeLoad) => update({ tubeLoad })} />
               )}
@@ -1039,7 +1043,7 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
 // no, el primero marcado. La tela es del pedido y está arriba, en su buscador.
 function focusMissingField(origin: HTMLElement, item: { field: string; label: string }) {
   const card = origin.closest('.awning-column');
-  const campoFaldon = card?.querySelector<HTMLElement>(`[data-faldon-campo="${item.field}"] input`);
+  const campoFaldon = card?.querySelector<HTMLElement>(`[data-faldon-campo="${item.field}"] :is(input, button)`);
   const target = campoFaldon ?? (item.field === 'fabric'
     ? document.querySelector<HTMLElement>('.order-header .fabric-combobox input')
     : item.field === 'fabricRollWidth'

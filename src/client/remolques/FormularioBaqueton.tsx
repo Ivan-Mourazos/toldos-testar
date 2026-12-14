@@ -7,6 +7,7 @@ import { ObservationLines } from '../components/ObservationLines';
 import { avanzarConIntro } from '../avanzarConIntro';
 import { MODOS_OLLAOS, opcionesConEtiqueta } from './opciones';
 import { AvisoOllaosAdaptados } from './AvisoOllaosAdaptados';
+import { DialogoOllaos } from './Resultados';
 
 // Formulario del baquetón: los mismos campos, opciones y avisos que el de la web de remolques
 // (`FormularioBaqueton.tsx`). Sin «Realizado por»: lo pone «Soy» al crear la línea. El reparto del
@@ -45,7 +46,8 @@ export function FormularioBaqueton({ input, materiales, params, errores = {}, me
       className="rem-form"
       onKeyDown={avanzarConIntro}
       onBlur={(evento) => {
-        const campo = (evento.target as HTMLElement).dataset.campo;
+        const destino = evento.target as HTMLElement;
+        const campo = destino.dataset.campo ?? destino.closest<HTMLElement>('[data-campo-grupo]')?.dataset.campoGrupo;
         if (campo) onCampoTocado?.(campo);
       }}
     >
@@ -109,9 +111,9 @@ export function FormularioBaqueton({ input, materiales, params, errores = {}, me
                   value={input.primerOllao ?? DEFAULT_PARAMS.primerOllao} onChange={(v) => set('primerOllao', v)} />
               )}
             </>
-          ) : input.modoOllaos === 'SIN OLLAOS' ? null : (
-            <p className="rem-nota rem-span-2">Introduce las posiciones exactas en el apartado de ollaos del resultado.</p>
-          )}
+            ) : input.modoOllaos === 'SEGUN SE INDICA' ? (
+              <DialogoOllaos reparto={input.ollaosManuales} error={errores.ollaosManuales} onChange={(v) => set('ollaosManuales', v)} />
+            ) : null}
         </div>
         {/* Refuerzos de esquina: se marcan aquí y no se deducen de las observaciones (Iván, 05/11/2026: un
             «sin refuerzos» los ponía). Sin tocar, sí para PAMILAKAN. */}

@@ -8,11 +8,20 @@ import {
 } from '../ordersInbox';
 import { controlLabel } from './controlLabels';
 import { Desplegable } from './Desplegable';
+import { SelectField } from './SelectField';
 import type { ResumenBorrador } from '../../borradores/tipos.ts';
 import { formOptions } from '../../domain/modelBehavior.js';
 import { authorNames } from '../../reviewRules.js';
 import { aprobadaOPasada, CORTE_NO_REGENERADO } from '../../toldosEditable.js';
 import { COORDINA_NOT_CONFIGURED_MOTIVO, normalizeOf, reviewerName } from '../../reviewRules.js';
+
+// Del año en curso hacia atrás hasta 2020; el elegido siempre está en la lista.
+function aniosHistorial(year: number) {
+  const actual = new Date().getFullYear();
+  const anios = Array.from({ length: actual - 2019 }, (_, index) => actual - index);
+  if (!anios.includes(year)) anios.push(year);
+  return anios.sort((a, b) => b - a).map(String);
+}
 
 type AwningItem = NonNullable<PedidoBandeja['summary']['awningList']>[number];
 
@@ -89,7 +98,7 @@ export function OrdersInbox({ modo = 'pedidos', onIrHistorial, pending, history,
   return (
     <section className="orders-inbox" aria-label="Pedidos">
       {/* Como CoordinaOT: sin panel de fondo; buscador y filtros en una barra encima de la lista. */}
-      <header className="orders-inbox-bar orders-filters">
+      <header className={`orders-inbox-bar orders-filters${historialModo ? ' orders-history-filters' : ''}`}>
         {/* El buscador va en la cabecera (11/11/2026); aquí solo queda para filtrar un año del Historial. */}
         {historialModo && <label className="orders-search"><Search aria-hidden="true" /><input type="search" autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Filtrar el año: pedido, cliente, OF o modelo…" aria-label="Filtrar el historial" /></label>}
         {!historialModo && <>
@@ -150,7 +159,10 @@ export function OrdersInbox({ modo = 'pedidos', onIrHistorial, pending, history,
       {historialModo ? <>
         <header className="orders-inbox-bar">
           <h2>Terminados</h2>
-          <input className="review-year" type="number" min="2000" max="2100" value={year} onChange={(event) => onYear(Number(event.target.value))} aria-label="Año" />
+          <div className="review-year">
+            <SelectField label="Año" value={String(year)} options={aniosHistorial(year)}
+              onChange={(value) => { if (Number(value) !== year) onYear(Number(value)); }} />
+          </div>
           <span className="orders-count">{sections.history.length}</span>
         </header>
         {historyLoading ? <p className="review-empty">Cargando historial…</p>

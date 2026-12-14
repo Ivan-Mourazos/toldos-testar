@@ -158,7 +158,7 @@ export function StockLonaPlano({ deteccion, cerrar }: { deteccion: Extract<Detec
       <div className="stock-plano-contenido">
         <fieldset disabled={enviando} className="stock-plano-campos">
           <div className="stock-plano-pedido">
-            <label className="field">Pedido<input value={textoPedido} onChange={e => cambiarPedido(e.target.value)} autoFocus
+            <label className="field"><span>Pedido</span><input value={textoPedido} onChange={e => cambiarPedido(e.target.value)} autoFocus
               autoComplete="off" placeholder="AR…" aria-invalid={Boolean(textoPedido && !pedidoValido)} /></label>
             {consultando && <p role="status">Leyendo las lonas del plano…</p>}
           </div>
@@ -166,7 +166,7 @@ export function StockLonaPlano({ deteccion, cerrar }: { deteccion: Extract<Detec
             {filas.map((fila, i) => <div key={fila.id} className="stock-plano-lona">
               <FabricCombobox label={i === 0 ? 'Lona' : `Lona ${i + 1}`} value={fila.tela} soloReferencia enfocarAlMontar={false}
                 onChange={tela => editar(fila.id, { tela })} disabled={enviando} />
-              <label className="field">ML<input inputMode="decimal" value={fila.metros} aria-label={`ML de lona ${i + 1}`}
+              <label className="field"><span>ML</span><input inputMode="decimal" value={fila.metros} aria-label={`ML de lona ${i + 1}`}
                 onChange={e => editar(fila.id, { metros: e.target.value })} /></label>
               <button type="button" className="ghost-button boton-3d" aria-label={`Quitar lona ${i + 1}`} onClick={() => {
                 setEditadas(filas.filter(f => f.id !== fila.id));

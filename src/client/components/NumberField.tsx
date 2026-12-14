@@ -8,7 +8,7 @@ export function NumberField({ label, value, min, max, step, onChange, missing = 
   // dice («Bamba (cm)»), solo el número.
   if (reading) return <ReadPair label={label} value={withUnit(readNumber(value), readUnitOf(label))} />;
   return (
-    <label className={missing ? 'is-missing' : undefined}>
+    <label className={`form-campo${missing ? ' is-missing' : ''}`}>
       <span>{label}</span>
       <input
         type="number"
