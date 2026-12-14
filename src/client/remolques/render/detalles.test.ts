@@ -187,6 +187,20 @@ describe('cierres en 3D', () => {
     }
   });
 
+  // Iván, 14/12/2026: la cinta no baja más que la lona (antes colgaba 12 cm sobre el cajón).
+  for (const recogida of ['PUENTES ESVA', 'PUENTES LATERALES', 'PUENTES HIJOS DE PEDRO LOPEZ']) {
+    it(`${recogida}: la cinta va de abajo a arriba de la pared, sin pasar del borde de la lona`, () => {
+      const [c] = cierre(recogida);
+      const cintas = piezasCierres([c]).piezas.filter((p) => p.material === 'cincha');
+      expect(cintas.length).toBeGreaterThan(0);
+      for (const p of cintas) {
+        const b = caja(p.geometria);
+        expect(b.min.y).toBeCloseTo(c.base[1], 5);
+        expect(b.max.y).toBeCloseTo(c.base[1] + c.alto, 5);
+      }
+    });
+  }
+
   it('puentes laterales: la oreja del paño dobla sobre el lateral y los puentes van de lado', () => {
     const [c] = cierre('PUENTES LATERALES');
     const [semi, , z] = c.base;

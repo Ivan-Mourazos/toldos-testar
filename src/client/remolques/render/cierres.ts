@@ -33,7 +33,6 @@ const RADIO_HUECO_PUENTE = 3.8;
 /** Laterales e Hijos de Pedro López: distancia al borde libre de la solapa. */
 const PUENTE_EN_SOLAPA = 4;
 const ANCHO_CINCHA = 2.5;
-const CINCHA_SUELTA = 12;
 /** Hebilla de la correa, en el lateral (cm), y lo que sobra de cinta pasada la hebilla. */
 const HEBILLA = { ancho: 3, alto: 3.6 };
 const CORREA_SOBRANTE = 4;
@@ -186,8 +185,9 @@ export function piezasCierres(cierres: CierreEsquina[]): CierresEnMallas {
         colocar(arco, punto(a, y, 0.45), 'chapa');
       }
       // El borde oscuro separa la cinta clara de la lona gris al imprimir.
-      const largo = c.alto + CINCHA_SUELTA;
-      const centro = (c.alto - CINCHA_SUELTA) / 2;
+      // De abajo a arriba de la pared: la cinta no baja más que la lona (Iván, 14/12/2026).
+      const largo = c.alto;
+      const centro = c.alto / 2;
       colocar(plano((ANCHO_CINCHA + 1.4) * escala, largo), punto(a, centro, 0.6), 'oscuro');
       colocar(plano(ANCHO_CINCHA * escala, largo), punto(a, centro, 0.7), 'cincha');
       continue;
@@ -200,8 +200,9 @@ export function piezasCierres(cierres: CierreEsquina[]): CierresEnMallas {
         colocar(placa, punto(a, y, 0.5), 'herraje');
         colocar(new THREE.BoxGeometry(3.2, 1.2, 0.5), punto(a, y, 0.9), 'herraje');
       }
-      // La cincha sube por los puentes y abajo queda suelta para abrochar.
-      colocar(plano(ANCHO_CINCHA, c.alto + CINCHA_SUELTA), punto(a, (c.alto - CINCHA_SUELTA) / 2, 1.3), 'cincha');
+      // La cincha sube por los puentes, de abajo a arriba de la pared: no baja más que la lona
+      // (Iván, 14/12/2026).
+      colocar(plano(ANCHO_CINCHA, c.alto), punto(a, c.alto / 2, 1.3), 'cincha');
     }
   }
   return r;
