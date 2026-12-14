@@ -27,7 +27,7 @@ const DIENTE = { ancho: 0.7, alto: 0.6, paso: 1.5, grueso: 0.25 };
 /** El cursor, un poco más ancho que la banda, y la lengüeta que cuelga de él. */
 const CURSOR = { ancho: 4.2, alto: 3.6, grueso: 0.8 };
 const LENGUETA_CREMALLERA = { ancho: 2.4, alto: 6.5, grueso: 0.4 };
-/** Esva: cm de la arista al centro del puente. Referencia de dibujo pendiente de confirmar con Iván. */
+/** Esva: cm de la arista al centro del puente. Confirmado por Iván el 14/12/2026. */
 const PUENTE_ESVA_A_ESQUINA = 4;
 const RADIO_HUECO_PUENTE = 3.8;
 /** Laterales e Hijos de Pedro López: distancia al borde libre de la solapa. */
