@@ -75,6 +75,14 @@ describe('PaginaHoja', () => {
     expect(html).toMatch(/<p class="hoja-material hoja-una-linea"/);
   });
 
+  // Iván, 15/12/2026: con restos, la línea del corte se cortaba con «…» y no se veían sus ML.
+  it('los ML del corte, si no caben en una línea, se parten sin separar cada cifra de su «ML»', () => {
+    const metrosCorte = 'CORTE: 8,03 ML / 11,24 ML (8,03 ML + 3,21 ML RESTOS)';
+    const html = renderToStaticMarkup(<PaginaHoja pagina={{ ...pagina('lona-ventana'), metrosCorte }} vistas={null} />);
+    expect(html).toContain('class="hoja-material hoja-una-linea hoja-o-partir"');
+    expect(html).toContain('CORTE: 8,03\u00a0ML / 11,24\u00a0ML (8,03\u00a0ML + 3,21\u00a0ML RESTOS)');
+  });
+
   it('la bastilla de enfundar se dice en ACABADOS', () => {
     const html = desescapar(renderToStaticMarkup(<PaginaHoja pagina={pagina('bastilla')} vistas={null} />));
     expect(html).toMatch(/<dt>BASTILLA ENFUNDAR<\/dt><dd><span>SÍ<\/span><\/dd>/);

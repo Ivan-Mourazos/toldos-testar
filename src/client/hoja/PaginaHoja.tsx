@@ -200,8 +200,11 @@ export function PaginaHoja({ pagina, vistas, tablasAncho = true }: { pagina: Pag
             {conDibujo
               ? <p className="hoja-material hoja-material-entero">{pagina.material}</p>
               : <p className="hoja-material hoja-una-linea" data-letra-minima="7">{pagina.material}</p>}
-            {/* Debajo, en una línea, los ML del corte de su lona (Iván, 16/11/2026). */}
-            {pagina.metrosCorte && <p className="hoja-material hoja-una-linea" data-letra-minima="7">{pagina.metrosCorte}</p>}
+            {/* Debajo, en una línea, los ML del corte de su lona (Iván, 16/11/2026). Si ni con la letra a 7 pt cabe (con
+                restos), en dos líneas: cortado con «…» se perdían los ML de los restos (Iván, 15/12/2026). */}
+            {pagina.metrosCorte && (
+              <p className="hoja-material hoja-una-linea hoja-o-partir" data-letra-minima="7">{sinPartirMedidas(pagina.metrosCorte)}</p>
+            )}
           </div>
           <div className="hoja-grupo hoja-grupo-observaciones">
             <span className="hoja-rotulo">OBSERVACIONES</span>
