@@ -38,3 +38,11 @@ describe('el PDF lleva todo lo del DWG (26/10/2026)', () => {
     expect(sinDibujarEnPdf(dxf(['0', 'ELLIPSE', '8', 'x', '10', '0', '20', '0']))).toEqual({ ELLIPSE: 1 });
   });
 });
+
+it('desplaza el bloque de una cota copiada sin volver a desplazar sus extremos', () => {
+  const bloques = [0, 'SECTION', 2, 'BLOCKS', 0, 'BLOCK', 2, '*D1', 0, 'LINE', 10, 4, 20, 74, 11, 6, 21, 74, 0, 'ENDBLK', 0, 'ENDSEC'];
+  const src = bloques.join('\n') + '\n' + dxf([0, 'DIMENSION', 2, '*D1', 12, 3, 22, -34, 13, 7, 23, 40, 14, 9, 24, 40]);
+  const [cota, linea] = leerPlanoTexto(src).modelo;
+  expect(cota.a).toEqual([7, 40]);
+  expect(linea).toMatchObject({ deCota: true, a: cota.a, b: cota.b });
+});

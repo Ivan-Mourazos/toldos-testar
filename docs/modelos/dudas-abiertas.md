@@ -1,5 +1,19 @@
 # Dudas abiertas
 
+## Combursa · dibujos de confección (15/12/2026)
+
+- **Q-ACD01.** Iván debe decidir si una vista nueva del maestro sustituye
+  a la de lote cuando difieren. Se mantienen los 113 dibujos de lote.
+- **Q-ACD02.** ¿Dónde está la vista de confección de `430129-0039`?
+  Bajo el rótulo del maestro hay una pila de corte de 7.406 × 1.982 mm.
+  No hay una vista individual con sus cotas y su canalón. Las referencias
+  `420148-0201` y `420148-0205` tienen vista sin cotas imprimibles.
+- **Q-ACD03.** Falta localizar las vistas de las cortinas y túneles con
+  programa propio que no aparecen en los dos maestros ni en los lotes.
+  Falta también confirmar las variantes, materiales y juegos de canalón
+  señalados en el [recuento de cobertura](./assa-combursa-cobertura.md).
+  El recuento separa los casos a mano de los que solo carecen de dibujo.
+
 ## Combursa · decisiones de Taller sobre cortinas 410
 
 | Duda | Qué se consultó | Estado |

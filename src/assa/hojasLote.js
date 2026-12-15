@@ -3,7 +3,7 @@ import dibujos from './dibujosConfeccion.json' with { type: 'json' };
 // Las hojas de pedido del DWG del lote, como las de la oficina (LOTE 31-10.dwg; Iván, 28/10/2026: «el DWG con lo que
 // lleva el lote, con todas las referencias y cuánto de cada; después, en el corte, ya es cuando se pone el corte solo»).
 // Una columna por pedido con su número grande y, por línea, el nº de línea de RPS en grande, el dibujo de confección de
-// la plantilla tal cual (src/assa/dibujosConfeccion.json, el del lote más reciente) y las unidades. Van fuera del
+// la plantilla tal cual (src/assa/dibujosConfeccion.json, del lote o de CRAWFORD) y las unidades. Van fuera del
 // recuadro CORTE: nada de aquí llega al bot. En mm, con las capas de oficina.
 const GRANDE = 3000, RENGLON = 400, ENTRE_FILAS = 3000, ENTRE_PEDIDOS = 15000, SANGRIA = 5000;
 // Las rayas de herramienta y la capa `texto` (también del bot) de un dibujo de confección no son corte: van a capas de
@@ -38,7 +38,7 @@ export function hojasPedidos(lineas, y0) {
       const xd = x0 + SANGRIA;
       if (d) {
         const dx = xd, dy = fila;
-        e.lineas.push(...d.entidades.lineas.map(o => ({ capa: capa(o.capa), x1: o.x1 + dx, y1: o.y1 + dy, x2: o.x2 + dx, y2: o.y2 + dy })));
+        e.lineas.push(...d.entidades.lineas.map(o => ({ capa: capa(o.capa), x1: o.x1 + dx, y1: o.y1 + dy, x2: o.x2 + dx, y2: o.y2 + dy, ...(o.curva ? { curva: o.curva } : {}) })));
         e.arcos.push(...d.entidades.arcos.map(o => ({ capa: capa(o.capa), x: o.x + dx, y: o.y + dy, r: o.r, desde: o.desde, hasta: o.hasta })));
         e.textos.push(...d.entidades.textos.map(o => ({ capa: capa(o.capa), x: o.x + dx, y: o.y + dy, h: o.h, valor: o.valor, giro: o.giro ?? 0, ancla: o.ancla ?? 1 })));
       } else sinDibujo.push(l.CodArticle);

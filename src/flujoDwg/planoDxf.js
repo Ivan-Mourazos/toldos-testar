@@ -125,7 +125,12 @@ export function leerPlanoTexto(src) {
       } else if (r.tipo === 'DIMENSION') {
         salida.push({ ...comun, tipo: 'cota', medida: n(r, 42), valor: valor(r, 1), estilo: valor(r, 3), a: P(13, 23), b: P(14, 24), punto: P(), texto: P(11, 21) });
         const bloque = bloques.get(valor(r, 2));
-        if (bloque) salida.push(...primitivas(bloque.entidades, T, capa, profundidad + 1, color).map(p => ({ ...p, deCota: true })));
+        if (bloque) {
+          // En cotas copiadas, 12/22 trasladan solo el dibujo del bloque. Los puntos de definición ya están situados.
+          const dx = n(r, 12), dy = n(r, 22);
+          const situar = (x, y) => T(x + dx, y + dy);
+          salida.push(...primitivas(bloque.entidades, situar, capa, profundidad + 1, color).map(p => ({ ...p, deCota: true })));
+        }
       } else if (r.tipo === 'SOLID') salida.push({ ...comun, tipo: 'relleno', puntos: [P(), P(11, 21), P(12, 22), P(13, 23)] });
       else if (r.tipo === 'HATCH') {
         const pares = r.pares.slice(r.pares.findIndex(([k]) => k === 93) + 1), puntos = [];
