@@ -111,19 +111,32 @@ export function boxProfileLengths(model, suffix) {
 // lacado que llegue al corte. Antes se prefería el «habitual» (600 en Perla y Coral, 450
 // en Cuarzo) aunque bastara uno más corto. null si el lacado no tiene perfil o no hay
 // ninguno bastante largo.
+// Iván, 15/12/2026 (Coral Box en rojo vino 3005, solo de 500): si el lacado tiene el perfil
+// pero ninguno llega, no se bloquea. Se toma el largo del blanco, la reserva lo pide en
+// blanco para lacar (lacadoFallback.js) y boxProfileWarning lo avisa. null solo si
+// tampoco en blanco hay uno bastante largo.
+const shortestReaching = (lengths, needed) => [...(lengths || [])].sort((a, b) => a - b).find((length) => length >= needed) || null;
+
 export function pickBoxProfileLength(model, suffix, needed) {
   const available = boxProfileLengths(model, suffix);
   if (!available) return null;
-  return [...available].sort((a, b) => a - b).find((length) => length >= needed) || null;
+  return shortestReaching(available, needed) || shortestReaching(boxProfileLengths(model, 'BL16'), needed);
 }
 
 export function boxProfileIssue(model, suffix, lacadoName, needed) {
   const available = boxProfileLengths(model, suffix);
   if (!available) return `${model} no se fabrica en ${lacadoLabel(lacadoName)}: no hay perfil en ese lacado.`;
-  if (!available.some((length) => length >= needed)) {
+  if (!pickBoxProfileLength(model, suffix, needed)) {
     return `${model} no válido: en ${lacadoLabel(lacadoName)} el perfil solo existe de ${available.join(', ')} cm y hacen falta ${Math.round(needed * 10) / 10}.`;
   }
   return null;
+}
+
+/** Aviso cuando el perfil del lacado no llega y se usa el largo del blanco para lacar. */
+export function boxProfileWarning(model, suffix, lacadoName, needed) {
+  const available = boxProfileLengths(model, suffix);
+  if (!available || shortestReaching(available, needed) || !pickBoxProfileLength(model, suffix, needed)) return null;
+  return `${model}: en ${lacadoLabel(lacadoName)} el perfil solo existe de ${available.join(', ')} cm y hacen falta ${Math.round(needed * 10) / 10}. Se reserva el de ${pickBoxProfileLength(model, suffix, needed)} en blanco para lacar.`;
 }
 
 export function agataLacadoIssue(submodel, suffix, lacadoName) {

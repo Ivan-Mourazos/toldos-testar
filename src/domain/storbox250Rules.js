@@ -8,7 +8,7 @@ import { crankSuffix, machineCode, resolveLacado } from './lacados.js';
 import behaviorData from './data/modelBehavior.json' with { type: 'json' };
 import { resolveMotorRemote } from './motorAccessories.js';
 import { normalizeCuarzoBoxParameters } from './storbox250Parameters.js';
-import { art250ArmExists, boxProfileIssue, pickBoxProfileLength } from './boxAvailability.js';
+import { art250ArmExists, boxProfileIssue, boxProfileWarning, pickBoxProfileLength } from './boxAvailability.js';
 import { P701_TUBE_LENGTHS, shortestBar } from './barLengths.js';
 import {
   appendSeparateValanceDiagnostic,
@@ -72,6 +72,8 @@ export function calculateCuarzoBox({ order, awning }) {
   const overMaximum = Number(awning.width) > parameters.standardMaxWidth;
   const modified = Boolean(awning.reglasModificadas);
   if (availabilityIssue) diagnostics.push({ level: 'error', awningId: awning.id, message: availabilityIssue });
+  const profileWarning = structureColor && !availabilityIssue ? boxProfileWarning('CUARZO BOX', lacado.suffix, lacado.name, neededLength) : null;
+  if (profileWarning) diagnostics.push({ level: 'warn', awningId: awning.id, message: profileWarning });
   const valid = !availabilityIssue && missingFields.length === 0
     && Boolean(fabric)
     && separateValance.valid

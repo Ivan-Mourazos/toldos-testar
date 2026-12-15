@@ -9,7 +9,7 @@ import { crankSuffix, resolveLacado, machineCode } from './lacados.js';
 import behaviorData from './data/modelBehavior.json' with { type: 'json' };
 import { resolveMotorRemote } from './motorAccessories.js';
 import { onyxArmExists } from './arzuaAvailability.js';
-import { boxProfileIssue, pickBoxProfileLength } from './boxAvailability.js';
+import { boxProfileIssue, boxProfileWarning, pickBoxProfileLength } from './boxAvailability.js';
 import { P801_TUBE_LENGTHS, shortestBar } from './barLengths.js';
 import {
   normalizeCoralBoxParameters,
@@ -113,6 +113,8 @@ function calculateBox({ order, awning }, config) {
   const automaticMotorPower = resolveBoxMotorPower(awning.projection, parameters);
   const motorPower = effectiveMotorPower(awning, automaticMotorPower);
   if (availabilityIssue) diagnostics.push({ level: 'error', awningId: awning.id, message: availabilityIssue });
+  const profileWarning = structureColor && !availabilityIssue ? boxProfileWarning(config.model, lacado.suffix, lacado.name, neededLength) : null;
+  if (profileWarning) diagnostics.push({ level: 'warn', awningId: awning.id, message: profileWarning });
   const valid = !availabilityIssue && missingFields.length === 0
     && Boolean(fabric)
     && separateValance.valid

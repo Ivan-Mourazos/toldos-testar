@@ -9,7 +9,7 @@ import { crankSuffix, machineCode, resolveLacado } from './lacados.js';
 import behaviorData from './data/modelBehavior.json' with { type: 'json' };
 import { resolveMotorRemote } from './motorAccessories.js';
 import { ambarPlacementGroup, normalizeAmbarBoxParameters } from './ambarBoxParameters.js';
-import { ambarCapsExist, boxProfileIssue, pickBoxProfileLength } from './boxAvailability.js';
+import { ambarCapsExist, boxProfileIssue, boxProfileWarning, pickBoxProfileLength } from './boxAvailability.js';
 import { P701_TUBE_LENGTHS, shortestBar } from './barLengths.js';
 import { puntoRectoArmCode } from './puntoRectoArms.js';
 import {
@@ -90,6 +90,8 @@ export function calculateAmbarBox({ order, awning }) {
   const overMaximum = Number(awning.width) > parameters.standardMaxWidth;
   const unsupportedProjection = ![80, 90, 100, 110, 120, 130, 140].includes(Number(awning.projection));
   if (availabilityIssue) diagnostics.push({ level: 'error', awningId: awning.id, message: availabilityIssue });
+  const profileWarning = structureColor && !availabilityIssue ? boxProfileWarning('AMBAR BOX', lacado.suffix, lacado.name, structureLength) : null;
+  if (profileWarning) diagnostics.push({ level: 'warn', awningId: awning.id, message: profileWarning });
   const valid = !availabilityIssue && missingFields.length === 0
     && Boolean(fabric)
     && separateValance.valid
