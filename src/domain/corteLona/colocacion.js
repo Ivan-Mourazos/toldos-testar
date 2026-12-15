@@ -308,7 +308,7 @@ export function opcionesCorte(toldos, ofStockSacos, presupuesto = { restantes: P
   if (sinStock) return { conSacos: { ...corte, sacos: [] }, trozoSeparado: null };
   const deToldo = new Set(toldos.filter(t => !t.soloBamba && !t.soloCristal).map(t => t.letra));
   const esBamba = p => deToldo.has(p.letra) && p.nombre.includes('BAMBA');
-  const principalConRestos = separarBambalinas(corte, esBamba, anchoRollo);
+  const principalConRestos = separarBambalinas(corte, esBamba, anchoRollo, toldos.every(t => t.cortina));
   const dentro = principalConRestos.colocadas.filter(p => !p.aparte);
   const sacos = sacosEnRetales(dentro, anchoRollo, ofStockSacos);
   const conSacos = { ...principalConRestos, colocadas: [...principalConRestos.colocadas, ...sacos], sacos };
@@ -326,7 +326,7 @@ export function opcionesCorte(toldos, ofStockSacos, presupuesto = { restantes: P
   return { conSacos: corteConRestos(corte, principal, restos, anchoRollo), trozoSeparado: null };
 }
 
-function separarBambalinas(corte, esBamba, anchoRollo) {
+function separarBambalinas(corte, esBamba, anchoRollo, cortinas) {
   // Iván 20/11: solo compensa buscar un resto si el rollo baja al menos 30 cm.
   const AHORRO_MINIMO_MM = 300;
   const bambas = corte.colocadas.filter(esBamba);
@@ -357,11 +357,11 @@ function separarBambalinas(corte, esBamba, anchoRollo) {
       restos.push(bamba);
     }
   }
-  return restos.length ? corteConRestos(corte, principal, colocarEnColumnas(restos, anchoRollo), anchoRollo, false)
+  return restos.length ? corteConRestos(corte, principal, colocarEnColumnas(restos, anchoRollo), anchoRollo, { rotularPrincipal: false, cortinas })
     : { ...corte, largo: limite, colocadas: principal };
 }
 
-function corteConRestos(corte, principal, restos, anchoRollo, rotularPrincipal = true) {
+function corteConRestos(corte, principal, restos, anchoRollo, { rotularPrincipal = true, cortinas = false } = {}) {
   const largoPrincipal = Math.max(...principal.map((p) => p.x + p.ancho));
   const largoRestos = Math.max(...restos.map((p) => p.x + p.ancho));
   const xRestos = largoPrincipal + 1500;
@@ -373,7 +373,8 @@ function corteConRestos(corte, principal, restos, anchoRollo, rotularPrincipal =
     textosExtra: [
       ...(rotularPrincipal ? [texto('CORTE PRINCIPAL', largoPrincipal / 2, anchoRollo + 350, 150)] : []),
       texto('CORTAR DE RESTOS', xRestos + largoRestos / 2, anchoRollo + 500, 150),
-      texto('SI NO HAY RESTO, CORTAR DEL ROLLO', xRestos + largoRestos / 2, anchoRollo + 300, 100)
+      // En cortinas la segunda nota se partía en cuatro líneas y tapaba el nombre de la tela.
+      ...(cortinas ? [] : [texto('SI NO HAY RESTO, CORTAR DEL ROLLO', xRestos + largoRestos / 2, anchoRollo + 300, 100)])
     ]
   };
 }

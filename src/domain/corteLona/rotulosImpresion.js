@@ -1,6 +1,6 @@
 // Motor de rótulos en papel: no modifica contornos ni anidados.
 import { escribirDxfPlano } from './presentacion.js';
-import { cajasRotulos, crucesRotulosLineas, prepararCajaRotulo } from './auditoriaRotulos.ts';
+import { cajasRotulos, crucesRotulosLineas, prepararCajaRotulo, INTERLINEA_CAD } from './auditoriaRotulos.ts';
 import { transformarPrimitiva } from '../../flujoDwg/planoDxf.js';
 
 const PAPEL = { ancho: 276, alto: 151, centro: [148.5, 118.5] }, LETRA = 2.2;
@@ -220,9 +220,10 @@ function colocar(v, lineas, plano) {
     { tipo: 'texto', valor: t.valor, punto: T(t.x, t.y), h: t.h * s, giro: t.giro ?? 0, ancho: t.ancho == null ? undefined : t.ancho * s, ancla: t.ancla ?? (t.centrado ? 5 : 7) }
   ]));
   ocupadas.push(...cajasRotulos((v.entidades.fijos ?? []).map(p => transformarPrimitiva(p, T, s))));
-  const libre = (b, h, cota, enlace) => {
-    const separacion = v.interioresObligatorios ? Math.min(.25, h * .1) : .25;
-    const guardia = v.interioresObligatorios ? Math.min(.22, h * .08) : .22;
+  // `aire`: hueco mínimo en papel (mm) con los demás rótulos y con las líneas.
+  const libre = (b, h, cota, enlace, aire = 0) => {
+    const separacion = Math.max(aire, v.interioresObligatorios ? Math.min(.25, h * .1) : .25);
+    const guardia = Math.max(aire, v.interioresObligatorios ? Math.min(.22, h * .08) : .22);
     if (!b || b.x0 < limite.x0 || b.x1 > limite.x1 || b.y0 < limite.y0 || b.y1 > limite.y1 || ocupadas.some(c => interseca(b, c, separacion))) return null;
     if (crucesRotulosLineas(cerca(b).filter(l => !(l.esBase && l.cota === cota && !enlace)), -guardia, [b]).length) return null;
     if (enlace && ocupadas.some(b => cruzaCaja(enlace, b))) return null;
@@ -238,7 +239,7 @@ function colocar(v, lineas, plano) {
     || Number(identificador(b)) - Number(identificador(a)) || b.valor.length - a.valor.length);
   for (const t of textos) {
     const original = v.origenes.get(t), origen = T(t.x, t.y), h = t.h * s, ancla = t.ancla ?? (t.centrado ? 5 : 7);
-    const base = { tipo: 'texto', valor: t.valor, h, giro: t.giro ?? 0, ancla, ancho: t.ancho * s };
+    const base = { tipo: 'texto', valor: t.valor, h, giro: t.giro ?? 0, ancla, ancho: t.ancho * s, ...(v.interlineaCad ? { interlinea: INTERLINEA_CAD } : {}) };
     const caraOriginal = v.interioresObligatorios ? caraEn(origen, bordes) : null;
     const cara = caraOriginal ? repartirCara(caraOriginal, origen, [...v.origenes].filter(([t]) => t.capa === 'texto').map(([, t]) => T(t.x, t.y))) : null;
     const centro = cara && ancla === 5 ? [(cara.x0 + cara.x1) / 2, (cara.y0 + cara.y1) / 2] : origen;
@@ -265,6 +266,9 @@ function colocar(v, lineas, plano) {
     const referencias = [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3], [6, 0], [-6, 0], [0, 6], [0, -6]]
       .map(([x, y]) => bordeCercano([referencia[0] + x, referencia[1] + y], bordes, ocupadas));
     let elegida, enlaceElegido;
+    // Cortinas (Iván, 15/12/2026): los rótulos de fuera de las piezas (tela, OF, «CORTAR DE RESTOS») con aire alrededor;
+    // pegados unos a otros, el corte de la cortina se leía como un bloque.
+    const aire = v.aireFueraDePiezas && v.corte && !cara ? base.h * .35 : 0;
     const maximo = t.posicionFija ? 0 : t === v.titulo ? 20 : 24;
     const factores = v.factoresTexto ?? [1, .92, .84, .76, .68, .6, .52, .44, .36, .28, .2];
     const fases = v.cercaPrimero && v.corte ? [{ radio: 4.5, factores: factores.slice(0, 6) }, { radio: maximo, factores }]
@@ -281,7 +285,7 @@ function colocar(v, lineas, plano) {
         || bordes.some(l => atraviesa(origen, p.punto, l.a, l.b)))) continue;
       if (t === v.titulo && b0.y0 < (v.pieza.y1 - cy) * s + 1) continue;
       if (t.encimaDe != null && b0.y0 < (t.encimaDe - cy) * s + .4) continue;
-      if (!libre(b0, h, null)) continue;
+      if (!libre(b0, h, null, undefined, aire)) continue;
       let enlace;
       const desplazamientoSinEnlace = v.notasSinReferencia ? 8 : /\s/.test(t.valor) ? 5.5 : 1.8;
       const interior = Boolean(cara) || v.interiores && /^(?:[A-Z]\d*(?:-\d+)?|\d{6,}|\d+X\d+)$/.test(t.valor)
@@ -293,7 +297,7 @@ function colocar(v, lineas, plano) {
         if (!a) continue;
         enlace = { a, b: hastaCaja(a, b0), capa: 'cotas' };
       }
-      const b = libre(b0, h, null, enlace);
+      const b = libre(b0, h, null, enlace, aire);
       if (b) { elegida = p; enlaceElegido = enlace; guardar(b); break; }
     }
     if (elegida) break;

@@ -199,7 +199,7 @@ export function generarCorteLona(order, { ajustes = {}, ofStockSacos } = {}) {
     for (const h of geometria.hojas) h.cajetin.OF = textoSeguro(h.cajetin.OF);
     planos.push({ codigoTela: grupo.codigoTela, material: grupo.material, anchoRollo: grupo.anchoRollo, geometria,
       ...(grupo.manual ? { manual: true } : {}),
-      ...(grupo.sinAnidar ? { sinAnidar: true } : {}), ...escribirPlanoImpreso(geometria, datos), codificacion: 'utf8', cristales: cristales.map((c) => c.codigoTela) });
+      ...(grupo.sinAnidar ? { sinAnidar: true } : {}), ...escribirPlanoImpreso(geometria, datos, { cortinas }), codificacion: 'utf8', cristales: cristales.map((c) => c.codigoTela) });
   }
   calculados.forEach(({ grupo, cristal }, i) => {
     if (!cristal) return;

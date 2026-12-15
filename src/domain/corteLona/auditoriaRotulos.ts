@@ -6,8 +6,13 @@ export interface RotuloAuditable {
   recorte?: { centro: number[]; ancho: number; alto: number };
   a?: number[]; b?: number[]; capa?: string;
   handle?: string;
+  /** Paso entre líneas, en alturas de letra; sin él, 1,4. */
+  interlinea?: number;
 }
 export interface CajaRotulo { texto: string; cota: boolean; x0: number; x1: number; y0: number; y1: number }
+
+/** Paso entre líneas de un MTEXT tal como lo dibuja el CAD: mayúscula + 2/3 (src/cmt/textos-cad.ts). */
+export const INTERLINEA_CAD = 5 / 3;
 
 /** Prepara la caja de Arial del rótulo para colocarla en varios puntos con la misma altura y giro. */
 export function prepararCajaRotulo(p: RotuloAuditable) {
@@ -25,10 +30,12 @@ export function prepararCajaRotulo(p: RotuloAuditable) {
   }
   const ancho = Math.max(...filas.map(f => anchoArial(f, h))) * (p.escalaX ?? 1);
   const ancla = p.ancla ?? 5, columna = (ancla - 1) % 3, fila = Math.floor((ancla - 1) / 3);
-  const base = fila === 0 ? h : fila === 1 ? -(filas.length - 1) * h * .7 + h * .36 : -(filas.length - 1) * h * 1.4;
+  // Las cortinas usan el paso del CAD. Mantener el orden de las operaciones en los planos aprobados.
+  const entreFilas = (filas.length - 1) * h * (p.interlinea ?? 1.4);
+  const base = fila === 0 ? h : fila === 1 ? -entreFilas / 2 + h * .36 : -entreFilas;
   const descenso = /[gjpqy]/.test(valor) ? h * .25 : 0;
-  const alto = h + (filas.length - 1) * h * 1.4 + descenso;
-  const x = -ancho * columna / 2, y = -base - (filas.length - 1) * h * 1.4 - descenso;
+  const alto = h + entreFilas + descenso;
+  const x = -ancho * columna / 2, y = -base - entreFilas - descenso;
   const r = (p.giro ?? 0) * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
   const esquinas = [[x, y], [x + ancho, y], [x + ancho, y + alto], [x, y + alto]]
     .map(([a, b]) => [a * c, b * s, a * s, b * c]);

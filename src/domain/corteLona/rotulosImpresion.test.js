@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { colocar } from './rotulosImpresion.js';
-import { cajasRotulos } from './auditoriaRotulos.ts';
+import { cajasRotulos, INTERLINEA_CAD } from './auditoriaRotulos.ts';
 
 function rotular(w, h, textos, giro = 0) {
   const puntos = [[0, 0], [w, 0], [w, h], [0, h]];
@@ -16,6 +16,14 @@ function rotular(w, h, textos, giro = 0) {
 const texto = (valor, x, y) => ({ capa: 'texto', valor, x, y, h: .22, ancho: 2.2, giro: 0, ancla: 5 });
 const caja = t => cajasRotulos([{ tipo: 'texto', valor: t.valor, punto: [t.x, t.y], h: t.h, ancho: t.ancho, giro: t.giro, ancla: t.ancla }])[0];
 
+it('un rótulo de varias líneas mide lo que en el CAD: mayúscula y 2/3 de hueco por línea (15/12/2026)', () => {
+  // «PVC 580 MARFIL» no cabe en 2,4 y va en dos líneas; con 1,4 por línea salía más bajo y se montaba con la OF.
+  const [b] = cajasRotulos([{ tipo: 'texto', valor: 'PVC 580 MARFIL', punto: [0, 0], h: .24, ancho: 2.4, ancla: 5, interlinea: INTERLINEA_CAD }]);
+  expect(b.y1 - b.y0).toBeCloseTo(.24 * (1 + 5 / 3), 6);
+  // Sin pedirlo, el paso de siempre (1,4): los planos aprobados de puertas y ganado no se mueven.
+  const [antes] = cajasRotulos([{ tipo: 'texto', valor: 'PVC 580 MARFIL', punto: [0, 0], h: .24, ancho: 2.4, ancla: 5 }]);
+  expect(antes.y1 - antes.y0).toBeCloseTo(.24 * 2.4, 6);
+});
 it('reparte el hueco de una tira entre su número y OF, sin sacarlos con referencias', () => {
   const ts = [texto('A · ET 1', 5, .03), texto('0233015', 5, .09)];
   expect(rotular(10, .12, ts).lineas).toEqual([]);

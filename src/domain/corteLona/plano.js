@@ -28,6 +28,7 @@ const VARILLA_ABAJO = 'VARILLA BLANCA (5,5)';
 const ENTRE_TOLDOS = 150;   // cm
 const ORIGEN_M = 100;       // el dibujo empieza a 100 m del origen en X y en Y
 const HUECO_TIRA = 45;      // cm entre el cuerpo y la tira: caben las dos «VARILLA BLANCA»
+const HUECO_CRISTAL = 165;  // cm entre el rollo de la lona de una cortina y el de su cristal, en el recuadro CORTE
 const TAMANO_HOJA = 585;    // tamaño de dibujo a partir del cual los textos ya no crecen: más, en otra presentación
 const ENTRE_HOJAS = 300;    // cm entre toldos de presentaciones distintas, para que no asome uno en la del otro
 
@@ -327,7 +328,10 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
       cota('cotas', alta, yRollo, alta, yRollo + usadoOpcion, usadoOpcion, -30 - alta, 'XERA 20');
       cota('cotas', 0, yRollo, opcion.largo / 10, yRollo, opcion.largo / 10, -25, 'XERA 20');
     }
-    yRollo -= anchoRollo + 280;
+    // El cristal de la cortina, cerca de su lona: con 2,8 m el recuadro CORTE quedaba casi vacío y en el panel Corte
+    // de la web todo salía pequeño y separado (Iván, 15/12/2026).
+    const siguiente = rollos[i + 1];
+    yRollo -= siguiente?.titulo && !piezasEnteras ? siguiente.anchoRollo + HUECO_CRISTAL : anchoRollo + 280;
   }
   const largoRollo = corteRollo.largo / 10;
   // Ancho real que ocupan las piezas, no el del rollo (Iván).

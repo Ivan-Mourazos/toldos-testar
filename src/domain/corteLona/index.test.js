@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import revision from './fixtures/revision-AR2604784.json' with { type: 'json' };
 import { generarCorteLona } from './index.js';
 import { corteReadiness } from '../corteReadiness.js';
+import { auditarDxf } from './auditoriaPlano.js';
+import { INTERLINEA_CAD, solapesRotulos } from './auditoriaRotulos.ts';
+import { presentacionesDxf } from '../../flujoDwg/planoDxf.js';
 import { archivoCorte } from './opcionesArchivo.js';
 import { registrosDxf, valor, numero } from './dxfTestHelpers.js';
 
@@ -216,12 +219,34 @@ describe('Del pedido guardado al corte de lona', () => {
     expect(['A1', 'A2', 'A3', 'A4'].map((n) => minis.filter((v) => v === n).length)).toEqual([6, 6, 6, 6]);
     const rotulos = lona.dibujo.textos.filter((t) => t.capa === 'texto').map((t) => t.valor);
     expect(['REVÉS', '0233272', 'A1', 'A2', 'A', 'A3', 'A4'].map((v) => rotulos.filter((r) => r === v).length)).toEqual([1, 1, 3, 3, 3, 3, 3]);
+    expect(rotulos).toContain('CORTAR DE RESTOS');
+    expect(lona.dxf).not.toContain('SI NO HAY RESTO');
     // El cristal, sin rótulos: solo su material y la OF, encima del corte.
     expect(cristal.dibujo.textos.filter((t) => t.capa === 'texto' && t.y < 1400)).toEqual([]);
     // Un solo plano: el del cristal es el de su lona.
     expect(salida.plano).toHaveLength(2);
     expect(salida.plano[1]).toMatchObject({ incluidoEn: salida.plano[0].codigoTela, dxf: salida.plano[0].dxf });
     expect(salida.plano[0].dxf).toContain('CRISTAL · TRANSPARENTE 650 MI');
+    // Comprobar también la interlínea con la que el visor dibuja los rótulos de varias líneas.
+    const sinVentana = generar({ ...order, awnings: [{ ...order.awnings[0], units: 2, curtainHasWindow: false }] });
+    expect(sinVentana.plano).toHaveLength(1);
+    for (const { dxf } of [salida.plano[0], sinVentana.plano[0]]) {
+      const presentaciones = presentacionesDxf(dxf);
+      const { hojas } = auditarDxf(dxf, { presentaciones, capasTextosExcluidas: ['ROTULADOR'] });
+      expect(hojas.length).toBeGreaterThan(0);
+      for (const [i, hoja] of hojas.entries()) {
+        expect(hoja.solapes).toEqual([]);
+        expect(hoja.cruces).toEqual([]);
+        expect(hoja.recortes).toEqual([]);
+        const rotulosCad = presentaciones[i].primitivas.map(p => ({ ...p, interlinea: INTERLINEA_CAD }));
+        expect(solapesRotulos(rotulosCad)).toEqual([]);
+      }
+    }
+    // Iván, 15/12/2026: el cristal, cerca de su lona en el recuadro CORTE; con 2,8 m de hueco el recuadro medía 8,6 m
+    // de alto y en el panel Corte de la web todo salía pequeño y separado.
+    const { corte: recuadro, cortes: [zonaLona, zonaCristal] } = salida.plano[0].geometria.zonas;
+    expect(recuadro.y1 - recuadro.y0).toBeLessThan(7.5);
+    expect(zonaLona.y0).toBeGreaterThanOrEqual(zonaCristal.y1 - 1e-6);
     // Iván, 22/10/2026: las cotas agarradas a las piezas, no en el aire, y los mininúmeros también en el dibujo.
     const modelo = registrosDxf(salida.plano[0].dxf).filter((r) => valor(r, 67) !== '1');
     // El dibujo, a la izquierda del corte.
@@ -278,6 +303,7 @@ describe('Del pedido guardado al corte de lona', () => {
     expect(salida.cortes.trozoSeparado).toBeNull();
     const [corte] = salida.cortes.conSacos;
     expect(corte.dxf).toContain('CORTAR DE RESTOS');
+    expect(corte.dxf).toContain('SI NO HAY RESTO, CORTAR DEL ROLLO');
     expect(corte.dxf).not.toContain('ELEGIR SOLO UNA');
     expect(corte.colocadas.some((p) => p.saco)).toBe(false);
     expect(corte.colocadas.some((p) => p.aparte)).toBe(true);
