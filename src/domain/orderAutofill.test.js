@@ -208,7 +208,7 @@ describe('autocompletado de pedidos RPS', () => {
     });
   });
 
-  test('crea un borrador editable con una tela común recuperada por OF', () => {
+  test('crea un borrador editable sin poner la tela que RPS tiene reservada en la OF', () => {
     const result = buildOrderAutofill({
       header: {
         orderCode: 'AR.26.03955',
@@ -229,9 +229,12 @@ describe('autocompletado de pedidos RPS', () => {
       orderCode: 'AR2603955',
       customer: 'MAHOU, S.A. - BAR LEMBRANZA',
       orderDate: '',
-      sameFabric: true
+      sameFabric: true,
+      fabric: ''
     });
-    expect(result.order.fabric).toContain('ACRILI2018P120|||120|||AZUL');
+    expect(result.order.awnings[0].fabric).toBe('');
+    expect(result.pending).toContain('A · CAMBIO TELA: tela');
+    expect(result.warnings).toContain('OF 0231201: RPS tiene reservada AZUL; elige la tela en la web.');
     expect(result.order.awnings[0]).toMatchObject({
       model: 'CAMBIO TELA', of: '0231201', width: 804, projection: 420, valanceHeight: 25,
       structureNotes: '', fabricNotes: ''
@@ -240,61 +243,38 @@ describe('autocompletado de pedidos RPS', () => {
     expect(result.pending).not.toContain('A · CAMBIO TELA: frente');
   });
 
-  test('con dos telas usa las cantidades RPS, no el orden de creación, para proponer cuerpo y bamba', () => {
+  // AR2605672 (15/12/2026): la OF tenía reservadas la ALPHA blanca y la marrón, y la web
+  // puso la blanca aunque el texto pide marrón. Iván prefiere que la tela no se rellene.
+  test('AR2605672: con dos telas reservadas no pone ninguna y avisa de las dos', () => {
     const result = buildOrderAutofill({
-      header: { orderCode: 'AR.26.09999' },
+      header: { orderCode: 'AR2605672' },
       lines: [{
-        lineId: 'line-two-fabrics', articleCode: 'CAMTELTOL', description: 'CAMBIO DE TELA A TOLDO',
-        comment: 'DE MEDIDAS 300 CM X 250 CM, CON BAMBALINA DE 25 CM',
-        manufacturingOrder: '0239999', quantity: 1
+        lineId: '5672', articleCode: 'CORTINAUNI', description: 'TOLDO CORTINA UNIVERSAL CON MAQUINA O MOTOR',
+        comment: 'TOLDO CORTINA ENROLLABLE, ACCIONADO MANUALMENTE, DE MEDIAS 305,5 CM DE FRENTE X 215 CM DE CAIDA, CON BAMBALINA DE15 CM TERMINACION RECTA, ESTRUCTURA DE  ALUMINIO LACADO BLANCO, TORNILLERIA Y ANCLAJES EN INOX, FABRICADO EN LONA POLIESTER RECUBIERTA DE PVC 580 G/M², COLOR MARRON CON VENTANA EN CRISTAL TRANSPARENTE.',
+        manufacturingOrder: '0234213', quantity: 1
       }],
       materials: [
-        { of: '0239999', code: 'ACRILI2101P120', description: 'GRANATE', unitCode: 'ML120', quantity: 1.5 },
-        { of: '0239999', code: 'ALPHANA04P250', description: 'NARANJA', unitCode: 'ML250', quantity: 8.7 }
+        { of: '0234213', code: 'ALPHABL03P250', description: 'LONA ALPHA 1L 580 g/m² :BLANCO 9003 :250 AN (580)', quantity: 5.5 },
+        { of: '0234213', code: 'ALPHAMR04P250', description: 'LONA ALPHA 1L 580 g/m² :MARRON 204 :250 AN (580)', quantity: 5.5 }
       ]
     });
 
-    expect(result.order.awnings[0].fabric).toContain('ALPHANA04P250|||250');
-    expect(result.order.awnings[0].valanceFabric).toContain('ACRILI2101P120|||120');
-    expect(result.warnings[0]).toContain('mayor cantidad prevista');
+    expect(result.order).toMatchObject({ fabric: '', sameFabric: true });
+    expect(result.order.awnings[0]).toMatchObject({ fabric: '', valanceFabric: '' });
+    expect(result.warnings).toContain('OF 0234213: RPS tiene reservadas LONA ALPHA 1L 580 g/m² :BLANCO 9003 :250 AN (580) y LONA ALPHA 1L 580 g/m² :MARRON 204 :250 AN (580); elige la tela en la web.');
+    expect(result.recovered).not.toContain('Tela común');
   });
 
-  test('avisa si RPS contiene una segunda tela pero no se puede confirmar la bambalina', () => {
-    const result = buildOrderAutofill({
-      header: { orderCode: 'AR.26.09998' },
-      lines: [{
-        lineId: 'line-two-fabrics-no-valance', articleCode: 'CAMTELTOL', description: 'CAMBIO DE TELA A TOLDO',
-        comment: 'DE MEDIDAS 300 CM X 250 CM', manufacturingOrder: '0239998', quantity: 1
-      }],
-      materials: [
-        { of: '0239998', code: 'ACRILI2101P120', description: 'GRANATE', unitCode: 'ML120', quantity: 1.5 },
-        { of: '0239998', code: 'ALPHANA04P250', description: 'NARANJA', unitCode: 'ML250', quantity: 8.7 }
-      ]
-    });
-
-    expect(result.order.awnings[0].fabric).toContain('ALPHANA04P250|||250');
-    expect(result.order.awnings[0].valanceFabric).toBe('');
-    expect(result.warnings).toEqual(expect.arrayContaining([
-      expect.stringContaining('falta confirmar la bambalina')
-    ]));
-  });
-
-  test('una BAMBALINA autónoma no confunde la segunda referencia con otra bambalina', () => {
+  test('sin tela reservada en RPS no avisa de nada sobre la tela', () => {
     const result = buildOrderAutofill({
       lines: [{
         articleCode: 'BAMBA', description: 'BAMBALINA NUEVA',
         comment: 'DE MEDIDAS 300 CM X 25 CM', manufacturingOrder: '0239997', quantity: 1
-      }],
-      materials: [
-        { of: '0239997', code: 'ACRILI2101P120', description: 'GRANATE', unitCode: 'ML120', quantity: 1.5 },
-        { of: '0239997', code: 'ALPHANA04P250', description: 'NARANJA', unitCode: 'ML250', quantity: 0.5 }
-      ]
+      }]
     });
 
-    expect(result.order.awnings[0]).toMatchObject({ model: 'BAMBALINA', valanceFabric: '' });
-    expect(result.warnings).toEqual(expect.arrayContaining([
-      expect.stringContaining('solo se ha propuesto la principal')
-    ]));
+    expect(result.order.awnings[0]).toMatchObject({ model: 'BAMBALINA', fabric: '', valanceFabric: '' });
+    expect(result.warnings.some((aviso) => aviso.includes('RPS tiene reservada'))).toBe(false);
   });
 
   test('no inventa medidas cuando el texto sólo dice que son diferentes', () => {

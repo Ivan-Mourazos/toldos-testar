@@ -727,8 +727,8 @@ app.get('/api/orders/:orderCode/autofill', async (req, res, next) => {
     if (!orderCode) return res.status(400).json({ error: 'Indica un número de pedido.' });
     const source = await getRpsOrder(orderCode);
     if (!source) return res.status(404).json({ error: `El pedido ${orderCode} no existe en RPSNext.` });
-    // Iván, 02/10/2026: sin telas adivinadas del texto del pedido. Solo se pone la tela que
-    // RPS tiene reservada para la OF; si no hay, se elige a mano.
+    // Iván, 02/10/2026: sin telas adivinadas del texto del pedido. Desde el 15/12/2026
+    // (AR2605672) tampoco se pone la reservada en RPS: se avisa de ella y se elige a mano.
     const result = buildOrderAutofill(source);
     return res.json(result);
   } catch (error) {

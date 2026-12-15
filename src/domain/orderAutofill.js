@@ -1,5 +1,4 @@
 import { letraToldo } from './awningCompleteness.js';
-import { serializeFabricSelection } from './fabricCatalog.js';
 import { normalizeEmbudo } from './embudoConfiguration.js';
 import { getFieldVisibility, getModelBehavior } from './modelBehavior.js';
 import { normalizeElectraMotor } from './electraParameters.js';
@@ -56,21 +55,14 @@ export function buildOrderAutofill({ header = {}, lines = [], materials = [], pu
         .map((item) => motorPowerFromCode(item.code, irisMotorPowers)).find(Boolean)
       : '';
     if (purchasedMotor) awning.motorPower = purchasedMotor;
-    const fabricRows = materialsByOf.get(cleanOf(awning.of)) || [];
-    const fabricCandidates = rankFabricSelections(fabricRows);
-    if (fabricCandidates[0]) awning.fabric = fabricCandidates[0].selection;
-    const canAssignSeparateValance = !['BAMBALINA', 'ENROLLABLE'].includes(awning.model)
-      && Number(awning.valanceHeight) > 0;
-    if (fabricCandidates[1] && canAssignSeparateValance) {
-      awning.valanceFabric = fabricCandidates[1].selection;
-      const rankedByQuantity = fabricCandidates[0].hasQuantity
-        && fabricCandidates[1].hasQuantity
-        && fabricCandidates[0].quantity !== fabricCandidates[1].quantity;
-      warnings.push(rankedByQuantity
-        ? `OF ${awning.of}: RPS contiene más de una tela; se ha propuesto como principal la de mayor cantidad prevista y la otra para la bambalina.`
-        : `OF ${awning.of}: RPS contiene más de una tela pero no permite distinguir con seguridad principal y bambalina; revisa la propuesta.`);
-    } else if (fabricCandidates[1]) {
-      warnings.push(`OF ${awning.of}: RPS contiene más de una tela, pero falta confirmar la bambalina; solo se ha propuesto la principal y debes revisar la otra referencia.`);
+    // La tela no se rellena con lo reservado en RPS: la reserva puede estar mal
+    // (AR2605672: blanca y marrón reservadas, el texto pedía marrón y salió blanca).
+    // Iván, 15/12/2026: el técnico la elige; solo se avisa de lo que hay reservado.
+    const reservedFabrics = reservedFabricNames(materialsByOf.get(cleanOf(awning.of)) || []);
+    if (reservedFabrics.length) {
+      const list = reservedFabrics.length === 1 ? `reservada ${reservedFabrics[0]}`
+        : `reservadas ${reservedFabrics.slice(0, -1).join(', ')} y ${reservedFabrics.at(-1)}`;
+      warnings.push(`OF ${awning.of}: RPS tiene ${list}; elige la tela en la web.`);
     }
     recovered.push(...describeRecoveredAwning(awning, index));
     if (purchasedMotor) recovered.push(`${letraToldo(awning, index)} · ${awning.model}: motor (pedido de compra)`);
@@ -784,36 +776,9 @@ function groupMaterialsByOf(materials) {
   return grouped;
 }
 
-function rankFabricSelections(rows) {
-  const grouped = new Map();
-  rows.forEach((row, index) => {
-    const selection = serializeFabricSelection({
-      code: clean(row.code),
-      description: clean(row.description) || clean(row.code),
-      width: positiveNumber(row.width) || inferRollWidth(row.code, row.unitCode),
-      subfamily: clean(row.subfamily)
-    });
-    if (!selection) return;
-    const quantity = positiveNumber(row.quantity);
-    const current = grouped.get(selection) || { selection, quantity: 0, hasQuantity: false, index };
-    if (quantity !== null) {
-      current.quantity += quantity;
-      current.hasQuantity = true;
-    }
-    grouped.set(selection, current);
-  });
-
-  const candidates = [...grouped.values()];
-  const quantitiesComparable = candidates.length > 1 && candidates.every((item) => item.hasQuantity);
-  return candidates.sort((left, right) => quantitiesComparable
-    ? right.quantity - left.quantity || left.index - right.index
-    : left.index - right.index);
-}
-
-function inferRollWidth(code, unitCode) {
-  const codeMatch = /P(\d{2,3})$/i.exec(clean(code));
-  const unitMatch = /ML(\d{2,3})/i.exec(clean(unitCode));
-  return Number(codeMatch?.[1] || unitMatch?.[1]) || 120;
+// Nombres de las telas reservadas en la OF, sin repetir y en el orden de RPS.
+function reservedFabricNames(rows) {
+  return unique(rows.map((row) => clean(row.description) || clean(row.code)).filter(Boolean));
 }
 
 function record(target, value, label) {
