@@ -5,7 +5,7 @@ import { USAR_COLUMNA_ATRAS } from "../calc/lona.ts";
 import type { LonaInput } from "../calc/lona.ts";
 import { semianchoCajon } from "./comun.ts";
 import {
-  ALTO_GOMA_AL_CENTRO, ANCHO_VELCRO, CORAZON_A_BORDE, CORAZON_NUDO, CREMALLERA_A_ESQUINA, CREMALLERA_BAJO_CIMA, DEMASIA_SIN_RECOGIDA, GANCHO_BAJO_BORDE, GANCHO_COMPARTIDO,
+  ALTO_GOMA_AL_CENTRO, ANCHO_VELCRO, BASTILLA_OREJA, CORAZON_A_BORDE, CORAZON_NUDO, CREMALLERA_A_ESQUINA, CREMALLERA_BAJO_CIMA, DEMASIA_SIN_RECOGIDA, GANCHO_BAJO_BORDE, GANCHO_COMPARTIDO,
   GOMA_ALTO_DOS_OLLAOS, GOMA_ALTURAS_DOS, GOMA_ALTURAS_TRES, GOMA_GANCHO_A_ESQUINA, GOMA_GANCHO_ANTES_DEL_CENTRO,
   MARGEN_CIERRE, OLLAO_EN_OREJA,
 } from "./constantes.ts";
@@ -73,29 +73,43 @@ export function ganchosDeCara(yaPuestos: Vec3[]): ElegirGancho {
 }
 
 /** Goma de la esquina: los ollaos suben por el borde libre de la oreja, en la parte baja de la
- *  pared, y cada uno baja en diagonal a un gancho de la cara del paño en el cajón. Con la pared
+ *  pared, y cada uno baja en diagonal a un gancho de la cara del paño en el cajón: a los de la goma
+ *  perimetral de esa cara (`ganchosCara`) si los hay en su mitad. Si no, uno nuevo: con la pared
  *  alta todas se juntan en el gancho del centro de esa cara; con la pared más baja cada una va a
  *  un gancho cercano a la esquina, el ollao más alto al más cercano, así que se cruzan en X.
- *  `elegir` decide si el gancho ya está (ver ganchosDeCara); por defecto, siempre uno nuevo. */
+ *  `elegir` decide si ese gancho nuevo ya está (ver ganchosDeCara); por defecto, siempre uno nuevo. */
 export function gomaDiagonal(
   base: Vec3, alto: number, hacia: Vec3, lado: -1 | 1, oreja: number, cajon: Cajon, zCara: number,
   elegir: ElegirGancho = (punto) => ({ punto, nuevo: true }),
+  ganchosCara: Vec3[] = [],
 ): CierreEsquina["gomaDiagonal"] {
   if (oreja <= 0) return [];
+  // Iván, 15/12/2026: «las gomas de las orejas deben ir a los ganchos de los ollaos de abajo». Si la cara
+  // tiene ganchos de la goma perimetral en la mitad de la esquina (o en el centro, a menos de
+  // GANCHO_COMPARTIDO), cada goma de la esquina acaba en uno de ellos, sin poner otros: con la pared
+  // baja, del más cercano a la esquina al más lejano (el ollao más alto al más cercano, así que se
+  // cruzan en X si hay varios); con la pared alta, todas al más cercano al centro.
+  const semi = semianchoCajon(cajon, zCara);
+  const mitad = ganchosCara
+    .filter((g) => g[0] * lado >= -GANCHO_COMPARTIDO && Math.abs(g[0]) <= semi)
+    .sort((p, q) => Math.abs(p[0] - base[0]) - Math.abs(q[0] - base[0]));
+  const alCentro = mitad.reduce<Vec3 | null>((m, g) => (!m || Math.abs(g[0]) < Math.abs(m[0]) ? g : m), null);
   const fracciones = alto <= GOMA_ALTO_DOS_OLLAOS ? GOMA_ALTURAS_DOS : GOMA_ALTURAS_TRES;
   // Del más cercano al más lejano; en un remolque estrecho se acercan todos a la esquina
   // en la misma proporción, sin pasar del centro del paño.
   const distancias = GOMA_GANCHO_A_ESQUINA.slice(0, fracciones.length);
-  const semi = semianchoCajon(cajon, zCara);
   const cabe = Math.max(0, semi - GOMA_GANCHO_ANTES_DEL_CENTRO);
   const escala = Math.min(1, cabe / distancias[distancias.length - 1]);
   // Sobre la oreja, a OLLAO_EN_OREJA de su borde libre; con una oreja estrecha, en su mitad.
   const a = oreja - Math.min(OLLAO_EN_OREJA, oreja / 2);
   return fracciones.map((f, i) => {
     const y = r1(base[1] + alto * f);
-    // Pared alta: al centro. Si no, ollaos de abajo arriba ↔ ganchos de lejos a cerca.
+    // Sin ganchos perimetrales, uno nuevo: con la pared alta en el centro; si no, ollaos de abajo
+    // arriba ↔ ganchos de lejos a cerca.
     const x = alto >= ALTO_GOMA_AL_CENTRO ? 0 : r1(lado * (semi - distancias[distancias.length - 1 - i] * escala));
-    const { punto: gancho, nuevo } = elegir([x, -GANCHO_BAJO_BORDE, zCara]);
+    const delPerimetro = alto >= ALTO_GOMA_AL_CENTRO ? alCentro
+      : mitad.length ? mitad[Math.min(fracciones.length - 1 - i, mitad.length - 1)] : null;
+    const { punto: gancho, nuevo } = delPerimetro ? { punto: delPerimetro, nuevo: false } : elegir([x, -GANCHO_BAJO_BORDE, zCara]);
     // La goma tensa dobla la arista de la esquina: con el lateral y el paño desplegados en un
     // plano va en línea recta, así que cruza la arista a esta altura.
     const d = Math.abs(base[0] - gancho[0]);
@@ -127,10 +141,11 @@ export function ganchosCorazon(base: Vec3, alto: number, hacia: Vec3, oreja: num
 export function cierresLona(
   input: LonaInput, cuerpo: CuerpoLona, params: CalcParams, cajon: Cajon, ganchos: Gancho[] = [],
 ): CierreEsquina[] {
-  const elegir = {
-    delante: ganchosDeCara(ganchos.filter((g) => g.lado === "delante").map((g) => g.punto)),
-    atras: ganchosDeCara(ganchos.filter((g) => g.lado === "atras").map((g) => g.punto)),
+  const deCara = {
+    delante: ganchos.filter((g) => g.lado === "delante").map((g) => g.punto),
+    atras: ganchos.filter((g) => g.lado === "atras").map((g) => g.punto),
   };
+  const elegir = { delante: ganchosDeCara(deCara.delante), atras: ganchosDeCara(deCara.atras) };
   // Puentes y ganchos corazón van a lo alto de las cabezas, con su paso de ollaos.
   const pasoCabezas = input.pasoOllaosCabezas ?? input.pasoOllaos;
   const paso = pasoCabezas > 0 ? pasoCabezas : params.pasoOllaosDefecto;
@@ -148,7 +163,9 @@ export function cierresLona(
     const semi = perfil[perfil.length - 1][0];
     const conOreja = tipo === "GOMA" || tipo === "CORAZON" || tipo === "VELCRO" || tipo === "PUENTES" || tipo === "CORREAS";
     const solapaEn = SOLAPA_EN_PANO.has(nombre) ? "pano" : "lateral";
-    const oreja = !conOreja ? 0 : solapaEn === "pano" ? solapaLateral(params, nombre, cara) : orejaRecogida(params, nombre, cara);
+    // Lo que sobra en el corte lleva su bastilla en el borde libre: se ve la oreja útil (BASTILLA_OREJA).
+    const corte = !conOreja ? 0 : solapaEn === "pano" ? solapaLateral(params, nombre, cara) : orejaRecogida(params, nombre, cara);
+    const oreja = corte > 0 ? r1(Math.max(corte - BASTILLA_OREJA, corte / 2)) : 0;
     const base: Vec3 = [lado * semi, desde, z];
     return {
       esquina, tipo,
@@ -162,7 +179,7 @@ export function cierresLona(
       alturas: tipo === "PUENTES" ? alturasCierre(alto, paso) : [],
       corazon: tipo === "CORAZON" ? ganchosCorazon(base, alto, hacia, oreja, paso) : null,
       gomaDiagonal: tipo === "GOMA"
-        ? gomaDiagonal(base, alto, hacia, lado, oreja, cajon, cara === "delante" ? cajon.zHasta : cajon.zDesde, elegir[cara])
+        ? gomaDiagonal(base, alto, hacia, lado, oreja, cajon, cara === "delante" ? cajon.zHasta : cajon.zDesde, elegir[cara], deCara[cara])
         : [],
       // En el paño (Iván, 30/09/2026): de la esquina hacia el centro, a lo ancho; la normal del paño
       // es la contraria a la dirección que se aleja de él por el lateral.

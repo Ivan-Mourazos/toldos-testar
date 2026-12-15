@@ -15,22 +15,13 @@ export function geometriaCajon(c: Cajon): THREE.BufferGeometry {
   return geo;
 }
 
-const ensanchar = (c: Cajon, cm: number, alto: number): Cajon => ({
-  ...c, alto,
-  anchoDelante: c.anchoDelante + 2 * cm, anchoAtras: c.anchoAtras + 2 * cm,
-  largo: c.largo + 2 * cm, zDesde: c.zDesde - cm, zHasta: c.zHasta + cm,
-});
-
-/** El cajón, su nervio a media altura y, en la lona, el perfil de arriba. En el baquetón el
- *  perfil de arriba asomaría a través del faldón, que va medio centímetro por fuera. */
+/** El cajón, liso: sin nervio ni perfil de arriba (Iván, 15/12/2026: «sin resaltos ni nada»). Los
+ *  resaltos salían por fuera de la lona y de la goma: asomaban como una tira por la lona que baja
+ *  por debajo de la base y escondían la goma de abajo. */
 export function piezasCajon(c: Cajon, conBorde: boolean): Pieza[] {
-  const piezas: Pieza[] = [
-    { geometria: geometriaCajon(c), material: 'chapa' },
-    { geometria: geometriaCajon(ensanchar(c, 0.6, 3)).translate(0, -c.alto / 2 + 1.5, 0), material: 'chapa' },
-  ];
-  if (conBorde) piezas.push({ geometria: geometriaCajon(ensanchar(c, 1.2, 5)), material: 'chapa' });
+  const piezas: Pieza[] = [{ geometria: geometriaCajon(c), material: 'chapa' }];
   // La cubierta del baquetón es plana en y = 0, igual que la cara de arriba del cajón: con las
   // dos en el mismo plano el render parpadea (z-fighting). Se baja el cajón 3 mm.
-  else piezas.forEach((p) => p.geometria.translate(0, -0.3, 0));
+  if (!conBorde) piezas.forEach((p) => p.geometria.translate(0, -0.3, 0));
   return piezas;
 }

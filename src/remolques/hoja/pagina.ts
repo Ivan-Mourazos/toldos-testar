@@ -3,7 +3,7 @@ import { sinReves, type Lado } from "../calc/ganchos.ts";
 import type { CabeceraInput, LonaInput } from "../calc/lona.ts";
 import { sinPosiciones, type RepartoLados } from "../calc/ollaos.ts";
 import type { CalcParams } from "../calc/params.ts";
-import { notaRecogida } from "../etiquetas.ts";
+import { nombreRecogida, notaRecogida } from "../etiquetas.ts";
 import type { TipoPlanteamiento } from "../store/types.ts";
 import { datosHoja, type DatosHoja } from "./datos-hoja.ts";
 import { lineasObservaciones } from "./observaciones.ts";
@@ -37,6 +37,10 @@ export interface PaginaHojaDatos extends DatosHoja {
   /** Lo que se escribe al pie de la vista de delante y de la de detrás: su recogida (Iván,
    *  30/09/2026). null en el baquetón, que no lleva. */
   notasVistas: { delante: string; detras: string } | null;
+  /** El nombre de la recogida de cada cara («GOMA», «PUENTES ESVA»…), null si esa cara no recoge; todo null
+   *  en el baquetón. Con el dibujo de confección, cada cara que recoge lleva su detalle de esquina (Iván,
+   *  15/12/2026). */
+  recogidas: { delante: string | null; detras: string | null } | null;
   /** Debajo del MATERIAL: los ML del corte de su lona (Iván, 16/11/2026). "" si no se sabe. */
   metrosCorte: string;
   /** El dibujo de confección de su presentación del plano (Iván, 10/12/2026); sin él, la hoja de siempre. */
@@ -51,14 +55,16 @@ const columnas = (filas: FilaPosiciones[]) => Math.max(COLUMNAS_MINIMAS, ...fila
 
 /** Las columnas que caben en el A4 con cifras como 1357,5 (a 7 pt); con más, la tabla sigue debajo en otro tramo. */
 export const COLUMNAS_POR_TRAMO = 20;
+/** En la hoja con dibujo, con la tabla a todo el ancho (también bajo los datos): 215 mm para las cifras. */
+export const COLUMNAS_POR_TRAMO_A_LO_ANCHO = 26;
 export interface TramoTabla { inicio: number; columnas: number; filas: FilaPosiciones[] }
 
 /** Una tabla corta va entera; una larga, a tramos con la numeración seguida y solo los lados que llegan a cada tramo. */
-export function tramosTabla(tabla: TablaPosiciones): TramoTabla[] {
-  if (tabla.columnas <= COLUMNAS_POR_TRAMO) return [{ inicio: 0, columnas: tabla.columnas, filas: tabla.filas }];
+export function tramosTabla(tabla: TablaPosiciones, porTramo = COLUMNAS_POR_TRAMO): TramoTabla[] {
+  if (tabla.columnas <= porTramo) return [{ inicio: 0, columnas: tabla.columnas, filas: tabla.filas }];
   const tramos: TramoTabla[] = [];
-  for (let inicio = 0; inicio < tabla.columnas; inicio += COLUMNAS_POR_TRAMO) {
-    tramos.push({ inicio, columnas: COLUMNAS_POR_TRAMO, filas: tabla.filas.filter((f) => f.posiciones.length > inicio) });
+  for (let inicio = 0; inicio < tabla.columnas; inicio += porTramo) {
+    tramos.push({ inicio, columnas: porTramo, filas: tabla.filas.filter((f) => f.posiciones.length > inicio) });
   }
   return tramos;
 }
@@ -175,6 +181,7 @@ export function paginaHoja(elemento: ElementoHoja, indice: number, total: number
       ollaos: { titulo: "OLLAOS · LOS DEL DIBUJO DE CONFECCIÓN", columnas: COLUMNAS_MINIMAS, filas: [] },
       ganchos: null,
       notasVistas: null,
+      recogidas: null,
       ganado: { modelo: elemento.input.ganado, cantidad: elemento.input.cantidad, medidasCal: elemento.input.medidasCal },
     };
   }
@@ -191,6 +198,22 @@ export function paginaHoja(elemento: ElementoHoja, indice: number, total: number
     notasVistas: elemento.tipo === "lona"
       ? { delante: notaRecogida(elemento.input.recogeDelante), detras: notaRecogida(elemento.input.recogeAtras) }
       : null,
+    recogidas: elemento.tipo === "lona"
+      ? { delante: recogidaDeCara(elemento.input.recogeDelante), detras: recogidaDeCara(elemento.input.recogeAtras) }
+      : null,
     dibujoCad,
   };
+}
+
+/** El nombre de la recogida para el pie de su detalle; null si esa cara no recoge. */
+function recogidaDeCara(valor: string | undefined): string | null {
+  const v = (valor ?? "").trim();
+  return v && v.toUpperCase() !== "NO" ? nombreRecogida(v) : null;
+}
+
+/** Si la hoja dibuja de cerca la recogida de cada cara (Iván, 15/12/2026): solo con el dibujo de confección (allí las
+ *  vistas ya no llevan la recogida al pie) y si alguna cara recoge. Van las dos; la que no recoge lo dice. */
+export function llevaDetalles(pagina: Pick<PaginaHojaDatos, "dibujoCad" | "recogidas" | "ganado">): boolean {
+  const r = pagina.recogidas;
+  return Boolean(pagina.dibujoCad && !pagina.ganado && r && (r.delante != null || r.detras != null));
 }

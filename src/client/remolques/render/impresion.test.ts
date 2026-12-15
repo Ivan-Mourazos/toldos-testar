@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { crearCamara } from './camaras';
 import { escenaDePrueba } from './casos-prueba';
-import { COLOR_ARISTA, construirMallas, liberarGrupo } from './mallas';
+import { COLOR_ARISTA, COLOR_ARISTA_CHASIS, construirMallas, liberarGrupo } from './mallas';
 import { crearMaterialesImpresion, liberarMateriales } from './materiales';
 import { cotasVisibles } from './proyeccion';
 
@@ -39,14 +39,22 @@ describe('aristas', () => {
     return lista;
   };
 
-  it('en la hoja, la lona y el cajón llevan su contorno en línea oscura; en pantalla, no', () => {
-    const escena = escenaDePrueba();
+  // Iván, 15/12/2026: en la hoja mandan la lona y los cierres; el cajón y el chasis, en un gris que no compite.
+  it('en la hoja, la lona y los cierres llevan su contorno en línea oscura y el cajón en gris; en pantalla, nada', () => {
+    const escena = escenaDePrueba({ recogeDelante: 'CREMALLERA' });
     const m = crearMaterialesImpresion();
     const sin = construirMallas(escena, m);
     const con = construirMallas(escena, m, { aristas: true });
     expect(lineas(sin)).toHaveLength(0);
-    expect(lineas(con).length).toBeGreaterThan(3);
-    expect(lineas(con).every((l) => (l.material as THREE.LineBasicMaterial).color.getHexString() === COLOR_ARISTA.slice(1))).toBe(true);
+    const color = (l: THREE.LineSegments) => `#${(l.material as THREE.LineBasicMaterial).color.getHexString()}`;
+    const deMaterial = (material: THREE.Material) => lineas(con).filter((l) => (l.parent as THREE.Mesh).material === material);
+    expect(deMaterial(m.lona).length).toBeGreaterThan(0);
+    expect(deMaterial(m.lona).every((l) => color(l) === COLOR_ARISTA)).toBe(true);
+    // La cremallera (banda oscura y tirador): pieza de un cierre, en negro.
+    expect(deMaterial(m.oscuro).length).toBeGreaterThan(0);
+    expect(deMaterial(m.oscuro).every((l) => color(l) === COLOR_ARISTA)).toBe(true);
+    expect(deMaterial(m.chapa).length).toBeGreaterThan(0);
+    expect(deMaterial(m.chapa).every((l) => color(l) === COLOR_ARISTA_CHASIS)).toBe(true);
     liberarGrupo(sin);
     liberarGrupo(con);
     liberarMateriales(m);

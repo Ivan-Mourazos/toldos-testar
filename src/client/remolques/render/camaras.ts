@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { EscenaRemolque, Vec3, Vista } from '../../../remolques/escena/tipos.ts';
+import type { CierreEsquina, EscenaRemolque, Vec3, Vista } from '../../../remolques/escena/tipos.ts';
 
 /** Aire alrededor del remolque: deja sitio a las cotas, que van a 15 cm. */
 export const MARGEN_ENCUADRE = 30;
@@ -150,5 +150,72 @@ export function crearCamara(vista: VistaCamara, caja: EscenaRemolque['caja'], as
   camara.lookAt(centro);
   camara.updateProjectionMatrix();
   camara.updateMatrixWorld();
+  return camara;
+}
+
+/** Cara de la que la hoja de taller dibuja de cerca la recogida. */
+export type CaraDetalle = 'delante' | 'detras';
+
+/** La esquina que se ve en la 3/4 de esa cara: la de delante mira desde la derecha del remolque y
+ *  la de detrás desde la izquierda, así el detalle sale con la misma luz que su 3/4. */
+const ESQUINA_DETALLE = { delante: 'delante-derecha', detras: 'atras-izquierda' } as const;
+
+/** El cierre que se dibuja de cerca en esa cara; null si esa cara no tiene cierres. */
+export function cierreDetalle(cierres: CierreEsquina[], cara: CaraDetalle): CierreEsquina | null {
+  const deLaCara = cierres.filter((c) => c.esquina.startsWith(cara === 'delante' ? 'delante' : 'atras'));
+  return deLaCara.find((c) => c.esquina === ESQUINA_DETALLE[cara]) ?? deLaCara[0] ?? null;
+}
+
+/** Lo que entra en el detalle: del cajón (6 cm por debajo de la arista) a 3 cm por encima de la
+ *  pared, 30 cm de paño y en el lateral la oreja y 22 cm más (cm). */
+const DETALLE_DEBAJO = 6;
+const DETALLE_ENCIMA = 3;
+const DETALLE_PANO = 30;
+const DETALLE_LATERAL = 22;
+/** Teleobjetivo de lejos: la esquina sale casi sin deformar. */
+const FOV_DETALLE = 22;
+const DISTANCIA_DETALLE = 600;
+/** Aire alrededor de lo que entra, en proporción. */
+const AIRE_DETALLE = 0.06;
+
+/**
+ * La cámara del detalle de una recogida: desde fuera de la esquina, a media altura y algo por
+ * encima, para que se vean a la vez el paño, la oreja sobre el lateral y el cierre. Se recorta
+ * (`setViewOffset`) a lo que ocupa la esquina, como las 3/4 de la hoja.
+ */
+export function crearCamaraDetalle(c: CierreEsquina, ancho: number, alto: number): THREE.PerspectiveCamera {
+  const base = new THREE.Vector3(...c.base);
+  const lateral = new THREE.Vector3(...c.haciaLateral);
+  const fuera = new THREE.Vector3(...c.normal);
+  const alPano = fuera.clone().negate();
+  const largoLateral = Math.max(c.oreja, 0) + DETALLE_LATERAL;
+  const puntos: THREE.Vector3[] = [];
+  for (const y of [-DETALLE_DEBAJO, c.alto + DETALLE_ENCIMA]) {
+    for (const l of [0, largoLateral]) {
+      for (const p of [0, DETALLE_PANO]) {
+        puntos.push(aMundo(base.clone().setY(base.y + y).addScaledVector(lateral, l).addScaledVector(alPano, p)));
+      }
+    }
+  }
+  const centro = aMundo(base.clone().setY(base.y + c.alto / 2));
+  const direccion = aMundo(fuera.clone().addScaledVector(lateral, -1.15).add(new THREE.Vector3(0, 0.45, 0))).normalize();
+  const camara = new THREE.PerspectiveCamera(FOV_DETALLE, ancho / alto, 1, DISTANCIA_DETALLE * 10);
+  camara.position.copy(centro).addScaledVector(direccion, DISTANCIA_DETALLE);
+  camara.lookAt(centro);
+  camara.updateMatrixWorld();
+  let x0 = Infinity; let x1 = -Infinity; let y0 = Infinity; let y1 = -Infinity;
+  for (const p of puntos) {
+    const v = p.project(camara);
+    x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y);
+  }
+  const izquierda = ((x0 + 1) / 2) * ancho;
+  const derecha = ((x1 + 1) / 2) * ancho;
+  const arriba = ((1 - y1) / 2) * alto;
+  const abajo = ((1 - y0) / 2) * alto;
+  let w = (derecha - izquierda) * (1 + AIRE_DETALLE);
+  let h = (abajo - arriba) * (1 + AIRE_DETALLE);
+  if (w / h > ancho / alto) h = w / (ancho / alto);
+  else w = h * (ancho / alto);
+  camara.setViewOffset(ancho, alto, (izquierda + derecha) / 2 - w / 2, (arriba + abajo) / 2 - h / 2, w, h);
   return camara;
 }

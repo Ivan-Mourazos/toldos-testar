@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { EscenaRemolque } from '../../../remolques/escena/tipos.ts';
-import { aMundo, crearCamara, encuadre, espejar } from './camaras';
+import { aMundo, cierreDetalle, crearCamara, crearCamaraDetalle, encuadre, espejar } from './camaras';
 import { colocarSol, montarEscenaBase } from './escenaBase';
 import { construirMallas, liberarGrupo } from './mallas';
 import { crearMaterialesImpresion, liberarMateriales } from './materiales';
@@ -11,9 +11,16 @@ import { cotasVisibles, rotulosVisibles, type CotasPantalla, type RotuloPantalla
 // elementos: el navegador admite pocos a la vez) y guardado como PNG. Las cotas y los rótulos de
 // las vistas rectas salen en píxeles de la captura, para pintarlos encima en SVG.
 
-export type VistaHoja = 'tres-cuartos' | 'tres-cuartos-detras' | 'delante' | 'detras' | 'lateral';
+export type VistaHoja = 'tres-cuartos' | 'tres-cuartos-detras' | 'delante' | 'detras' | 'lateral' | VistaDetalle;
+/** El detalle de la recogida de cada cara: su esquina de cerca, sin cotas (Iván, 15/12/2026). */
+export type VistaDetalle = 'detalle-delante' | 'detalle-detras';
 /** Arriba, grandes y sin cotas, las dos 3/4; abajo, las vistas rectas con cotas. Sin vista de arriba. */
 export const VISTAS_HOJA: VistaHoja[] = ['tres-cuartos', 'tres-cuartos-detras', 'delante', 'detras', 'lateral'];
+/** Solo en la hoja con dibujo de confección y en las caras que recogen. */
+export const VISTAS_DETALLE: VistaDetalle[] = ['detalle-delante', 'detalle-detras'];
+
+export const esDetalle = (vista: VistaHoja): vista is VistaDetalle =>
+  vista === 'detalle-delante' || vista === 'detalle-detras';
 
 export interface CapturaVista {
   /** PNG en data URL, de `ancho` × `alto` píxeles. */
@@ -133,6 +140,15 @@ export function crearCapturador(): Capturador {
       renderer.setSize(ancho, alto, false);
       if (gl.drawingBufferWidth !== ancho || gl.drawingBufferHeight !== alto) {
         throw new Error(`El navegador no deja dibujar la vista a ${ancho} × ${alto} píxeles (da ${gl.drawingBufferWidth} × ${gl.drawingBufferHeight}).`);
+      }
+      if (esDetalle(vista)) {
+        const cara = vista === 'detalle-delante' ? 'delante' : 'detras';
+        const cierre = cierreDetalle(escena.cierres, cara);
+        if (!cierre) throw new Error(`El remolque no tiene recogida ${cara === 'delante' ? 'delante' : 'detrás'} que dibujar de cerca.`);
+        colocarSol(base.sol, escena.caja, cara === 'delante' ? 'tres-cuartos' : 'tres-cuartos-detras');
+        renderer.render(base.escena, crearCamaraDetalle(cierre, ancho, alto));
+        comprobarContexto();
+        return { png: lienzo.toDataURL('image/png'), ancho, alto, cotas: null, rotulos: [] };
       }
       const vistaCamara = vista === 'lateral' && escena.puertaLateral?.lado === 'izquierdo' ? 'lateral-izquierdo' : vista;
       const camara = crearCamara(vistaCamara, escena.caja, ancho / alto, esRecta(vista) ? reservaAbajo / alto : 0);

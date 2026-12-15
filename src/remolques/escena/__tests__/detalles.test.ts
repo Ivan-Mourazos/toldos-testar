@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PARAMS } from "../../calc/params.ts";
-import { alturasCierre, orejaRecogida, tipoCierre } from "../cierres.ts";
+import { alturasCierre, ganchosDeCara, gomaDiagonal, orejaRecogida, tipoCierre } from "../cierres.ts";
 import { alturasCorreas } from "../../calc/correas.ts";
 import { calcLona } from "../../calc/lona.ts";
 import { construirEscena } from "../index.ts";
@@ -29,15 +29,22 @@ describe("cierres de las esquinas", () => {
     expect(orejaRecogida(DEFAULT_PARAMS, "CREMALLERA", "delante")).toBe(0);
   });
 
+  // Iván, 15/12/2026: «las bastillas no puedes sumarlas. tienes que solo contar la lona terminada».
+  it("se dibuja la oreja terminada: lo que sobra en el corte menos los 3 cm de su bastilla", () => {
+    expect(escenaLona({ recogeDelante: "GOMA" })!.cierres.find((x) => x.esquina === "delante-derecha")!.oreja).toBe(12 - 3);
+    expect(escenaLona({ recogeDelante: "PUENTES HIJOS DE PEDRO LOPEZ" })!.cierres.find((x) => x.esquina === "delante-derecha")!.oreja)
+      .toBe(16.8);
+  });
+
   it("la oreja trasera sigue la columna con que se corta el paño (DELANTE cuando USAR_COLUMNA_ATRAS es false)", () => {
     const e = escenaLona({ recogeAtras: "PUENTES LATERALES" })!;
     // PUENTES LATERALES: delante 41, atras 21. El paño trasero se corta con DELANTE (41),
-    // así que la oreja es (41 - 3) / 2 = 19
-    expect(e.cierres.find((x) => x.esquina === "atras-izquierda")).toMatchObject({ oreja: 19 });
-    expect(e.cierres.find((x) => x.esquina === "atras-derecha")).toMatchObject({ oreja: 19 });
+    // así que sobran (41 - 3) / 2 = 19 y la oreja terminada es 19 - 3 = 16.
+    expect(e.cierres.find((x) => x.esquina === "atras-izquierda")).toMatchObject({ oreja: 16 });
+    expect(e.cierres.find((x) => x.esquina === "atras-derecha")).toMatchObject({ oreja: 16 });
     // También comprobar que las esquinas delanteras no cambian
     const eDelante = escenaLona({ recogeDelante: "PUENTES LATERALES" })!;
-    expect(eDelante.cierres.find((x) => x.esquina === "delante-izquierda")).toMatchObject({ oreja: 19 });
+    expect(eDelante.cierres.find((x) => x.esquina === "delante-izquierda")).toMatchObject({ oreja: 16 });
   });
 
   it("reparte a lo alto con margen arriba y abajo, al paso que se le pida", () => {
@@ -95,33 +102,69 @@ describe("cierres de las esquinas", () => {
       }
     });
 
-    it("pared de 120 cm: tres pares y todas las gomas al mismo gancho, el del centro de la cara del paño", () => {
-      for (const [nombre, z] of [["delante-derecha", alta.cajon.zHasta], ["delante-izquierda", alta.cajon.zHasta], ["atras-derecha", alta.cajon.zDesde], ["atras-izquierda", alta.cajon.zDesde]] as const) {
-        const c = alta.cierres.find((x) => x.esquina === nombre)!;
-        expect(c.gomaDiagonal.map((g) => g.ollao[1])).toEqual([24, 48, 72]);
-        c.gomaDiagonal.forEach(({ gancho }) => expect(gancho).toEqual([0, -8, z]));
+    // Iván, 15/12/2026: «las gomas de las orejas deben ir a los ganchos de los ollaos de abajo».
+    it("acaba en los ganchos de la goma perimetral de su cara, sin poner otros", () => {
+      for (const [escena, cara, nombre] of [[e, "delante", "delante-derecha"], [e, "atras", "atras-izquierda"], [alta, "delante", "delante-izquierda"]] as const) {
+        const perimetrales = escena.ganchos.filter((g) => g.lado === cara).map((g) => g.punto);
+        const c = escena.cierres.find((x) => x.esquina === nombre)!;
+        expect(c.gomaDiagonal).toHaveLength(3);
+        c.gomaDiagonal.forEach((g) => {
+          expect(perimetrales).toContainEqual(g.gancho);
+          expect(g.ganchoNuevo).toBe(false);
+        });
       }
+      // Cada esquina, a los de su mitad: con la lona de prueba, uno a cada lado (x = ±49).
+      expect(esquina("delante-derecha").gomaDiagonal.map((g) => g.gancho[0])).toEqual([49, 49, 49]);
+      expect(alta.cierres.find((x) => x.esquina === "delante-izquierda")!.gomaDiagonal.map((g) => g.gancho[0])).toEqual([-49, -49, -49]);
     });
 
-    it("pared de 100 cm justos: ya va al gancho del centro", () => {
-      const c = escenaLona({ recogeDelante: "GOMA" })!.cierres.find((x) => x.esquina === "delante-derecha")!;
-      expect(c.alto).toBe(100);
-      expect(new Set(c.gomaDiagonal.map((g) => g.gancho[0]))).toEqual(new Set([0]));
-    });
+    describe("con varios ganchos perimetrales en su mitad", () => {
+      const siete = { laterales: [2.5, 150.5, 298.5], atras: [2.5, 100.5, 198.5], delante: [2.5, 30, 60, 100.5, 140, 170, 198.5] };
+      const xs = (altoDelante: number, nombre: string) => escenaLona({ recogeDelante: "GOMA", altoDelante, ollaosManuales: siete })!
+        .cierres.find((x) => x.esquina === nombre)!.gomaDiagonal;
 
-    it("pared de menos de 100 cm: cada gancho en la cara delantera del cajón, cerca de la esquina; el ollao más alto al más cercano", () => {
-      const c = esquina("delante-derecha");
-      const dentro = c.gomaDiagonal.map(({ gancho }) => {
-        expect(gancho[2]).toBe(e.cajon.zHasta);
-        expect(gancho[1]).toBe(-8);
-        return c.base[0] - gancho[0];
+      it("pared de menos de 100 cm: los tres más cercanos a la esquina, el ollao más alto al más cercano, cruzadas en X", () => {
+        const c = xs(90, "delante-derecha");
+        expect(c.map((g) => g.gancho[0])).toEqual([20.2, 55.5, 84.2].map((x) => expect.closeTo(x, 5)));
+        expect(cortan(c[0], c[1])).toBe(true);
+        expect(cortan(c[1], c[2])).toBe(true);
+        expect(xs(90, "delante-izquierda").map((g) => g.gancho[0])).toEqual([-19.8, -54.5, -83.8].map((x) => expect.closeTo(x, 5)));
       });
-      dentro.forEach((d) => { expect(d).toBeGreaterThanOrEqual(25); expect(d).toBeLessThanOrEqual(65); });
-      // Ollaos de abajo arriba ↔ ganchos de lejos a cerca.
-      expect([...dentro].sort((a, b) => b - a)).toEqual(dentro);
-      expect(new Set(dentro).size).toBe(3);
-      expect(cortan(c.gomaDiagonal[0], c.gomaDiagonal[1])).toBe(true);
-      expect(cortan(c.gomaDiagonal[1], c.gomaDiagonal[2])).toBe(true);
+
+      it("pared de 100 cm o más: todas al de su mitad más cercano al centro", () => {
+        expect(xs(100, "delante-derecha").map((g) => g.gancho[0])).toEqual([20.2, 20.2, 20.2].map((x) => expect.closeTo(x, 5)));
+        expect(xs(120, "delante-izquierda").map((g) => g.gancho[0])).toEqual([-19.8, -19.8, -19.8].map((x) => expect.closeTo(x, 5)));
+      });
+    });
+
+    describe("sin ganchos perimetrales en su mitad, pone los suyos", () => {
+      const base = (lado: -1 | 1): [number, number, number] => [lado * 100.5, 0, 301];
+      const goma = (alto: number, lado: -1 | 1, elegir = ganchosDeCara([])) =>
+        gomaDiagonal(base(lado), alto, [0, 0, -1], lado, 9, e.cajon, e.cajon.zHasta, elegir);
+
+      it("pared de 100 cm o más: el gancho del centro de la cara del paño, uno solo para las dos esquinas", () => {
+        const elegir = ganchosDeCara([]);
+        const gomas = [...goma(120, 1, elegir), ...goma(120, -1, elegir)];
+        gomas.forEach(({ gancho }) => expect(gancho).toEqual([0, -8, e.cajon.zHasta]));
+        expect(gomas.filter((g) => g.ganchoNuevo)).toHaveLength(1);
+      });
+
+      it("pared de menos de 100 cm: cada uno cerca de la esquina, el ollao más alto al más cercano, cruzadas en X", () => {
+        const c = goma(90, 1);
+        const dentro = c.map(({ gancho }) => 100.5 - gancho[0]);
+        dentro.forEach((d) => { expect(d).toBeGreaterThanOrEqual(25); expect(d).toBeLessThanOrEqual(65); });
+        expect([...dentro].sort((p, q) => q - p)).toEqual(dentro);
+        expect(new Set(dentro).size).toBe(3);
+        expect(cortan(c[0], c[1])).toBe(true);
+        expect(cortan(c[1], c[2])).toBe(true);
+      });
+
+      it("en un remolque estrecho no pasan del centro del paño", () => {
+        // Ancho 60: los ganchos perimetrales de la lona de prueba quedan al otro lado.
+        const c = escenaLona({ recogeDelante: "GOMA", ancho: 60, altoDelante: 90 })!.cierres.find((x) => x.esquina === "delante-derecha")!;
+        c.gomaDiagonal.forEach(({ gancho, ganchoNuevo }) => { expect(gancho[0]).toBeGreaterThan(0); expect(ganchoNuevo).toBe(true); });
+        expect(new Set(c.gomaDiagonal.map((g) => g.gancho[0])).size).toBe(3);
+      });
     });
 
     it("la goma dobla sobre la arista de la esquina en línea recta con las dos caras desplegadas", () => {
@@ -154,32 +197,23 @@ describe("cierres de las esquinas", () => {
       }
     });
 
-    it("pared de 70 cm: dos pares a ganchos cercanos distintos", () => {
+    it("pared de 70 cm: dos pares", () => {
       const c = escenaLona({ recogeDelante: "GOMA", altoDelante: 70 })!.cierres.find((x) => x.esquina === "delante-izquierda")!;
       expect(c.gomaDiagonal.map((g) => g.ollao[1])).toEqual([17.5, 35]);
-      const xs = c.gomaDiagonal.map((g) => g.gancho[0]);
-      expect(new Set(xs).size).toBe(2);
-      xs.forEach((x) => { expect(x).toBeLessThan(0); expect(x - c.base[0]).toBeLessThanOrEqual(65); });
-      expect(cortan(c.gomaDiagonal[0], c.gomaDiagonal[1])).toBe(true);
     });
 
-    it("en un remolque estrecho los ganchos cercanos no pasan del centro del paño", () => {
-      const c = escenaLona({ recogeDelante: "GOMA", ancho: 60, altoDelante: 90 })!.cierres.find((x) => x.esquina === "delante-derecha")!;
-      c.gomaDiagonal.forEach(({ gancho }) => expect(gancho[0]).toBeGreaterThan(0));
-      expect(new Set(c.gomaDiagonal.map((g) => g.gancho[0])).size).toBe(3);
-    });
-
-    it("con una oreja de 2 cm el ollao sigue sobre la oreja", () => {
+    it("con una oreja estrecha el ollao sigue sobre la oreja", () => {
       const params = { ...DEFAULT_PARAMS, recogidas: DEFAULT_PARAMS.recogidas.map((r) => (r.nombre === "GOMA" ? { ...r, delante: 7 } : r)) };
       const input = lonaPrueba({ recogeDelante: "GOMA" });
       const c = construirEscena({ tipo: "lona", input, res: calcLona(input, params) }, params)!.cierres
         .find((x) => x.esquina === "delante-derecha")!;
-      expect(c.oreja).toBe(2);
+      // Sobran 2 cm: con la bastilla se queda en 1.
+      expect(c.oreja).toBe(1);
       expect(c.gomaDiagonal).toHaveLength(3);
       c.gomaDiagonal.forEach(({ ollao }) => {
         const a = c.base[2] - ollao[2];
         expect(a).toBeGreaterThan(0);
-        expect(a).toBeLessThanOrEqual(2);
+        expect(a).toBeLessThanOrEqual(1);
       });
     });
 
@@ -190,49 +224,16 @@ describe("cierres de las esquinas", () => {
       e0.cierres.forEach((c) => expect(c.gomaDiagonal).toEqual([]));
     });
 
-    describe("ganchos que ya están en el cajón", () => {
-      const delanteros = (escena: NonNullable<typeof e>) => escena.ganchos.filter((g) => g.lado === "delante").map((g) => g.punto);
-      const deCara = (escena: NonNullable<typeof e>, cara: "delante" | "atras") =>
-        escena.cierres.filter((c) => c.esquina.startsWith(cara)).flatMap((c) => c.gomaDiagonal);
-
-      it("a menos de 8 cm de un gancho de la goma perimetral de la misma cara, la goma acaba en ese y no se pone otro", () => {
-        // Pared de 90: el gancho a 45 cm de la esquina cae en x = 55; el perimetral más cercano está en x = 49.
-        const c = esquina("delante-derecha");
-        const perimetral = delanteros(e).find((p) => p[0] === 49)!;
-        const reusada = c.gomaDiagonal.find((g) => !g.ganchoNuevo)!;
-        expect(reusada.gancho).toEqual(perimetral);
-        // Ningún gancho nuevo de la esquina se queda casi encima de uno perimetral.
-        for (const g of deCara(e, "delante").filter((x) => x.ganchoNuevo)) {
-          for (const p of delanteros(e)) expect(Math.hypot(g.gancho[0] - p[0], g.gancho[2] - p[2])).toBeGreaterThanOrEqual(8);
-        }
-      });
-
-      it("a más de 8 cm pone su propio gancho", () => {
-        // El gancho a 60 cm de la esquina cae en x = 40, a 9 cm del perimetral de x = 49.
-        const c = esquina("delante-derecha");
-        expect(c.gomaDiagonal[0]).toMatchObject({ gancho: [40, -8, e.cajon.zHasta], ganchoNuevo: true });
-      });
-
-      it("pared alta: el gancho del centro se pone una sola vez por cara", () => {
-        for (const cara of ["delante", "atras"] as const) {
-          const gomas = deCara(alta, cara);
-          expect(gomas).toHaveLength(6);
-          expect(gomas.filter((g) => g.ganchoNuevo)).toHaveLength(1);
-        }
-      });
-
-      it("«Según ganchos»: un gancho del pedido cerca del centro recoge todas las gomas de esa cara", () => {
-        // Sobre el remolque a 96 cm → 96,5 en la lona hecha de 201 → x = 4.
-        const s = escenaLona({
-          recogeDelante: "GOMA", altoDelante: 120, modoOllaos: "SEGUN GANCHOS",
-          ganchos: { laterales: [10, 290], atras: [10, 190], delante: [96, 150] },
-        })!;
-        const delPedido = delanteros(s).find((p) => p[0] === 4)!;
-        expect(delPedido).toBeDefined();
-        const gomas = deCara(s, "delante");
-        expect(gomas).toHaveLength(6);
-        gomas.forEach((g) => expect(g).toMatchObject({ gancho: delPedido, ganchoNuevo: false }));
-      });
+    it("«Según ganchos»: un gancho del pedido a menos de 8 cm del centro lo comparten las dos esquinas", () => {
+      // Sobre el remolque a 96 cm → 96,5 en la lona hecha de 201 → x = 4.
+      const sg = escenaLona({
+        recogeDelante: "GOMA", altoDelante: 120, modoOllaos: "SEGUN GANCHOS",
+        ganchos: { laterales: [10, 290], atras: [10, 190], delante: [96, 150] },
+      })!;
+      const delPedido = sg.ganchos.find((g) => g.lado === "delante" && g.punto[0] === 4)!.punto;
+      const gomas = sg.cierres.filter((c) => c.esquina.startsWith("delante")).flatMap((c) => c.gomaDiagonal);
+      expect(gomas).toHaveLength(6);
+      gomas.forEach((g) => expect(g).toMatchObject({ gancho: delPedido, ganchoNuevo: false }));
     });
 
     it("las demás recogidas no llevan goma en diagonal", () => {
@@ -243,15 +244,15 @@ describe("cierres de las esquinas", () => {
 
   it("velcro de 3 cm en la oreja y puentes repartidos a lo alto con el paso de los ollaos", () => {
     const e = escenaLona({ recogeDelante: "VELCRO", recogeAtras: "PUENTES HIJOS DE PEDRO LOPEZ" })!;
-    expect(e.cierres.find((x) => x.esquina === "delante-izquierda")).toMatchObject({ oreja: 12, velcro: { ancho: 3 }, alturas: [] });
+    expect(e.cierres.find((x) => x.esquina === "delante-izquierda")).toMatchObject({ oreja: 9, velcro: { ancho: 3 }, alturas: [] });
     // Iván, 30/09/2026: «pon una medida como ollaos y listo»: el paso de los ollaos (35 por defecto).
-    expect(e.cierres.find((x) => x.esquina === "atras-izquierda")).toMatchObject({ tipo: "PUENTES", oreja: 19.8, alturas: [10, 50, 90] });
+    expect(e.cierres.find((x) => x.esquina === "atras-izquierda")).toMatchObject({ tipo: "PUENTES", oreja: 16.8, alturas: [10, 50, 90] });
   });
 
   it("correas: la oreja de la goma y las cintas repartidas por ella, como en el corte (AR2504631)", () => {
     const e = escenaLona({ recogeAtras: "CORREAS" })!;
     const c = e.cierres.find((x) => x.esquina === "atras-derecha")!;
-    expect(c).toMatchObject({ tipo: "CORREAS", oreja: 12, gomaDiagonal: [], velcro: null });
+    expect(c).toMatchObject({ tipo: "CORREAS", oreja: 9, gomaDiagonal: [], velcro: null });
     expect(c.correas).toEqual(alturasCorreas(c.alto));
     expect(c.correas[0]).toBe(15);
     expect(e.cierres.find((x) => x.esquina === "delante-derecha")!.correas).toEqual([]);
@@ -259,9 +260,9 @@ describe("cierres de las esquinas", () => {
 
   it("puentes Esva en la cara del paño, con la solapa del lateral; los demás puentes, de lado", () => {
     // Iván, 14/12/2026: «los puentes Esva son atrás, y los laterales sí van de lado». La solapa
-    // es lo que le sobra al lateral (19 en Parámetros), que dobla la esquina sobre el paño.
+    // es lo que le sobra al lateral (19 en Parámetros), que dobla la esquina sobre el paño; terminada, 16.
     const esva = escenaLona({ recogeDelante: "PUENTES ESVA", recogeAtras: "PUENTES ESVA" })!;
-    for (const c of esva.cierres) expect(c).toMatchObject({ tipo: "PUENTES", solapaEn: "pano", oreja: 19, alturas: [10, 50, 90] });
+    for (const c of esva.cierres) expect(c).toMatchObject({ tipo: "PUENTES", solapaEn: "pano", oreja: 16, alturas: [10, 50, 90] });
     for (const nombre of ["PUENTES LATERALES", "PUENTES HIJOS DE PEDRO LOPEZ", "GOMA"]) {
       const e = escenaLona({ recogeAtras: nombre })!;
       expect(e.cierres.find((x) => x.esquina === "atras-derecha")!.solapaEn).toBe("lateral");
@@ -282,7 +283,7 @@ describe("cierres de las esquinas", () => {
 
     it("lleva oreja, como la goma (mismas medidas provisionales), y ni goma en diagonal ni puentes", () => {
       const c = corazon();
-      expect(c).toMatchObject({ tipo: "CORAZON", oreja: 12, alturas: [], gomaDiagonal: [], cremallera: null, velcro: null });
+      expect(c).toMatchObject({ tipo: "CORAZON", oreja: 9, alturas: [], gomaDiagonal: [], cremallera: null, velcro: null });
     });
 
     it("los ganchos suben de abajo arriba alternando oreja y lateral; cada fila, al paso de los ollaos", () => {
@@ -292,10 +293,10 @@ describe("cierres de las esquinas", () => {
       expect(ganchos.map((g) => g.punto[1])).toEqual(alturasCierre(100, 17.5));
       expect(ganchos.map((g) => g.enOreja)).toEqual([true, false, true, false, true, false]);
       // Delante-derecha: la esquina está en z = 301 y el lateral va hacia −z. La fila de la oreja, a 3 cm
-      // de su borde libre (12 cm); la otra, a 3 cm del borde sobre el lateral.
+      // de su borde libre (9 cm); la otra, a 3 cm del borde sobre el lateral.
       for (const g of ganchos) {
         expect(g.punto[0]).toBe(100.5);
-        expect(g.punto[2]).toBe(g.enOreja ? 301 - 9 : 301 - 15);
+        expect(g.punto[2]).toBe(g.enOreja ? 301 - 6 : 301 - 12);
       }
       const oreja = ganchos.filter((g) => g.enOreja).map((g) => g.punto[1]);
       // Repartidos entre los márgenes, al paso entero más cercano: 32 cm en esta pared.
@@ -304,7 +305,7 @@ describe("cierres de las esquinas", () => {
 
     it("el cordón se anuda abajo, en el borde de la oreja, por debajo del primer gancho", () => {
       const c = corazon();
-      expect(c.corazon!.nudo[2]).toBe(301 - 12);
+      expect(c.corazon!.nudo[2]).toBe(301 - 9);
       expect(c.corazon!.nudo[1]).toBeLessThan(c.corazon!.ganchos[0].punto[1]);
       expect(c.corazon!.nudo[1]).toBeGreaterThan(0);
     });
@@ -316,8 +317,8 @@ describe("cierres de las esquinas", () => {
     it("en las esquinas izquierdas y de atrás, sobre su lateral", () => {
       const e = escenaLona({ recogeDelante: "GANCHOS CORAZON", recogeAtras: "GANCHOS CORAZON" })!;
       const atrasIzq = e.cierres.find((x) => x.esquina === "atras-izquierda")!;
-      expect(atrasIzq.corazon!.ganchos[0].punto).toEqual([-100.5, 10, 9]);
-      expect(atrasIzq.corazon!.ganchos[1].punto[2]).toBe(15);
+      expect(atrasIzq.corazon!.ganchos[0].punto).toEqual([-100.5, 10, 6]);
+      expect(atrasIzq.corazon!.ganchos[1].punto[2]).toBe(12);
       expect(e.cierres.filter((c) => c.corazon).length).toBe(4);
     });
 

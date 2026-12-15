@@ -6,6 +6,11 @@ export const DIAMETRO_OLLAO = 2;
 export const OLLAO_AL_BORDE = 2.5;
 /** Del borde de abajo de la lona (o del faldón) al gancho del cajón. */
 export const GANCHO_BAJO_BORDE = 8;
+/** Bastilla (B.N.) del borde libre de la oreja o solapa de la recogida: de lo que sobra en el corte se
+ *  ve la oreja útil, 3 cm menos. Como en ganado (Q-GANR02, Iván 04/11/2026: «13 cm por lado de corte son
+ *  10 de oreja útil más 3 de BN»); con goma, 12 de corte y 9 de oreja (Iván, 15/12/2026: «las orejas son
+ *  muy grandes… ponlo real»). Solo cambia el dibujo: el corte sigue con lo que sobra entero. */
+export const BASTILLA_OREJA = 3;
 /** Cuerda elástica perimetral de 6 mm. */
 export const DIAMETRO_GOMA = 0.6;
 /** Alto del cajón genérico; el del baquetón crece para que quepa el faldón. */
@@ -44,7 +49,8 @@ export const GOMA_ALTURAS_TRES = [0.2, 0.4, 0.6];
 export const ALTO_GOMA_AL_CENTRO = 100;
 /** Si la goma perimetral ya tiene un gancho en la misma cara a menos de esto (cm) del que tocaría a
  *  la goma de la esquina, la goma acaba en ese y no se pone otro: dos ganchos casi juntos no los pone
- *  el taller. Vale también para los ganchos del pedido («Según ganchos»). */
+ *  el taller. Vale también para los ganchos del pedido («Según ganchos»). Y un gancho perimetral a
+ *  menos de esto del centro de la cara cuenta como de las dos mitades: lo comparten las dos esquinas. */
 export const GANCHO_COMPARTIDO = 8;
 /** Pared más baja: distancia de cada gancho a la esquina, a lo ancho del paño, del más cercano al más lejano. */
 export const GOMA_GANCHO_A_ESQUINA = [30, 45, 60];

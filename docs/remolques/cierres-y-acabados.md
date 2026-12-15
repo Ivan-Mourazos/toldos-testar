@@ -12,11 +12,29 @@ lateral cuando solo lleva cierre atrás o delante).
 | Cierre | Cómo es |
 |---|---|
 | NO | Sin cierre. |
-| GOMA | Orejas en la esquina que se sujetan con goma (el aviso de la web dice «preparar orejas por lado»). Confirmado por Iván el 30/09/2026 con las fotos `lona_camion_arquillada_tir_2.jpg` (camión blanco de «Servicios de Xardinería», esquina de atrás a la derecha), `IMG_3934.PNG` (lona azul, esquina de cerca) e `IMG_3930.jpg` (remolque gris visto desde atrás): la oreja del paño de delante o de atrás dobla sobre el lateral y lleva **2 o 3 ollaos en su borde libre, en la parte baja de la pared** (2 si la pared mide 80 cm o menos; 3 si es más alta). De cada ollao baja una **goma larga en diagonal**, que dobla la esquina y va a un **gancho del cajón en la cara del paño** (la de delante o la de atrás). Adónde va depende del alto (Iván, 30/09/2026: «si es bastante alto se juntan en el gancho del centro; si es más bajo, van a los ganchos más cercanos»): con la pared de **100 cm o más**, todas las gomas **se juntan en el gancho del centro** de esa cara, que comparten las dos esquinas; con la pared **más baja**, cada goma va a un **gancho cercano a la esquina** (a unos 30-60 cm hacia dentro) y **se cruzan en X**: el ollao más alto va al gancho más cercano y el más bajo al más lejano. Si ya hay un gancho de la goma de abajo en ese sitio, se usa ese. No hay ollaos sueltos en el lateral ni goma en zigzag entre los dos bordes. |
+| GOMA | Orejas en la esquina que se sujetan con goma (el aviso de la web dice «preparar orejas por lado»). Confirmado por Iván el 30/09/2026 con las fotos `lona_camion_arquillada_tir_2.jpg` (camión blanco de «Servicios de Xardinería», esquina de atrás a la derecha), `IMG_3934.PNG` (lona azul, esquina de cerca) e `IMG_3930.jpg` (remolque gris visto desde atrás): la oreja del paño de delante o de atrás dobla sobre el lateral y lleva **2 o 3 ollaos en su borde libre, en la parte baja de la pared** (2 si la pared mide 80 cm o menos; 3 si es más alta). De cada ollao baja una **goma larga en diagonal**, que dobla la esquina y va a un **gancho del cajón en la cara del paño** (la de delante o la de atrás). Se usan los ganchos de la goma perimetral según el reparto de abajo. No hay ollaos sueltos en el lateral ni goma en zigzag entre los dos bordes. |
 | CREMALLERA | Corregido por Iván el 30/09/2026: es una **cremallera fina** en el **paño de delante o de atrás** (no en el lateral ni en una oreja: la recogida no lleva solapa), **vertical**, a **5 cm de la arista de la esquina hacia dentro** del paño, **de abajo hasta 4 cm por debajo de la cima** de la pared (nunca llega arriba), **una en cada esquina** de ese paño. En el dibujo: una tira oscura de 1 cm pegada al paño con un tirador pequeño arriba. Algunos clientes la quieren **del 9 (grande)**, por ejemplo Cano Muños. |
 | VELCRO | Velcro de **3 cm en el borde de la oreja**, que se pega sobre la lona lateral. |
 | PUENTES (ESVA, LATERALES, HIJOS DE PEDRO LOPEZ) | Cierre con **puentes**. En el de Hijos de Pedro López (foto `PUENTES 1.jpg`): **solapa cosida en vertical** en la esquina y, sobre ella, **puentes metálicos** (anilla rectangular sobre placa ovalada) repartidos a lo alto, por los que pasa una **cincha blanca de plástico**; arriba acaba en una presilla cosida y abajo queda suelta para abrochar, sin bajar más que la lona (Iván, 14/12/2026: en el dibujo, la cinta va de abajo a arriba de la pared). **Cada cuánto va un puente**: el taller lo hace a su criterio; la web los separa con el **paso de los ollaos** del elemento (35 cm por defecto), con 10 cm de margen arriba y abajo (Iván, 30/09/2026: «pon una medida como ollaos y listo»). **Dónde van** (Iván, 14/12/2026: «los puentes Esva son atrás, y los laterales sí van de lado»): en los **laterales** y en los de **Hijos de Pedro López**, la oreja del paño dobla sobre el lateral y los puentes van en el lateral; en los **Esva**, lo que le sobra al lateral (19 cm, «lateral solo delante/atrás» en Parámetros) dobla la esquina sobre el **paño de delante o de atrás**. En ese paño, el dibujo sitúa el centro de los puentes Esva y la cinta a **unos 4 cm de la arista de la esquina** (confirmado por Iván el 14/12/2026). Si la solapa es estrecha, el cierre se centra y se ajusta a su ancho. En **Esva y laterales** cada hebilla asoma por el hueco oscuro de un ollao de la solapa y la cinta vertical pasa por debajo del arco metálico. En los laterales se mantiene el centro a 4 cm del borde libre de la solapa. |
 | GANCHOS CORAZON | Foto `REMOLQUE CON GANCHOS CORAZON 1.jpg`: **dos filas de ganchos metálicos con forma de corazón/mariposa**, remachados, alternados a un lado y otro de la costura, y un **cordón elástico blanco** en zigzag de uno a otro, anudado abajo. Es una recogida más del formulario («Ganchos corazón») desde el 30/09/2026. Sus medidas son **provisionales, las de la goma** (27 delante y 27 atrás, sin extra del lateral) hasta que el taller dé las suyas; los Parámetros guardados antes la reciben sola. En el dibujo: la oreja dobla sobre el lateral; una fila de ganchos va sobre la oreja, a 3 cm de su borde libre, y la otra sobre el lateral, a 3 cm del borde; cada fila lleva un gancho cada **paso de los ollaos** y las dos van desfasadas medio paso, así que se alternan a lo alto (10 cm de margen arriba y abajo). El cordón sube en zigzag de uno a otro y se anuda abajo, en el borde de la oreja, con un lazo colgando. |
+
+### Orejas y gomas de esquina en el dibujo (Iván, 15/12/2026)
+
+Se dibuja la **oreja terminada**. A lo que sobra en el corte por cada lado se le quitan
+**3 cm de bastilla normal (B.N.)** en el borde libre. Por ejemplo, de una oreja de 12 cm
+se ven 9 cm. Solo cambia el dibujo. El paño se corta con la bastilla incluida.
+
+Cada esquina con **GOMA** aprovecha los ganchos de la goma perimetral de su cara
+(delante o detrás), desde la esquina hasta el centro. Las dos esquinas pueden compartir
+un gancho que quede a menos de **8 cm del centro**.
+
+- **Pared de menos de 100 cm**. Desde el ollao más alto hacia abajo se toman los ganchos
+  por orden, del más cercano a la esquina al más lejano. Con varios ganchos las gomas se
+  cruzan en X. Si faltan ganchos, se repite el último.
+- **Pared de 100 cm o más**. Todas las gomas de esa esquina van al gancho de su mitad
+  más cercano al centro.
+- **Sin ganchos en esa mitad**. Se ponen ganchos propios como antes, cerca de la esquina
+  en la pared baja y en el centro de la cara en la alta.
 
 ## Remolques más anchos detrás (sesgados)
 
@@ -115,6 +133,22 @@ de ningún pedido ni cambia ninguna medida de la lona o del cajón (sus medidas 
 En las vistas rectas se lee siempre, con o sin cotas, **DELANTE** y **DETRÁS**: en el lateral y
 desde arriba, cada uno en su punta; de frente y de espaldas, como título. Las cotas de abajo van por
 debajo de las ruedas.
+
+El **cajón es liso**, sin nervio ni reborde (Iván, 15/12/2026). En la hoja impresa la
+lona va sin arrugas. Las aristas de la lona y los cierres van en negro y las de la chapa
+y el chasis, en gris.
+
+## Recogidas en la hoja con dibujo de confección (Iván, 15/12/2026)
+
+Las vistas de delante y de detrás ya no llevan el pie «RECOGIDA». Si alguna cara recoge,
+debajo de la vista lateral se añade una tercera fila con un detalle de la esquina de cada
+cara. El título indica la cara y el cierre, por ejemplo «DELANTE: GOMA». Si una cara no
+recoge, en su recuadro se lee «SIN RECOGIDA». Si ninguna recoge, se omite la fila.
+
+Las tablas de ollaos y ganchos van debajo de todo, a todo el ancho de la hoja, también
+bajo la columna de datos, y la caja de observaciones se acorta. Así caben 26 posiciones
+por fila en lugar de 20. Si con eso no caben las observaciones, las tablas van solo bajo
+las vistas y el dibujo, como antes, y la columna de datos llega hasta abajo.
 
 ## Rotulación
 

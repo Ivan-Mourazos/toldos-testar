@@ -144,22 +144,23 @@ export function crearMaterialesImpresion(): Materiales {
   });
   const doble = { side: THREE.DoubleSide };
   return {
-    lona: mate('#e6e6e6', doble),
-    lonaOscura: mate('#a6a6a6', doble),
-    chapa: mate('#9c9c9c'),
+    // La lona y los cierres mandan (Iván, 15/12/2026): cajón, chasis y ruedas, en gris claro; cinchas,
+    // dientes y tirador de la cremallera, blancos con su arista oscura; herrajes, velcro y gomas, casi negros.
+    lona: mate('#eeeeee', doble),
+    lonaOscura: mate('#b4b4b4', doble),
+    chapa: mate('#d2d2d2'),
     laton: mate('#111111'),
     hueco: new THREE.MeshBasicMaterial({ color: '#000000' }),
     goma: mate('#111111'),
-    oscuro: mate('#2b2b2b', doble),
+    oscuro: mate('#161616', doble),
     malla: mate('#8c8c8c', { ...doble, transparent: true, opacity: 0.55 }),
-    cincha: mate('#f2f2f2', doble),
-    herraje: mate('#3c3c3c'),
-    // Claro y sin aristas: sobre la banda negra de la cremallera, sus dientes y su tirador se leen en gris.
-    tirador: mate('#d0d0d0'),
-    guardabarros: mate('#b0b0b0', doble),
-    neumatico: mate('#2e2e2e'),
-    piloto: mate('#707070'),
-    ambar: mate('#8f8f8f'),
+    cincha: mate('#ffffff', doble),
+    herraje: mate('#1a1a1a'),
+    tirador: mate('#ffffff'),
+    guardabarros: mate('#dadada', doble),
+    neumatico: mate('#a0a0a0'),
+    piloto: mate('#c4c4c4'),
+    ambar: mate('#cccccc'),
   };
 }
 

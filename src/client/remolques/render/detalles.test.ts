@@ -6,6 +6,7 @@ import { piezasCuerpo } from './cuerpo';
 import { construirMallas } from './mallas';
 import { crearMateriales } from './materiales';
 import { piezasVentana } from './ventana';
+import { ganchosDeCara, gomaDiagonal } from '../../../remolques/escena/cierres.ts';
 import { CORAZON_A_BORDE } from '../../../remolques/escena/constantes.ts';
 import type { CierreEsquina, EscenaRemolque } from '../../../remolques/escena/tipos.ts';
 
@@ -14,14 +15,24 @@ const cierre = (recogida: string) =>
 const maxY = (geo: THREE.BufferGeometry) => { geo.computeBoundingBox(); return geo.boundingBox!.max.y; };
 
 describe('cierres en 3D', () => {
-  it('goma en pared baja: la oreja, un ollao en su borde por par, un gancho cercano por par y una goma que dobla la esquina', () => {
+  /** Las gomas de las esquinas de una cara como si el cajón no tuviera ganchos perimetrales: cada esquina pone los suyos. */
+  const sinPerimetrales = (escena: EscenaRemolque, cara: 'delante' | 'atras') => {
+    const elegir = ganchosDeCara([]);
+    const z = cara === 'delante' ? escena.cajon.zHasta : escena.cajon.zDesde;
+    return escena.cierres.filter((c) => c.esquina.startsWith(cara)).map((c) => ({
+      ...c,
+      gomaDiagonal: gomaDiagonal(c.base, c.alto, c.haciaLateral, c.base[0] > 0 ? 1 : -1, c.oreja, escena.cajon, z, elegir),
+    }));
+  };
+
+  it('goma en pared baja: la oreja, un ollao en su borde por par y una goma que dobla la esquina hasta un gancho de abajo', () => {
     const c = escenaDePrueba({ recogeDelante: 'GOMA', altoDelante: 90 }).cierres.find((x) => x.esquina === 'delante-derecha')!;
     const r = piezasCierres([c]);
     expect(r.piezas).toHaveLength(1);
     expect(r.ollaos).toHaveLength(3);
-    // Una de las tres gomas acaba en un gancho de la goma perimetral (x = 49): ese no se repite.
-    expect(c.gomaDiagonal.map((g) => g.ganchoNuevo)).toEqual([true, false, true]);
-    expect(r.ganchos).toEqual(c.gomaDiagonal.filter((g) => g.ganchoNuevo).map((g) => ({ punto: g.gancho, normal: [0, 0, 1] })));
+    // Las tres acaban en el gancho de la goma perimetral de su mitad (x = 49): no se pone otro.
+    expect(c.gomaDiagonal.map((g) => g.ganchoNuevo)).toEqual([false, false, false]);
+    expect(r.ganchos).toEqual([]);
     expect(r.gomas).toHaveLength(3);
     r.ollaos.forEach((o) => expect(o.normal).toEqual(c.normal));
     r.gomas.forEach((tramo, i) => {
@@ -39,20 +50,13 @@ describe('cierres en 3D', () => {
     });
   });
 
-  it('goma en pared alta: las gomas de las dos esquinas de la cara se juntan en un solo gancho, el del centro', () => {
-    const escena = escenaDePrueba({ recogeDelante: 'GOMA', altoDelante: 120 });
-    const r = piezasCierres(escena.cierres.filter((x) => x.esquina.startsWith('delante')));
-    expect(r.ollaos).toHaveLength(6);
-    expect(r.gomas).toHaveLength(6);
-    expect(r.ganchos).toEqual([{ punto: [0, -8, escena.cajon.zHasta], normal: [0, 0, 1] }]);
-    r.gomas.forEach((tramo) => expect(tramo[2].x).toBeCloseTo(0, 5));
-  });
-
-  it('gancho del centro: las dos esquinas de una cara lo comparten y no se repite', () => {
+  it('sin ganchos perimetrales y pared alta: las dos esquinas de la cara comparten el gancho del centro, dibujado una vez', () => {
     const escena = escenaDePrueba({ recogeDelante: 'GOMA', recogeAtras: 'GOMA', altoDelante: 120 });
-    const r = piezasCierres(escena.cierres);
+    const r = piezasCierres([...sinPerimetrales(escena, 'delante'), ...sinPerimetrales(escena, 'atras')]);
+    expect(r.ollaos).toHaveLength(12);
     expect(r.gomas).toHaveLength(12);
     expect(r.ganchos.map((g) => g.punto)).toEqual([[0, -8, escena.cajon.zHasta], [0, -8, escena.cajon.zDesde]]);
+    r.gomas.forEach((tramo) => expect(tramo[2].x).toBeCloseTo(0, 5));
   });
 
   it('un gancho que ya está (ganchoNuevo false) no se dibuja, pero la goma sigue acabando en él', () => {
@@ -68,7 +72,7 @@ describe('cierres en 3D', () => {
   });
 
   it('goma en una esquina de atrás: el gancho mira hacia atrás', () => {
-    const c = escenaDePrueba({ recogeAtras: 'GOMA', altoDelante: 90 }).cierres.find((x) => x.esquina === 'atras-derecha')!;
+    const c = sinPerimetrales(escenaDePrueba({ recogeAtras: 'GOMA', altoDelante: 90 }), 'atras').find((x) => x.esquina === 'atras-derecha')!;
     const r = piezasCierres([c]);
     expect(r.ganchos).toHaveLength(c.gomaDiagonal.filter((g) => g.ganchoNuevo).length);
     expect(r.ganchos.length).toBeGreaterThan(0);

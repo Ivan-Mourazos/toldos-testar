@@ -79,4 +79,26 @@ describe('PaginaHoja', () => {
     const html = desescapar(renderToStaticMarkup(<PaginaHoja pagina={pagina('bastilla')} vistas={null} />));
     expect(html).toMatch(/<dt>BASTILLA ENFUNDAR<\/dt><dd><span>SÍ<\/span><\/dd>/);
   });
+
+  describe('con el dibujo de confección', () => {
+    const dibujoCad = { svg: '<svg width="10" height="10"></svg>', anchoMm: 100, altoMm: 80, origen: 'web' as const };
+    const conDibujo = { ...pagina('ollaos-largos', 1), dibujoCad };
+    const tablas = (html: string) => (html.match(/<table/g) ?? []).length;
+
+    // Iván, 15/12/2026: «que la fila de ollaos aproveche ese ancho entero».
+    it('las tablas van debajo de todo, a todo el ancho, y caben más columnas por tramo', () => {
+      const html = renderToStaticMarkup(<PaginaHoja pagina={conDibujo} vistas={null} />);
+      expect(html).toContain('tablas-a-lo-ancho');
+      expect(html).toMatch(/class="hoja-derecha"[^]*class="hoja-tablas"/);
+      expect(conDibujo.ganchos!.columnas).toBeGreaterThan(20);
+      expect(conDibujo.ganchos!.columnas).toBeLessThanOrEqual(26);
+      expect(tablas(html)).toBe(2);
+    });
+
+    it('si no caben las observaciones, solo bajo las vistas y el dibujo, a tramos de 20', () => {
+      const html = renderToStaticMarkup(<PaginaHoja pagina={conDibujo} vistas={null} tablasAncho={false} />);
+      expect(html).not.toContain('tablas-a-lo-ancho');
+      expect(tablas(html)).toBe(4);
+    });
+  });
 });

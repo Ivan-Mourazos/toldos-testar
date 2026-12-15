@@ -1,5 +1,5 @@
-import type { NivelVistas } from '../../remolques/hoja/pagina.ts';
-import type { VistaHoja } from '../remolques/render/captura';
+import { llevaDetalles, nivelVistas, type NivelVistas, type PaginaHojaDatos } from '../../remolques/hoja/pagina.ts';
+import { esDetalle, type VistaDetalle, type VistaHoja } from '../remolques/render/captura';
 
 // Tamaños de la hoja de taller, en milímetros de papel (A4 apaisado). hoja.css usa los mismos
 // números: si cambias uno aquí, cámbialo allí. Las vistas se capturan a 220 ppp de su tamaño
@@ -25,7 +25,7 @@ export const NOTA_VISTA_MM = 3.5;
 
 export interface MedidaMm { ancho: number; alto: number }
 
-const NORMAL: Record<VistaHoja, MedidaMm> = {
+const NORMAL: Record<Exclude<VistaHoja, VistaDetalle>, MedidaMm> = {
   'tres-cuartos': { ancho: 104, alto: 56 },
   'tres-cuartos-detras': { ancho: 104, alto: 56 },
   delante: { ancho: 52, alto: 47 },
@@ -34,7 +34,7 @@ const NORMAL: Record<VistaHoja, MedidaMm> = {
 };
 
 /** Con la tabla de ganchos no cabe todo: primero encogen las vistas rectas, luego las 3/4. */
-const CON_GANCHOS: Record<VistaHoja, MedidaMm> = {
+const CON_GANCHOS: Record<Exclude<VistaHoja, VistaDetalle>, MedidaMm> = {
   'tres-cuartos': { ancho: 104, alto: 44 },
   'tres-cuartos-detras': { ancho: 104, alto: 44 },
   delante: { ancho: 52, alto: 35 },
@@ -43,7 +43,7 @@ const CON_GANCHOS: Record<VistaHoja, MedidaMm> = {
 };
 
 /** Con las dos tablas a tramos (hoja.css: `.vistas-minimas`). */
-const MINIMAS: Record<VistaHoja, MedidaMm> = {
+const MINIMAS: Record<Exclude<VistaHoja, VistaDetalle>, MedidaMm> = {
   'tres-cuartos': { ancho: 104, alto: 40 },
   'tres-cuartos-detras': { ancho: 104, alto: 40 },
   delante: { ancho: 52, alto: 31 },
@@ -62,13 +62,32 @@ const CON_DIBUJO: Record<NivelVistas, { caras: number; lateral: number }> = {
   1: { caras: 38, lateral: 34 },
   2: { caras: 34, lateral: 30 },
 };
+/** Con el detalle de la recogida de cada cara, una tercera fila (Iván, 15/12/2026): las caras y la lateral encogen,
+ *  pero sin la recogida al pie su dibujo apenas pierde. */
+const CON_DETALLES: Record<NivelVistas, { caras: number; lateral: number; detalle: number }> = {
+  0: { caras: 37, lateral: 29, detalle: 36 },
+  1: { caras: 30, lateral: 26, detalle: 26 },
+  2: { caras: 26, lateral: 22, detalle: 22 },
+};
 
-export function tamanoVista(vista: VistaHoja, nivel: NivelVistas, conDibujo = false): MedidaMm {
+export function tamanoVista(vista: VistaHoja, nivel: NivelVistas, conDibujo = false, conDetalles = false): MedidaMm {
   if (conDibujo) {
-    const altos = CON_DIBUJO[nivel];
+    const altos = conDetalles ? CON_DETALLES[nivel] : { ...CON_DIBUJO[nivel], detalle: 30 };
     if (vista === 'lateral') return { ancho: ANCHO_COLUMNA_VISTAS_MM, alto: altos.lateral };
+    if (vista === 'delante' || vista === 'detras') return { ancho: ANCHO_CARA_MM, alto: altos.caras };
+    if (esDetalle(vista)) return { ancho: ANCHO_CARA_MM, alto: altos.detalle };
     // Las 3/4 no salen en esta hoja: se capturan pequeñas.
-    return { ancho: ANCHO_CARA_MM, alto: vista === 'delante' || vista === 'detras' ? altos.caras : 30 };
+    return { ancho: ANCHO_CARA_MM, alto: 30 };
   }
+  // Sin el dibujo no hay detalles: se capturarían como una cara.
+  if (esDetalle(vista)) return NORMAL.delante;
   return [NORMAL, CON_GANCHOS, MINIMAS][nivel][vista];
+}
+
+/** La captura y la impresión deben elegir el mismo nivel antes de medir las vistas. */
+export function distribucionHoja(pagina: PaginaHojaDatos) {
+  const nivel = nivelVistas(pagina);
+  const conDetalles = llevaDetalles(pagina);
+  const medida = (vista: VistaHoja): MedidaMm => tamanoVista(vista, nivel, Boolean(pagina.dibujoCad), conDetalles);
+  return { nivel, conDetalles, medida };
 }

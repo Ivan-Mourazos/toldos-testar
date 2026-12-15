@@ -26,5 +26,10 @@ export function etiquetaOpcion(valor: string): string {
 /** «RECOGIDA: PUENTES HIJOS DE PEDRO LÓPEZ»: la recogida de una cara, para escribirla en su vista
  *  de la hoja de taller (Iván, 30/09/2026), con el nombre del formulario en mayúsculas. */
 export function notaRecogida(valor: string): string {
-  return `RECOGIDA: ${valor.trim() ? etiquetaOpcion(valor).toLocaleUpperCase("es-ES") : "—"}`;
+  return `RECOGIDA: ${nombreRecogida(valor)}`;
+}
+
+/** «PUENTES HIJOS DE PEDRO LÓPEZ»: el nombre del formulario en mayúsculas; «—» si no hay. */
+export function nombreRecogida(valor: string): string {
+  return valor.trim() ? etiquetaOpcion(valor).toLocaleUpperCase("es-ES") : "—";
 }

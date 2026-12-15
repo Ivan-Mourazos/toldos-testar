@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ajustarUnaLinea } from './ajusteTexto';
 import { PaginaHoja } from './PaginaHoja';
 import type { HojaPreparada } from './prepararHoja';
@@ -33,6 +33,8 @@ export function HojaPedido({ hojas, onLista, onError }: {
   onError: (mensaje: string) => void;
 }) {
   const raiz = useRef<HTMLDivElement>(null);
+  // Las hojas con dibujo cuyas observaciones no caben con las tablas a todo el ancho: llevan las tablas estrechas.
+  const [estrechas, setEstrechas] = useState<ReadonlySet<string>>(() => new Set());
 
   useEffect(() => {
     let vigente = true;
@@ -44,6 +46,12 @@ export function HojaPedido({ hojas, onLista, onError }: {
       const paginas = Array.from(raiz.current?.querySelectorAll<HTMLElement>('.hoja-pagina') ?? []);
       for (const pagina of paginas) {
         const columna = pagina.querySelector<HTMLElement>('.hoja-columna');
+        // Antes que bajar la letra, las tablas solo bajo las vistas: la columna de datos llega hasta abajo.
+        if (columna && desborda(columna) && pagina.classList.contains('tablas-a-lo-ancho')) {
+          const clave = pagina.dataset.clave ?? '';
+          setEstrechas((antes) => new Set(antes).add(clave));
+          return;
+        }
         if (columna && desborda(columna)) pagina.classList.add('hoja-apretada');
         if (columna && desborda(columna)) {
           onError(`«${pagina.dataset.titulo}» no cabe en una hoja: acorta las observaciones.`);
@@ -58,11 +66,11 @@ export function HojaPedido({ hojas, onLista, onError }: {
       onLista();
     }, (error: unknown) => { if (vigente) onError(texto(error)); });
     return () => { vigente = false; };
-  }, [hojas, onLista, onError]);
+  }, [hojas, estrechas, onLista, onError]);
 
   return (
     <div ref={raiz}>
-      {hojas.map(({ pagina, vistas }) => <PaginaHoja key={pagina.clave} pagina={pagina} vistas={vistas} />)}
+      {hojas.map(({ pagina, vistas }) => <PaginaHoja key={pagina.clave} pagina={pagina} vistas={vistas} tablasAncho={!estrechas.has(pagina.clave)} />)}
     </div>
   );
 }

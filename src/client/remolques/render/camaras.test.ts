@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Vista } from '../../../remolques/escena/tipos.ts';
-import { aMundo, crearCamara, espejar } from './camaras';
+import { aMundo, cierreDetalle, crearCamara, crearCamaraDetalle, espejar } from './camaras';
 import { escenaDePrueba } from './casos-prueba';
 import { cotasVisibles } from './proyeccion';
 
@@ -103,5 +103,35 @@ describe('espejo', () => {
     // Tocar la escala de un grupo no toca el espejo de los demás.
     grupo.scale.set(5, 5, 5);
     expect(aMundo([1, 0, 0]).toArray()).toEqual([-1, 0, 0]);
+  });
+});
+
+// Iván, 15/12/2026: en la hoja con el dibujo de confección, la esquina de cada recogida de cerca.
+describe('detalle de la recogida', () => {
+  const escena = escenaDePrueba({ recogeDelante: 'GOMA', recogeAtras: 'PUENTES HIJOS DE PEDRO LOPEZ' });
+
+  it('dibuja la esquina que se ve en la 3/4 de esa cara', () => {
+    expect(cierreDetalle(escena.cierres, 'delante')!.esquina).toBe('delante-derecha');
+    expect(cierreDetalle(escena.cierres, 'detras')!.esquina).toBe('atras-izquierda');
+    expect(cierreDetalle([], 'delante')).toBeNull();
+  });
+
+  it('entran la arista de la esquina, de abajo arriba, y la oreja sobre el lateral', () => {
+    for (const cara of ['delante', 'detras'] as const) {
+      const c = cierreDetalle(escena.cierres, cara)!;
+      const camara = crearCamaraDetalle(c, 400, 300);
+      const base = new THREE.Vector3(...c.base);
+      const lateral = new THREE.Vector3(...c.haciaLateral);
+      const puntos = [base.clone(), base.clone().setY(c.alto), base.clone().addScaledVector(lateral, c.oreja), base.clone().setY(c.alto).addScaledVector(lateral, c.oreja)];
+      for (const p of puntos) {
+        const ndc = aMundo(p).project(camara);
+        expect(Math.abs(ndc.x)).toBeLessThanOrEqual(1);
+        expect(Math.abs(ndc.y)).toBeLessThanOrEqual(1);
+      }
+      // De cerca: la esquina ocupa casi todo el alto.
+      const abajo = aMundo(base).project(camara);
+      const arriba = aMundo(base.clone().setY(c.alto)).project(camara);
+      expect(arriba.y - abajo.y).toBeGreaterThan(1.4);
+    }
   });
 });

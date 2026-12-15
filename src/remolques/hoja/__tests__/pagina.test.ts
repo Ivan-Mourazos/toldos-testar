@@ -3,7 +3,7 @@ import { calcBaqueton, type BaquetonInput } from "../../calc/baqueton.ts";
 import { calcLona, type LonaInput } from "../../calc/lona.ts";
 import { DEFAULT_PARAMS } from "../../calc/params.ts";
 import { emptyBaqueton, emptyLona } from "../../entradas-vacias.ts";
-import { cabeceraHoja, fechaEs, paginaHoja, tablaGanchos, tablaOllaos, tituloOllaos } from "../pagina.ts";
+import { cabeceraHoja, fechaEs, llevaDetalles, paginaHoja, tablaGanchos, tablaOllaos, tituloOllaos } from "../pagina.ts";
 
 const lona = (extra: Partial<LonaInput> = {}): LonaInput => ({
   ...emptyLona(),
@@ -93,6 +93,16 @@ describe("paginaHoja", () => {
     const sinRecogida = lona({ recogeDelante: "NO", recogeAtras: "GANCHOS CORAZON" });
     expect(paginaHoja({ version: "10", tipo: "lona", input: sinRecogida, result: calcLona(sinRecogida, DEFAULT_PARAMS) }, 0, 1, DEFAULT_PARAMS).notasVistas)
       .toEqual({ delante: "RECOGIDA: NO", detras: "RECOGIDA: GANCHOS CORAZÓN" });
+  });
+  it("la recogida de cada cara para el título de su detalle; null si esa cara no recoge", () => {
+    const input = lona({ recogeDelante: "NO", recogeAtras: "PUENTES HIJOS DE PEDRO LOPEZ" });
+    const pagina = paginaHoja({ version: "10", tipo: "lona", input, result: calcLona(input, DEFAULT_PARAMS) }, 0, 1, DEFAULT_PARAMS);
+    expect(pagina.recogidas).toEqual({ delante: null, detras: "PUENTES HIJOS DE PEDRO LÓPEZ" });
+    // Los detalles van solo en la hoja con el dibujo de confección y si alguna cara recoge.
+    const dibujo = { svg: "<svg/>", anchoMm: 1, altoMm: 1, origen: "web" as const };
+    expect(llevaDetalles(pagina)).toBe(false);
+    expect(llevaDetalles({ ...pagina, dibujoCad: dibujo })).toBe(true);
+    expect(llevaDetalles({ ...pagina, dibujoCad: dibujo, recogidas: { delante: null, detras: null } })).toBe(false);
   });
   it("el baquetón no lleva recogidas", () => {
     const input: BaquetonInput = { ...emptyBaqueton(), largo: 181, ancho: 121, baqueton: 22, modoOllaos: "REPARTIDOS", material: "PVC" };

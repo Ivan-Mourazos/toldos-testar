@@ -14,11 +14,14 @@ import { piezasVentana } from './ventana';
 const SEPARACION_ARO = 0.25;
 const SEPARACION_HUECO = 0.2;
 
-/** Aristas de la hoja impresa: el contorno de la lona, las costuras, la bastilla y el cajón, en
- *  línea oscura. Se dibuja el borde de cada pieza y los pliegues de más de `ANGULO_ARISTA` grados. */
+/** Aristas de la hoja impresa: el contorno de la lona, las costuras, la bastilla y las piezas de los
+ *  cierres en línea oscura; el cajón y el chasis, en gris, que no compitan con la lona (Iván, 15/12/2026).
+ *  Se dibuja el borde de cada pieza y los pliegues de más de `ANGULO_ARISTA` grados. */
 export const COLOR_ARISTA = '#111111';
+export const COLOR_ARISTA_CHASIS = '#9a9a9a';
 const ANGULO_ARISTA = 30;
 const CON_ARISTAS = new Set<ClaveMaterial>(['lona', 'lonaOscura', 'chapa', 'guardabarros']);
+const DE_LONA = new Set<ClaveMaterial>(['lona', 'lonaOscura']);
 
 function instancias(geometria: THREE.BufferGeometry, material: THREE.Material, matrices: THREE.Matrix4[]) {
   const malla = new THREE.InstancedMesh(geometria, material, matrices.length);
@@ -30,19 +33,23 @@ function instancias(geometria: THREE.BufferGeometry, material: THREE.Material, m
 export function construirMallas(escena: EscenaRemolque, materiales: Materiales, { aristas = false }: { aristas?: boolean } = {}): THREE.Group {
   const grupo = new THREE.Group();
   const lineaArista = aristas ? new THREE.LineBasicMaterial({ color: COLOR_ARISTA }) : null;
-  const anadir = ({ geometria, material }: Pieza) => {
+  const lineaChasis = aristas ? new THREE.LineBasicMaterial({ color: COLOR_ARISTA_CHASIS }) : null;
+  /** `cierre`: pieza de la recogida, con su arista oscura sea del material que sea (cincha, herraje…). */
+  const anadir = ({ geometria, material }: Pieza, cierre = false) => {
     const malla = new THREE.Mesh(geometria, materiales[material]);
     malla.castShadow = true;
     malla.receiveShadow = true;
-    if (lineaArista && CON_ARISTAS.has(material)) malla.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometria, ANGULO_ARISTA), lineaArista));
+    const linea = cierre || DE_LONA.has(material) ? lineaArista : lineaChasis;
+    if (linea && (cierre || CON_ARISTAS.has(material))) malla.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometria, ANGULO_ARISTA), linea));
     grupo.add(malla);
   };
-  piezasCuerpo(escena.cuerpo).forEach(anadir);
-  piezasCajon(escena.cajon, escena.cuerpo.tipo === 'lona').forEach(anadir);
-  piezasChasis(escena.chasis).forEach(anadir);
+  // En la hoja impresa, sin arrugas: sus sombras solo ensucian el gris.
+  piezasCuerpo(escena.cuerpo, { arrugas: !aristas }).forEach((p) => anadir(p));
+  piezasCajon(escena.cajon, escena.cuerpo.tipo === 'lona').forEach((p) => anadir(p));
+  piezasChasis(escena.chasis).forEach((p) => anadir(p));
   const cierres = piezasCierres(escena.cierres);
-  cierres.piezas.forEach(anadir);
-  if (escena.ventana) piezasVentana(escena.ventana).forEach(anadir);
+  cierres.piezas.forEach((p) => anadir(p, true));
+  if (escena.ventana) piezasVentana(escena.ventana).forEach((p) => anadir(p));
   if (escena.puertaLateral) {
     const { lado, puntos } = escena.puertaLateral;
     const fuera = lado === 'derecho' ? 0.4 : -0.4;
@@ -65,7 +72,9 @@ export function construirMallas(escena: EscenaRemolque, materiales: Materiales, 
     grupo.add(instancias(geometriaGancho(), materiales.herraje, ganchos.map((g) => sobreCara(g.punto, g.normal, 0.15))));
   }
   escena.gomas.forEach((goma) => anadir({ geometria: geometriaGoma(goma), material: 'goma' }));
-  cierres.gomas.forEach((puntos) => anadir({ geometria: tuboPoligonal(puntos, DIAMETRO_GOMA / 2), material: 'goma' }));
+  // En la hoja, la goma de la recogida el doble de gruesa que la de abajo: se distingue de ella y sigue
+  // pasando por fuera de la lona y del gancho (va 0,8 cm por fuera).
+  cierres.gomas.forEach((puntos) => anadir({ geometria: tuboPoligonal(puntos, (aristas ? 2 : 1) * DIAMETRO_GOMA / 2), material: 'goma' }));
   return grupo;
 }
 

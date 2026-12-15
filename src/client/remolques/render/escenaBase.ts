@@ -50,7 +50,7 @@ const LUZ_PANTALLA = { entorno: 0.8, cielo: 0xffffff, tierra: 0x9aa0a6, hemisfer
  * del hemisferio más oscura que el cielo separa el techo de los costados, y el sol flojo deja
  * sombras muy suaves, que en blanco y negro no tapan nada.
  */
-const LUZ_IMPRESION = { entorno: 0.27, cielo: 0xffffff, tierra: 0x8c8c8c, hemisferio: 0.75, sol: 0.6, radioSombra: 3, sombra: 0.08 };
+const LUZ_IMPRESION = { entorno: 0.27, cielo: 0xffffff, tierra: 0x8c8c8c, hemisferio: 0.75, sol: 0.6, radioSombra: 3, sombra: 0 };
 
 /** La escena sin el remolque, con las luces de la pantalla o las de la hoja impresa. */
 export function montarEscenaBase(renderer: THREE.WebGLRenderer, { impresion = false }: { impresion?: boolean } = {}): EscenaBase {

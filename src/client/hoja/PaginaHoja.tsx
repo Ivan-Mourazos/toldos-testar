@@ -1,10 +1,10 @@
 import React from 'react';
 import { lineasObservaciones } from '../../remolques/hoja/observaciones.ts';
-import { nivelVistas, tramosTabla, type NivelVistas, type PaginaHojaDatos, type TablaPosiciones } from '../../remolques/hoja/pagina.ts';
+import { COLUMNAS_POR_TRAMO, COLUMNAS_POR_TRAMO_A_LO_ANCHO, tramosTabla, type PaginaHojaDatos, type TablaPosiciones } from '../../remolques/hoja/pagina.ts';
 import type { CapturaVista, VistaHoja } from '../remolques/render/captura';
 import { CapaCotasHoja } from './CapaCotasHoja';
 import { DibujoGanado } from '../remolques/DibujoGanado';
-import { tamanoVista } from './medidas';
+import { distribucionHoja, type MedidaMm } from './medidas';
 import type { DibujoCadHoja } from '../../remolques/hoja/tipos.ts';
 
 // Una hoja de taller (A4 apaisado) de un elemento del pedido. Mismo contenido y orden que la hoja
@@ -20,25 +20,40 @@ const NOMBRE_VISTA: Record<VistaHoja, string> = {
   delante: 'VISTA DE DELANTE',
   detras: 'VISTA DE DETRÁS',
   lateral: 'VISTA LATERAL',
+  'detalle-delante': 'RECOGIDA DELANTE',
+  'detalle-detras': 'RECOGIDA DETRÁS',
 };
 
 function DatoCabecera({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return <div className="hoja-cab-dato"><span>{etiqueta}</span><strong>{valor}</strong></div>;
 }
 
-function Vista({ vista, captura, nivel, nota, conDibujo = false }: { vista: VistaHoja; captura: CapturaVista | null; nivel: NivelVistas; nota: string | null; conDibujo?: boolean }) {
-  const { ancho, alto } = tamanoVista(vista, nivel, conDibujo);
+interface PropsVista {
+  vista: VistaHoja;
+  captura: CapturaVista | null;
+  medida: MedidaMm;
+  nota: string | null;
+  /** En los detalles, la cara y su recogida («DELANTE: GOMA»). */
+  titulo?: string;
+  /** Lo que se escribe si no hay captura. */
+  vacio?: string;
+}
+
+function Vista({ vista, captura, medida: { ancho, alto }, nota, titulo, vacio = 'SIN DIBUJO' }: PropsVista) {
   return (
     // El nombre va encima del recuadro, fuera: dentro pisaba los rótulos DELANTE / DETRÁS.
     <figure className={`hoja-vista hoja-vista-${vista}`} style={{ width: `${ancho}mm` }}>
-      <figcaption>{NOMBRE_VISTA[vista]}</figcaption>
+      {/* El título del detalle puede ser largo («DETRÁS: PUENTES HIJOS DE PEDRO LÓPEZ»): baja la letra y, si no, en dos líneas. */}
+      {titulo
+        ? <figcaption className="hoja-una-linea hoja-o-partir" data-letra-minima="5.5">{titulo}</figcaption>
+        : <figcaption>{NOMBRE_VISTA[vista]}</figcaption>}
       <div className="hoja-vista-marco" style={{ height: `${alto}mm` }}>
         {captura ? (
           <>
             <img src={captura.png} alt={NOMBRE_VISTA[vista]} />
             <CapaCotasHoja captura={captura} />
           </>
-        ) : <span className="hoja-sin-dibujo">SIN DIBUJO</span>}
+        ) : <span className="hoja-sin-dibujo">{vacio}</span>}
         {/* La recogida de esa cara, en la franja que la captura deja libre al pie (Iván, 30/09/2026). */}
         {nota && <p className="hoja-vista-nota hoja-una-linea" data-letra-minima="6">{nota}</p>}
       </div>
@@ -62,11 +77,11 @@ function DibujoCad({ dibujo }: { dibujo: DibujoCadHoja }) {
   );
 }
 
-function Tabla({ tabla }: { tabla: TablaPosiciones }) {
+function Tabla({ tabla, porTramo = COLUMNAS_POR_TRAMO }: { tabla: TablaPosiciones; porTramo?: number }) {
   return (
     <section className={`hoja-tabla-bloque${tabla.columnas > 16 ? ' a-tramos' : ''}`}>
       <span className="hoja-rotulo">{tabla.titulo}</span>
-      {tramosTabla(tabla).map((tramo) => {
+      {tramosTabla(tabla, porTramo).map((tramo) => {
         const columnas = Array.from({ length: tramo.columnas }, (_, i) => tramo.inicio + i);
         return (
           <table key={tramo.inicio} className="hoja-tabla">
@@ -93,24 +108,38 @@ function Tabla({ tabla }: { tabla: TablaPosiciones }) {
   );
 }
 
-export function PaginaHoja({ pagina, vistas }: { pagina: PaginaHojaDatos; vistas: Record<VistaHoja, CapturaVista> | null }) {
+/**
+ * `tablasAncho`: en la hoja con dibujo, las tablas de ollaos y ganchos a todo el ancho, también bajo la columna de
+ * datos (Iván, 15/12/2026: «que la fila de ollaos aproveche ese ancho entero»). HojaPedido.tsx lo quita si así no
+ * caben las observaciones.
+ */
+export function PaginaHoja({ pagina, vistas, tablasAncho = true }: { pagina: PaginaHojaDatos; vistas: Partial<Record<VistaHoja, CapturaVista>> | null; tablasAncho?: boolean }) {
   const { cabecera } = pagina;
-  const nivel = nivelVistas(pagina);
+  const { nivel, conDetalles, medida } = distribucionHoja(pagina);
   const nota = (v: VistaHoja) => (v === 'delante' ? pagina.notasVistas?.delante : v === 'detras' ? pagina.notasVistas?.detras : null) ?? null;
   const conDibujo = Boolean(pagina.dibujoCad) && !pagina.ganado;
-  const vista = (v: VistaHoja) => <Vista vista={v} captura={vistas?.[v] ?? null} nivel={nivel} nota={nota(v)} conDibujo={conDibujo} />;
+  const aLoAncho = conDibujo && tablasAncho;
+  const porTramo = aLoAncho ? COLUMNAS_POR_TRAMO_A_LO_ANCHO : COLUMNAS_POR_TRAMO;
+  const vista = (v: VistaHoja) => <Vista vista={v} captura={vistas?.[v] ?? null} medida={medida(v)} nota={conDibujo ? null : nota(v)} />;
+  // La esquina de cada recogida, de cerca; en el título la cara y su recogida (Iván, 15/12/2026).
+  const detalle = (cara: 'delante' | 'detras') => {
+    const v = cara === 'delante' ? 'detalle-delante' : 'detalle-detras';
+    const recogida = pagina.recogidas?.[cara] ?? null;
+    return <Vista vista={v} captura={recogida ? vistas?.[v] ?? null : null} medida={medida(v)} nota={null}
+      titulo={recogida ? `${cara === 'delante' ? 'DELANTE' : 'DETRÁS'}: ${recogida}` : undefined} vacio={recogida ? 'SIN DIBUJO' : 'SIN RECOGIDA'} />;
+  };
   const observaciones = lineasObservaciones(pagina.observaciones === '—' ? '' : pagina.observaciones);
   const tablas = (
     <>
       {/* Sin ollaos, dicho: que nadie piense que falta la tabla. El de ganado los lleva en su dibujo. */}
-      {pagina.ollaos.filas.length > 0 ? <Tabla tabla={pagina.ollaos} /> : !pagina.ganado && (
+      {pagina.ollaos.filas.length > 0 ? <Tabla tabla={pagina.ollaos} porTramo={porTramo} /> : !pagina.ganado && (
         <section className="hoja-tabla-bloque"><strong className="hoja-cab-grande">{pagina.ollaos.titulo}</strong></section>
       )}
-      {pagina.ganchos && <Tabla tabla={pagina.ganchos} />}
+      {pagina.ganchos && <Tabla tabla={pagina.ganchos} porTramo={porTramo} />}
     </>
   );
   return (
-    <article className={`hoja-pagina${['', ' con-ganchos', ' vistas-minimas'][nivel]}${pagina.ganado ? ' hoja-ganado' : ''}${conDibujo ? ' con-cad' : ''}`} data-titulo={pagina.titulo}>
+    <article className={`hoja-pagina${['', ' con-ganchos', ' vistas-minimas'][nivel]}${pagina.ganado ? ' hoja-ganado' : ''}${conDibujo ? ' con-cad' : ''}${aLoAncho ? ' tablas-a-lo-ancho' : ''}`} data-titulo={pagina.titulo} data-clave={pagina.clave}>
       <header className="hoja-cabecera">
         <div className="hoja-logo"><img src="/logo-tgm-transparent.png" alt="TGM" /></div>
         <div>
@@ -174,7 +203,7 @@ export function PaginaHoja({ pagina, vistas }: { pagina: PaginaHojaDatos; vistas
             {/* Debajo, en una línea, los ML del corte de su lona (Iván, 16/11/2026). */}
             {pagina.metrosCorte && <p className="hoja-material hoja-una-linea" data-letra-minima="7">{pagina.metrosCorte}</p>}
           </div>
-          <div className="hoja-grupo">
+          <div className="hoja-grupo hoja-grupo-observaciones">
             <span className="hoja-rotulo">OBSERVACIONES</span>
             {/* Una por línea, numeradas y siempre en negrita (Iván, 30/09/2026). */}
             {observaciones.length > 0 ? (
@@ -191,18 +220,21 @@ export function PaginaHoja({ pagina, vistas }: { pagina: PaginaHojaDatos; vistas
           <div className="hoja-dibujo hoja-dibujo-ganado"><DibujoGanado modelo={pagina.ganado.modelo} medidas={pagina.ganado.medidasCal} cantidad={pagina.ganado.cantidad} compacto /></div>
         ) : conDibujo && pagina.dibujoCad ? (
           // Con el dibujo de confección: las vistas con sus medidas en una columna y el dibujo, el resto del cuerpo.
-          // Las tablas, debajo y solo a ese ancho: la columna de datos baja hasta el final de la hoja y las
-          // observaciones largas tienen sitio (Iván, 10/12/2026: «compacta la tabla de los ollaos»).
-          <div className="hoja-derecha">
-            <div className="hoja-dibujo hoja-dibujo-cad">
-              <div className="hoja-columna-vistas">
-                <div className="hoja-fila">{vista('delante')}{vista('detras')}</div>
-                {vista('lateral')}
+          // Las tablas, debajo: a todo el ancho o, si así no caben las observaciones, solo bajo las vistas y el dibujo
+          // (hoja.css, .tablas-a-lo-ancho).
+          <>
+            <div className="hoja-derecha">
+              <div className="hoja-dibujo hoja-dibujo-cad">
+                <div className="hoja-columna-vistas">
+                  <div className="hoja-fila">{vista('delante')}{vista('detras')}</div>
+                  {vista('lateral')}
+                  {conDetalles && <div className="hoja-fila">{detalle('delante')}{detalle('detras')}</div>}
+                </div>
+                <DibujoCad dibujo={pagina.dibujoCad} />
               </div>
-              <DibujoCad dibujo={pagina.dibujoCad} />
             </div>
-            {tablas}
-          </div>
+            <div className="hoja-tablas">{tablas}</div>
+          </>
         ) : (
           <div className="hoja-dibujo">
             <div className="hoja-fila">{vista('tres-cuartos')}{vista('tres-cuartos-detras')}</div>

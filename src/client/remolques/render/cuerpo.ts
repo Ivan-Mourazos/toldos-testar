@@ -30,7 +30,9 @@ function normales(perfil: Perfil2D): Perfil2D {
   });
 }
 
-export function geometriaContorno(c: CuerpoLona): THREE.BufferGeometry {
+/** `arrugas`: en pantalla, sí; en la hoja impresa, no: sus sombras solo ensucian el gris. */
+export function geometriaContorno(c: CuerpoLona, arrugas = true): THREE.BufferGeometry {
+  const arruga = arrugas ? ARRUGA : 0;
   const n = c.perfilDelante.length;
   // Una fila exacta en la mitad conserva el pico aunque el largo no sea múltiplo de TRAMO_Z.
   const longitudinal = c.cumbreraTransversal != null;
@@ -58,7 +60,7 @@ export function geometriaContorno(c: CuerpoLona): THREE.BufferGeometry {
     for (let i = 0; i < n; i += 1) {
       // Las arrugas se apagan en las costuras (z = 0 y z = largo) y en el borde de abajo, que va sujeto.
       const altura = Math.min(perfil[i][1] / 20, 1);
-      const a = longitudinal ? 0 : ARRUGA * Math.sin(Math.PI * t) * altura * Math.sin(z * 0.21 + s[i] * 0.09) * Math.sin(s[i] * 0.043 + 1.3);
+      const a = longitudinal ? 0 : arruga * Math.sin(Math.PI * t) * altura * Math.sin(z * 0.21 + s[i] * 0.09) * Math.sin(s[i] * 0.043 + 1.3);
       posiciones.push(perfil[i][0] + ns[i][0] * a, perfil[i][1] + ns[i][1] * a, z);
       uvs.push(s[i], z);
     }
@@ -148,13 +150,13 @@ export function perfilTrasero(c: CuerpoLona): Perfil2D {
   return c.perfilAtras;
 }
 
-export function piezasCuerpo(c: CuerpoLona | CuerpoBaqueton): Pieza[] {
+export function piezasCuerpo(c: CuerpoLona | CuerpoBaqueton, { arrugas = true }: { arrugas?: boolean } = {}): Pieza[] {
   if (c.tipo === 'baqueton') return piezasBaqueton(c);
   const trasero = perfilTrasero(c);
   const delantero = (c.delanteraDesde ?? 0) > 0
     ? c.perfilDelante.map(([x, y]) => [x, Math.max(y, c.delanteraDesde!)] as [number, number]) : c.perfilDelante;
   return [
-    { geometria: geometriaContorno(c), material: 'lona' },
+    { geometria: geometriaContorno(c, arrugas), material: 'lona' },
     { geometria: geometriaPano(delantero, c.largo), material: 'lona' },
     { geometria: geometriaPano(trasero, 0), material: 'lona' },
     costura(delantero, c.largo),
