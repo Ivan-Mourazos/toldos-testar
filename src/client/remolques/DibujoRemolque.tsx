@@ -65,8 +65,8 @@ export function DibujoRemolque(props: Props) {
       {usar3D ? (
         <>
           <header className="rem-dibujo-cabecera">
-            <p className="rem-dibujo-etiqueta">Render</p>
-            <span className="rem-dibujo-separador" aria-hidden="true" />
+            {/* La vista, a la izquierda: es lo que más se toca. Las cotas, a la derecha, con el «No · Sí» de los
+                formularios (Iván, 15/12/2026: «esto ponlo mejor»). */}
             <div className="tira-3d cabecera-pestanas rem-dibujo-vistas" role="group" aria-label="Vista">
               {VISTAS.map(({ vista: v, nombre }) => (
                 <button key={v} type="button" className={v === vista ? 'pestana pestana-activa' : 'pestana'}
@@ -75,11 +75,17 @@ export function DibujoRemolque(props: Props) {
                 </button>
               ))}
             </div>
-            {/* Encendido = la ficha activa de CoordinaOT (`glass-chip-activo`), como un filtro puesto. */}
-            <button type="button" className={`chip-3d rem-dibujo-cotas${conCotas ? ' glass-chip-activo' : ''}`}
-              aria-pressed={conCotas} onClick={() => setConCotas(!conCotas)}>
-              Cotas
-            </button>
+            <div className="rem-dibujo-cotas">
+              <span id="rem-dibujo-cotas">Cotas</span>
+              <div className="segmented-control is-si-no" role="group" aria-labelledby="rem-dibujo-cotas">
+                {[false, true].map((valor) => (
+                  <button key={String(valor)} type="button" className={valor === conCotas ? 'segmented-option active' : 'segmented-option'}
+                    aria-pressed={valor === conCotas} onClick={() => setConCotas(valor)}>
+                    {valor ? 'Sí' : 'No'}
+                  </button>
+                ))}
+              </div>
+            </div>
           </header>
           <LimiteFallo onFallo={() => setFallo(true)}>
             <Suspense fallback={<div className="rem-render rem-render-cargando" role="status">Cargando el 3D…</div>}>
