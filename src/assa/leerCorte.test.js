@@ -94,6 +94,16 @@ describe('paños unidos de dos en dos', () => {
     expect(grupo.repeticiones).toBe(3);
   });
 
+  // Plantilla CRAWFORD del 15/12/2026, 430172-0043: paño suelto al orillo con el rótulo 730 mm por encima.
+  it('admite un rótulo más alejado solo si se pide (catálogo de plantillas)', () => {
+    const modelo = [texto('HOK430172-043', [3600, 1696]),
+      raya([0, 966], [9630, 966]), raya([0, 0], [0, 966]), raya([9630, 0], [9630, 966])];
+    expect(extraerPanos(modelo)).toEqual([]);
+    const [grupo] = extraerPanos(modelo, { distanciaRotulo: 1000 });
+    expect(grupo?.codigo).toBe('430172-0043');
+    expect(grupo.panos.map(p => p.medidasMm)).toEqual([[9630, 966]]);
+  });
+
   it('lee la pareja entera y la cuenta como dos paños, con el rótulo y las repeticiones de la de la izquierda', () => {
     const modelo = [texto('HOK420102-0034', [2800, 2200]), texto('x6', [4000, 2400])];
     for (const y of [666, 1332, 1998]) modelo.push(raya([0, y], [4010, y]), raya([4010, y], [8020, y]));

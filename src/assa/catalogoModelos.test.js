@@ -59,6 +59,16 @@ it('corta la 420150-0126 con NB2900 de la plantilla del 27/11/2026 aunque RPS si
   expect(agujeros.length + calcularDesdePlantilla(linea).pieza.entidades.circulos.filter(c => c.r === 7).length).toBe(12);
 });
 
+// AR.26.05945 línea 6: en CRAWFORD desde el 15/12/2026, con el rótulo 730 mm sobre el paño.
+it('corta la 430172-0043 de la plantilla del 15/12/2026 (9630 × 966 y canalón de 3030)', () => {
+  const linea = { ...techo, CodArticle: '0K430172-0043',
+    descripcion: 'CONT.CLADD. & RAIN CHAN DS6060A NW2820 NH3400 NT900 CONFIGURATION:' };
+  const lote = prepararLote(fecha, [linea]);
+  expect(lote.lineas[0]).toMatchObject({ estado: 'validado', corteMm: [9630, 966],
+    fuentePlantilla: { fichero: 'COMBURSA (CRAWFORD).dwg' } });
+  expect(lote.lineas[0].canalon.mitad).toBe(1515);
+});
+
 it('corta la 420148-0118 a NT900 (10615 × 961) como la plantilla corregida el 30/11/2026', () => {
   const linea = { ...techo, CodArticle: '0K420148-0118', descripcion: 'CLADDING NW3250 NH3680 NT900' };
   const lote = prepararLote(fecha, [linea]);

@@ -8,7 +8,7 @@ const EPS = 0.01;
 const cerca = (a, b) => Math.abs(a - b) < EPS;
 const red = n => Math.round(n * 1000) / 1000;
 
-export function extraerPanos(modelo) {
+export function extraerPanos(modelo, { distanciaRotulo: distanciaMaxima = 700 } = {}) {
   const discos = modelo.filter(p => !p.deCota && p.tipo === 'raya' && p.capa === 'DISCO1' && !p.curva);
   // Dos paños unidos a lo largo, con una raya de rotulador entre ellos, para envarillar dos de un golpe y separarlos
   // después (Tamara, 28/10/2026; LOTE 31-10: 0034 de 8020 = 2 × 4010). Esa raya cruza la fila entera, justo en medio (las
@@ -104,7 +104,8 @@ export function extraerPanos(modelo) {
     const interioresPila = titulos.filter(t => [...pila].some(q => t.punto[0] >= rx0 && t.punto[0] <= rx1 && t.punto[1] > q.caja.y0 && t.punto[1] < q.caja.y1));
     const comun = new Set(interioresPila.map(t => codigoAssa(t.valor))).size === 1 ? interioresPila[0] : null;
     // En LOTE 05-12 el rótulo del techo -0002 está 1126 mm por encima de la pila.
-    const distanciaRotulo = t => familiaTunel(codigoAssa(t.valor)) ? 1400 : 700;
+    // El catálogo de plantillas pide más margen (CRAWFORD 15/12: 430172-0043 a 730 mm); los lotes siguen a 700.
+    const distanciaRotulo = t => familiaTunel(codigoAssa(t.valor)) ? 1400 : distanciaMaxima;
     const superiores = titulos.filter(t => t.punto[0] >= rx0 && t.punto[0] <= rx1 && t.punto[1] >= techo && t.punto[1] - techo < distanciaRotulo(t))
       .sort((a, b) => a.punto[1] - b.punto[1]);
     const titulo = interiores.length === 1 ? interiores[0] : interiores.length ? null : comun ?? superiores[0];

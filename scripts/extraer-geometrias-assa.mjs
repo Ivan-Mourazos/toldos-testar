@@ -30,12 +30,15 @@ export function extraerGeometriasAssa(modelo, cerrados = []) {
     if (!lista.some(c => JSON.stringify(c) === JSON.stringify(cuerpo))) lista.push(cuerpo);
   }
 
-  for (const g of extraerPanos(lector)) {
-    // Las tiras auxiliares no se convierten en un cuerpo. Las variantes de un mismo cuerpo se conservan.
-    for (const p of g.panos.filter(p => p.medidasMm[1] >= 600)) {
-      guardarCuerpo(g.codigo, g.titulo.handle, p);
+  const leerGrupos = grupos => {
+    for (const g of grupos) {
+      // Las tiras auxiliares no se convierten en un cuerpo. Las variantes de un mismo cuerpo se conservan.
+      for (const p of g.panos.filter(p => p.medidasMm[1] >= 600)) {
+        guardarCuerpo(g.codigo, g.titulo.handle, p);
+      }
     }
-  }
+  };
+  leerGrupos(extraerPanos(lector));
   // Algunos cuerpos están cerrados y su rótulo queda más arriba que el de un programa de máquina.
   // El lector de contornos aporta los que tienen un único código y un borde rectangular completo.
   const conOrillo = new Map(Object.entries(vistas).map(([c, vs]) => [c, vs.map(v => v.medidasMm)]));
@@ -46,6 +49,9 @@ export function extraerGeometriasAssa(modelo, cerrados = []) {
     const caja = Object.fromEntries(Object.entries(pieza.caja).map(([k, v]) => [k, v * 1000]));
     guardarCuerpo(codigo, rotulo, { medidasMm: pieza.medidasMm, caja });
   }
+  // CRAWFORD 15/12/2026: el rótulo de la 430172-0043 está 730 mm sobre su paño. Más margen solo para
+  // los códigos que se quedarían sin paño, para no cambiar los que ya se leen con el margen normal.
+  leerGrupos(extraerPanos(lector, { distanciaRotulo: 1000 }).filter(g => !vistas[g.codigo]));
 
   // Un bloque combinado tiene dos mitades simétricas y al menos cuatro enteros.
   const diagonales = cortes.filter(p => {
