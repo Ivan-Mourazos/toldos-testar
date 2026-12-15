@@ -19,6 +19,10 @@ html[data-estilo="hero"] {
   --hero-pildora: #ffffff;
   /* Lo de dentro de un panel (apartados, la fila desplegada): un gris por debajo del blanco para que se distinga. */
   --hero-zona: #eeeef1;
+  /* Contorno de los campos suave, como los de HeroUI; se marca al pasar el ratón
+     (Iván, 15/12/2026: el gris oscuro de antes se veía feo). */
+  --control-border: #d4d4d8;
+  --control-border-hover: #a1a1aa;
 }
 html[data-estilo="hero"][data-theme="dark"] {
   /* Carbón y no negro puro (Iván, 26/10/2026: «el modo oscuro se me hace demasiado negro el fondo»). */
@@ -37,6 +41,8 @@ html[data-estilo="hero"][data-theme="dark"] {
   --hero-zona: #29292e;
   --hero-carril: #2b2b30;
   --hero-relleno: #303036;
+  --control-border: #3f3f46;
+  --control-border-hover: #71717a;
 }
 
 /* Fondo liso, sin el grano del aluminio. */
