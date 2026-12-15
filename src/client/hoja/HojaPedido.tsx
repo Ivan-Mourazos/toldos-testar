@@ -46,8 +46,9 @@ export function HojaPedido({ hojas, onLista, onError }: {
       const paginas = Array.from(raiz.current?.querySelectorAll<HTMLElement>('.hoja-pagina') ?? []);
       for (const pagina of paginas) {
         const columna = pagina.querySelector<HTMLElement>('.hoja-columna');
-        // Antes que bajar la letra, las tablas solo bajo las vistas: la columna de datos llega hasta abajo.
-        if (columna && desborda(columna) && pagina.classList.contains('tablas-a-lo-ancho')) {
+        // Antes que bajar la letra, las tablas solo bajo las vistas: la columna de datos llega hasta abajo. No si las
+        // vistas se agrandaron contando con las tablas a todo el ancho (data-solo-ancho): ahí, letra menor o aviso.
+        if (columna && desborda(columna) && pagina.classList.contains('tablas-a-lo-ancho') && pagina.dataset.soloAncho === undefined) {
           const clave = pagina.dataset.clave ?? '';
           setEstrechas((antes) => new Set(antes).add(clave));
           return;

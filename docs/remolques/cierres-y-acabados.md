@@ -150,6 +150,11 @@ bajo la columna de datos, y la caja de observaciones se acorta. Así caben 26 po
 por fila en lugar de 20. Si con eso no caben las observaciones, las tablas van solo bajo
 las vistas y el dibujo, como antes, y la columna de datos llega hasta abajo.
 
+Las vistas, siempre lo más grandes que se pueda: si a todo el ancho las tablas se
+ahorran tramos y las observaciones son cortas (unas 6 líneas con solo ollaos, 2 con
+ganchos), las vistas se agrandan contando con eso. En esa hoja las tablas no vuelven a
+estrecharse: si aun así no caben las observaciones, baja su letra y, si tampoco, avisa.
+
 ## Rotulación
 
 No se dibuja: no se sabe su sitio exacto. Solo se indica si lleva o no.

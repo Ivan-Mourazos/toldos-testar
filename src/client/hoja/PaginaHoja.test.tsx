@@ -104,9 +104,17 @@ describe('PaginaHoja', () => {
     });
 
     it('si no caben las observaciones, solo bajo las vistas y el dibujo, a tramos de 20', () => {
-      const html = renderToStaticMarkup(<PaginaHoja pagina={conDibujo} vistas={null} tablasAncho={false} />);
+      const largas = { ...conDibujo, observaciones: 'UNO\nDOS\nTRES' };
+      const html = renderToStaticMarkup(<PaginaHoja pagina={largas} vistas={null} tablasAncho={false} />);
       expect(html).not.toContain('tablas-a-lo-ancho');
       expect(tablas(html)).toBe(4);
+    });
+
+    it('si las vistas crecieron contando con el ancho entero, las tablas no vuelven a estrecharse', () => {
+      const html = renderToStaticMarkup(<PaginaHoja pagina={conDibujo} vistas={null} tablasAncho={false} />);
+      expect(html).toContain('tablas-a-lo-ancho');
+      expect(html).toContain('data-solo-ancho="true"');
+      expect(tablas(html)).toBe(2);
     });
   });
 });

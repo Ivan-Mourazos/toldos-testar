@@ -1,4 +1,5 @@
-import { llevaDetalles, nivelVistas, type NivelVistas, type PaginaHojaDatos } from '../../remolques/hoja/pagina.ts';
+import { lineasObservaciones } from '../../remolques/hoja/observaciones.ts';
+import { COLUMNAS_POR_TRAMO_A_LO_ANCHO, llevaDetalles, nivelVistas, type NivelVistas, type PaginaHojaDatos } from '../../remolques/hoja/pagina.ts';
 import { esDetalle, type VistaDetalle, type VistaHoja } from '../remolques/render/captura';
 
 // Tamaños de la hoja de taller, en milímetros de papel (A4 apaisado). hoja.css usa los mismos
@@ -84,10 +85,30 @@ export function tamanoVista(vista: VistaHoja, nivel: NivelVistas, conDibujo = fa
   return [NORMAL, CON_GANCHOS, MINIMAS][nivel][vista];
 }
 
-/** La captura y la impresión deben elegir el mismo nivel antes de medir las vistas. */
+// Las observaciones que caben seguro con las tablas a todo el ancho, en líneas de unos 28 caracteres a 9 pt. Medido en
+// la hoja: unas 9 con la tabla de ollaos y 3 con la de ganchos debajo; se deja margen por los datos de dos líneas.
+const CARACTERES_POR_LINEA = 28;
+const LINEAS_A_LO_ANCHO = { sinGanchos: 6, conGanchos: 2 };
+
+function observacionesCortas(pagina: PaginaHojaDatos): boolean {
+  const lineas = lineasObservaciones(pagina.observaciones === '—' ? '' : pagina.observaciones)
+    .reduce((n, linea) => n + Math.ceil(linea.length / CARACTERES_POR_LINEA), 0);
+  return lineas <= LINEAS_A_LO_ANCHO[pagina.ganchos ? 'conGanchos' : 'sinGanchos'];
+}
+
+/**
+ * La captura y la impresión deben elegir el mismo nivel antes de medir las vistas. Las vistas, siempre lo más grandes
+ * que se pueda (Iván, 15/12/2026): si las tablas a todo el ancho se ahorran tramos y las observaciones son cortas, el
+ * nivel se calcula con ellas. Esa hoja lleva las tablas a todo el ancho sí o sí (`soloAncho`): estrechas, con las
+ * vistas grandes, no cabría la derecha.
+ */
 export function distribucionHoja(pagina: PaginaHojaDatos) {
-  const nivel = nivelVistas(pagina);
+  const conDibujo = Boolean(pagina.dibujoCad) && !pagina.ganado;
+  const nivelEstrecho = nivelVistas(pagina);
+  const nivelAncho = nivelVistas(pagina, COLUMNAS_POR_TRAMO_A_LO_ANCHO);
+  const soloAncho = conDibujo && nivelAncho < nivelEstrecho && observacionesCortas(pagina);
+  const nivel = soloAncho ? nivelAncho : nivelEstrecho;
   const conDetalles = llevaDetalles(pagina);
   const medida = (vista: VistaHoja): MedidaMm => tamanoVista(vista, nivel, Boolean(pagina.dibujoCad), conDetalles);
-  return { nivel, conDetalles, medida };
+  return { nivel, conDetalles, medida, soloAncho };
 }

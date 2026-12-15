@@ -86,14 +86,18 @@ describe('prepararHoja', () => {
       expect(llamadas).toContainEqual(['detalle-detras', aPixeles(40.5), aPixeles(26)]);
     });
 
-    it('con las dos tablas a tramos, las vistas mínimas aunque no haya observaciones', () => {
+    // Iván, 15/12/2026: «siempre que se pueda agrandar». Con 21 a 26 columnas, a todo el ancho no hay tramos.
+    it.each([
+      ['', 26],
+      ['UNO\nDOS\nTRES', 22],
+    ] as const)('con tablas de más de 20 columnas, las vistas crecen si las observaciones son cortas (%j)', (texto, lateral) => {
       const datos = structuredClone(conDibujo('ollaos-largos'));
       datos.elementos = [datos.elementos[1]];
-      datos.elementos[0].input.observaciones = '';
+      datos.elementos[0].input.observaciones = texto;
       const { capturador, llamadas } = capturadorFalso();
       const [hoja] = prepararHoja(datos, capturador);
       expect(hoja.pagina.ganchos!.columnas).toBeGreaterThan(20);
-      expect(llamadas).toContainEqual(['lateral', aPixeles(84), aPixeles(22)]);
+      expect(llamadas).toContainEqual(['lateral', aPixeles(84), aPixeles(lateral)]);
     });
 
     it('sin recogida en ninguna cara no hay detalles', () => {

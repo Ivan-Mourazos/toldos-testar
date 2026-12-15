@@ -115,10 +115,10 @@ function Tabla({ tabla, porTramo = COLUMNAS_POR_TRAMO }: { tabla: TablaPosicione
  */
 export function PaginaHoja({ pagina, vistas, tablasAncho = true }: { pagina: PaginaHojaDatos; vistas: Partial<Record<VistaHoja, CapturaVista>> | null; tablasAncho?: boolean }) {
   const { cabecera } = pagina;
-  const { nivel, conDetalles, medida } = distribucionHoja(pagina);
+  const { nivel, conDetalles, medida, soloAncho } = distribucionHoja(pagina);
   const nota = (v: VistaHoja) => (v === 'delante' ? pagina.notasVistas?.delante : v === 'detras' ? pagina.notasVistas?.detras : null) ?? null;
   const conDibujo = Boolean(pagina.dibujoCad) && !pagina.ganado;
-  const aLoAncho = conDibujo && tablasAncho;
+  const aLoAncho = conDibujo && (tablasAncho || soloAncho);
   const porTramo = aLoAncho ? COLUMNAS_POR_TRAMO_A_LO_ANCHO : COLUMNAS_POR_TRAMO;
   const vista = (v: VistaHoja) => <Vista vista={v} captura={vistas?.[v] ?? null} medida={medida(v)} nota={conDibujo ? null : nota(v)} />;
   // La esquina de cada recogida, de cerca; en el título la cara y su recogida (Iván, 15/12/2026).
@@ -139,7 +139,7 @@ export function PaginaHoja({ pagina, vistas, tablasAncho = true }: { pagina: Pag
     </>
   );
   return (
-    <article className={`hoja-pagina${['', ' con-ganchos', ' vistas-minimas'][nivel]}${pagina.ganado ? ' hoja-ganado' : ''}${conDibujo ? ' con-cad' : ''}${aLoAncho ? ' tablas-a-lo-ancho' : ''}`} data-titulo={pagina.titulo} data-clave={pagina.clave}>
+    <article className={`hoja-pagina${['', ' con-ganchos', ' vistas-minimas'][nivel]}${pagina.ganado ? ' hoja-ganado' : ''}${conDibujo ? ' con-cad' : ''}${aLoAncho ? ' tablas-a-lo-ancho' : ''}`} data-titulo={pagina.titulo} data-clave={pagina.clave} data-solo-ancho={soloAncho || undefined}>
       <header className="hoja-cabecera">
         <div className="hoja-logo"><img src="/logo-tgm-transparent.png" alt="TGM" /></div>
         <div>

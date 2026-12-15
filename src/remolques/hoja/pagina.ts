@@ -131,9 +131,10 @@ export function tablaGanchos(input: LonaInput | BaquetonInput): TablaPosiciones 
 /** Lo que ocupan en la hoja la tabla de ganchos y cada tramo de más, y lo que libera encoger las vistas una vez. */
 const ALTO_TABLA_GANCHOS_MM = 20, ALTO_TRAMO_MM = 8.5, ALTO_LIBERADO_MM = 24;
 
-/** Con tabla de ganchos o tablas a tramos no cabe todo: 0 = vistas normales, 1 = pequeñas, 2 = mínimas. */
-export function nivelVistas(pagina: Pick<PaginaHojaDatos, "ganchos" | "ollaos">): NivelVistas {
-  const tramos = tramosTabla(pagina.ollaos).length - 1 + (pagina.ganchos ? tramosTabla(pagina.ganchos).length - 1 : 0);
+/** Con tabla de ganchos o tablas a tramos no cabe todo: 0 = vistas normales, 1 = pequeñas, 2 = mínimas.
+ *  `porTramo`: las columnas de cada tramo (más con las tablas a todo el ancho de la hoja con dibujo). */
+export function nivelVistas(pagina: Pick<PaginaHojaDatos, "ganchos" | "ollaos">, porTramo = COLUMNAS_POR_TRAMO): NivelVistas {
+  const tramos = tramosTabla(pagina.ollaos, porTramo).length - 1 + (pagina.ganchos ? tramosTabla(pagina.ganchos, porTramo).length - 1 : 0);
   const alto = (pagina.ganchos ? ALTO_TABLA_GANCHOS_MM : 0) + tramos * ALTO_TRAMO_MM;
   return alto === 0 ? 0 : alto <= ALTO_LIBERADO_MM ? 1 : 2;
 }
