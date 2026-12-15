@@ -23,7 +23,9 @@ export function calcularFamilia(l, { nkValidado = false, terminadoMm, indiceCuer
   const codigo = codigoAssa(l.CodArticle), tunel = familiaTunel(codigo);
   const familia = tunel ?? codigo?.slice(0, 6);
   const motivos = [], avisos = [], medidas = {};
-  const texto = String(l.descripcion ?? '').toUpperCase().replace(/NW(?=\s*=?\s*\d)/g, 'NB');
+  let texto = String(l.descripcion ?? '').toUpperCase().replace(/NW(?=\s*=?\s*\d)/g, 'NB');
+  // Solo en esta variante: BW2670 de RPS coincide con el cuerpo de 2723 y el canalón de 2833.
+  if (codigo === '430127-0070') texto = texto.replace(/\bBW2670\b/, 'NB2670');
   const vierteaguas = codigo === CODIGO_VIERTEAGUAS;
   if (!vierteaguas && !tunel && !['420102', '420148', '420150', '430125', '430127', '430129', '430172'].includes(familia)) motivos.push('Familia sin regla contrastada: preparación a mano.');
   if (!String(l.of_ ?? '').trim()) motivos.push('Falta la OF de RPS.');

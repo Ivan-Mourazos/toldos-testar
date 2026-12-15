@@ -8,7 +8,7 @@ const EPS = 0.01;
 const cerca = (a, b) => Math.abs(a - b) < EPS;
 const red = n => Math.round(n * 1000) / 1000;
 
-export function extraerPanos(modelo, { distanciaRotulo: distanciaMaxima = 700 } = {}) {
+export function extraerPanos(modelo, { distanciaRotulo: distanciaMaxima = 700, altoMaximo = 1100 } = {}) {
   const discos = modelo.filter(p => !p.deCota && p.tipo === 'raya' && p.capa === 'DISCO1' && !p.curva);
   // Dos paños unidos a lo largo, con una raya de rotulador entre ellos, para envarillar dos de un golpe y separarlos
   // después (Tamara, 28/10/2026; LOTE 31-10: 0034 de 8020 = 2 × 4010). Esa raya cruza la fila entera, justo en medio (las
@@ -50,7 +50,7 @@ export function extraerPanos(modelo, { distanciaRotulo: distanciaMaxima = 700 } 
       if (x1 - x0 <= 2000) continue;
       const limites = [a.y0, b.y0, ...hs.filter(q => q.y < y1 - EPS && cubre(q, x0, x1)).map(q => q.y)];
       const y0 = Math.max(...limites);
-      if (y1 - y0 < 100 || y1 - y0 > 1100) continue;
+      if (y1 - y0 < 100 || y1 - y0 > altoMaximo) continue;
       if (h.orillo && !hs.some(q => cerca(q.y, y0) && cubre(q, x0, x1))) continue;
       const clave = [x0, x1, y0, y1].map(red).join('|');
       if (vistos.has(clave)) continue;

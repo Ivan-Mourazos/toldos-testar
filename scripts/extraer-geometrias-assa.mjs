@@ -52,6 +52,9 @@ export function extraerGeometriasAssa(modelo, cerrados = []) {
   // CRAWFORD 15/12/2026: el rótulo de la 430172-0043 está 730 mm sobre su paño. Más margen solo para
   // los códigos que se quedarían sin paño, para no cambiar los que ya se leen con el margen normal.
   leerGrupos(extraerPanos(lector, { distanciaRotulo: 1000 }).filter(g => !vistas[g.codigo]));
+  // Los techos NT1200 de la 430127 (0104/0105) tienen 1291 mm y un lado al orillo.
+  leerGrupos(extraerPanos(lector, { altoMaximo: 1291.01 }).filter(g =>
+    g.codigo.startsWith('430127-') && !vistas[g.codigo]));
 
   // Un bloque combinado tiene dos mitades simétricas y al menos cuatro enteros.
   const diagonales = cortes.filter(p => {
@@ -85,8 +88,16 @@ export function extraerGeometriasAssa(modelo, cerrados = []) {
       const y1 = y0 + (filas - 1) * paso + grueso;
       const candidatos = titulos.filter(t => t.punto[0] >= x0 && t.punto[0] <= x0 + 2 * L &&
         t.punto[1] >= y1 && t.punto[1] - y1 < 1500).sort((a, b) => a.punto[1] - b.punto[1]);
-      const codigo = codigoAssa(candidatos[0]?.valor);
-    if (!/^420150-|^430(?:127|129|172)-/.test(codigo ?? '')) continue;
+      const indicado = codigoAssa(candidatos[0]?.valor);
+      // En la fila de la 0070 se copió el título de la 0065. Solo lo corrige un canalón
+      // inequívoco de la misma fila, con el ancho y el grueso exactos del bloque.
+      const fila = cerrados.filter(({ codigo, pieza: p }) => indicado && codigo.startsWith(indicado.slice(0, 7)) &&
+        p.caja.x1 * 1000 < x0 && x0 - p.caja.x1 * 1000 < 15000 &&
+        p.caja.y0 * 1000 >= y0 && p.caja.y1 * 1000 <= y1 &&
+        cerca(p.medidasMm[0], 2 * L) && cerca(p.medidasMm[1], grueso));
+      const correccion = fila.length === 1 && fila[0].codigo !== indicado ? fila[0] : null;
+      const codigo = correccion?.codigo ?? indicado;
+      if (!/^420150-|^430(?:127|129|172)-/.test(codigo ?? '')) continue;
       const s = caida / L, linea = (capa, x1, y1, x2, y2) => ({ capa, x1: red(x1), y1: red(y1), x2: red(x2), y2: red(y2) });
       const pestañas = m.filter(p => p.tipo === 'raya' && !p.deCota &&
         ['cortes - lona', 'referencia-1', 'marca'].includes(p.capa) && Math.abs(p.a[0] - p.b[0]) <= 110 &&
@@ -110,7 +121,7 @@ export function extraerGeometriasAssa(modelo, cerrados = []) {
       const juego = { mitad: red(L), grueso: red(grueso), paso: red(paso), caida: red(caida), filas,
         entero: motivo(false), pareja: motivo(true) };
       (canalones[codigo] ??= []).push(juego);
-      bloques.push({ codigo, rotulo: candidatos[0].handle, caja: { x0, y0, x1: x0 + 2 * L, y1 }, mitad: red(L), grueso: red(grueso), paso: red(paso), caida: red(caida), filas,
+      bloques.push({ codigo, rotulo: correccion?.rotulo ?? candidatos[0].handle, caja: { x0, y0, x1: x0 + 2 * L, y1 }, mitad: red(L), grueso: red(grueso), paso: red(paso), caida: red(caida), filas,
         pestañas: [juego.entero.length - 6, juego.pareja.length - 7] });
     }
   }
