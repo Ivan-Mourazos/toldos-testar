@@ -23,26 +23,43 @@ const DIRECCION_SOL: Record<VistaCamara, Vec3> = {
 };
 
 /** Sol y su caja de sombras alrededor del remolque, para la vista que toca. */
-export function colocarSol(sol: THREE.DirectionalLight, caja: EscenaRemolque['caja'], vista: VistaCamara) {
+export function colocarSol(
+  sol: THREE.DirectionalLight,
+  caja: EscenaRemolque['caja'],
+  vista: VistaCamara,
+  contra?: THREE.DirectionalLight,
+) {
   const { centro, tamano } = encuadre(caja);
   const radio = tamano.length() / 2;
-  sol.position.copy(centro).add(aMundo(DIRECCION_SOL[vista]).normalize().multiplyScalar(radio * 3));
+  const dir = aMundo(DIRECCION_SOL[vista]).normalize();
+  sol.position.copy(centro).add(dir.clone().multiplyScalar(radio * 3));
   sol.target.position.copy(centro);
   const sombra = sol.shadow.camera;
   sombra.left = -radio; sombra.right = radio; sombra.top = radio; sombra.bottom = -radio;
   sombra.near = 1; sombra.far = radio * 6;
   sombra.updateProjectionMatrix();
+  if (contra) {
+    // Relleno suave desde el lado opuesto y un poco más bajo: separa las caras en sombra sin lavarlas.
+    const dirContra = new THREE.Vector3(-dir.x, Math.max(0.35, dir.y * 0.45), -dir.z).normalize();
+    contra.position.copy(centro).add(dirContra.multiplyScalar(radio * 3));
+    contra.target.position.copy(centro);
+  }
 }
 
 export interface EscenaBase {
   escena: THREE.Scene;
   sol: THREE.DirectionalLight;
+  contra?: THREE.DirectionalLight;
   suelo: THREE.Mesh;
   liberar(): void;
 }
 
-/** Luces de cada modo. La pantalla, en color, con sol fuerte. */
-const LUZ_PANTALLA = { entorno: 0.8, cielo: 0xffffff, tierra: 0x9aa0a6, hemisferio: 0.35, sol: 2.4, radioSombra: 1, sombra: 0.16 };
+/** Luces de pantalla: entorno vivo para el metal, sombra suave y contra sutil sin desaturar colores vivos. */
+const LUZ_PANTALLA = {
+  entorno: 1.05, cielo: 0xf6f9fe, tierra: 0x5c6470, hemisferio: 0.28,
+  sol: 2.15, colorSol: 0xfffcf6, contra: 0.18, colorContra: 0xe4eeff,
+  radioSombra: 3.5, sombra: 0.2,
+};
 /**
  * La hoja impresa va sin mapeo de tonos: con mucha luz la lona gris claro llegaba al papel en
  * blanco puro (255) y no se distinguía de la hoja. Con esta luz, medida en las muestras en grises,
@@ -68,23 +85,32 @@ export function montarEscenaBase(renderer: THREE.WebGLRenderer, { impresion = fa
   escena.environmentIntensity = luz.entorno;
   escena.environmentRotation.y = Math.PI / 4;
   escena.add(new THREE.HemisphereLight(luz.cielo, luz.tierra, luz.hemisferio));
-  const sol = new THREE.DirectionalLight(0xffffff, luz.sol);
+  const sol = new THREE.DirectionalLight(impresion ? 0xffffff : LUZ_PANTALLA.colorSol, luz.sol);
   sol.castShadow = true;
   sol.shadow.mapSize.set(2048, 2048);
   sol.shadow.bias = -0.0004;
-  if (impresion) sol.shadow.radius = luz.radioSombra;
+  if (!impresion) sol.shadow.normalBias = 0.6;
+  sol.shadow.radius = luz.radioSombra;
   escena.add(sol, sol.target);
+  let contra: THREE.DirectionalLight | undefined;
+  if (!impresion) {
+    contra = new THREE.DirectionalLight(LUZ_PANTALLA.colorContra, LUZ_PANTALLA.contra);
+    escena.add(contra, contra.target);
+  }
   const suelo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: luz.sombra }));
   suelo.rotation.x = -Math.PI / 2;
   suelo.receiveShadow = true;
+  if (!impresion) suelo.userData.sinAO = true;
   escena.add(suelo);
   return {
     escena,
     sol,
+    contra,
     suelo,
     liberar() {
       entorno.dispose();
       sol.dispose();
+      contra?.dispose();
       suelo.geometry.dispose();
       (suelo.material as THREE.Material).dispose();
     },

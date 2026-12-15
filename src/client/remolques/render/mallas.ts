@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { DIAMETRO_GOMA } from '../../../remolques/escena/constantes.ts';
 import type { EscenaRemolque, Vec3 } from '../../../remolques/escena/tipos.ts';
 import { piezasCajon } from './cajon';
-import { piezasChasis } from './chasis';
+import { piezasChasis, piezasChasisDetallado, type PiezaDetallada } from './chasis';
 import { piezasCierres } from './cierres';
 import { DESFASE_BASTILLA, piezasCuerpo } from './cuerpo';
 import { geometriaGancho, geometriaGoma, geometriaHueco, geometriaOllao, tuboPoligonal } from './herrajes';
-import type { ClaveMaterial, Materiales } from './materiales';
-import { sobreCara, type Pieza } from './piezas';
+import type { ClaveMaterial, Materiales, MaterialesExtra } from './materiales';
+import { sobreCara } from './piezas';
 import { piezasVentana } from './ventana';
 
 /** Separación del aro de latón y del hueco de un ollao respecto de la lona, en cm. */
@@ -30,23 +30,34 @@ function instancias(geometria: THREE.BufferGeometry, material: THREE.Material, m
   return malla;
 }
 
-export function construirMallas(escena: EscenaRemolque, materiales: Materiales, { aristas = false }: { aristas?: boolean } = {}): THREE.Group {
+export function construirMallas(
+  escena: EscenaRemolque,
+  materiales: Materiales,
+  { aristas = false, extra }: { aristas?: boolean; extra?: MaterialesExtra } = {},
+): THREE.Group {
   const grupo = new THREE.Group();
   const lineaArista = aristas ? new THREE.LineBasicMaterial({ color: COLOR_ARISTA }) : null;
   const lineaChasis = aristas ? new THREE.LineBasicMaterial({ color: COLOR_ARISTA_CHASIS }) : null;
+  const resolverMaterial = (clave: PiezaDetallada['material']): THREE.Material => {
+    if (extra && clave in extra) return extra[clave as keyof MaterialesExtra];
+    return materiales[clave as ClaveMaterial];
+  };
   /** `cierre`: pieza de la recogida, con su arista oscura sea del material que sea (cincha, herraje…). */
-  const anadir = ({ geometria, material }: Pieza, cierre = false) => {
-    const malla = new THREE.Mesh(geometria, materiales[material]);
+  const anadir = ({ geometria, material }: PiezaDetallada, cierre = false) => {
+    const malla = new THREE.Mesh(geometria, resolverMaterial(material));
     malla.castShadow = true;
     malla.receiveShadow = true;
-    const linea = cierre || DE_LONA.has(material) ? lineaArista : lineaChasis;
-    if (linea && (cierre || CON_ARISTAS.has(material))) malla.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometria, ANGULO_ARISTA), linea));
+    const linea = cierre || DE_LONA.has(material as ClaveMaterial) ? lineaArista : lineaChasis;
+    if (linea && (cierre || CON_ARISTAS.has(material as ClaveMaterial))) {
+      malla.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometria, ANGULO_ARISTA), linea));
+    }
     grupo.add(malla);
   };
+  const detallado = Boolean(extra && !aristas);
   // En la hoja impresa, sin arrugas: sus sombras solo ensucian el gris.
   piezasCuerpo(escena.cuerpo, { arrugas: !aristas }).forEach((p) => anadir(p));
-  piezasCajon(escena.cajon, escena.cuerpo.tipo === 'lona').forEach((p) => anadir(p));
-  piezasChasis(escena.chasis).forEach((p) => anadir(p));
+  piezasCajon(escena.cajon, escena.cuerpo.tipo === 'lona', { uvEnCm: detallado }).forEach((p) => anadir(p));
+  (detallado ? piezasChasisDetallado(escena.chasis) : piezasChasis(escena.chasis)).forEach((p) => anadir(p));
   const cierres = piezasCierres(escena.cierres);
   cierres.piezas.forEach((p) => anadir(p, true));
   if (escena.ventana) piezasVentana(escena.ventana).forEach((p) => anadir(p));

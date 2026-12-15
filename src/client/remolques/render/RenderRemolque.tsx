@@ -2,13 +2,29 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Minus, Plus, Scan } from 'lucide-react';
-import type { EscenaRemolque, Vista } from '../../../remolques/escena/tipos.ts';
+import type { CotaEscena, EscenaRemolque, Vista } from '../../../remolques/escena/tipos.ts';
 import { aMundo, crearCamara, encuadre, encuadrarPantalla, espejar } from './camaras';
 import { CapaCotas, CapaRotulos } from './CapaCotas';
+import { cotasLibres } from './cotasLibres';
 import { colocarSol, montarEscenaBase } from './escenaBase';
+import {
+  crearPostprocesadoAO,
+  crearSueloContacto,
+  crearSueloTaller,
+  esTemaOscuro,
+  EXPOSICION_PANTALLA,
+  type PostprocesadoAO,
+  type SueloContacto,
+  type SueloTaller,
+} from './entornoTaller';
 import { construirMallas, liberarGrupo } from './mallas';
-import { crearMateriales, liberarMateriales, type Materiales } from './materiales';
-import { cotasVisibles, rotulosVisibles, type CotasPantalla, type RotuloPantalla } from './proyeccion';
+import {
+  crearMaterialesPantalla,
+  liberarMaterialesPantalla,
+  type Materiales,
+  type MaterialesExtra,
+} from './materiales';
+import { cotasVisibles, proyectarCotas, rotulosVisibles, type CotasPantalla, type RotuloPantalla } from './proyeccion';
 
 // Render 3D de la lona o el baquetón (fase 2b). Se carga aparte (React.lazy desde
 // DibujoRemolque) para que three.js no pese en el resto de la web. Pinta a demanda: al cambiar
@@ -18,19 +34,33 @@ interface Motor {
   renderer: THREE.WebGLRenderer;
   escena: THREE.Scene;
   sol: THREE.DirectionalLight;
+  contra?: THREE.DirectionalLight;
   suelo: THREE.Mesh;
+  sueloContacto: SueloContacto;
+  sueloTaller: SueloTaller;
+  postprocesado: PostprocesadoAO | null;
   camara: THREE.Camera | null;
   controles: OrbitControls | null;
   grupo: THREE.Group | null;
   materiales: Materiales | null;
+  materialesExtra: MaterialesExtra | null;
   /** Color con el que se crearon `materiales`: si no cambia, se reutilizan (y sus texturas). */
   color: string | null;
-  /** La 3/4 se ha girado con el ratón: hasta volver a la vista fija, sin cotas. */
+  /** La 3/4 se ha girado con el ratón: hasta volver a la vista fija, las cotas van según desde dónde se mira. */
   girada: boolean;
+  /** Mientras se arrastra con el ratón, se salta el GTAO para girar fluido en GPU integrada. */
+  arrastrando: boolean;
   /** La caja de la última escena (en texto): si no cambia, la 3/4 girada se queda como está. */
   caja: string | null;
   ancho: number;
   alto: number;
+}
+
+/** Las cotas de la 3/4 girada: las de las caras que se ven desde donde está ahora la cámara. */
+function cotasDeLaGirada(m: Motor, escena: EscenaRemolque): CotaEscena[] {
+  if (!m.camara || !m.controles) return [];
+  const mirada = aMundo(m.camara.position.clone().sub(m.controles.target));
+  return cotasLibres(escena, [mirada.x, mirada.y, mirada.z]);
 }
 
 export interface RenderRemolqueProps {
@@ -70,10 +100,13 @@ export default function RenderRemolque({ escena, vista, conCotas, onFallo, nota 
   const pintar = useCallback(() => {
     const m = motor.current;
     if (!m?.camara) return;
-    m.renderer.render(m.escena, m.camara);
+    if (m.postprocesado) m.postprocesado.render(!m.arrastrando);
+    else m.renderer.render(m.escena, m.camara);
     const d = datos.current;
-    // Las cotas son de la vista fija: al girar, las de las caras de atrás se pintarían encima de la lona.
-    const nuevas = d.conCotas && !m.girada ? cotasVisibles(d.escena, d.vista, m.camara, m.ancho, m.alto) : null;
+    // Al girar, solo las de las caras que se ven: las de atrás se pintarían encima de la lona.
+    const nuevas = !d.conCotas ? null
+      : m.girada ? proyectarCotas(cotasDeLaGirada(m, d.escena), [], m.camara, m.ancho, m.alto)
+        : cotasVisibles(d.escena, d.vista, m.camara, m.ancho, m.alto);
     // Sin nada que rotular, null: al girar no se vuelve a pintar el componente en cada movimiento.
     setCotas(nuevas && (nuevas.lineas.length > 0 || nuevas.marcas.length > 0) ? nuevas : null);
     // DELANTE y DETRÁS, siempre en las vistas rectas; la 3/4 no los lleva (y al girarla sigue en null).
@@ -102,10 +135,29 @@ export default function RenderRemolque({ escena, vista, conCotas, onFallo, nota 
     }
     m.renderer.domElement.setAttribute('aria-label', `Render ${d.escena.cuerpo.tipo === 'lona' ? 'de la lona' : 'del baquetón'} sobre el remolque, vista ${NOMBRE_VISTA[d.vista]}`);
     m.camara = camara;
-    colocarSol(m.sol, d.escena.caja, vistaCamara);
+    if (!m.postprocesado) m.postprocesado = crearPostprocesadoAO(m.renderer, m.escena, camara, m.ancho, m.alto);
+    else m.postprocesado.actualizarCamara(camara);
+    colocarSol(m.sol, d.escena.caja, vistaCamara, m.contra);
+    m.renderer.shadowMap.needsUpdate = true;
     // Desde arriba la sombra del suelo sale como una losa gris pegada a un lado del remolque; en
-    // las vistas de frente el suelo queda de canto y no se ve. Solo la 3/4 lo necesita para asentarse.
-    m.suelo.visible = d.vista !== 'arriba';
+    // las vistas de frente el suelo queda de canto y no se ve. Solo la 3/4 lleva hormigón.
+    const verSuelo = d.vista !== 'arriba';
+    const conHormigon = d.vista === 'tres-cuartos';
+    // En 3/4, el suelo de hormigón opaco ya recibe la sombra real del sol: evitamos doblarla.
+    m.suelo.visible = verSuelo && !conHormigon;
+    m.sueloContacto.malla.visible = verSuelo;
+    m.sueloTaller.malla.visible = conHormigon;
+    const oscuro = esTemaOscuro();
+    m.escena.background = m.sueloTaller.fondo(oscuro);
+    if (conHormigon) {
+      const { centro, tamano } = encuadre(d.escena.caja);
+      const radio = tamano.length() / 2;
+      const dist = camara.position.distanceTo(centro);
+      // La niebla empieza detrás del remolque: 0 % sobre la lona y fundido suave del hormigón al horizonte.
+      m.escena.fog = new THREE.Fog(m.sueloTaller.colorHorizonte(oscuro), dist + radio * 0.9, dist + radio * 4.2);
+    } else {
+      m.escena.fog = null;
+    }
     if (d.vista === 'tres-cuartos') {
       const controles = new OrbitControls(camara, m.renderer.domElement);
       controles.target.copy(encuadre(d.escena.caja).centro);
@@ -121,7 +173,10 @@ export default function RenderRemolque({ escena, vista, conCotas, onFallo, nota 
         if (m.girada && m.grupo && camara instanceof THREE.PerspectiveCamera) {
           const zoomActual = camara.zoom;
           camara.zoom = 1;
-          encuadrarPantalla(camara, m.grupo, m.ancho, m.alto, [], 32);
+          // Con cotas, se encuadran también ellas, para que no se salgan del visor al girar.
+          const conCotas = datos.current.conCotas;
+          const puntos = conCotas ? cotasDeLaGirada(m, datos.current.escena).flatMap((c) => [aMundo(c.desde), aMundo(c.hasta)]) : [];
+          encuadrarPantalla(camara, m.grupo, m.ancho, m.alto, puntos, conCotas ? 40 : 32);
           camara.zoom = zoomActual;
           camara.updateProjectionMatrix();
         }
@@ -129,12 +184,20 @@ export default function RenderRemolque({ escena, vista, conCotas, onFallo, nota 
       });
       controles.addEventListener('start', () => {
         m.girada = true;
+        m.arrastrando = true;
         setMovida(true);
+      });
+      controles.addEventListener('end', () => {
+        if (m.arrastrando) {
+          m.arrastrando = false;
+          pintar();
+        }
       });
       controles.update();
       m.controles = controles;
     }
     m.girada = false;
+    m.arrastrando = false;
     setMovida(false);
     setZoom(100);
     pintar();
@@ -168,22 +231,48 @@ export default function RenderRemolque({ escena, vista, conCotas, onFallo, nota 
     renderer.domElement.addEventListener('webglcontextlost', alPerderContexto);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    // Neutral (y no ACES) respeta el color de la lona: con ACES el gris 7038 salía casi blanco y
-    // los colores, lavados. La exposición baja y la luz ambiente suave dejan que cada cara tenga
-    // su tono, como en las fotos del taller, y que el brillo del PVC se note.
+    // Neutral y no AgX: AgX lavaba los colores vivos en el techo (verde 6024 casi pastel, rojo 3002 salmón).
     renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.toneMappingExposure = 0.7;
+    renderer.toneMappingExposure = EXPOSICION_PANTALLA;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
+    // El mapa de sombras solo se recalcula al cambiar de escena o vista, no en cada paso del giro.
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
     renderer.domElement.setAttribute('role', 'img');
     caja.appendChild(renderer.domElement);
 
-    // Luces, entorno y suelo de sombras: los mismos que la hoja de taller, en color (escenaBase.ts).
     const base = montarEscenaBase(renderer);
-    const { escena: escena3D, sol, suelo } = base;
+    const { escena: escena3D, sol, contra, suelo } = base;
+    const oscuroInicial = esTemaOscuro();
+    (suelo.material as THREE.ShadowMaterial).opacity = oscuroInicial ? 0.34 : 0.22;
+    const sueloContacto = crearSueloContacto();
+    escena3D.add(sueloContacto.malla);
+    const sueloTaller = crearSueloTaller(oscuroInicial);
+    escena3D.add(sueloTaller.malla);
+    escena3D.background = sueloTaller.fondo(oscuroInicial);
+
     motor.current = {
-      renderer, escena: escena3D, sol, suelo, camara: null, controles: null, grupo: null, materiales: null, color: null, girada: false, caja: null, ancho: 0, alto: 0,
+      renderer, escena: escena3D, sol, contra, suelo, sueloContacto, sueloTaller, postprocesado: null,
+      camara: null, controles: null, grupo: null, materiales: null, materialesExtra: null, color: null,
+      girada: false, arrastrando: false, caja: null, ancho: 0, alto: 0,
     };
+
+    let observadorTema: MutationObserver | null = null;
+    if (typeof MutationObserver !== 'undefined') {
+      observadorTema = new MutationObserver(() => {
+        const m = motor.current;
+        if (!m) return;
+        const oscuro = esTemaOscuro();
+        (m.suelo.material as THREE.ShadowMaterial).opacity = oscuro ? 0.34 : 0.22;
+        m.sueloContacto.actualizarTema(oscuro);
+        m.sueloTaller.actualizarTema(oscuro);
+        m.escena.background = m.sueloTaller.fondo(oscuro);
+        if (m.escena.fog instanceof THREE.Fog) m.escena.fog.color.copy(m.sueloTaller.colorHorizonte(oscuro));
+        pintar();
+      });
+      observadorTema.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    }
 
     const observador = new ResizeObserver(([entrada]) => {
       const m = motor.current;
@@ -192,6 +281,7 @@ export default function RenderRemolque({ escena, vista, conCotas, onFallo, nota 
       m.ancho = width;
       m.alto = height;
       renderer.setSize(width, height, false);
+      m.postprocesado?.redimensionar(width, height);
       setTamano({ ancho: width, alto: height });
       // Aunque llegue antes que las mallas, solo pinta el suelo; el efecto de la escena vuelve a colocarla.
       colocarCamara();
@@ -200,11 +290,17 @@ export default function RenderRemolque({ escena, vista, conCotas, onFallo, nota 
 
     return () => {
       observador.disconnect();
+      observadorTema?.disconnect();
       renderer.domElement.removeEventListener('webglcontextlost', alPerderContexto);
       const m = motor.current;
       m?.controles?.dispose();
+      m?.postprocesado?.liberar();
+      m?.sueloContacto.liberar();
+      m?.sueloTaller.liberar();
       if (m?.grupo) liberarGrupo(m.grupo);
-      if (m?.materiales) liberarMateriales(m.materiales);
+      if (m?.materiales && m.materialesExtra) {
+        liberarMaterialesPantalla({ base: m.materiales, extra: m.materialesExtra });
+      }
       base.liberar();
       renderer.dispose();
       // Suelta ya el contexto WebGL: el navegador admite pocos a la vez y, en desarrollo, StrictMode
@@ -213,7 +309,7 @@ export default function RenderRemolque({ escena, vista, conCotas, onFallo, nota 
       renderer.domElement.remove();
       motor.current = null;
     };
-  }, [colocarCamara]);
+  }, [colocarCamara, pintar]);
 
   useEffect(() => {
     const m = motor.current;
@@ -224,15 +320,18 @@ export default function RenderRemolque({ escena, vista, conCotas, onFallo, nota 
       m.grupo = null;
     }
     try {
-      if (!m.materiales || m.color !== escena.color) {
-        if (m.materiales) {
-          liberarMateriales(m.materiales);
+      if (!m.materiales || !m.materialesExtra || m.color !== escena.color) {
+        if (m.materiales && m.materialesExtra) {
+          liberarMaterialesPantalla({ base: m.materiales, extra: m.materialesExtra });
           m.materiales = null;
+          m.materialesExtra = null;
         }
-        m.materiales = crearMateriales(escena.color, { texturas: true });
+        const pack = crearMaterialesPantalla(escena.color, { texturas: true });
+        m.materiales = pack.base;
+        m.materialesExtra = pack.extra;
         m.color = escena.color;
       }
-      m.grupo = construirMallas(escena, m.materiales);
+      m.grupo = construirMallas(escena, m.materiales, { extra: m.materialesExtra });
     } catch {
       onFalloRef.current();
       return;
@@ -242,17 +341,30 @@ export default function RenderRemolque({ escena, vista, conCotas, onFallo, nota 
     const { centro, tamano: t } = encuadre(escena.caja);
     m.suelo.scale.set(t.x * 4, t.z * 4, 1);
     m.suelo.position.set(centro.x, escena.caja.min[1] - 0.05, centro.z);
+    const oscuro = esTemaOscuro();
+    m.sueloContacto.actualizar(escena, oscuro);
+    m.sueloTaller.actualizar(escena, oscuro);
     // Si la 3/4 está girada y el remolque ocupa lo mismo (otro color, otra recogida…), se cambian
     // las mallas y se repinta sin devolver la cámara a la vista fija.
     const caja = JSON.stringify(escena.caja);
     const mismaCaja = m.caja === caja;
     m.caja = caja;
-    if (m.girada && mismaCaja) pintar();
-    else colocarCamara();
+    if (m.girada && mismaCaja) {
+      m.renderer.shadowMap.needsUpdate = true;
+      pintar();
+    } else {
+      colocarCamara();
+    }
   }, [escena, colocarCamara, pintar]);
 
   useEffect(() => { colocarCamara(); }, [vista, colocarCamara]);
-  useEffect(() => { colocarCamara(); }, [conCotas, colocarCamara]);
+  useEffect(() => {
+    const m = motor.current;
+    // Con la 3/4 girada, encender o apagar las cotas no la devuelve a la vista fija: se vuelve a
+    // encuadrar desde donde está.
+    if (m?.girada && m.controles) m.controles.dispatchEvent({ type: 'change' });
+    else colocarCamara();
+  }, [conCotas, colocarCamara]);
 
   return (
     <div className="rem-render" data-vista={vista} data-cotas={conCotas}>

@@ -127,9 +127,9 @@ export function cotasPuertaLateral(p: PuertaLateral, largo: number, punto: (dist
   const medio = (p.inicio + p.fin) / 2;
   const nivel = p.alto + 6;
   return [
-    { vistas: ["lateral"], desde: punto(p.inicio, nivel), hasta: punto(p.fin, nivel), texto: fmt(p.ancho) },
-    { vistas: ["lateral"], desde: punto(delante ? 0 : largo, nivel), hasta: punto(jamba, nivel), texto: fmt(p.distancia) },
-    { vistas: ["lateral"], desde: punto(medio, 0), hasta: punto(medio, p.alto), texto: fmt(p.alto) },
+    { vistas: ["lateral"], desde: punto(p.inicio, nivel), hasta: punto(p.fin, nivel), texto: fmt(p.ancho), soloEnSuLado: true },
+    { vistas: ["lateral"], desde: punto(delante ? 0 : largo, nivel), hasta: punto(jamba, nivel), texto: fmt(p.distancia), soloEnSuLado: true },
+    { vistas: ["lateral"], desde: punto(medio, 0), hasta: punto(medio, p.alto), texto: fmt(p.alto), soloEnSuLado: true },
   ];
 }
 

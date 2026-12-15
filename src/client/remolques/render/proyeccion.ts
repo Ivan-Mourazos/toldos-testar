@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { EscenaRemolque, Vec3, Vista } from '../../../remolques/escena/tipos.ts';
+import type { CotaEscena, EscenaRemolque, EtiquetaEscena, Vec3, Vista } from '../../../remolques/escena/tipos.ts';
 import { aMundo } from './camaras';
 
 /** `textoDebajo`: el número va por debajo de la línea; `hueco`: el borde de la lona junto al número
@@ -19,8 +19,13 @@ export function aPantalla(p: Vec3, camara: THREE.Camera, ancho: number, alto: nu
 }
 
 export function cotasVisibles(escena: EscenaRemolque, vista: Vista, camara: THREE.Camera, ancho: number, alto: number): CotasPantalla {
+  return proyectarCotas(escena.cotas.filter((c) => c.vistas.includes(vista)), escena.etiquetas.filter((e) => e.vistas.includes(vista)), camara, ancho, alto);
+}
+
+/** Las cotas y etiquetas dadas, en píxeles del lienzo (también las de la 3/4 girada, ver cotasLibres). */
+export function proyectarCotas(cotas: CotaEscena[], etiquetas: EtiquetaEscena[], camara: THREE.Camera, ancho: number, alto: number): CotasPantalla {
   camara.updateMatrixWorld();
-  const lineas = escena.cotas.filter((c) => c.vistas.includes(vista)).map((c) => {
+  const lineas = cotas.map((c) => {
     const a = aPantalla(c.desde, camara, ancho, alto);
     const b = aPantalla(c.hasta, camara, ancho, alto);
     const hueco = c.hueco ? (() => {
@@ -37,7 +42,7 @@ export function cotasVisibles(escena: EscenaRemolque, vista: Vista, camara: THRE
       ...(hueco ? { hueco } : {}),
     };
   });
-  const marcas = escena.etiquetas.filter((e) => e.vistas.includes(vista))
+  const marcas = etiquetas
     .map((e) => ({ ...aPantalla(e.punto, camara, ancho, alto), texto: e.texto, hacia: e.hacia }));
   return { lineas, marcas };
 }
