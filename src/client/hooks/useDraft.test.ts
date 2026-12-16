@@ -124,10 +124,12 @@ describe('sanitizeAwning (migración v3/v4 -> v5)', () => {
     });
   });
 
-  test('un Cambio Antica Ø42 antiguo sin modo conserva la lectura de tela terminada', () => {
+  // Configurador nuevo de la Antica (16/12/2026): al abrir en el formulario, la configuración
+  // antigua pasa a la nueva con lo que se deduce; el modo de medida ya no se usa.
+  test('un Cambio Antica Ø42 antiguo pasa al configurador nuevo al abrirlo', () => {
     expect(sanitizeAwning({
       model: 'CAMBIO ANTICA', anticaVariant: 'ENTRADA TUBO Ø42 MM'
-    }).anticaMeasurementMode).toBe('FINISHED');
+    })).toMatchObject({ anticaVariant: '', anticaMeasurementMode: '', anticaLoadTube: 'REDONDO', anticaTubeDiameterMm: 42 });
   });
 
   test('conserva y normaliza los campos HERA al reutilizar una revisión', () => {

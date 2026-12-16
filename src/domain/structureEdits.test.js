@@ -53,7 +53,7 @@ test('Antica admite cuatro brazos y permite reservar brazos y manivela de otro c
   const pending = calculateOrder(order);
   expect(pending.ofs[0].calculation.armCount).toBe(4);
   expect(pending.ofs[0].calculation.valid).toBe(true);
-  expect(pending.diagnostics.some((item) => item.message.includes('fabricación TGM'))).toBe(true);
+  expect(pending.diagnostics.some((item) => item.message.includes('fabricación TGM'))).toBe(false);
   const calc = edit(order, (rows) => {
     Object.assign(rows.find((row) => row.name === 'BRAZO ANTICA'), { reference: 'BRAZO-RPS', reservationQuantity: 4 });
     Object.assign(rows.find((row) => row.name.startsWith('MANIVELA')), { reference: 'MANIVELA-NEGRA', name: 'MANIVELA NEGRA', reservationQuantity: 1 });

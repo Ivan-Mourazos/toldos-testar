@@ -13,6 +13,7 @@ import { createAwning, storageKey, todayIso, uid } from '../constants';
 import { formOptions, getModelBehavior, getModelWorkType, normalizeFabricDiagramOverride, normalizeValanceFinish } from '../../domain/modelBehavior.js';
 import { resolverDelanteEnrollable, resolverTipoEnrollable } from '../../domain/enrollableOpciones.js';
 import { normalizeAnticaMeasurementMode, normalizeAnticaVariant, resolveAnticaRoundEntry } from '../../domain/anticaRules.js';
+import { anticaConfigFromLegacy } from '../../domain/anticaConfig.js';
 import { inferHeraVariant, normalizeHeraJoin } from '../../domain/heraParameters.js';
 import { electraHasCofre, normalizeElectraMotor, normalizeElectraSupport, normalizeElectraVariant } from '../../domain/electraParameters.js';
 import { normalizeModelName } from '../../domain/modelNames.js';
@@ -206,6 +207,11 @@ export function sanitizeAwning(old: Record<string, unknown>): Awning {
     ? normalizeAnticaMeasurementMode(old.anticaMeasurementMode, base.anticaVariant) as Awning['anticaMeasurementMode']
     : '';
   base.anticaSupportHeight = nullableNumber(old.anticaSupportHeight);
+  base.anticaSupport = old.anticaSupport === '3 AGUJEROS' || old.anticaSupport === 'OTRO' ? old.anticaSupport : '';
+  base.anticaLoadTube = ['50X30', '30X10', 'REDONDO'].includes(String(old.anticaLoadTube)) ? old.anticaLoadTube as Awning['anticaLoadTube'] : '';
+  base.anticaTubeDiameterMm = base.anticaLoadTube === 'REDONDO' ? nullableNumber(old.anticaTubeDiameterMm) : null;
+  base.anticaLowerMore = old.anticaLowerMore !== false;
+  base.anticaCounterweight = Number(old.valanceHeight) > 0 && (old.anticaCounterweight === 'SI' || old.anticaCounterweight === 'NO') ? old.anticaCounterweight : '';
   base.cambioAnticaExtraCm = nullableNumber(old.cambioAnticaExtraCm);
   base.fabricDropAdjustmentCm = supportsFabricDropAdjustment(base.model) ? nullableNumber(old.fabricDropAdjustmentCm) ?? 0 : 0;
   base.cambioTelaExtraCm = base.model === 'CAMBIO TELA' ? resolveCambioTelaExtraCm(old) : null;
@@ -238,7 +244,9 @@ export function sanitizeAwning(old: Record<string, unknown>): Awning {
   const supportOptions = getModelBehavior(base.model).supportOptions || [];
   if (!supportOptions.includes(base.supportSystem)) base.supportSystem = supportOptions[0] || '';
 
-  return base as Awning;
+  // Antica: al abrir en el formulario (Editar, reutilizar o borrador), la configuración
+  // antigua pasa al configurador nuevo con lo que se deduce; lo demás se pide.
+  return anticaConfigFromLegacy(base) as Awning;
 }
 
 export function migrateLegacyDraft(saved: Record<string, unknown> | null): DraftState | null {
@@ -694,6 +702,11 @@ export function switchAwningModel(awning: Awning, model: string, armCount?: numb
         : 'BASE'
       : '',
     anticaSupportHeight: model === 'ANTICA' ? awning.anticaSupportHeight : null,
+    anticaSupport: model === 'ANTICA' ? awning.anticaSupport ?? '' : '',
+    anticaLoadTube: isAntica ? awning.anticaLoadTube ?? '' : '',
+    anticaTubeDiameterMm: isAntica ? awning.anticaTubeDiameterMm ?? null : null,
+    anticaLowerMore: model === 'ANTICA' ? awning.anticaLowerMore !== false : true,
+    anticaCounterweight: isAntica ? awning.anticaCounterweight ?? '' : '',
     cambioAnticaExtraCm: model === 'CAMBIO ANTICA' ? awning.cambioAnticaExtraCm : null,
     fabricDropAdjustmentCm: supportsFabricDropAdjustment(model) ? awning.fabricDropAdjustmentCm || 0 : 0,
     cambioTelaExtraCm: model === 'CAMBIO TELA' ? awning.model === model ? awning.cambioTelaExtraCm : defaultCambioTelaExtraCm : null,

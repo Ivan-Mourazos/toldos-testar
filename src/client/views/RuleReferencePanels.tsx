@@ -4,9 +4,9 @@ import { ParameterBand, ParameterNote } from '../components/ParameterSheet';
 import { controlLabel } from '../components/controlLabels';
 import { SelectField } from '../components/SelectField';
 import type { FabricJobParameters } from '../types';
-import { anticaVariants, calculateAnticaBodyDrop } from '../../domain/anticaRules.js';
-import { ANTICA_STEEL } from '../../domain/anticaMaterials.js';
-import { ANTICA_RULES, getAnticaDiscounts, getAnticaDropRule } from '../../domain/anticaParameters.js';
+import { ANTICA_DROP, anticaDropParts } from '../../domain/anticaConfig.js';
+import { ANTICA_COUNTERWEIGHT, ANTICA_STEEL } from '../../domain/anticaMaterials.js';
+import { ANTICA_RULES } from '../../domain/anticaParameters.js';
 import { HERA_RULES, HERA_FABRIC_ALLOWANCES, HERA_SPECIAL_TUBE_FROM_CM } from '../../domain/heraParameters.js';
 import { defaultIrisParameters, getIrisDiscounts, getIrisFabricDropAllowance, getIrisLimits, irisSubmodels, irisGuideTypes, irisDevices, irisSeriesOf, irisHasCassette } from '../../domain/irisParameters.js';
 
@@ -18,23 +18,19 @@ function Band({ id, title, description, children }: { id: string; title: string;
 function Table({ label, columns, rows }: { label: string; columns: string[]; rows: React.ReactNode[][] }) {
   return <div className="parameter-table-wrap"><table className="parameter-table rule-reference-table" aria-label={label}><thead><tr>{columns.map(column => <th key={column} scope="col">{column}</th>)}</tr></thead><tbody>{rows.map((row, i) => <tr key={i}>{row.map((cell, j) => j === 0 ? <th key={j} scope="row">{cell}</th> : <td key={j}>{cell}</td>)}</tr>)}</tbody></table></div>;
 }
-function anticaFormula(variant: string, separate: boolean) {
-  const rule = getAnticaDropRule(variant, separate);
-  const base = rule.base === 'diagonal' ? '√(S² + H²)' : rule.base === 'squareDiagonal' ? 'S × √2' : 'S';
-  return base + ' + ' + number(rule.allowance) + (rule.includeValance ? ' + B' : '');
-}
 
 export function AnticaRuleReference() {
-  const [variant, setVariant] = useState<string>(anticaVariants[0] || '');
   const [projection, setProjection] = useState<number | null>(200);
-  const [supportHeight, setSupportHeight] = useState<number | null>(100);
-  const [valanceHeight, setValanceHeight] = useState<number | null>(25);
+  const [supportHeight, setSupportHeight] = useState<number | null>(50);
+  const [valanceHeight, setValanceHeight] = useState<number | null>(20);
   const [separate, setSeparate] = useState(false);
-  const noValance = variant === 'TUBO 50X30 SIN BAMBA';
-  const actualSeparate = !noValance && separate && Number(valanceHeight) > 0;
-  const rule = getAnticaDropRule(variant, actualSeparate);
-  const complete = projection !== null && projection > 0 && (rule.base !== 'diagonal' || (supportHeight !== null && supportHeight > 0)) && (noValance || (valanceHeight !== null && valanceHeight >= 0));
-  const result = complete ? calculateAnticaBodyDrop({ awning: { projection }, variant, supportHeight: supportHeight || 0, valanceHeight: noValance ? 0 : valanceHeight || 0, separateValance: actualSeparate }) : null;
+  const [lowerMore, setLowerMore] = useState(true);
+  const [counterweight, setCounterweight] = useState(false);
+  const complete = Number(projection) > 0 && Number(supportHeight) > 0 && valanceHeight !== null && valanceHeight >= 0;
+  const awning = { projection, anticaSupportHeight: supportHeight, valanceHeight, anticaLowerMore: lowerMore, anticaCounterweight: counterweight ? 'SI' : 'NO' };
+  const parts = complete ? anticaDropParts(awning, { separateValance: separate && Number(valanceHeight) > 0 }) : [];
+  const result = parts.reduce((total, part) => total + part.cm, 0);
+  const breakdown = parts.map((part, index) => (index ? '+ ' : '') + part.label + ' ' + number(Math.round(part.cm * 10) / 10)).join(' ');
   return <>
     <Band id="TGM" title="Fabricación propia · estado de revisión" description="Soporte habitual de Cortina de tres agujeros y brazos fabricados en taller. Confirmado por OT el 14/09/2026.">
       <p className="rule-reference-warning">Reserva de estructura parcial: faltan escuadras, kits, perfiles de variantes pendientes y otros auxiliares. Los artículos de brazos especiales encontrados en RPS no equivalen al brazo habitual.</p>
@@ -49,29 +45,39 @@ export function AnticaRuleReference() {
     <Band id="MAT" title="Materiales de fabricación" description="Referencias contrastadas con RPS y compras. Medidas nominales de la web, confirmadas como punto de partida por OT el 15/09/2026.">
       <Table label="Materias primas Antica" columns={['Pieza', 'Artículo RPS', 'Unidad de almacén', 'Corte nominal']} rows={[
         ['Brazos de fabricación propia', ANTICA_STEEL.flat.code, 'Barra de 6 m · acero 30×10 mm', 'Una pletina por brazo, con el largo indicado en el despiece.'],
-        ['Tubo 50×30', ANTICA_STEEL.tube.code, 'Barra de 6 m · tubo 50×30×2 mm', 'Un tubo por toldo, con el descuento de carga de su configuración.'],
-        ['Contrapeso del 50×30', ANTICA_STEEL.flat.code, 'Barra de 6 m · acero 30×10 mm', 'Una pletina por toldo, con el mismo corte nominal que el tubo.'],
+        ['Tubo 50×30', ANTICA_STEEL.tube.code, 'Barra de 6 m · tubo 50×30×2 mm', 'Un tubo por toldo, del largo del frente.'],
+        ['Pletina de carga 30×10', ANTICA_STEEL.flat.code, 'Barra de 6 m · acero 30×10 mm', 'Opción de tubo de carga: una pletina por toldo, del largo del frente.'],
+        ['Contrapeso', ANTICA_COUNTERWEIGHT.BLANCA.code + ' / ' + ANTICA_COUNTERWEIGHT.NEGRA.code, 'Barra de 635 cm · aluminio 25×4 mm, blanca o negra según el lacado', 'Una pletina por toldo, del largo del frente.'],
         ['Escuadras de brazos', 'Pendiente de sección y corte', 'No confundir con los soportes del enrollamiento', 'Compras documenta una por brazo; aparecen 40×40, 45×45 y piezas especiales.'],
         ['Tornillería y tapones', 'Pendiente de contenido de cada kit', 'Unidades', 'Los consumos por OF varían; no se convierten en una cantidad fija por toldo.']
       ]} />
       <p>Reserva nominal de acero = unidades × corte (cm) / 600. No incluye merma ni aprovechamiento de retales. Las barras de acero de 600 cm son distintas del stock de enrollamiento P701/P801. Cincado y lacado son operaciones: la cantidad facturada no siempre coincide con el número de piezas.</p>
     </Band>
-    <Band id="01" title="Aumentos de tela" description="Antica completo. S = salida; H = altura soporte-brazo; B = alto de bamba. Todas las medidas en cm.">
-      <Table label="Aumentos de Antica" columns={['Configuración', 'Bamba en la misma tela / sin bamba', 'Bamba en otra tela']} rows={anticaVariants.map(v => [controlLabel(v), anticaFormula(v, false), v === 'TUBO 50X30 SIN BAMBA' ? 'No admite bamba' : anticaFormula(v, true)])} />
-      <p>Con bamba en otra tela, la pieza separada mide el frente indicado × (B + {number(ANTICA_RULES.valanceExtraCm)} cm). Con B = 0 se aplica la columna de la misma tela. El corte se redondea a una décima de cm.</p>
+    <Band id="01" title="Caída de tela" description="Antica completo, desde el 16/12/2026. S = salida del brazo; H = altura soporte-brazo; B = alto de bamba. Medidas en cm.">
+      <Table label="Caída de Antica" columns={['Sumando', 'Cuándo', 'cm']} rows={[
+        ['Diagonal', 'Siempre', '√(S² + H²)'],
+        ['Enrolle en el tubo', 'Siempre', number(ANTICA_DROP.rollWrapCm)],
+        ['E.T. del tubo de carga', 'Siempre, sea 50×30, 30×10 o redondo', number(ANTICA_DROP.loadTubeEntryCm)],
+        ['Bajar más de 90°', 'Si se marca «Sí» (lo normal)', number(ANTICA_DROP.lowerMoreCm)],
+        ['Contrapeso', 'Con bamba de la misma tela y contrapeso', number(ANTICA_DROP.counterweightCm)],
+        ['Bamba', 'Con bamba de la misma tela', 'B']
+      ]} />
+      <p>Con bamba de otra tela, la tela principal no suma ni la bamba ni el contrapeso. La tira de bamba mide el frente × (B + {number(ANTICA_DROP.separateValanceExtraCm)}), y {number(ANTICA_DROP.counterweightCm)} más si lleva contrapeso. Al resultado se suma el ajuste de tela de la tarjeta, si lo hay. El corte se redondea a una décima de cm.</p>
+      <p>Los pedidos guardados con la configuración antigua siguen con su regla hasta que se editan.</p>
     </Band>
     <Band id="02" title="Comprobar un ejemplo" description="Estas medidas solo sirven para consultar el cálculo; no se guardan en ningún pedido.">
       <div className="parameter-grid parameter-grid-3">
-        <SelectField label="Configuración de ejemplo" value={variant} options={[...anticaVariants] as string[]} onChange={setVariant} />
         <NumberField label="Salida de ejemplo (cm)" value={projection} min={0} step={0.1} onChange={setProjection} />
         <NumberField label="Altura soporte-brazo de ejemplo (cm)" value={supportHeight} min={0} step={0.1} onChange={setSupportHeight} />
-        {!noValance && <NumberField label="Bamba de ejemplo (cm)" value={valanceHeight} min={0} step={0.1} onChange={setValanceHeight} />}
+        <NumberField label="Bamba de ejemplo (cm)" value={valanceHeight} min={0} step={0.1} onChange={setValanceHeight} />
       </div>
-      {!noValance && <label className="rule-reference-toggle"><input type="checkbox" checked={separate} onChange={e => setSeparate(e.target.checked)} />Bamba en otra tela</label>}
-      <output className="rule-reference-result" aria-live="polite">{result === null ? 'Indica las medidas necesarias para calcular.' : 'Caída de corte: ' + number(Math.round((result + Number.EPSILON) * 10) / 10) + ' cm'}<small>{anticaFormula(variant, actualSeparate)}</small></output>
+      <label className="rule-reference-toggle"><input type="checkbox" checked={lowerMore} onChange={e => setLowerMore(e.target.checked)} />Bajar más de 90°</label>
+      <label className="rule-reference-toggle"><input type="checkbox" checked={counterweight} onChange={e => setCounterweight(e.target.checked)} />Contrapeso</label>
+      <label className="rule-reference-toggle"><input type="checkbox" checked={separate} onChange={e => setSeparate(e.target.checked)} />Bamba en otra tela</label>
+      <output className="rule-reference-result" aria-live="polite">{!complete ? 'Indica las medidas necesarias para calcular.' : 'Caída de corte: ' + number(Math.round((result + Number.EPSILON) * 10) / 10) + ' cm'}<small>{complete ? breakdown : ''}</small></output>
     </Band>
-    <Band id="03" title="Descuentos al frente" description="Restar al frente indicado para obtener cada pieza. Los descuentos de Ø33 y Ø42 son específicos de máquina.">
-      <Table label="Descuentos de Antica" columns={['Configuración', 'Dispositivo', 'Tela (cm)', 'Tubo enrollamiento (cm)', 'Carga (cm)']} rows={anticaVariants.flatMap(v => ['MAQUINA', 'MOTOR'].map(device => { const d = getAnticaDiscounts(v, device); return [controlLabel(v), controlLabel(device), number(d.fabric), number(d.roll), number(d.load)]; }))} />
+    <Band id="03" title="Descuentos al frente" description="Restar al frente indicado para obtener cada pieza. Igual que el Punto Recto.">
+      <Table label="Descuentos de Antica" columns={['Dispositivo', 'Tela (cm)', 'Tubo enrollamiento (cm)', 'Tubo de carga (cm)']} rows={(['MAQUINA', 'MOTOR'] as const).map(device => { const d = ANTICA_RULES.discounts[device]; return [controlLabel(device), number(d.fabric), number(d.roll), '0 (mide el frente)']; })} />
     </Band>
     <Band id="04" title="Brazos, stock y confección" description="Reglas actuales de selección automática.">
       <Table label="Reglas generales de Antica" columns={['Regla', 'Aplicación']} rows={[
@@ -160,6 +166,6 @@ export function CambioAnticaRuleReference({ parameters }: { parameters: FabricJo
       ['Sin bamba o de la misma tela', 'M + A', '—'],
       ['En otra tela', 'M + A', 'B + ' + number(parameters.valanceExtraCm)]
     ]} />
-    <p>El pedido trae la medida de la tela vieja, tal cual: se abre y se mide, así que ya incluye la entrada de tubo y la bamba de la misma tela. Si hace falta más, se suma en «Sumar a la caída» de la tarjeta. Vale igual para todas las configuraciones; «50×30 sin bamba» no admite bamba.</p>
+    <p>El pedido trae la medida de la tela vieja, tal cual: se abre y se mide, así que ya incluye la entrada de tubo y la bamba de la misma tela. Si hace falta más, se suma en «Sumar a la caída» de la tarjeta. Vale igual para cualquier tubo de carga, con contrapeso o sin él. Con bamba de otra tela, la tira mide el frente × (alto + 5).</p>
   </Band>;
 }

@@ -8,6 +8,7 @@ import {
   normalizeAnticaVariant,
   resolveAnticaRoundEntry
 } from './anticaRules.js';
+import { anticaLoadTubeLabel, isLegacyAnticaConfig } from './anticaConfig.js';
 import { normalizeDropArmMode, supportsVerticalDropArm } from './dropArmMode.js';
 import { formatCurtainVelcroLabel } from './curtainConfiguration.js';
 import { normalizeSolapas } from './solapasRules.js';
@@ -59,7 +60,7 @@ export function buildReviewSheetEntries(order, calculation) {
     if (fields.dimensions.includes('projection')) {
       const projectionLabel = cambioAntica
         ? 'Caída de tela'
-        : awning.model === 'ANTICA' && roundAnticaEntry ? 'Salida brazo' : isVerticalAwningModel(awning.model) ? 'Caída' : 'Salida';
+        : awning.model === 'ANTICA' && (roundAnticaEntry || !isLegacyAnticaConfig(awning)) ? 'Salida brazo' : isVerticalAwningModel(awning.model) ? 'Caída' : 'Salida';
       addField(cardFields, projectionLabel, measure(awning.projection), true);
     }
     // IRIS no tiene width/projection entre sus dimensions, así que las dos
@@ -126,14 +127,22 @@ export function buildReviewSheetEntries(order, calculation) {
     } else if (awning.fabricDiagramOverride) addField(cardFields, 'Dibujo de confección', awning.fabricDiagramOverride, true);
     if (fields.tubeLoad) addField(cardFields, 'Tubo de carga', awning.tubeLoad, true);
     if (fields.submodel && !isHera) addField(cardFields, 'Variante', awning.submodel, true);
-    if (awning.model === 'ANTICA' || awning.model === 'CAMBIO ANTICA') addField(cardFields, 'Configuración Antica', awning.anticaVariant, true);
+    const isAnticaModel = awning.model === 'ANTICA' || awning.model === 'CAMBIO ANTICA';
+    if (isAnticaModel && isLegacyAnticaConfig(awning)) addField(cardFields, 'Configuración Antica', awning.anticaVariant, true);
+    if (isAnticaModel && !isLegacyAnticaConfig(awning)) {
+      // Configurador nuevo (16/12/2026): los mismos nombres que en la tarjeta.
+      if (awning.model === 'ANTICA') addField(cardFields, 'Soporte', awning.anticaSupport === 'OTRO' ? 'OTRO' : awning.anticaSupport ? '3 AGUJEROS' : '', true);
+      addField(cardFields, 'Tubo de carga', anticaLoadTubeLabel(awning), true);
+      if (awning.model === 'ANTICA') addField(cardFields, 'Bajar más de 90° (+15)', awning.anticaLowerMore === false ? 'NO' : 'SÍ', true);
+      if (Number(awning.valanceHeight) > 0) addField(cardFields, 'Contrapeso', awning.anticaCounterweight === 'SI' ? 'SÍ' : awning.anticaCounterweight === 'NO' ? 'NO' : '', true);
+    }
     if (fabricDropAdjustmentCm(awning)) addField(cardFields, 'Ajuste de tela', `${fabricDropAdjustmentCm(awning) > 0 ? '+' : '−'}${measure(Math.abs(fabricDropAdjustmentCm(awning)))}`, true);
     if (cambioAntica && Number(awning.cambioAnticaExtraCm)) addField(cardFields, 'Sumado a la caída', measure(awning.cambioAnticaExtraCm), true);
     if (awning.model === 'CAMBIO TELA') {
       const extra = resolveCambioTelaExtraCm(awning);
       addField(cardFields, 'Sumar para enrolle y tubo (cm)', extra === null ? '' : formatNumber(extra), true);
     }
-    if (awning.model === 'ANTICA' && (awning.anticaVariant === 'SOPORTE FIJO 3 AGUJEROS' || roundAnticaEntry)) {
+    if (awning.model === 'ANTICA' && (awning.anticaVariant === 'SOPORTE FIJO 3 AGUJEROS' || roundAnticaEntry || !isLegacyAnticaConfig(awning))) {
       addField(cardFields, 'Altura soporte-brazo', measure(awning.anticaSupportHeight), true);
     }
     if (fields.requiresStructureColor) addField(cardFields, 'Lacado', lacadoLabel(awning.structureColor || order.structureColor) || 'SIN INDICAR', true);

@@ -34,7 +34,13 @@ export function fabricDropSummary(awning = {}, calculation = {}) {
   const valanceHeight = Number(awning.valanceHeight) || 0;
   const valance = valanceHeight > 0 && !(Number(calculation.valanceDrop) > 0) && !noValanceInBody.has(model) ? valanceHeight : 0;
   const parts = [];
-  if (model === 'ANTICA') {
+  if (model === 'ANTICA' && Array.isArray(calculation.anticaDropParts)) {
+    // Antica nueva: cada sumando con su nombre (diagonal, enrolle, E.T., bajar más…).
+    parts.push(...calculation.anticaDropParts.map((part) => ({ label: part.label, cm: round1(part.cm) })));
+    if (adjustment) parts.push({ label: 'ajuste', cm: adjustment });
+    const text = parts.map((part, index) => `${index === 0 ? '' : part.cm < 0 ? '− ' : '+ '}${part.label} ${es(Math.abs(part.cm))}`).join(' ');
+    return { total, parts, text: `Caída de tela ${es(total)} cm = ${text}` };
+  } else if (model === 'ANTICA') {
     // La Antica no parte de la salida: el cuerpo sale de su configuración (soporte, brazo…).
     parts.push({ label: 'cuerpo de la Antica', cm: round1(total - valance - adjustment) });
   } else if (model === 'IRIS') {

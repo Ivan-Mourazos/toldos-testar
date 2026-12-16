@@ -1,6 +1,8 @@
 import { lacadoLabel } from '../../domain/lacados.js';
 
 const preferredLabels: Record<string, string> = {
+  '50X30': '50×30',
+  '30X10': '30×10',
   'GENERAL WOLDER': 'General Wolder',
   'HERA 43 máquina': 'Hera 43 máquina',
   'HERA 56 máquina': 'Hera 56 máquina',

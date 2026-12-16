@@ -260,6 +260,13 @@ export type Awning = {
   fabricJobValanceExtraCm: number | null;
   anticaVariant: '' | 'SOPORTE FIJO 3 AGUJEROS' | 'TUBO 30X10' | 'TUBO 30X10 CON BAMBA' | 'TUBO 50X30 CONTRAPESO' | 'TUBO 50X30 SIN BAMBA' | 'ENTRADA TUBO Ø33 MM' | 'ENTRADA TUBO Ø42 MM';
   anticaMeasurementMode: '' | 'BASE' | 'FINISHED';
+  /** Configurador nuevo de la Antica (16/12/2026). Los pedidos antiguos usan anticaVariant. */
+  anticaSupport?: '' | '3 AGUJEROS' | 'OTRO';
+  anticaLoadTube?: '' | '50X30' | '30X10' | 'REDONDO';
+  anticaTubeDiameterMm?: number | null;
+  /** Bajar más de 90° (+15 cm a la caída). Sí por defecto. */
+  anticaLowerMore?: boolean;
+  anticaCounterweight?: '' | 'SI' | 'NO';
   /** Galicia, Monoblock 350 y Ágata con brazos impares: lado del brazo y el soporte sueltos; vacío = lo decide el taller. */
   looseSide: '' | 'IZQUIERDO' | 'DERECHO';
   /** Diana vertical con cable: kit de montaje del cable, se indica en el pedido (Q-D01). */
@@ -512,7 +519,7 @@ export type FabricJobParameters = {
   seamBaseCm: number;
 };
 
-export type DrawingConditionField = 'device' | 'placement' | 'submodel' | 'machineSide' | 'supportSystem' | 'tubeLoad' | 'hasValance' | 'valanceCurve' | 'curtainHasWindow' | 'curtainFinish' | 'curtainBottomFinish' | 'curtainSupport' | 'electraSupport' | 'irisGuideType' | 'irisGuideFixing' | 'irisWindBlock' | 'anticaVariant' | 'anticaMeasurementMode' | 'fabricDiagramOverride';
+export type DrawingConditionField = 'device' | 'placement' | 'submodel' | 'machineSide' | 'supportSystem' | 'tubeLoad' | 'hasValance' | 'valanceCurve' | 'curtainHasWindow' | 'curtainFinish' | 'curtainBottomFinish' | 'curtainSupport' | 'electraSupport' | 'irisGuideType' | 'irisGuideFixing' | 'irisWindBlock' | 'anticaVariant' | 'anticaMeasurementMode' | 'anticaSupport' | 'anticaLoadTube' | 'anticaCounterweight' | 'fabricDiagramOverride';
 export type DrawingCondition = { field: DrawingConditionField; value: string };
 export type DrawingVariant = {
   id: string;

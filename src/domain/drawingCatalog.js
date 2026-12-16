@@ -4,7 +4,6 @@
  * del dibujo de la web de cada modelo con su toldo de ejemplo, y qué dibujo automático del taller
  * sustituye a cada variante.
  */
-import { anticaVariants } from './anticaRules.js';
 import { comparableDrawingValue, drawingConditionMatches, normalizeDrawingParameters } from './drawingParameters.js';
 import { electraSupports } from './electraParameters.js';
 import { irisGuideFixings, irisGuideTypes } from './irisParameters.js';
@@ -33,6 +32,9 @@ export const drawingConditionLabels = {
   irisWindBlock: 'Secur Wind Block',
   anticaVariant: 'Variante',
   anticaMeasurementMode: 'Medición',
+  anticaSupport: 'Soporte',
+  anticaLoadTube: 'Tubo de carga',
+  anticaCounterweight: 'Contrapeso',
   fabricDiagramOverride: 'Trabajo especial'
 };
 
@@ -79,8 +81,11 @@ export function drawingConditionOptions(model) {
     add('irisGuideFixing', irisGuideFixings);
     add('irisWindBlock', YES_NO);
   }
-  if (code === 'ANTICA' || code === 'CAMBIO ANTICA') add('anticaVariant', anticaVariants);
-  if (code === 'CAMBIO ANTICA') add('anticaMeasurementMode', ['BASE', 'FINISHED']);
+  // Configurador nuevo (16/12/2026): las condiciones antiguas (anticaVariant) ya no casan con
+  // los toldos nuevos y se marcan para revisar.
+  if (code === 'ANTICA') add('anticaSupport', ['3 AGUJEROS', 'OTRO']);
+  if (code === 'ANTICA' || code === 'CAMBIO ANTICA') add('anticaLoadTube', ['50X30', '30X10', 'REDONDO']);
+  if (code === 'ANTICA' || code === 'CAMBIO ANTICA') add('anticaCounterweight', ['SI', 'NO']);
   add('fabricDiagramOverride', getFabricDiagramOptions(code).filter((option) => option.value).map((option) => option.value));
   return options;
 }
@@ -146,7 +151,16 @@ export function webDrawingVariants(model) {
       { id: 'sin-ventana-velcro-tubo', label: 'Sin ventana · velcro · ET abajo', awning: { curtainHasWindow: false, curtainFinish: 'VELCRO', curtainBottomFinish: 'ET' } }
     ];
   } else if (code === 'ANTICA' || code === 'CAMBIO ANTICA') {
-    base = anticaVariants.map((variant) => ({ id: slug(variant), label: variant, awning: { anticaVariant: variant } }));
+    // Configurador nuevo (16/12/2026): ejemplos con medidas para ver las cotas y el desglose.
+    const example = { model: code, anticaSupport: code === 'ANTICA' ? '3 AGUJEROS' : '', anticaSupportHeight: code === 'ANTICA' ? 50 : null, anticaLowerMore: true, valanceHeight: 20, anticaCounterweight: 'NO' };
+    base = [
+      { id: 'tubo-50x30-sin-bamba', label: 'Tubo 50×30 · sin bamba', awning: { ...example, anticaLoadTube: '50X30', valanceHeight: 0, anticaCounterweight: '' } },
+      { id: 'tubo-50x30-contrapeso', label: 'Tubo 50×30 · bamba con contrapeso', awning: { ...example, anticaLoadTube: '50X30', anticaCounterweight: 'SI' } },
+      { id: 'tubo-30x10-bamba', label: 'Tubo 30×10 · bamba', awning: { ...example, anticaLoadTube: '30X10' } },
+      { id: 'tubo-redondo-42', label: 'Tubo redondo Ø42 · bamba', awning: { ...example, anticaLoadTube: 'REDONDO', anticaTubeDiameterMm: 42 } },
+      { id: 'tubo-redondo-33', label: 'Tubo redondo Ø33 · bamba', awning: { ...example, anticaLoadTube: 'REDONDO', anticaTubeDiameterMm: 33 } },
+      ...(code === 'ANTICA' ? [{ id: 'otro-soporte', label: 'Otro soporte · tubo 50×30 · bamba', awning: { ...example, anticaSupport: 'OTRO', anticaLoadTube: '50X30' } }] : [])
+    ];
   } else if (code === 'IRIS') {
     base = (getModelBehavior(code).submodelOptions || []).map((submodel) => ({ id: slug(submodel), label: submodel, awning: { submodel } }));
   } else {

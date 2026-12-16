@@ -11,6 +11,7 @@ import { normalizeCuarzoBoxParameters } from './storbox250Parameters.js';
 import { normalizeXacobeoParameters } from './xacobeoParameters.js';
 import { normalizePuntoRectoParameters } from './puntoRectoParameters.js';
 import { normalizeAnticaMeasurementMode, normalizeAnticaVariant } from './anticaRules.js';
+import { anticaLoadTubes, anticaSupports } from './anticaConfig.js';
 import { normalizeMonoblock350Parameters } from './monoblock350Parameters.js';
 import { normalizeMaxiscreemParameters } from './maxiscreemParameters.js';
 import { normalizeAmbarBoxParameters } from './ambarBoxParameters.js';
@@ -278,6 +279,7 @@ function normalizeAwning(awning, _index, legacyOrder = {}) {
       ? normalizeAnticaMeasurementMode(awning?.anticaMeasurementMode, awning?.anticaVariant)
       : '',
     anticaSupportHeight: numberOrDefault(awning?.anticaSupportHeight, 0),
+    ...normalizeAnticaConfig(model, awning),
     cambioAnticaExtraCm: nullableNumber(awning?.cambioAnticaExtraCm),
     cambioTelaExtraCm: model === 'CAMBIO TELA' ? resolveCambioTelaExtraCm(awning) : null,
     looseSide: ['IZQUIERDO', 'DERECHO'].includes(String(awning?.looseSide || '').toUpperCase()) ? String(awning.looseSide).toUpperCase() : '',
@@ -422,3 +424,21 @@ function normalizeElectraMotorPower(device, value) {
 }
 
 import { isConfiguredCurtain, normalizeCurtainConfiguration } from './curtainConfiguration.js';
+
+// Configurador nuevo de la Antica (16/12/2026). Vacío en los demás modelos («bajar más», en Sí).
+function normalizeAnticaConfig(model, awning) {
+  const isAntica = model === 'ANTICA' || model === 'CAMBIO ANTICA';
+  const text = (value) => String(value || '').trim().toUpperCase();
+  const support = text(awning?.anticaSupport);
+  const tube = text(awning?.anticaLoadTube);
+  const counterweight = text(awning?.anticaCounterweight);
+  const diameter = Number(awning?.anticaTubeDiameterMm);
+  return {
+    anticaSupport: isAntica && anticaSupports.includes(support) ? support : '',
+    anticaLoadTube: isAntica && anticaLoadTubes.includes(tube) ? tube : '',
+    anticaTubeDiameterMm: isAntica && tube === 'REDONDO' && diameter > 0 ? diameter : null,
+    anticaLowerMore: model === 'ANTICA' ? awning?.anticaLowerMore !== false : true,
+    // Sin bamba no hay contrapeso (spec, punto 1).
+    anticaCounterweight: isAntica && Number(awning?.valanceHeight) > 0 && ['SI', 'NO'].includes(counterweight) ? counterweight : ''
+  };
+}

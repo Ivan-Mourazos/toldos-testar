@@ -6,6 +6,7 @@ import { calculateFabricUsage } from './fabricMath.js';
 import { normalizeCambioCortinaParameters } from './cambioCortinaParameters.js';
 import { cambioTelaExtraError, normalizeFabricJobParameters, resolveCambioTelaExtraCm, resolveFabricJobAllowance } from './fabricJobParameters.js';
 import { normalizeAnticaVariant, resolveAnticaRoundEntry } from './anticaRules.js';
+import { anticaMissingConfig, isLegacyAnticaConfig } from './anticaConfig.js';
 import { BASTILLA_ABAJO_TIRA_CM, formaBambalina, normalizarBastillasBamba } from './corteLona/bambalina.js';
 
 const supportedModels = new Set(['CAMBIO TELA', 'CAMBIO CORTINA', 'ENROLLABLE', 'BAMBALINA', 'CAMBIO ANTICA']);
@@ -78,7 +79,10 @@ export function calculateFabricOnly({ order, awning }) {
     ? ['curtainWindowCorner', 'curtainWindowFloorHeight', 'curtainWindowHeight'].filter((field) => !Number(awning[field]))
     : [];
   const missingCurtainConfig = model === 'CAMBIO CORTINA' && (awning.curtainHasWindow === null || !awning.curtainFinish);
-  const missingAnticaConfig = model === 'CAMBIO ANTICA' && !anticaVariant;
+  // Cambio Antica con el configurador nuevo (16/12/2026): pide el tubo de carga (y su Ø,
+  // y el contrapeso si hay bamba); la caída no cambia.
+  const anticaMissing = model === 'CAMBIO ANTICA' && !isLegacyAnticaConfig(awning) ? anticaMissingConfig(awning).map(([, label]) => label) : [];
+  const missingAnticaConfig = anticaMissing.length > 0;
   const curtainError = model === 'CAMBIO CORTINA' ? curtainConfigurationError(awning) : '';
   const invalidAnticaValance = model === 'CAMBIO ANTICA'
     && anticaVariant === 'TUBO 50X30 SIN BAMBA' && valanceHeight > 0;
@@ -115,7 +119,7 @@ export function calculateFabricOnly({ order, awning }) {
     despiece: null,
     diagnostics: [...buildDiagnostics({
       awning, model, fabric, fabricSelection, separateValance, valanceFabric,
-      missingCurtainConfig, missingWindowDimensions, missingAnticaConfig, invalidAnticaValance, cambioTelaError, modified
+      missingCurtainConfig, missingWindowDimensions, missingAnticaConfig, anticaMissing, invalidAnticaValance, cambioTelaError, modified
     }), ...extraErrors],
     calculation
   };
@@ -163,14 +167,14 @@ function buildMaterials(fabric, mainMl, valanceFabric, valanceMl) {
   return lines;
 }
 
-function buildDiagnostics({ awning, model, fabric, fabricSelection, separateValance, valanceFabric, missingCurtainConfig, missingWindowDimensions, missingAnticaConfig, invalidAnticaValance, cambioTelaError, modified }) {
+function buildDiagnostics({ awning, model, fabric, fabricSelection, separateValance, valanceFabric, missingCurtainConfig, missingWindowDimensions, missingAnticaConfig, anticaMissing, invalidAnticaValance, cambioTelaError, modified }) {
   const diagnostics = [];
   if (cambioTelaError) diagnostics.push({ level: 'error', awningId: awning.id, message: cambioTelaError });
   if (!fabric) diagnostics.push({ level: 'error', awningId: awning.id, message: fabricSelection ? `Tela no encontrada en el catálogo: "${fabricSelection}".` : `Falta indicar la tela en ${model}, OF ${awning.of}.` });
   if (separateValance && !valanceFabric) diagnostics.push({ level: 'error', awningId: awning.id, message: `Tela de bamba no encontrada en el catálogo: "${awning.valanceFabric}".` });
   if (missingCurtainConfig) diagnostics.push({ level: 'error', awningId: awning.id, message: `CAMBIO CORTINA incompleto en OF ${awning.of}: falta ventana y confección.` });
   if (missingWindowDimensions.length > 0) diagnostics.push({ level: 'error', awningId: awning.id, message: `CAMBIO CORTINA con ventana incompleto en OF ${awning.of}: faltan medidas de ventana.` });
-  if (missingAnticaConfig) diagnostics.push({ level: 'error', awningId: awning.id, message: `CAMBIO ANTICA incompleto en OF ${awning.of}: falta configuración Antica.` });
+  if (missingAnticaConfig) diagnostics.push({ level: 'error', awningId: awning.id, message: `CAMBIO ANTICA incompleto en OF ${awning.of}: falta ${anticaMissing.join(' y ')}.` });
   if (invalidAnticaValance) diagnostics.push({ level: 'error', awningId: awning.id, message: 'CAMBIO ANTICA TUBO 50X30 SIN BAMBA no admite bambalina.' });
   if (modified && diagnostics.length === 0) diagnostics.push({ level: 'warn', awningId: awning.id, message: `Excepción técnica en OF ${awning.of}: reglas de ${model} modificadas.` });
   return diagnostics;

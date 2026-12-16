@@ -21,6 +21,9 @@ export const drawingConditionFields = [
   'irisWindBlock',
   'anticaVariant',
   'anticaMeasurementMode',
+  'anticaSupport',
+  'anticaLoadTube',
+  'anticaCounterweight',
   'fabricDiagramOverride'
 ];
 

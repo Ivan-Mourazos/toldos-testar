@@ -7,6 +7,7 @@
  */
 import { getFieldVisibility, getRequiredDimensions, normalizeValanceFinish } from './modelBehavior.js';
 import { normalizeAnticaVariant, resolveAnticaRoundEntry } from './anticaRules.js';
+import { anticaMissingConfig, isLegacyAnticaConfig } from './anticaConfig.js';
 import { electraMotors } from './electraParameters.js';
 import { irisAsksBoxShape, normalizeIrisBoxShape } from './irisParameters.js';
 import { resolveFabric } from './fabricCatalog.js';
@@ -30,7 +31,7 @@ const windowDimensions = [
 // tubo de carga · frente…"). Lo que no está en la lista va al final, en su orden.
 const fillOrder = [
   'fabric', 'fabricRollWidth', 'valanceRollWidth', 'of', 'rollerJob', 'width', 'projection', 'rollerFront', 'cambioTelaExtraCm', 'valanceHeight', 'valanceCurve', 'remate', 'remateColor',
-  'submodel', 'irisFrontTop', 'irisExitLeft', 'irisBoxShape', 'anticaVariant', 'anticaSupportHeight', 'electraSupport', 'armCount', 'tubeLoad',
+  'submodel', 'irisFrontTop', 'irisExitLeft', 'irisBoxShape', 'anticaVariant', 'anticaSupport', 'anticaSupportHeight', 'anticaLoadTube', 'anticaTubeDiameterMm', 'anticaCounterweight', 'electraSupport', 'armCount', 'tubeLoad',
   'heraChainColor', 'height', 'heraJoin', 'heraTopFinish', 'heraBottomFinish', 'heraInteriorFace',
   'curtainHasWindow', 'curtainFinish', ...windowDimensions.map(([field]) => field),
   'structureColor', 'rotFabric', 'rotValance', 'device', 'motorPower', 'machineSide', 'crankHeight', 'placement'
@@ -175,8 +176,9 @@ export function getMissingFields(awning, order = null) {
   if (isElectra && device === 'MOTOR' && !electraMotors.some(({ value }) => value === awning.motorPower)) add('motorPower', 'motor Electra');
   if (fields.motorLocation && !awning.machineSide) add('machineSide', 'posición del motor');
   if ((isElectra || isSelena) && fields.machineLocation && !awning.machineSide) add('machineSide', 'lado máquina');
-  if (isAntica && !awning.anticaVariant) add('anticaVariant', 'configuración Antica');
-  if (model === 'ANTICA') {
+  if (isAntica && !isLegacyAnticaConfig(awning)) {
+    for (const [field, label] of anticaMissingConfig({ ...awning, model })) add(field, label);
+  } else if (model === 'ANTICA') {
     const variant = normalizeAnticaVariant(awning.anticaVariant);
     const needsSupportHeight = variant === 'SOPORTE FIJO 3 AGUJEROS' || Boolean(resolveAnticaRoundEntry(variant));
     if (needsSupportHeight && !Number(awning.anticaSupportHeight)) add('anticaSupportHeight', 'altura soporte-brazo');

@@ -7,6 +7,7 @@ import {
   buildGeneralFabricDiagramSpec,
   buildHeraMiniPlanDetail,
   buildOrderPlanteamientoPdf,
+  buildFabricDiagramPreviewPdf,
   buildPlanteamientoPlan,
   buildCurtainDiagramSpec,
   buildValanceDiagramSpec,
@@ -317,6 +318,37 @@ describe('datos del planteamiento de telas', () => {
     const detail = buildFabricLineDetail({ model: 'CAMBIO ANTICA', valanceHeight: 25 }, {});
 
     expect(detail.instruction).toContain('BAMBA DE 25CM');
+    expect(detail.instruction).not.toContain('ENTRADA DE TUBO');
+  });
+
+  // Iván, 16/12/2026: con entrada de tubo redonda la bamba lleva la E.T. dentro; que se lea claro.
+  test.each([['ENTRADA TUBO Ø33 MM', 33], ['ENTRADA TUBO Ø42 MM', 42]])('la bamba de Antica con %s dice que lleva la entrada de tubo', (anticaVariant, diametro) => {
+    const detail = buildFabricLineDetail({ model: 'ANTICA', valanceHeight: 20, anticaVariant }, {});
+
+    expect(detail.instruction).toContain(`BAMBA DE 20CM + ENTRADA DE TUBO Ø${diametro} INCLUIDA`);
+  });
+
+  // Configurador nuevo (16/12/2026): todos los tubos de carga lo dicen, y el contrapeso.
+  test.each([
+    [{ anticaLoadTube: '50X30', anticaCounterweight: 'SI' }, 'BAMBA DE 20CM + ENTRADA DE TUBO 50×30 INCLUIDA + CONTRAPESO'],
+    [{ anticaLoadTube: '30X10', anticaCounterweight: 'NO' }, 'BAMBA DE 20CM + ENTRADA DE TUBO 30×10 INCLUIDA'],
+    [{ anticaLoadTube: 'REDONDO', anticaTubeDiameterMm: 48, anticaCounterweight: 'NO' }, 'BAMBA DE 20CM + ENTRADA DE TUBO Ø48 INCLUIDA']
+  ])('Antica nueva: la bamba dice su tubo de carga (%o)', (config, text) => {
+    for (const model of ['ANTICA', 'CAMBIO ANTICA']) {
+      const detail = buildFabricLineDetail({ model, valanceHeight: 20, ...config }, {});
+      expect(detail.instruction).toContain(text);
+      if (config.anticaCounterweight !== 'SI') expect(detail.instruction).not.toContain('CONTRAPESO');
+    }
+  });
+
+  test('Cambio Antica con bamba de otra tela: la tira es alto + 5, como su cálculo', () => {
+    const detail = buildFabricLineDetail({ model: 'CAMBIO ANTICA', valanceHeight: 20, valanceFabric: 'ACR BLANCO', anticaLoadTube: '50X30', anticaCounterweight: 'SI' }, {});
+    expect(detail.instruction).toContain('BAMBA DE 25CM, HECHA DE 20CM + CONTRAPESO · OTRA TELA');
+  });
+
+  test('Antica nueva con bamba de otra tela: la tira suma el contrapeso', () => {
+    const detail = buildFabricLineDetail({ model: 'ANTICA', valanceHeight: 20, valanceFabric: 'ACR BLANCO', anticaLoadTube: '50X30', anticaCounterweight: 'SI' }, {});
+    expect(detail.instruction).toContain('BAMBA DE 31CM, HECHA DE 20CM + CONTRAPESO · OTRA TELA');
   });
 
   test('dos referencias con la misma descripción siguen siendo telas distintas', () => {
@@ -674,7 +706,7 @@ describe('buildOrderPlanteamientoPdf', () => {
   });
 
   test.each([
-    ['TUBO 50X30', 'ENTRADA TUBO 50x30'],
+    // «TUBO 50X30» a secas no es una configuración guardable: validation la normaliza.
     ['TUBO 50X30 CONTRAPESO', 'ENTRADA TUBO 50x30'],
     // La pletina del soporte fijo va al final de la lona, como el tubo.
     ['SOPORTE FIJO 3 AGUJEROS', 'ENTRADA PLETINA 25x4']
@@ -1624,5 +1656,31 @@ describe('maqueta única del planteamiento de telas', () => {
 
     expect(text).toContain('VARIAS TELAS');
     expect(text).toContain('TELA PVC VERDE DE PRUEBA');
+  });
+});
+
+// Dibujo de la Antica nueva (16/12/2026): el desglose de la caída cuadra también en las
+// miniaturas de Parámetros, que no traen el cálculo del toldo.
+describe('dibujo de la Antica nueva', () => {
+  async function textOf(awning, calculation) {
+    const buffer = await buildFabricDiagramPreviewPdf({ awning, ...(calculation ? { calculation } : {}) });
+    const document = await getDocument({ data: new Uint8Array(buffer) }).promise;
+    const page = await document.getPage(1);
+    return (await page.getTextContent()).items.map((item) => item.str).join(' ');
+  }
+
+  test('en la miniatura la caída es la suma de sus sumandos', async () => {
+    const text = await textOf({ model: 'ANTICA', width: 400, projection: 250, anticaSupport: '3 AGUJEROS', anticaSupportHeight: 50,
+      anticaLoadTube: '50X30', anticaLowerMore: true, valanceHeight: 20, anticaCounterweight: 'SI' });
+    expect(text).toContain('CAÍDA DE TELA 351 CM');
+    expect(text).toContain('DIAGONAL 255');
+    expect(text).toContain('TUBO CARGA');
+    expect(text).toContain('CONTRAPESO');
+  });
+
+  test('Cambio Antica en la miniatura: tela vieja más lo sumado', async () => {
+    const text = await textOf({ model: 'CAMBIO ANTICA', width: 400, projection: 250, anticaLoadTube: '30X10', cambioAnticaExtraCm: 4 });
+    expect(text).toContain('CAÍDA DE TELA 254 CM');
+    expect(text).toContain('TELA VIEJA 250 + SUMADO 4');
   });
 });

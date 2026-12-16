@@ -48,6 +48,8 @@ const orden = [
   'Obs. estructura', 'Obs. tela'
 ];
 
+const anticaCampos = ['Soporte', 'Altura soporte-brazo (cm)', 'Tubo de carga', 'Ø del tubo (mm)', 'Bajar más de 90° (+15)', 'Contrapeso'];
+
 const amplios = new Set([
   'Tela', 'Tela bamba', 'Variante', 'Configuración Antica', 'Posición de trabajo', 'Configuración de brazos',
   'Terminales · confirmar con taller', 'Tubo de carga', 'Soporte', 'Tipo de soporte', 'Para capota', 'Laterales', 'Abajo', 'Arriba', 'Ventana', 'Confección',
@@ -64,7 +66,11 @@ function prioridad(label: string, model: string) {
       'Largo de cinta (cm)', 'Largo de cinta larga (cm)', 'Largo de cinta corta (cm)'];
     if (embudo.includes(label)) return embudo.indexOf(label) - 100;
   }
-  if (model === 'CAMBIO ANTICA' && label === 'Configuración Antica') return -1;
+  // Configurador de la Antica (16/12/2026): en su orden, donde iba «Configuración Antica».
+  // En Cambio Antica va delante, con la tela.
+  if ((model === 'ANTICA' || model === 'CAMBIO ANTICA') && anticaCampos.includes(label)) {
+    return (model === 'CAMBIO ANTICA' ? -1 : orden.indexOf('Configuración Antica')) + anticaCampos.indexOf(label) / 100;
+  }
   if (model === 'IRIS') {
     const iris = ['OF', 'Variante', 'Hueco escuadrado', 'Frente superior', 'Salida izquierda', 'Frente inferior', 'Salida derecha', 'Diagonal 1 (a salida izq.)', 'Diagonal 2 (a salida der.)', 'Ajuste de tela (cm)'];
     if (iris.includes(label)) return iris.indexOf(label) - 100;
@@ -133,7 +139,7 @@ export function AwningFormBody({ reading, awning, children }: { reading: boolean
     if (['Ajuste de salida de tela', 'Ajuste de salida (cm)'].includes(item.label)) item.group = 'estructura';
     if (item.label === 'Dibujo de confección') item.group = items.some(field => field.group === 'colocacion') ? 'colocacion' : 'tela';
     if (awning.model === 'CAMBIO TELA' && item.label === 'Sumar para enrolle y tubo (cm)') { item.group = 'tela'; item.minimum = 3; }
-    if (awning.model === 'CAMBIO ANTICA' && ['Configuración Antica', 'Sumar a la caída (cm)'].includes(item.label)) item.group = 'tela';
+    if (awning.model === 'CAMBIO ANTICA' && ['Configuración Antica', 'Sumar a la caída (cm)', ...anticaCampos].includes(item.label)) item.group = 'tela';
     if (awning.model === 'HERA' && ['Arriba', 'Abajo'].includes(item.label)) item.minimum = 3;
     // «Cambio de tela» no cabe en un tercio de tarjeta.
     if (awning.model === 'ENROLLABLE') { if (item.label === 'Tipo') item.minimum = 5; if (item.label === 'Delante') item.minimum = 4; }

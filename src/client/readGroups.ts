@@ -59,7 +59,7 @@ const byLabel: Record<string, ReadGroupId> = {
   Lacado: 'estructura', Variante: 'estructura', 'Configuración de brazos': 'estructura',
   'Terminales · confirmar con taller': 'estructura',
   'Nº de brazos': 'estructura', 'Nº brazos': 'estructura', 'Tubo de carga': 'estructura', Soporte: 'estructura',
-  'Configuración Antica': 'estructura', 'Posición de trabajo': 'estructura', 'Tipo de guía': 'estructura',
+  'Configuración Antica': 'estructura', 'Ø del tubo (mm)': 'estructura', 'Bajar más de 90° (+15)': 'estructura', Contrapeso: 'estructura', 'Posición de trabajo': 'estructura', 'Tipo de guía': 'estructura',
   'Fijación de la guía': 'estructura', 'Forma del cofre': 'estructura', 'Secur Wind Block': 'estructura',
   'Color mecanismos': 'estructura', 'Color cadena': 'estructura', Arriba: 'estructura', Abajo: 'estructura',
   'Empate indicado por cliente': 'estructura', 'Cara hacia el interior (ventana)': 'estructura',

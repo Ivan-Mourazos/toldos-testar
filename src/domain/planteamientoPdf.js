@@ -16,6 +16,7 @@ import { structureNotes } from './structureNotes.js';
 import { resolveFabric } from './fabricCatalog.js';
 import { getFabricPatternDiagram, getAwningDiagram, isFabricOnlyModel, isVerticalAwningModel, normalizeFabricDiagramOverride } from './modelBehavior.js';
 import { normalizeAnticaVariant, resolveAnticaRoundEntry } from './anticaRules.js';
+import { anticaDropParts, anticaHasCounterweight, anticaLoadTubeLabel, anticaSeparateValanceDrop, isLegacyAnticaConfig } from './anticaConfig.js';
 import { irisHasCassette, normalizeIrisGuideType } from './irisParameters.js';
 import { buildIrisSquaringView } from './irisSquaringView.js';
 import { resolverDelanteEnrollable, textoDelanteEnrollable } from './enrollableOpciones.js';
@@ -450,7 +451,7 @@ function fabricDiagramGroupKey(diagram, awning) {
       ['SELENA', 'ELECTRA'].includes(awning.model) ? awning.model : '',
       isCurtain || ['GENERAL', 'TOLDO-VELCRO', 'BAMBALINA', 'SUPLEMENTO'].includes(diagram) ? valance : '',
       diagram === 'CORTINA-VELCRO' ? resolveCurtainVelcroHeight(awning) ?? '' : '',
-      isAntica ? normalizeAnticaVariant(awning?.anticaVariant) : '',
+      isAntica ? (isLegacyAnticaConfig(awning) ? normalizeAnticaVariant(awning?.anticaVariant) : anticaDiagramKey(awning)) : '',
       isAntica ? valanceState : ''
     ].join('|');
   }
@@ -1437,7 +1438,9 @@ function drawAwningDiagram(doc, x, y, w, h, diagram = 'GENERAL', awning = {}, ca
   if (diagram === 'EMBUDO') return drawEmbudoDiagram(doc, x, y, w, h, awning);
   if (diagram === 'ENROLLABLE') return drawRollerDiagram(doc, x, y, w, h, calculation, awning);
   if (diagram === 'BAMBALINA') return drawValanceDiagram(doc, x, y, w, h, awning, calculation);
-  if (diagram === 'ANTICA') return drawAnticaDiagram(doc, x, y, w, h, awning);
+  if (diagram === 'ANTICA') {
+    return isLegacyAnticaConfig(awning) ? drawAnticaDiagram(doc, x, y, w, h, awning) : drawNewAnticaDiagram(doc, x, y, w, h, awning, calculation);
+  }
   if (diagram === 'IRIS') return drawIrisDiagram(doc, x, y, w, h, awning, calculation);
   if (diagram === 'HERA') return drawHeraDiagram(doc, x, y, w, h, awning);
   return drawGeneralDiagram(doc, x, y, w, h, awning);
@@ -2488,6 +2491,165 @@ function drawAnticaDiagram(doc, x, y, w, h, awning = {}) {
     .text('MEDIDAS Y BAMBA SEGÚN EL BLOQUE DE CADA TOLDO', x + w * 0.10, y + h * 0.96, { width: w * 0.80, align: 'center' });
 }
 
+// Antica con el configurador nuevo (Iván, 16/12/2026): vista lateral con el soporte, el brazo
+// con sus cotas S y H, la tela hasta el tubo de carga con su forma y la bamba colgando por
+// debajo del tubo (su cota empieza bajo el tubo). Debajo, de dónde sale la caída.
+function anticaDiagramKey(awning = {}) {
+  return [awning.model, awning.anticaSupport, anticaLoadTubeLabel(awning), anticaHasCounterweight(awning) ? 'CONTRAPESO' : '',
+    Number(awning.projection) || 0, Number(awning.anticaSupportHeight) || 0, Number(awning.valanceHeight) || 0,
+    awning.valanceFabric ? 'OTRA TELA' : '', awning.anticaLowerMore === false ? 'SIN BAJAR' : 'BAJAR', Number(awning.cambioAnticaExtraCm) || 0,
+    Number(awning.fabricDropAdjustmentCm) || 0].join('/');
+}
+
+function anticaDropBreakdown(awning = {}, calculation = {}) {
+  const measure = (value) => formatInstructionMeasure(Math.round(Number(value) * 10) / 10);
+  if (String(awning.model || '').toUpperCase() === 'CAMBIO ANTICA') {
+    const extra = Number(awning.cambioAnticaExtraCm) || 0;
+    const total = (Number(awning.projection) || 0) + extra;
+    return [`CAÍDA DE TELA ${measure(total)} CM`, `= TELA VIEJA ${measure(awning.projection)}${extra ? ` + SUMADO ${measure(extra)}` : ''}`];
+  }
+  // Con el cálculo del toldo, sus sumandos y su caída; en las miniaturas (sin cálculo propio),
+  // los del toldo de ejemplo y su suma, para que el desglose cuadre siempre.
+  const own = Array.isArray(calculation.anticaDropParts);
+  const parts = own ? calculation.anticaDropParts : anticaDropParts(awning, { separateValance: Boolean(awning.valanceFabric) });
+  const adjustment = fabricDropAdjustmentCm(awning);
+  const all = [...parts, ...(adjustment ? [{ label: 'ajuste', cm: adjustment }] : [])];
+  const sum = all.reduce((total, part) => total + Number(part.cm), 0);
+  const total = own && Number(calculation.fabricDrop) > 0 ? Number(calculation.fabricDrop) : sum;
+  const text = all.map((part, index) => `${index === 0 ? '= ' : part.cm < 0 ? '− ' : '+ '}${part.label.toUpperCase()} ${measure(Math.abs(part.cm))}`).join(' ');
+  return [`CAÍDA DE TELA ${measure(total)} CM`, text];
+}
+
+function drawNewAnticaDiagram(doc, x, y, w, h, awning = {}, calculation = {}) {
+  drawDiagramShell(doc, x, y, w, h);
+  const full = String(awning.model || '').toUpperCase() === 'ANTICA';
+  const ink = colors.ink;
+  const fabricColor = '#2f7d5b';
+  const armColor = '#4f6e63';
+  const wallX = x + w * 0.24;
+  const rollY = y + h * 0.17;
+  const armY = y + h * 0.42;
+  const tipX = x + w * 0.76;
+  const rollR = 7;
+
+  // Pared
+  doc.strokeColor(ink).lineWidth(1.4).moveTo(wallX, y + h * 0.07).lineTo(wallX, y + h * 0.70).stroke();
+  for (let hatch = y + h * 0.09; hatch < y + h * 0.69; hatch += 9) {
+    doc.strokeColor('#9aa8a2').lineWidth(0.5).moveTo(wallX, hatch).lineTo(wallX - 5, hatch + 5).stroke();
+  }
+
+  // Soporte y tubo de enrolle
+  const rollX = wallX + 13;
+  if (awning.anticaSupport === 'OTRO') {
+    doc.save().dash(2, { space: 2 }).rect(wallX, rollY - 13, 13, 26).strokeColor(ink).lineWidth(0.8).stroke().undash().restore();
+    drawSideLabel(doc, 'OTRO SOPORTE', wallX - 4, y + h * 0.075, w * 0.42);
+  } else if (awning.anticaSupport === '3 AGUJEROS' || !full) {
+    doc.rect(wallX, rollY - 14, 5, 28).fillAndStroke(colors.soft, ink);
+    for (const offset of [-9, 0, 9]) doc.circle(wallX + 2.5, rollY + offset, 1.2).fill(ink);
+    if (full) drawSideLabel(doc, 'SOPORTE 3 AGUJEROS', wallX - 4, y + h * 0.075, w * 0.46);
+  }
+  doc.circle(rollX, rollY, rollR).fillAndStroke(colors.paper, ink);
+  doc.circle(rollX, rollY, 2).fill(ink);
+
+  // Brazo a 90° desde la pared, a la altura H por debajo del soporte
+  doc.strokeColor(armColor).lineWidth(2.6).moveTo(wallX, armY).lineTo(tipX, armY).stroke();
+  doc.circle(wallX + 2, armY, 2.6).fillAndStroke(colors.paper, armColor);
+
+  // Tubo de carga en la punta del brazo
+  const tube = awning.anticaLoadTube;
+  const diameterMm = Number(awning.anticaTubeDiameterMm) || 0;
+  let tubeBottom;
+  if (tube === 'REDONDO') {
+    const radius = diameterMm > 45 ? 7 : diameterMm > 36 ? 6 : 5;
+    doc.circle(tipX, armY - radius - 1.3, radius).fillAndStroke(colors.paper, ink);
+    tubeBottom = armY - 1.3;
+    // La lona pasa por encima del tubo y lo toca de lado (tangente), sin cruzar el círculo.
+    doc.strokeColor(fabricColor).lineWidth(1.6).moveTo(rollX, rollY + rollR).lineTo(tipX + radius * 0.53, armY - radius * 1.85 - 1.3).stroke();
+  } else {
+    const tubeH = tube === '30X10' ? 4 : 9;
+    const tubeW = tube === '30X10' ? 10 : 15;
+    if (tube) doc.rect(tipX - tubeW / 2, armY - 1.3 - tubeH, tubeW, tubeH).fillAndStroke(colors.paper, ink);
+    else doc.save().dash(1.5, { space: 1.5 }).rect(tipX - 6, armY - 10, 12, 8).strokeColor(ink).lineWidth(0.7).stroke().undash().restore();
+    tubeBottom = armY - 1.3;
+    doc.strokeColor(fabricColor).lineWidth(1.6).moveTo(rollX, rollY + rollR).lineTo(tipX - tubeW / 2, armY - 1.3 - tubeH / 2).stroke();
+  }
+  const tubeLabel = anticaLoadTubeLabel(awning);
+  drawSideLabel(doc, tubeLabel ? `TUBO CARGA\n${tubeLabel}` : 'TUBO CARGA\nSIN INDICAR', tipX + 6, armY - h * 0.12, x + w - tipX - 8);
+
+  // Cotas (Iván, 16/12/2026: «mejora cómo se ven»): todas iguales, con flecha en los dos
+  // extremos, líneas de referencia hasta la pieza y su letra delante (S, H, B).
+  const projection = Number(awning.projection) || 0;
+  const supportHeight = Number(awning.anticaSupportHeight) || 0;
+  const valanceHeight = Number(awning.valanceHeight) || 0;
+  const valanceTop = tubeBottom + 0.5;
+  const valanceBottom = valanceTop + h * 0.20;
+  const measure = (letter, value) => `${letter} ${value ? formatInstructionMeasure(value) : '—'}`;
+  if (full) {
+    // S por debajo del brazo; con bamba, por debajo de ella para no cruzarla.
+    const dimY = valanceHeight > 0 ? valanceBottom + h * 0.085 : armY + h * 0.08;
+    anticaExtensionLine(doc, wallX, armY + 3, wallX, dimY + 3);
+    anticaExtensionLine(doc, tipX, (valanceHeight > 0 ? valanceBottom : armY) + 3, tipX, dimY + 3);
+    anticaDimension(doc, wallX, dimY, tipX, dimY, measure('S', projection), 'above');
+    // H a la izquierda de la pared, del eje del tubo de enrolle al brazo.
+    const dimX = wallX - w * 0.07;
+    anticaExtensionLine(doc, rollX, rollY, dimX - 3, rollY);
+    anticaExtensionLine(doc, wallX, armY, dimX - 3, armY);
+    anticaDimension(doc, dimX, rollY, dimX, armY, measure('H', supportHeight), 'left', x + 2);
+  }
+
+  // Bamba colgando por debajo del tubo; su cota empieza bajo el tubo
+  if (valanceHeight > 0) {
+    const separate = Boolean(awning.valanceFabric);
+    doc.save();
+    if (separate) doc.dash(3, { space: 1.5 });
+    doc.strokeColor(fabricColor).lineWidth(1.6).moveTo(tipX, valanceTop).lineTo(tipX, valanceBottom).stroke();
+    doc.undash().restore();
+    const dimX = tipX + 13;
+    anticaExtensionLine(doc, tipX + 4, valanceTop, dimX + 3, valanceTop);
+    anticaExtensionLine(doc, tipX + 5, valanceBottom, dimX + 3, valanceBottom);
+    anticaDimension(doc, dimX, valanceTop, dimX, valanceBottom, measure('B', valanceHeight), 'right', x + w - 2);
+    drawSideLabel(doc, `BAMBA${separate ? ' OTRA TELA' : ''}\nDESDE DEBAJO DEL TUBO`, x + w * 0.20, armY + h * 0.07, tipX - x - w * 0.22);
+    if (anticaHasCounterweight(awning)) {
+      doc.rect(tipX - 4, valanceBottom - 7, 8, 7).fillAndStroke(colors.gray, ink);
+      doc.fillColor('#24513b').font(fonts.semibold).fontSize(diagramText(6.2))
+        .text('CONTRAPESO', x + w * 0.20, valanceBottom - 8, { width: tipX - 8 - x - w * 0.20, align: 'right' });
+    }
+  }
+
+  // De dónde sale la caída, con los mismos sumandos que la tarjeta
+  const [title, detail] = anticaDropBreakdown(awning, calculation);
+  drawDiagramText(doc, title, x + w * 0.05, y + h * 0.78, w * 0.90, diagramText(6.6));
+  doc.fillColor('#24513b').font(fonts.semibold).fontSize(diagramText(5.6))
+    .text(detail, x + w * 0.05, y + h * 0.78 + diagramText(6.6) + 4, { width: w * 0.90, align: 'center' });
+}
+
+function anticaExtensionLine(doc, x1, y1, x2, y2) {
+  doc.strokeColor('#24513b').lineWidth(0.4).moveTo(x1, y1).lineTo(x2, y2).stroke();
+}
+
+// Cota con flecha en los dos extremos. El texto va encima (horizontal) o al lado (vertical),
+// sin cortar la línea, y no se sale del recuadro (limit = borde izquierdo o derecho).
+function anticaDimension(doc, x1, y1, x2, y2, label, side, limit) {
+  doc.strokeColor('#0a4f22').lineWidth(0.6).moveTo(x1, y1).lineTo(x2, y2).stroke();
+  const vertical = x1 === x2;
+  drawArrowHead(doc, x1, y1, vertical ? 'up' : 'left');
+  drawArrowHead(doc, x2, y2, vertical ? 'down' : 'right');
+  const size = diagramText(6.6);
+  doc.fillColor('#0a4f22').font(fonts.semibold).fontSize(size);
+  if (!vertical) {
+    const width = Math.abs(x2 - x1);
+    doc.text(label, Math.min(x1, x2), y1 - size - 1.5, { width, align: 'center', lineBreak: false });
+    return;
+  }
+  const middle = (y1 + y2) / 2 - size / 2;
+  if (side === 'left') {
+    const width = Math.max(10, x1 - 3 - limit);
+    doc.text(label, x1 - 3 - width, middle, { width, align: 'right', lineBreak: false });
+  } else {
+    doc.text(label, x1 + 3, middle, { width: Math.max(10, limit - x1 - 3), align: 'left', lineBreak: false });
+  }
+}
+
 // El nombre del dibujo va una sola vez, en la cabecera de la página
 // (fabricDiagramHeading); aquí solo el marco.
 // Iván, 25/09/2026: letra más grande en la página de telas.
@@ -2693,8 +2855,18 @@ export function buildFabricLineDetail(awning = {}, calculation = {}) {
     );
   }
 
+  const newAntica = (model === 'ANTICA' || model === 'CAMBIO ANTICA') && !isLegacyAnticaConfig(awning);
   if (height > 0 && !['ENROLLABLE', 'BAMBALINA'].includes(model)) {
-    if (separateValance) {
+    if (separateValance && newAntica) {
+      const valanceFabric = shortFabricName(fabricDescription(
+        calculation.valanceFabricCode || awning.valanceFabric,
+        calculation.valanceFabricDescription
+      ));
+      const counterweight = anticaHasCounterweight(awning) ? ' + CONTRAPESO' : '';
+      instructionParts.push(
+        `BAMBA DE ${formatInstructionMeasure(model === 'ANTICA' ? anticaSeparateValanceDrop(awning) : height + 5)}CM, HECHA DE ${formatInstructionMeasure(height)}CM${counterweight} · OTRA TELA${valanceFabric ? ` - ${valanceFabric}` : ''}`
+      );
+    } else if (separateValance) {
       const valanceFabric = shortFabricName(fabricDescription(
         calculation.valanceFabricCode || awning.valanceFabric,
         calculation.valanceFabricDescription
@@ -2702,8 +2874,13 @@ export function buildFabricLineDetail(awning = {}, calculation = {}) {
       instructionParts.push(
         `BAMBA DE ${formatInstructionMeasure(height + 5)}CM, HECHA DE ${formatInstructionMeasure(height)}CM · OTRA TELA${valanceFabric ? ` - ${valanceFabric}` : ''}`
       );
+    } else if (newAntica) {
+      const tube = anticaLoadTubeLabel(awning);
+      instructionParts.push(`BAMBA DE ${formatInstructionMeasure(height)}CM${tube ? ` + ENTRADA DE TUBO ${tube} INCLUIDA` : ''}${anticaHasCounterweight(awning) ? ' + CONTRAPESO' : ''}`);
     } else if (model === 'CAMBIO ANTICA' || model === 'ANTICA') {
-      instructionParts.push(`BAMBA DE ${formatInstructionMeasure(height)}CM`);
+      // Iván, 16/12/2026: con entrada de tubo redonda la E.T. va dentro de la bamba; se dice claro.
+      const roundEntry = resolveAnticaRoundEntry(awning.anticaVariant);
+      instructionParts.push(`BAMBA DE ${formatInstructionMeasure(height)}CM${roundEntry ? ` + ENTRADA DE TUBO Ø${roundEntry.diameterMm} INCLUIDA` : ''}`);
     } else {
       instructionParts.push(`BAMBALINA INCLUIDA DE ${formatInstructionMeasure(height + 5)}CM, HECHA DE ${formatInstructionMeasure(height)}CM`);
     }

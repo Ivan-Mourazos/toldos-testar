@@ -7,6 +7,7 @@ import { calculateFabricUsage } from './fabricMath.js';
 import { machineCode, resolveLacado } from './lacados.js';
 import behaviorData from './data/modelBehavior.json' with { type: 'json' };
 import { resolveMotorRemote } from './motorAccessories.js';
+import { anticaDropParts, anticaHasCounterweight, anticaLoadTubeLabel, anticaMissingConfig, anticaSeparateValanceDrop, isLegacyAnticaConfig } from './anticaConfig.js';
 
 import { ANTICA_TUBE_33_VARIANT, ANTICA_TUBE_42_VARIANT, anticaRoundEntrySpecs, ANTICA_RULES, getAnticaDropRule, getAnticaDiscounts } from './anticaParameters.js';
 export { ANTICA_TUBE_33_VARIANT, ANTICA_TUBE_42_VARIANT, anticaRoundEntrySpecs } from './anticaParameters.js';
@@ -49,6 +50,7 @@ export function normalizeAnticaMeasurementMode(value, variant) {
 }
 
 export function calculateAntica({ order, awning }) {
+  const legacy = isLegacyAnticaConfig(awning);
   const variant = normalizeAnticaVariant(awning.anticaVariant);
   const structureColor = awning.structureColor || order.structureColor;
   const lacado = resolveLacado(structureColor);
@@ -66,12 +68,19 @@ export function calculateAntica({ order, awning }) {
   const rollSystem = Number(awning.width) > ANTICA_RULES.armSwitchWidth ? 'P801' : 'P701';
   const stockLengths = ANTICA_RULES.stockLengths;
   const roundEntry = resolveAnticaRoundEntry(variant);
-  const { fabric: fabricDiscount, roll: rollDiscount, load: loadDiscount } = getAnticaDiscounts(variant, device);
+  // Antica nueva: anchos como el Punto Recto y el tubo de carga mide el frente.
+  const newDiscounts = ANTICA_RULES.discounts[device === 'MOTOR' ? 'MOTOR' : 'MAQUINA'];
+  const { fabric: fabricDiscount, roll: rollDiscount, load: loadDiscount } = legacy
+    ? getAnticaDiscounts(variant, device)
+    : { fabric: newDiscounts.fabric, roll: newDiscounts.roll, load: 0 };
   const fabricWidth = round1(Number(awning.width) - fabricDiscount);
   const rollTubeLength = round1(Number(awning.width) - rollDiscount);
   const loadBarLength = round1(Number(awning.width) - loadDiscount);
   const stockLength = stockLengths.find((length) => length >= Math.max(rollTubeLength, loadBarLength)) || null;
-  const bodyDrop = calculateAnticaBodyDrop({ awning, variant, supportHeight, valanceHeight, separateValance }) + fabricDropAdjustmentCm(awning);
+  const dropParts = legacy ? null : anticaDropParts(awning, { separateValance });
+  const bodyDrop = (dropParts
+    ? dropParts.reduce((total, part) => total + part.cm, 0)
+    : calculateAnticaBodyDrop({ awning, variant, supportHeight, valanceHeight, separateValance })) + fabricDropAdjustmentCm(awning);
   const fabricDrop = round1(bodyDrop);
   const mainUsage = calculateFabricUsage({
     width: fabricWidth,
@@ -81,7 +90,8 @@ export function calculateAntica({ order, awning }) {
     seamAllowanceCm: ANTICA_RULES.seamAllowanceCm,
     seamBaseCm: ANTICA_RULES.seamBaseCm
   });
-  const valanceDrop = separateValance ? round1(valanceHeight + ANTICA_RULES.valanceExtraCm) : 0;
+  const valanceDrop = !separateValance ? 0
+    : legacy ? round1(valanceHeight + ANTICA_RULES.valanceExtraCm) : round1(anticaSeparateValanceDrop(awning));
   const valanceUsage = separateValance ? calculateFabricUsage({
     width: Number(awning.width),
     drop: valanceDrop,
@@ -92,15 +102,22 @@ export function calculateAntica({ order, awning }) {
   }) : { panels: 0, ml: 0 };
   const missingFields = [];
 
-  if (!variant) missingFields.push('configuración Antica');
+  if (legacy) {
+    if ((isFixedVariant(variant) || roundEntry) && !supportHeight) missingFields.push('altura soporte-brazo');
+  } else {
+    missingFields.push(...anticaMissingConfig(awning).map(([, label]) => label));
+  }
   if (!structureColor) missingFields.push('lacado');
   if (!fabricSelection) missingFields.push('tela');
   if (!device) missingFields.push('dispositivo válido');
   if (device === 'MAQUINA' && !awning.crankHeight) missingFields.push('altura de manivela');
-  if ((isFixedVariant(variant) || roundEntry) && !supportHeight) missingFields.push('altura soporte-brazo');
 
-  const steelParts = anticaSteelParts({ variant, units, armCount, projection: awning.projection, loadBarLength });
-  const invalidValance = variant === 'TUBO 50X30 SIN BAMBA' && valanceHeight > 0;
+  const steelParts = anticaSteelParts({
+    variant, units, armCount, projection: awning.projection, loadBarLength,
+    loadTube: legacy ? '' : awning.anticaLoadTube, counterweight: !legacy && anticaHasCounterweight(awning),
+    counterweightColor: lacado.crank === 'NEGRA' ? 'NEGRA' : 'BLANCA'
+  });
+  const invalidValance = legacy && variant === 'TUBO 50X30 SIN BAMBA' && valanceHeight > 0;
   const valid = missingFields.length === 0
     && Boolean(fabric)
     && (!separateValance || Boolean(valanceFabric))
@@ -116,15 +133,16 @@ export function calculateAntica({ order, awning }) {
   if (invalidValance) diagnostics.push({ level: 'error', awningId: awning.id, message: `ANTICA ${variant} no admite bambalina.` });
   if (!stockLength) diagnostics.push({ level: 'error', awningId: awning.id, message: `ANTICA no válido: ningún largo de stock admite ${Math.max(rollTubeLength, loadBarLength)} cm.` });
 
-  if (valid) diagnostics.push({ level: 'warn', awningId: awning.id, message: 'ANTICA · fabricación TGM: faltan escuadras, kits y otros componentes por concretar con taller. La reserva automática de estructura es parcial.' });
+  // Iván, 16/12/2026: fuera los avisos fijos de «reserva parcial» y «acero nominal»;
+  // salían en todos los Antica y no decían nada nuevo. Solo avisos con algo concreto.
   if (valid && device === 'MAQUINA' && !crank.code) diagnostics.push({ level: 'warn', awningId: awning.id, message: 'ANTICA: manivela sin correspondencia automática para ese color y largo. Selecciona el artículo en Editar despiece para incluirla en la reserva.' });
 
-  if (valid) diagnostics.push({ level: 'warn', awningId: awning.id, message: 'ANTICA · acero: reserva nominal de cortes / 600 cm por barra. No incluye merma ni resuelve aprovechamiento de retales. Revisar los cortes y cantidades con taller.' });
   if (valid && steelParts.some(part => part.length > ANTICA_STEEL.flat.stockLengthCm)) diagnostics.push({ level: 'warn', awningId: awning.id, message: 'ANTICA: hay cortes de acero mayores que la barra comercial de 600 cm. Taller debe definir el suministro o empalme y ajustar la reserva antes de fabricar.' });
 
   const motorPower = armCount >= 3 ? '35/17' : '15/17';
+  const configLabel = legacy ? variant : newConfigLabel(awning);
   const context = {
-    awning, variant, device, lacado, crank, fabric, valanceFabric, stockLength, rollSystem,
+    awning, legacy, variant, device, lacado, crank, fabric, valanceFabric, stockLength, rollSystem,
     armCount, motorPower, rollTubeLength, loadBarLength, supportHeight,
     mainFabricMl: mainUsage.ml, valanceFabricMl: valanceUsage.ml, steelParts
   };
@@ -133,12 +151,13 @@ export function calculateAntica({ order, awning }) {
 
   return {
     of: awning.of,
-    description: buildDescription(awning, { variant, fabricWidth, fabricDrop, fabricMl: mainMl }),
+    description: buildDescription(awning, { variant: configLabel, fabricWidth, fabricDrop, fabricMl: mainMl }),
     materials: valid ? buildMaterials(context) : [],
     despiece: valid ? buildDespiece(context) : null,
     diagnostics,
     calculation: {
-      model: 'ANTICA', valid, minimumLine: 0, variant,
+      model: 'ANTICA', valid, minimumLine: 0, variant: configLabel,
+      ...(dropParts ? { anticaDropParts: dropParts.map((part) => ({ label: part.label, cm: round1(part.cm) })) } : {}),
       width: awning.width, projection: awning.projection,
       fabricWidth, fabricDrop, fabricMl: mainMl,
       fabricPanels: mainUsage.panels,
@@ -214,7 +233,7 @@ function buildDespiece(context) {
   if (device === 'MAQUINA') push(4, 'KIT DE TORNILLOS MAQUINA', null, units);
   const steelLoad = context.steelParts.find(part => part.num === 5);
   if (steelLoad) rows.push(steelLoad);
-  else push(5, loadPieceName(variant), null, units, loadBarLength);
+  else push(5, context.legacy ? loadPieceName(variant) : `TUBO CARGA ${anticaLoadTubeLabel(awning)}`, null, units, loadBarLength);
   push(6, 'KIT DE TAPONES', null, units);
   rows.push(...context.steelParts.filter(part => part.num !== 5));
   if (device === 'MOTOR') {
@@ -234,7 +253,7 @@ function buildDespiece(context) {
     push(10, crank.name, crank.code, units, crankHeight);
     push(11, `MÁQUINA MB-11 L-120 ${lacado.crank}`, machineCode(lacado), units);
   }
-  if (variant === 'SOPORTE FIJO 3 AGUJEROS') push(12, 'PLETINA DE 25 X 4', null, units, supportHeight);
+  if (context.legacy && variant === 'SOPORTE FIJO 3 AGUJEROS') push(12, 'PLETINA DE 25 X 4', null, units, supportHeight);
   push(13, 'ESCUADRA BRAZO · DEFINIR SECCIÓN Y CORTE', null, context.armCount * units);
   rows.sort((a, b) => a.num - b.num);
   const wallEntry = behaviorData.options.tiposPared.find((item) => item.pared === awning.wallType);
@@ -262,6 +281,11 @@ function buildDescription(awning, calculation) {
   return `Toldo ANTICA · ${calculation.variant} · ${awning.width}x${awning.projection} · tela ${formatNumber(calculation.fabricWidth)}x${formatNumber(calculation.fabricDrop)} · ${formatNumber(calculation.fabricMl)} ml`;
 }
 
+function newConfigLabel(awning) {
+  const support = awning.anticaSupport === 'OTRO' ? 'OTRO SOPORTE' : awning.anticaSupport ? 'SOPORTE 3 AGUJEROS' : '';
+  const tube = anticaLoadTubeLabel(awning);
+  return [support, tube && `TUBO CARGA ${tube}`, anticaHasCounterweight(awning) ? 'CONTRAPESO' : ''].filter(Boolean).join(' · ');
+}
 function isFixedVariant(variant) { return variant === 'SOPORTE FIJO 3 AGUJEROS'; }
 function line(code, quantity, description) { return code ? { code, quantity, description } : null; }
 function normalizeDevice(value) {

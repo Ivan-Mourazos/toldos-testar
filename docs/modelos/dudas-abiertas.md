@@ -766,3 +766,13 @@ en la comprobación de stock.
 - **Q-CR07.** ¿Qué medida de empate y ancho útil admite cada bobina? En una
   ventana, confirmar qué medida se da de luz vista, cuál se corta y qué
   espesor manda si el plano y el comercial discrepan, como en AR.26.05844.
+
+## Antica · configurador nuevo · 16/12/2026
+
+- **Q-AN01 · Pletina 25×4 (contestada).** Iván, 16/12: la «PLETINA DE 25 X 4» del antiguo
+  «soporte fijo 3 agujeros» es el contrapeso. El contrapeso es siempre la pletina de aluminio
+  25×4 (PLA4BLAN25MM635C o PLA4NEGR25MM635C según el lacado), del largo del frente. La
+  pletina 30×10 es solo una opción de tubo de carga, como el 50×30 o el redondo.
+- **Q-AN02 · Contrapeso en Cambio Antica (contestada).** Iván, 16/12: en Cambio Antica manda
+  la medida del pedido; el contrapeso no suma nada. La tira de bamba de otra tela se corta
+  con 5 cm de más (alto + 5).

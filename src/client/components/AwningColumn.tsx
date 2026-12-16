@@ -47,12 +47,8 @@ import { chosenMotor, heraDefaultMotor, heraMotorPowers, irisDefaultMotor, irisM
 
 const sunilusLabel = (power: string) => `Sunilus IO ${power}`;
 const irisCurtainOptions = ['LONA', 'LONA CON VENTANA', 'TODO CRISTAL'];
-import {
-  anticaVariants,
-  cambioAnticaVariants,
-  normalizeAnticaVariant,
-  resolveAnticaRoundEntry
-} from '../../domain/anticaRules.js';
+import { normalizeAnticaVariant, resolveAnticaRoundEntry } from '../../domain/anticaRules.js';
+import { isLegacyAnticaConfig } from '../../domain/anticaConfig.js';
 import {
   calculateVerticalDropArmFabricDrop,
   dropArmModeOptions,
@@ -205,16 +201,17 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
   const isSelena = awning.model === 'SELENA';
   const isAntica = awning.model === 'ANTICA' || awning.model === 'CAMBIO ANTICA';
   const isFullAntica = awning.model === 'ANTICA';
-  const normalizedAnticaVariant = normalizeAnticaVariant(awning.anticaVariant);
-  const roundAnticaEntry = resolveAnticaRoundEntry(normalizedAnticaVariant);
+  // Pedido guardado con la configuración antigua y sin editar (ficha de Pedidos, solo lectura):
+  // se enseña lo que tiene guardado. Al darle a Editar pasa al configurador nuevo.
+  const legacyAnticaVariant = isAntica && isLegacyAnticaConfig(awning) ? normalizeAnticaVariant(awning.anticaVariant) : '';
+  const legacyAnticaUsesHeight = legacyAnticaVariant === 'SOPORTE FIJO 3 AGUJEROS' || Boolean(resolveAnticaRoundEntry(legacyAnticaVariant));
   // Cambio Antica: el pedido trae la medida de la tela vieja tal cual (Iván, 25/09/2026).
   const isCambioAntica = awning.model === 'CAMBIO ANTICA';
   const fabricSummary = fabricDropSummary(awning, ofCalculation || {});
-  const isFullAnticaRound = isFullAntica && Boolean(roundAnticaEntry);
   const widthLabel = isCambioAntica ? 'Frente de tela' : 'Frente';
   const projectionLabel = isSelena || isElectra ? 'Caída' : isCambioAntica
     ? 'Caída de tela'
-    : isFullAnticaRound ? 'Salida brazo' : 'Salida';
+    : isFullAntica && (!legacyAnticaVariant || legacyAnticaUsesHeight) ? 'Salida brazo' : 'Salida';
   const boxDevice = normalizeBoxDevice(awning.device);
   const curtainLikeParameters = isSelena ? parameters.selena : parameters.cortina;
   const maxisGroup = maxiscreemVariantGroup(awning.submodel);
@@ -340,7 +337,9 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
       valanceCurve: nextHasValance ? awning.valanceCurve : '',
       valanceFabric: nextHasValance ? awning.valanceFabric : '',
       remate,
-      remateColor: remate === 'OTRO' ? awning.remateColor : ''
+      remateColor: remate === 'OTRO' ? awning.remateColor : '',
+      // Antica: sin bamba no hay contrapeso; se vacía para que no vuelva solo.
+      ...(isAntica && !nextHasValance ? { anticaCounterweight: '' as const } : {})
     });
   }
 
@@ -791,28 +790,49 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
               {cambioTelaExtraError(awning) && <p className="awning-note" role="alert">{cambioTelaExtraError(awning)}</p>}
             </div>
           )}
-          {isAntica && (
+          {legacyAnticaVariant && (
             <div className="awning-wide-field">
-              <SelectField
-                label="Configuración Antica" missing={isMissing('anticaVariant')}
-                value={awning.anticaVariant}
-                options={[...(isFullAntica ? anticaVariants : cambioAnticaVariants)]}
-                placeholder="Elegir configuración…"
-                onChange={(anticaVariant) => update({
-                  anticaVariant: anticaVariant as Awning['anticaVariant'],
-                  ...(anticaVariant === 'TUBO 50X30 SIN BAMBA'
-                    ? { hasValance: false, valanceHeight: 0, valanceCurve: '', valanceFabric: '', remate: '', remateColor: '', rotValance: '' }
-                    : {}),
-                  ...(anticaVariant !== 'SOPORTE FIJO 3 AGUJEROS' && !resolveAnticaRoundEntry(anticaVariant)
-                    ? { anticaSupportHeight: null }
-                    : {})
-                })}
-              />
+              <SelectField label="Configuración Antica" value={legacyAnticaVariant} options={[legacyAnticaVariant]} onChange={() => undefined} />
+              {isFullAntica && legacyAnticaUsesHeight && (
+                <NumberField label="Altura soporte-brazo (cm)" value={awning.anticaSupportHeight} min={0} step={0.1} onChange={(anticaSupportHeight) => update({ anticaSupportHeight })} />
+              )}
               {isCambioAntica && (
                 <NumberField label="Sumar a la caída (cm)" value={awning.cambioAnticaExtraCm} step={0.5} onChange={(cambioAnticaExtraCm) => update({ cambioAnticaExtraCm })} />
               )}
-              {isFullAntica && (awning.anticaVariant === 'SOPORTE FIJO 3 AGUJEROS' || isFullAnticaRound) && (
+            </div>
+          )}
+          {isAntica && !legacyAnticaVariant && (
+            <div className="awning-wide-field antica-config">
+              {/* Configurador nuevo (Iván, 16/12/2026): sustituye a las seis «configuraciones». */}
+              {isFullAntica && (
+                <SegmentedField label="Soporte" missing={isMissing('anticaSupport')} value={awning.anticaSupport ?? ''}
+                  options={['3 AGUJEROS', 'OTRO']}
+                  onChange={(anticaSupport) => update({ anticaSupport: anticaSupport as Awning['anticaSupport'] })} />
+              )}
+              {isFullAntica && (
                 <NumberField label="Altura soporte-brazo (cm)" missing={isMissing('anticaSupportHeight')} value={awning.anticaSupportHeight} min={0} step={0.1} onChange={(anticaSupportHeight) => update({ anticaSupportHeight })} />
+              )}
+              <SegmentedField label="Tubo de carga" missing={isMissing('anticaLoadTube')} value={awning.anticaLoadTube ?? ''}
+                options={['50X30', '30X10', 'REDONDO']}
+                onChange={(anticaLoadTube) => update({
+                  anticaLoadTube: anticaLoadTube as Awning['anticaLoadTube'],
+                  ...(anticaLoadTube === 'REDONDO' ? {} : { anticaTubeDiameterMm: null })
+                })} />
+              {awning.anticaLoadTube === 'REDONDO' && (
+                <NumberField label="Ø del tubo (mm)" missing={isMissing('anticaTubeDiameterMm')} value={awning.anticaTubeDiameterMm ?? null} min={0} step={1} onChange={(anticaTubeDiameterMm) => update({ anticaTubeDiameterMm })} />
+              )}
+              {isFullAntica && (
+                <SegmentedField label="Bajar más de 90° (+15)" value={awning.anticaLowerMore === false ? 'NO' : 'SI'}
+                  options={['NO', 'SI']}
+                  onChange={(value) => update({ anticaLowerMore: value === 'SI' })} />
+              )}
+              {hasValance && (
+                <SegmentedField label="Contrapeso" missing={isMissing('anticaCounterweight')} value={awning.anticaCounterweight ?? ''}
+                  options={['NO', 'SI']}
+                  onChange={(anticaCounterweight) => update({ anticaCounterweight: anticaCounterweight as Awning['anticaCounterweight'] })} />
+              )}
+              {isCambioAntica && (
+                <NumberField label="Sumar a la caída (cm)" value={awning.cambioAnticaExtraCm} step={0.5} onChange={(cambioAnticaExtraCm) => update({ cambioAnticaExtraCm })} />
               )}
             </div>
           )}

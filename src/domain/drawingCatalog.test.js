@@ -18,7 +18,7 @@ describe('condiciones con valores reales de cada modelo', () => {
     expect(fields('CORTINA')).not.toContain('irisGuideType');
     expect(fields('ENROLLABLE')).toEqual(['fabricDiagramOverride']);
     expect(drawingConditionOptions('IRIS').find((o) => o.field === 'device').values).toEqual(['MAQUINA', 'MOTOR']);
-    expect(fields('ANTICA')).toContain('anticaVariant');
+    expect(fields('ANTICA')).toEqual(expect.arrayContaining(['anticaSupport', 'anticaLoadTube', 'anticaCounterweight']));
     expect(fields('BAMBALINA')).toEqual(['valanceCurve', 'fabricDiagramOverride']);
     expect(fields('ARZUA PRO')).toEqual(expect.arrayContaining(['device', 'placement', 'machineSide', 'tubeLoad', 'hasValance', 'valanceCurve', 'fabricDiagramOverride']));
   });
