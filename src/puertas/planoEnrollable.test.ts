@@ -5,6 +5,7 @@ import { numero, registrosDxf, valor } from '../domain/corteLona/dxfTestHelpers.
 import { escribirDxfPlano } from '../domain/corteLona/presentacion.js';
 import { apilable, autorreparable, base, pedidoDe, puerta4638 } from './__fixtures__/ejemplos.ts';
 import { calcularPuerta } from './calcular.ts';
+import { corteHistorico } from './__fixtures__/corteHistorico.ts';
 import { generarCortePuertas } from './corte.ts';
 import { escribirPlanoPuertas } from './plano.ts';
 import { dibujarAlzadoEnrollable } from './planoEnrollable.ts';
@@ -110,7 +111,8 @@ describe('Plano de enrollables según el DWG de Iván AR2605134', () => {
     const x0 = Math.min(...ent.filter(r => r.tipo === 'DIMENSION' && valor(r, 3) === 'XERA 20').map(r => numero(r, 13)));
     const cotas = ent.filter(r => r.tipo === 'DIMENSION' && numero(r, 13) >= x0 && numero(r, 13) < x0 + 10);
     // Las 6 de antes y las dos del saco en dos, la alternativa: su largo y el alto de las dos mitades (06/11/2026).
-    expect(cotas).toHaveLength(9);
+    // Dos más para la opción de rollo completo.
+    expect(cotas).toHaveLength(11);
     expect(cotas.every(r => valor(r, 3) === 'XERA 20')).toBe(true);
     const estilo = registrosDxf(plano(), 'TABLES').find(r => r.tipo === 'DIMSTYLE' && valor(r, 2) === 'XERA 20')!;
     expect(numero(estilo, 140)).toBe(.2);
@@ -147,7 +149,8 @@ describe('Plano de enrollables según el DWG de Iván AR2605134', () => {
     // Desde el 01/12/2026 su A2 sale de restos y el rollo, solo con A1, no deja sitio a sacos (AR2605668): el plano
     // tampoco los pinta.
     const conStock = generarCortePuertas(pedido, { ofStockSacos: '0230811' }).cortes;
-    expect(conStock.some(c => c.colocadas.some(t => t.pieza.id.startsWith('stock-')))).toBe(false);
+    expect(conStock.find(c => c.opcion === 'con-restos')!.colocadas.some(t => t.pieza.id.startsWith('stock-'))).toBe(false);
+    expect(conStock.some(c => c.opcion === 'principal' && c.colocadas.some(t => t.pieza.id.startsWith('stock-')))).toBe(true);
     // En el plano, una vez cada uno: lo comprueba corteEnPlano.test.ts contra los textos del bot.
     const textos = modelo(escribirPlanoPuertas({ pedido, cabecera, ofStockSacos: '0230811' })).filter(r => r.tipo === 'MTEXT').map(r => valor(r, 1) ?? '');
     expect(textos.filter(t => t.includes('STOCK')).length).toBe(generarCortePuertas(pedido, { ofStockSacos: '0230811' }).archivo!.entidades.textos.filter(t => t.valor.includes('STOCK')).length);
@@ -180,15 +183,15 @@ describe('Regresión: planos de oficina y presentación compartida', () => {
     // y los refuerzos centrados en su hueco con una raya a cada uno; sin los «a2» del saco partido en el dibujo
     // del saco (correcciones de Iván sobre AR2605035). Después, cotas verticales más juntas, nota BOLSILLO y
     // cajetín algo más pequeño (23/10/2026). Luego, presentación «PUERTA A», el corte en fila con la puerta y ventanas con la proporción justa. Después, el corte a la derecha y los recuadros DIBUJO y CORTE pegados, con margen del 20 %.
-    ['apilable', apilable, '94d6b50937d318d2b52b497a24d4121acac896c2a03253e690bbd503e1e41a76'],
+    ['apilable', apilable, '67c3ed883db42d0a5e17bf767716d64b02c4f146ab4684755a2dff5bc87d0532'],
     // Tetris coloca las dos E.T. sobre los paños: baja de 711 a 700 cm sin cambiar el alzado.
     // 27/10/2026 (AR2605249): saco de 2 × (rematado + 2) y la raya de soldar el saco, 2 cm sobre el bajo del paño.
     // Se elimina la segunda raya del saco y las dos referencias fijas de la regla anterior (Iván, 27/10/2026).
     // Empates: una raya en el paño superior y flecha hacia el borde a media escala; abajo solo mininúmeros.
-    ['autorreparable', autorreparable, '3322b09efd8cfcc0c8767685fe60354092b848e4b9fb47b82b146f7c3e03615c'],
+    ['autorreparable', autorreparable, '7e6317761c72bf900458e3c551b1589611028cc38625ea2aa49b0e0ac986e2d4'],
   ] as const)('%s conserva el DXF byte por byte', (_, crear, hash) => {
     const pedido = { ...pedidoDe('AR2600001', crear()), cabecera: { clienteRps: { codigo: '009999' } } };
-    expect(createHash('sha256').update(escribirPlanoPuertas({ pedido, cabecera })).digest('hex')).toBe(hash);
+    expect(createHash('sha256').update(escribirPlanoPuertas({ pedido, cabecera, calculado: corteHistorico(generarCortePuertas(pedido)) })).digest('hex')).toBe(hash);
   });
   it.each([apilable, autorreparable])('Portanova cambia la hoja, manteniendo el dibujo del otro modelo', crear => {
     const p = crear(), pedido = pedidoDe('AR2600001', p);

@@ -1,3 +1,4 @@
+import { colorOpcionesDxf } from './opcionesRestos.ts';
 import { generarCortePuertas } from './corte.ts';
 import { escribirPlanoAraujo } from './planoAraujo.ts';
 import { escribirPlanoTaller } from './planoTaller.ts';
@@ -13,6 +14,11 @@ export function escribirPlanoPuertas({ pedido, cabecera, ofStockSacos, calculado
   calculado?: Pick<ReturnType<typeof generarCortePuertas>, 'cortes'>;
 }): string {
   const { cortes } = calculado ?? generarCortePuertas(pedido, { ofStockSacos });
+  return colorOpcionesDxf(dibujarPlano(pedido, cortes, cabecera));
+}
+
+function dibujarPlano(pedido: PedidoPuertas, cortes: ReturnType<typeof generarCortePuertas>['cortes'],
+  cabecera: { cliente: string; tecnico: string; revisor: string; fecha: string }) {
   if (pedido.elementos.length && pedido.elementos.every(e=>e.input.santapau)) return escribirPlanoAraujo(pedido,cortes,{...cabecera,cliente:cabecera.cliente.toUpperCase()},'MEDIDAS EN CM · SANTA PAU · ENROLLABLE');
   if (pedido.elementos.length && pedido.elementos.every(e=>e.input.belts)) return escribirPlanoAraujo(pedido,cortes,{...cabecera,cliente:cabecera.cliente.toUpperCase()},'MEDIDAS EN CM · BELTS VIGO');
   if (pedido.elementos.length && pedido.elementos.every(e=>e.input.puertasluz)) return escribirPlanoAraujo(pedido,cortes,{...cabecera,cliente:cabecera.cliente.toUpperCase()},'MEDIDAS EN CM · PUERTAS LUZ');

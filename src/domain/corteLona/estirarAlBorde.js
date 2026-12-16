@@ -18,7 +18,7 @@ export function estirarAlBorde(entidades, anchoRollo, { minimo = BORDE_MINIMO_MM
   const deCorte = (l) => capas.has(l.capa);
   const horizontal = (l) => Math.abs(l.y1 - l.y2) < EPS;
   const vertical = (l) => Math.abs(l.x1 - l.x2) < EPS;
-  // Los bordes que ya se cortan (sacos y cristales con el orillo cortado) conservan su raya.
+  // Un borde que ya lleva raya la conserva. Desde el 16/12/2026 ningún corte deja raya en el orillo (Iván).
   const cortados = bordes.filter((b) => entidades.lineas.some((l) => deCorte(l) && horizontal(l) && Math.abs(l.y1 - b) < EPS));
   const borde = (y) => bordes.find((b) => Math.abs(y - b) > EPS && Math.abs(y - b) < minimo - EPS);
   // Puntos donde empieza una curva o una raya inclinada: ahí no se mueve nada, o la pieza quedaría abierta.

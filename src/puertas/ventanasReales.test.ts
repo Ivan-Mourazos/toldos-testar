@@ -20,7 +20,7 @@ describe('Filas de huecos individuales del pedido AR2604906', () => {
     const cristal=c.cortes.find(c=>c.material===p.materialCristal)!;
     expect(cristal.colocadas).toHaveLength(1);
     expect(cristal.entidades.textos.some(t=>t.valor==='X6')).toBe(true);
-    expect(c.cortes.flatMap(c=>c.entidades.arcos).filter(a=>a.capa==='CUTTER')).toHaveLength(28);
+    expect(c.cortes.filter(c => c.opcion !== 'con-restos').flatMap(c=>c.entidades.arcos).filter(a=>a.capa==='CUTTER')).toHaveLength(28);
   });
 });
 

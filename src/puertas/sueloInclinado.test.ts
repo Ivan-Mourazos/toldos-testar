@@ -215,19 +215,20 @@ describe('Correcciones de Iván a AR2605035 (26/10/2026)',()=>{
     const [ca,cb,cc,cd]=calcularPuerta(puerta5035(0)).piezas.find(x=>x.clase==='pano')!.contorno;
     expect(ca[1]).not.toBe(cb[1]); expect(cc[1]).toBe(cd[1]);
   });
-  it('sacos y cristales: sin «REVÉS» y con el borde del orillo cortado; la lona de los paños, como antes',()=>{
+  // Desde el 16/12/2026 ningún corte lleva la raya del orillo, tampoco sacos y cristales (Iván).
+  it('sacos y cristales: sin «REVÉS» y sin raya en el orillo, como la lona de los paños',()=>{
     const corte=generarCortePuertas(pedidoDe('AR2600001',apilable()));
     for(const c of corte.cortes) {
       const paños=c.colocadas.some(t=>t.pieza.clase==='pano'), textos=c.entidades.textos.map(t=>t.valor);
       const orillo=c.entidades.lineas.some(l=>l.capa==='DISCO1'&&l.x1<=c.largo&&l.x2<=c.largo&&Math.abs(l.y1)<.001&&Math.abs(l.y2)<.001);
-      expect(orillo).toBe(!paños);
+      expect(orillo).toBe(false);
       if(!paños) expect(textos).not.toContain('REVÉS');
     }
     expect(corte.cortes.some(c=>c.opcion==='saco-partido'&&c.entidades.textos.some(t=>/SACO EN DOS$/.test(t.valor)))).toBe(true);
     // También en las enrollables (Iván, 26/10/2026).
     for(const c of generarCortePuertas(pedidoDe('AR2600001',puerta4638())).cortes) {
       const paños=c.colocadas.some(t=>t.pieza.clase==='pano');
-      expect(c.entidades.lineas.some(l=>l.capa==='DISCO1'&&l.x1<=c.largo&&l.x2<=c.largo&&Math.abs(l.y1)<.001&&Math.abs(l.y2)<.001)).toBe(!paños);
+      expect(c.entidades.lineas.some(l=>l.capa==='DISCO1'&&l.x1<=c.largo&&l.x2<=c.largo&&Math.abs(l.y1)<.001&&Math.abs(l.y2)<.001)).toBe(false);
       expect(c.entidades.textos.some(t=>t.valor.endsWith('CORTAR POR EL REVÉS'))).toBe(paños);
     }
   });
@@ -240,7 +241,8 @@ describe('Correcciones de Iván a AR2605035 (26/10/2026)',()=>{
     const corte=generarCortePuertas(pedidoDe('AR2605035',...[0,1,2,3].map(puerta5035)));
     const toca=(p:number[],a:number[],b:number[])=>{const [dx,dy]=[b[0]-a[0],b[1]-a[1]],l2=dx*dx+dy*dy||1e-12,t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l2));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)<.01;};
     for(const c of corte.cortes.filter(c=>c.opcion!=='principal')) for(const t of c.colocadas) {
-      const s=entidadesDePieza(c,t).lineas.filter(l=>l.capa==='DISCO1').map(l=>[[l.x1,l.y1],[l.x2,l.y2]]);
+      // En el plano la muestra va suelta: cerrada también por el lado que en el rollo va en el orillo.
+      const s=entidadesDePieza(c,t,{cerrarOrillo:true}).lineas.filter(l=>l.capa==='DISCO1').map(l=>[[l.x1,l.y1],[l.x2,l.y2]]);
       for(const seg of s) for(const p of seg) expect(s.some(o=>o!==seg&&toca(p,o[0],o[1]))).toBe(true);
     }
   });

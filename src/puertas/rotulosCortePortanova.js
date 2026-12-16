@@ -1,7 +1,10 @@
 import { cajasRotulos, crucesRotulosLineas } from '../domain/corteLona/auditoriaRotulos.ts';
 import { geometriaCota } from '../domain/corteLona/presentacion.js';
 import { segmentos } from '../domain/corteLona/rotulosImpresion.js';
+import { AIRE_AVISO_PAPEL_MM, ALTURAS_AVISO_PAPEL, esAvisoOpcion } from './opcionesRestos.ts';
 
+// Aire entre textos del corte, en proporción a la letra.
+const AIRE_TEXTOS = .25;
 const ALTURAS = [2, 1.92, 1.84, 1.76, 1.68, 1.6, 1.44, 1.28, 1.12, .96, .8, .64, .48, .32, .16, .08];
 const contiene = (z, x, y) => x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1;
 const dentro = (b, z, margen = 0) => contiene(z, b.x0 - margen, b.y0 - margen) && contiene(z, b.x1 + margen, b.y1 + margen);
@@ -14,9 +17,18 @@ const giroLegible = (giro, vista) => {
   return angulo > 90 && angulo <= 270 ? giro - 180 : giro;
 };
 
+// El material y «CORTAR POR EL REVÉS» (o «POR EL DERECHO») debajo van del mismo tamaño (Iván, 06/11/2026) y sin
+// tocarse (Iván, 16/12/2026). En papel la letra crece más que el paso del modelo: el material sube lo necesario.
+const CARA = /^CORTAR POR EL (REVÉS|DERECHO)$/;
+const mismaColumna = (a, b) => a !== b && !a.centrado && !b.centrado && !a.giro && !b.giro && Math.abs(a.x - b.x) < .001;
+const caraDebajo = (t, textos) => CARA.test(t.valor) ? undefined
+  : textos.find(o => mismaColumna(o, t) && CARA.test(o.valor) && t.y > o.y && t.y - o.y <= 2.5 * o.h);
+const materialEncima = (t, textos) => CARA.test(t.valor)
+  ? textos.find(o => mismaColumna(o, t) && o.y > t.y && o.y - t.y <= 2.5 * t.h) : undefined;
+
 /** Ajusta la letra en su ancla original. La capa de texto del modelo sigue disponible para el flujo DWG. */
-export function rotularCortePortanova(modelo, ventanas, piezas) {
-  const textosPapel = [], cotas = new Map(), anotados = new Set();
+export function rotularCortePortanova(modelo, ventanas, piezas, conOpciones = false) {
+  const textosPapel = [], cotas = new Map(), anotados = new Set(), alturaTitulo = new Map();
   const superficie = z => (z.x1 - z.x0) * (z.y1 - z.y0);
   const piezasPorTamanio = piezas.toSorted((a, b) => superficie(a) - superficie(b));
   const capas = l => bordesCorte.has(l.capa) ? 'DISCO1' : l.capa;
@@ -46,13 +58,17 @@ export function rotularCortePortanova(modelo, ventanas, piezas) {
       const g = geometriaCota(c);
       rayasCota.set(c, [...g.referencias, ...g.bases].map(([a, b]) => segmento(raya(c.capa, a, b), true)));
     }
-    const encajar = (t, zona, enCota) => {
+    const encajar = (t, zona, enCota, tope = Infinity) => {
       let menorQueCabe;
-      for (const h of ALTURAS) {
+      // Los avisos de opción, más grandes. Ningún texto toca a otro: queda un aire de un cuarto de su letra y, si no
+      // cabe, la letra baja (Iván, 16/12/2026: «algunos textos casi se solapan entre ellos»).
+      const aviso = esAvisoOpcion(t.valor);
+      for (const h of (aviso ? [...ALTURAS_AVISO_PAPEL, ...ALTURAS] : ALTURAS).filter(h => h <= tope)) {
+        const aire = aviso ? AIRE_AVISO_PAPEL_MM : AIRE_TEXTOS * h;
         const [b] = cajasRotulos([{ ...t, h }]);
         if (!b || !dentro(b, zona)) continue;
         menorQueCabe = { h, b };
-        if (ocupadas.some(o => interseca(o, b, -.04))) continue;
+        if (ocupadas.some(o => interseca(o, b, aire))) continue;
         const lineas = [...contornos, ...[...rayasCota].filter(([c]) => c !== enCota).flatMap(([, ls]) => ls)];
         if (enCota) {
           const g = geometriaCota({ ...enCota, posicionTexto: t.anclaModelo, alturaTexto: h / escala, huecoTexto: true });
@@ -78,15 +94,44 @@ export function rotularCortePortanova(modelo, ventanas, piezas) {
     }
     for (const t of textos.filter(t => t.capa === 'texto')) {
       anotados.add(t);
-      const ancla = t.ancla ?? (t.centrado ? 5 : 7), giroPapel = giroLegible(t.giro ?? 0, giro) + giro;
-      const punto = T([t.x, t.y]), [x, y] = punto;
+      const ancla = t.ancla ?? (t.centrado ? 5 : 7);
+      const punto = T([t.x, t.y]);
       const pieza = t.centrado && t.valor !== 'CORTAR DE RESTOS' ? piezasPorTamanio.find(p => contiene(p, t.x, t.y)) : null;
       const espacio = pieza ? caja(T([pieza.x0, pieza.y0]), T([pieza.x1, pieza.y1])) : papel;
       const zona = { x0: Math.max(espacio.x0, papel.x0), x1: Math.min(espacio.x1, papel.x1),
         y0: Math.max(espacio.y0, papel.y0), y1: Math.min(espacio.y1, papel.y1) };
+      // Con dos opciones la escala baja. En papel orientar el nombre por el largo del cacho
+      // y reservar el principio del siguiente título de material si comparten renglón.
+      let angulo = t.giro ?? 0;
+      if (conOpciones && pieza && textos.some(q => q.valor.endsWith('CACHO') && contiene(pieza, q.x, q.y))) {
+        // La identificación y su OF, cada una centrada en su mitad.
+        const horizontal = pieza.x1 - pieza.x0 > pieza.y1 - pieza.y0;
+        angulo = horizontal ? 0 : 90;
+        const eje = (horizontal === (giro === 0)) ? 'x' : 'y';
+        const medio = (zona[eje + '0'] + zona[eje + '1']) / 2;
+        zona[eje + (t.valor.endsWith('CACHO') ? '1' : '0')] = medio;
+        punto[0] = (zona.x0 + zona.x1) / 2;
+        punto[1] = (zona.y0 + zona.y1) / 2;
+      }
+      const giroPapel = giroLegible(angulo, giro) + giro;
+      if (conOpciones && ancla === 4 && !angulo) {
+        for (const otro of textos) {
+          if (otro.centrado || otro.x <= t.x || Math.abs(otro.y - t.y) > .001) continue;
+          const [sx, sy] = T([otro.x, otro.y]);
+          if (giro) zona.y1 = Math.min(zona.y1, sy - .5);
+          else zona.x1 = Math.min(zona.x1, sx - .5);
+        }
+      }
       const ancho = (t.ancho ?? 0) * escala;
-      const h = encajar({ tipo: 'texto', valor: t.valor, punto, ancla, giro: giroPapel, ancho }, zona);
-      textosPapel.push({ x, y, h, ancho, ancla, giro: giroPapel, valor: t.valor });
+      const cara = caraDebajo(t, textos), material = materialEncima(t, textos);
+      if (cara) {
+        const y = Math.max(t.y, cara.y + ALTURAS[0] * (1 + AIRE_TEXTOS) / escala);
+        [punto[0], punto[1]] = T([t.x, y]);
+      }
+      const h = encajar({ tipo: 'texto', valor: t.valor, punto, ancla, giro: giroPapel, ancho }, zona, undefined,
+        material ? alturaTitulo.get(material) : undefined);
+      if (cara) alturaTitulo.set(t, h);
+      textosPapel.push({ x: punto[0], y: punto[1], h, ancho, ancla, giro: giroPapel, valor: t.valor });
     }
   }
   return { textosPapel, corte: { ...modelo, cotas: modelo.cotas.map(c => cotas.get(c) ?? c) } };

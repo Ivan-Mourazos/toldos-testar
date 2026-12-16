@@ -164,7 +164,7 @@ function resolverPlano(plano, cabecera, { familia = 'toldos', cortinas = false, 
           ...(familia === 'puertas' ? { cotasRecolocables: qs.filter(c => moviles.has(c)), interioresObligatorios: corte,
             factoresTexto: [1, .92, .84, .76, .68, .6, .52, .44, .36, .28, .2, .15, .1, .075, .05, .03, .02, .01] } : {}),
           ...(familia === 'puertas' && !corte ? { anchoRotulosDibujo: area.ancho - 12, notasSinReferencia: true, margenPapel: 2 } : {}),
-          ...(usarHojaCompleta ? { anchoRotulosCorte: 100 } : {}),
+          ...(usarHojaCompleta ? { anchoRotulosCorte: 100, margenPapel: 3 } : {}),
           ...(conservarDisposicion ? { giroFijo: v.giro } : {}), entidades, area, original: v };
         if (corte) g.banda = {
           y0: Math.max(-Infinity, ...zonasCorte.filter(a => a !== z && a.y1 < z.y0).map(a => (a.y1 + z.y0) / 2)),
@@ -242,10 +242,22 @@ function resolverPlano(plano, cabecera, { familia = 'toldos', cortinas = false, 
     const e = ejeCota(c); lineas.push({ tipo: 'raya', capa: 'cotas', deCota: true, a: e.origen, b: e.punto(e.largo), cota: c, esBase: true });
   }
   for (const g of grupos.values()) {
+    if (usarHojaCompleta && g.entidades.cotas.some(c => c.alturaPapel != null)) {
+      const nuevosFijos = preparado.modelo.filter(p => p.tipo === 'texto' && p.deCota && enZona(p, g.vista.zona));
+      g.entidades.fijos = [...g.entidades.fijos.filter(p => !p.deCota), ...nuevosFijos];
+      g.vista.entidades = g.entidades;
+    }
     colocar(g.vista, lineas, plano);
     if (!g.corte) despejarCotasDeObra(g.entidades);
   }
   if (familia === 'toldos' || usarHojaCompleta) plano.presentacion = { ventanas: {}, textos: [] };
+  if (usarHojaCompleta) {
+    const gc = [...grupos.values()].find(g => g.corte);
+    if (gc?.vista?.zona && plano.zonas?.corte) {
+      const z = gc.vista.zona, c = plano.zonas.corte;
+      plano.zonas.corte = { x0: c.x0, y0: Math.min(c.y0, z.y0), x1: Math.max(c.x1, z.x1), y1: Math.max(c.y1, z.y1) };
+    }
+  }
   plano.hojas = paginas.map(({ vistas, ...h }) => ({ ...h, ventanas: Object.fromEntries(vistas.map(({ grupo: g, area, id }) => {
     const v = g.vista, z = v.zona, w = v.giro ? z.y1 - z.y0 : z.x1 - z.x0, alto = v.giro ? z.x1 - z.x0 : z.y1 - z.y0;
     const escala = Math.min(v.escala, .96 * Math.min(area.ancho / w, area.alto / alto));

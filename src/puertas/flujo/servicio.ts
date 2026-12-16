@@ -1,5 +1,6 @@
 import { ultimoEnvioCorte } from '../../corteMaquina.js';
 import { prepararPlanoProduccion } from '../../produccion.js';
+import { colorOpcionesDxf } from '../opcionesRestos.ts';
 import { entregaStockLona, lineasLonaPuertas, lonasPorElegirPuertas, necesidadesLona } from '../../stockLona.js';
 import { actualizarStockLona as comprobarDeNuevo, pasarAProduccionConStock, type ServiciosStockLona } from '../../stockLonaProduccion.js';
 import { numerarEntrega, aplicarDestino, necesitaPrepararDestino } from '../../entregasRps.js';
@@ -698,11 +699,11 @@ export function crearServicioPedidosPuertas(deps: DependenciasPedidosPuertas) {
   /** Fase 3: con el corte confirmado, el DXF del bot sale del DWG revisado tal como está ahora. */
   const corteDelDwg = (pedido: PedidoPuertasGuardado) => flujo.corteDelDwg(pedido.corteConfirmado!);
 
-  /** Un solo DXF por pedido, con las opciones de saco dentro (el técnico de la máquina elige). */
+  /** Un solo DXF por pedido, con las opciones de saco y de restos dentro (el técnico de la máquina elige). */
   async function prepararDxf(pedido: PedidoPuertasGuardado): Promise<{ filename: string; contents: Uint8Array }[]> {
     pedido = pedidoEntrega(pedido, true);
     exigirOfsPuertas(pedido);
-    if (pedido.corteConfirmado) return [{ filename: `${pedido.orderCode}.dxf`, contents: Buffer.from((await corteDelDwg(pedido)).dxf, "latin1") }];
+    if (pedido.corteConfirmado) return [{ filename: `${pedido.orderCode}.dxf`, contents: Buffer.from(colorOpcionesDxf((await corteDelDwg(pedido)).dxf), "latin1") }];
     const { archivo } = generarCortePuertas({ ...pedido, summary: undefined }, { ofStockSacos: await ofStock() });
     if (!archivo) throw new ErrorPedidoRemolques("Este pedido no tiene corte disponible: revisa las comprobaciones de las puertas.", 409);
     return [{ filename: `${archivo.nombre}.dxf`, contents: Buffer.from(archivo.dxf, "latin1") }];
@@ -751,7 +752,7 @@ export function crearServicioPedidosPuertas(deps: DependenciasPedidosPuertas) {
       const respuesta = await enviarCorteCompartido({ nota, pedido, order: { orderCode: codigoEntrega(pedido), technician: pedido.summary.technician }, settings: await deps.ajustes(),
         usuario, destino: c.destino, tecnicoDestino: c.tecnicoDestino, prepararSolo, confirmBot: c.confirmBot === true, confirmOverwrite: c.confirmOverwrite === true,
         elementos: elementosAprobacion(pedidoEntrega(pedido)), coordina: deps.coordina, nombres: nombresElementosPuertas(pedido),
-        comprobarCorte: () => {}, preparar: () => dwg ? [{ filename: `${codigoEntrega(pedido)}.dxf`, contents: Buffer.from(dwg.dxf, "latin1") }] : prepararDxf(pedido),
+        comprobarCorte: () => {}, preparar: () => dwg ? [{ filename: `${codigoEntrega(pedido)}.dxf`, contents: Buffer.from(colorOpcionesDxf(dwg.dxf), "latin1") }] : prepararDxf(pedido),
         obtenerActual: () => obtener(orderCode), guardarRegistro: (actualizado: PedidoPuertasGuardado) => deps.almacen.guardar(actualizado), ahora: reloj });
       if (prepararSolo) return respuesta;
       // Con el corte del DWG confirmado, mandarlo al bot cierra el pedido: queda generado, sin «Generar archivos», que ya

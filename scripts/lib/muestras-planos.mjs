@@ -23,7 +23,7 @@ import { planoDelLote } from '../../src/assa/archivos.js';
 const leer = async ruta => JSON.parse(await fs.readFile(new URL('../../' + ruta, import.meta.url), 'utf8'));
 const opciones = { ofStockSacos: '0230811' }; // La misma OF de stock de las pruebas de corte; no se envía a ningún sitio.
 
-export async function generarMuestras() {
+export async function generarMuestras({ referenciaPuertas } = {}) {
   const muestras = [], excluidas = [], integridadRemolques = [], integridadToldos = [], integridadPuertas = [];
   const registrar = async (familia, ejemplo, fuente, generar) => {
     try {
@@ -111,10 +111,14 @@ export async function generarMuestras() {
     return remolque({ ...base, orderCode: pedido, numeroPedido: pedido, elementos: [elemento] });
   });
   const puerta = (pedido, cliente) => {
-    const r = generarCortePuertas(pedido, opciones);
+    const calculado = generarCortePuertas(pedido, opciones);
+    const plano = corte => escribirPlanoPuertas({ pedido, ...opciones, calculado: corte, cabecera: { cliente, tecnico: 'IVÁN', revisor: '', fecha: '2026-11-05' } });
+    const dxf = plano(calculado);
+    const r = referenciaPuertas && calculado.cortes.some(c => c.opcion === 'con-restos')
+      ? referenciaPuertas(calculado, dxf, plano) : calculado;
     integridadPuertas.push({ pedido: pedido.orderCode, corte: createHash('sha256').update(JSON.stringify(r.cortes)).digest('hex'),
       archivo: createHash('sha256').update(JSON.stringify(r.archivo)).digest('hex') });
-    return [escribirPlanoPuertas({ pedido, ...opciones, cabecera: { cliente, tecnico: 'IVÁN', revisor: '', fecha: '2026-11-05' } })];
+    return [dxf];
   };
   for (const [tipo, id] of [['Enrollable', 'AR2604638'], ['Plegable', 'AR2605036'], ['Apilable', 'AR2604906'], ['Autorreparable', 'AR2604904']])
     await registrar(`Puertas / Portanova ${tipo}`, id, 'src/puertas/__fixtures__/planosReales.ts', () => puerta(pedidoDe(id, puertaPlanoReal(id)), 'PORTANOVA'));

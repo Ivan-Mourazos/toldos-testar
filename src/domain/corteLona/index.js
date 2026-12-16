@@ -149,6 +149,9 @@ export function generarCorteLona(order, { ajustes = {}, ofStockSacos } = {}) {
     }
     if (grupo.sinAnidar) {
       const { piezas, posiciones, largo, alto, ...dib } = dibujoFaldones(grupo.toldos);
+      // Las piezas van apoyadas en el orillo: nunca su raya, tampoco en el cristal (Iván, 16/12/2026).
+      dib.lineas = dib.lineas.filter((l) => !(['DISCO1', 'DISCO2', 'CUTTER'].includes(l.capa) && Math.abs(l.y1 - l.y2) < 0.01
+        && (Math.abs(l.y1) < 0.01 || Math.abs(l.y1 - grupo.anchoRollo) < 0.01)));
       c.conSacos = { codigoTela: grupo.codigoTela, material: grupo.material, anchoRollo: grupo.anchoRollo,
         largo, altoTrazado: alto, piezas, posiciones, colocadas: [], sacos: [], dibujo: dib, dxf: escribirDxf2004(dib),
         codificacion: 'latin1', sinAnidar: true, soloMarcado: !c.cristal && !grupo.toldos[0].esPvc,

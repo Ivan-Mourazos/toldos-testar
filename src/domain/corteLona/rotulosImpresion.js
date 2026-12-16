@@ -1,5 +1,5 @@
 // Motor de rótulos en papel: no modifica contornos ni anidados.
-import { escribirDxfPlano } from './presentacion.js';
+import { escribirDxfPlano, geometriaCota } from './presentacion.js';
 import { cajasRotulos, crucesRotulosLineas, prepararCajaRotulo, INTERLINEA_CAD } from './auditoriaRotulos.ts';
 import { transformarPrimitiva } from '../../flujoDwg/planoDxf.js';
 
@@ -135,7 +135,12 @@ function limitesVista(g) {
   const base = limites(g), cajas = g.textos.map(cajaTexto).filter(Boolean);
   return unir([base, ...cajas, ...cajasRotulos(g.fijos ?? []), ...g.cotas.filter(c => c.capa !== 'vent-pre-noimpr').flatMap(c => {
     const e = ejeCota(c), p = e.punto(e.largo), t = c.posicionTexto;
-    return [cajaPuntos([e.origen, p]), ...(t ? cajasRotulos([{ tipo: 'texto', valor: c.rotulo ?? coma(c.valor), punto: t, h: c.alturaTexto, ancla: 5, giro: c.textoGirado ? -90 : c.giro ?? 0 }]) : [])];
+    const cajaTextoCota = t
+      ? cajasRotulos([{ tipo: 'texto', valor: c.rotulo ?? coma(c.valor), punto: t, h: c.alturaTexto, ancla: 5, giro: c.textoGirado ? -90 : c.giro ?? 0 }])
+      : c.alturaPapel != null
+        ? (() => { const geo = geometriaCota(c); return cajasRotulos([{ tipo: 'texto', valor: geo.texto, punto: [geo.tx, geo.ty], h: geo.e.texto, ancla: 5, giro: geo.giro }]); })()
+        : [];
+    return [cajaPuntos([e.origen, p]), ...cajaTextoCota];
   })]);
 }
 function prepararGrupo(g, area) {
@@ -153,13 +158,14 @@ function prepararGrupo(g, area) {
     if (!g.cotasFijas) for (const { c, d } of originales) { c.d = d; delete c.enlaceTexto; c.huecoTexto = true; }
     for (const t of g.entidades.textos) {
       if (t.capa !== 'texto') continue;
-      t.h = (t === titulo ? 2.5 : LETRA) / escala;
+      t.h = (t.alturaPapel ?? (t === titulo ? 2.5 : LETRA)) / escala;
       t.giro = origenes.get(t).giro;
       if (giro && ((t.giro + giro) % 360 + 360) % 360 > 90 && ((t.giro + giro) % 360 + 360) % 360 <= 270) t.giro += 180;
       t.ancla = t.ancla ?? (t.centrado ? 5 : 7);
       const central = Math.abs(t.x - (pieza.x0 + pieza.x1) / 2) < (pieza.x1 - pieza.x0) * .18;
-      t.ancho = (t === titulo ? Math.min(area.ancho - 8, Math.max(35, (pieza.x1 - pieza.x0) * escala * .9)) : !g.corte && g.anchoRotulosDibujo && central ? g.anchoRotulosDibujo : g.corte && g.anchoRotulosCorte ? g.anchoRotulosCorte : (g.corte || t.valor.length > 45) && !t.valor.startsWith('Bajos ') ? 22 : /\s/.test(t.valor) ? 45 : 30) / escala;
-      if (t.encimaDe != null) t.y = t.encimaDe + 2 * t.h;
+      t.ancho = t.sinPlegar ? 0 : (t === titulo ? Math.min(area.ancho - 8, Math.max(35, (pieza.x1 - pieza.x0) * escala * .9)) : !g.corte && g.anchoRotulosDibujo && central ? g.anchoRotulosDibujo : g.corte && g.anchoRotulosCorte ? g.anchoRotulosCorte : (g.corte || t.valor.length > 45) && !t.valor.startsWith('Bajos ') ? 22 : /\s/.test(t.valor) ? 45 : 30) / escala;
+      if (t.encimaDe != null) t.y = t.encimaDe + (t.desplazamientoH ?? 2) * t.h;
+      if (t.anclaBorde) t[t.anclaBorde.eje] = t.anclaBorde.base + t.anclaBorde.desplazamientoPapel / escala;
     }
     const escaleras = Map.groupBy(g.cotasFijas ? [] : g.entidades.cotas.filter(c => c.capa !== 'vent-pre-noimpr' && !c.alineada), c => [c.giro, c.x1.toFixed(5), c.y1.toFixed(5), Math.sign(c.d - (c.giro === 90 ? c.x1 : c.y1))].join('|'));
     for (const cs of escaleras.values()) {
@@ -176,6 +182,15 @@ function prepararGrupo(g, area) {
     if (!g.cotasFijas) for (const c of g.entidades.cotas.filter(c => c.capa !== 'vent-pre-noimpr')) {
       c.alturaTexto = LETRA / escala; c.textoGirado = Boolean(giro && c.giro === 90);
       const e = ejeCota(c); c.posicionTexto = e.punto(e.largo / 2);
+    }
+    for (const c of g.entidades.cotas.filter(c => c.capa !== 'vent-pre-noimpr' && c.alturaPapel != null)) {
+      c.alturaTexto = c.alturaPapel / escala;
+      if (c.separacionPapel != null) {
+        const normal = c.giro === 90 ? c.x1 : c.y1;
+        const signo = Math.sign(c.d - normal) || 1;
+        c.d = normal + signo * c.separacionPapel / escala;
+      }
+      if (c.fijaPapel != null) c.fija = c.fijaPapel / escala;
     }
     if (titulo) { titulo.ancla = 5; titulo.centrado = true; titulo.giro = 0; titulo.x = (pieza.x0 + pieza.x1) / 2; titulo.y = Math.max(pieza.y1, ...g.entidades.cotas.filter(c => !c.alineada && c.giro !== 90).map(c => c.d)) + titulo.h * (g.nombre.startsWith('GANADO') ? 5 : 3); }
     zona = limitesVista(g.entidades);

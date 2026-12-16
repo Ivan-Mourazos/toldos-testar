@@ -274,7 +274,19 @@ describe('plano de faldones', () => {
     expect(entidadesBot(corte.entidades).lineas.filter(l => l.capa === 'ROTULADOR')).toHaveLength(12);
     const vista = cortesDelDxf(dxf).flatMap(c => c.vista).filter(e => e.tipo === 'linea');
     expect(vista.filter(e => e.capa === 'ROTULADOR')).toHaveLength(12);
-    expect(vista.filter(e => e.capa === 'DISCO1')).toHaveLength(4);
+    // El cristal, sin la raya de abajo, que va en el orillo (Iván, 16/12/2026).
+    expect(vista.filter(e => e.capa === 'DISCO1')).toHaveLength(3);
     for (const medida of ['337', '204', '342', '214']) expect(dxf.includes(medida), medida).toBe(true);
+  });
+});
+
+// Iván, 16/12/2026: en el taller ya no quieren nunca la raya del borde del rollo, tampoco en el cristal.
+describe('el cristal de toldos no lleva raya sobre el orillo', () => {
+  it.each([['faldón', pedidoFaldon], ['5652', pedido5652]])('%s', (_, crear) => {
+    const { cortes } = generarCorteLona(crear(), { ofStockSacos: '0230811' });
+    const cristales = cortes.conSacos.filter(c => c.material === 'TRANSPARENTE 650 MI');
+    expect(cristales.length).toBeGreaterThan(0);
+    for (const c of cristales) expect(c.dibujo.lineas.filter(l => ['DISCO1', 'DISCO2', 'CUTTER'].includes(l.capa)
+      && Math.abs(l.y1 - l.y2) < .01 && (Math.abs(l.y1) < .01 || Math.abs(l.y1 - c.anchoRollo) < .01))).toEqual([]);
   });
 });

@@ -1,3 +1,4 @@
+import { COLOR_OPCIONES } from './opcionesRestos.ts';
 import { corregirRotulosPuertas } from './presentacionImpresion.js';
 import { anchoArial, textoSeguro } from '../domain/corteLona/texto.js';
 import { geometriaAlzado } from './alzado.ts';
@@ -65,7 +66,7 @@ export function escribirPlanoAraujo(pedido:PedidoPuertas,cortes:CortePuertas[],c
       for(const {c,t} of muestras){
         const p=t.pieza,y=techo-p.alto;
         // Igual que la rama muestra de Portanova: rayas locales del bot, sin volver a cortar ni rotular.
-        sumarLienzo(lc,{...vacio(),...entidadesDePieza(c,t)},x,y);
+        sumarLienzo(lc,{...vacio(),...entidadesDePieza(c,t,{cerrarOrillo:true})},x,y);
         lc.cotas.push({capa:'cotas',estilo:'XERA 20',x1:x,y1:y,x2:x+p.ancho,y2:y,d:y-30,giro:0,valor:p.ancho},
           {capa:'cotas',estilo:'XERA 20',x1:x,y1:y,x2:x,y2:techo,d:x-35,giro:90,valor:p.alto});
         x+=p.ancho+ENTRE_MUESTRAS;fondo=Math.min(fondo,y);
@@ -80,9 +81,12 @@ export function escribirPlanoAraujo(pedido:PedidoPuertas,cortes:CortePuertas[],c
     const original=fila[0];
     const c=presentarImpresionAraujo(original),impresa=esImpresionAraujo(c);
     const ocupado=Math.max(0,...c.colocadas.map(t=>t.y/10+(t.girada?t.pieza.ancho:t.pieza.alto)));
-    yc-=ocupado;
+    const avisos=c.entidades.textos.filter(t=>t.color===COLOR_OPCIONES);
+    const altoFila=Math.max(ocupado,...avisos.map(t=>(t.y+t.h)/10));
+    const anchoAvisos=Math.max(0,...avisos.map(t=>anchoArial(t.valor,t.h)/10));
+    yc-=altoFila;
     const fuera=textosFuera(c);
-    const e=corteEnPlano({...c,entidades:{...c.entidades,textos:c.entidades.textos.filter(t=>(!fuera.includes(t) || t.valor === 'CORTAR DE RESTOS'))}},yc);
+    const e=corteEnPlano({...c,entidades:{...c.entidades,textos:c.entidades.textos.filter(t=>(!fuera.includes(t) || avisos.includes(t) || t.valor === 'CORTAR DE RESTOS'))}},yc);
     sumarLienzo(lc,{...vacio(),...e});
     cotasImpresionAraujo(lc,c,yc);
     const titulo=textoSeguro(c.material),hTitulo=Math.max(10,Math.min(20,c.largo/100));
@@ -93,11 +97,11 @@ export function escribirPlanoAraujo(pedido:PedidoPuertas,cortes:CortePuertas[],c
     // «CORTAR DE RESTOS» en su propia ventana, como en Portanova: dentro de la del rollo la ensanchaba y todo el corte
     // salía pequeño (Iván, 03/12/2026, AR2605862).
     zonasCorte.push({x0:Math.min(impresa?Math.min(-100,...lc.cotas.filter(q=>q.giro===90).map(q=>q.d-15)):-75,c.largo/20-anchoArial(titulo,hTitulo)/2-5),y0:yc-80,
-      x1:Math.max((restos?c.largo:c.extensionDibujo??c.largo)/10+40,restos?-Infinity:(cajaRestos(c,yc)?.x1??-Infinity)+85,c.largo/20+anchoArial(titulo,hTitulo)/2+5),y1:yc+ocupado+50});
+      x1:Math.max(anchoAvisos,(restos?c.largo:c.extensionDibujo??c.largo)/10+40,restos?-Infinity:(cajaRestos(c,yc)?.x1??-Infinity)+85,c.largo/20+anchoArial(titulo,hTitulo)/2+5),y1:yc+altoFila+50});
     const cotasR=restos?cotasRestos(restos,45,35):null;
     if(cotasR)lc.cotas.push(...cotasR.cotas);
     if(restos&&cotasR)zonasCorte.push({x0:restos.x0-20,x1:cotasR.hasta+25,y0:restos.y0-64,y1:restos.y1+65});
-    wc=Math.max(wc,(c.extensionDibujo??c.largo)/10,cotasR?cotasR.hasta:0);yc-=140;
+    wc=Math.max(wc,anchoAvisos,(c.extensionDibujo??c.largo)/10,cotasR?cotasR.hasta:0);yc-=140;
   }
   const santaPau=pedido.elementos.every(e=>e.input.santapau),corteSanta=santaPau?dibujarCorte(cortes,pedido):null;
   const zona=corteSanta?.zona??{x0:-70,y0:yc+60,x1:wc+40,y1:100},[ox,oy]=origenCorte(za,zona);

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { calcularPuerta } from './calcular.ts';
 import { geometriaAlzado } from './alzado.ts';
+import { corteHistorico } from './__fixtures__/corteHistorico.ts';
 import { generarCortePuertas } from './corte.ts';
 import { escribirPlanoPuertas } from './plano.ts';
 import { apilable, autorreparable, pedidoDe, puerta4638 } from './__fixtures__/ejemplos.ts';
@@ -14,21 +15,22 @@ const hash = (x: unknown) => createHash('sha256').update(typeof x === 'string' ?
 // 06/11/2026: el corte de las puertas sin «· CORTE» y con «CORTAR POR EL REVÉS» (Iván, AR2605429).
 // ARAUJO: actualizadas con la colocación legible del 04/11; el cálculo y las rayas del bot se conservan.
 const casos = [
-  ['5036', () => puertaPlanoReal('AR2605036'), 'aa04a1e720ff8e1ce2336aa25c50269ef2f36db365b6dca6b39c28a200f6a1ef', 'b0b65c6894a6f0b8f36f82b5db3a556c6087f1661c56f45f4809a37948b2d2a5'],
-  ['apilable300', apilable, 'b90c75e5826ea613adda24b36116b1ac81037dd52f80f63cc728fad331011c4c', 'b8e66660a7555938eb7c3096c1b8093bb50ffcf2908ee6017843fd7d046b1f1b'],
-  ['apilable600', () => ({ ...apilable(), frente: 600 }), '3bd39d257f47afc17a042c6d6d3d5f1d8a0fc34a068a13e1bc84f26eb23c46cf', '12278e26ff20dd211f37046b0d05b69b0b2dbaf9bc58f55218d8720f0676a030'],
+  ['5036', () => puertaPlanoReal('AR2605036'), 'f5284e9985e23d1265cdbe4dcd4b6e0faef448109b2b45dac4d0ac8886c2284b', '56e5b6013ad8b6e1809479a7d38117d2bb8d91eea74a0d498df83a4c3a5a9e30'],
+  ['apilable300', apilable, 'efb9e8541c80b72eae42d95419d014bf5175f49d897b27b16220cc73d286b987', '340dfb3589170202d5081dbe43c51b87619b91f370b406d8391a2ba15057d7e9'],
+  ['apilable600', () => ({ ...apilable(), frente: 600 }), '2762b9db3435bdf988d99ca2ec89b20756a1489097334837e5d720eeb25aafce', '6db721bcce4995501e3ae0d613903f33c4620242cbd5c27f127188582f35e4aa'],
   // 19/11/2026: el cálculo de la enrollable de ejemplo lleva el aviso ET_FALTA (una sola E.T.); bot y plano, iguales.
-  ['enrollable', puerta4638, 'a3ff4fc68377b8ede7231847f24ac21ac58a647433ffaa922ceeb5a7c049774d', 'e335b5af072fbbbbaaa03b3f1e316b834a14ecdda13eeb2ca1a53c830273609b'],
-  ['autorreparable', autorreparable, '705db0a936fc4b44f0aa55e1ad74ec92b0b117fb5328a7f5dc0f9a0f27b7d60f', '53705d10c9ed29011ec1fdb56f3bc1edcde6d95b4d6b25ad726f744ded79a355'],
-  ['araujo5365', araujo5365, 'b8829583cd5c41ed9ba1c134de92c9f5debb7ed401d63088c87285e17493b648', '1c38a9a287a6cbedd1402b02c131aae5adbde61c690c4ae4bd7a23b1135df180'],
+  ['enrollable', puerta4638, 'f09c84a0e14bc5733071929d29b480afe699a178e687d975121f2e897e0e909a', 'e15e5d5d89f142f35e44998c5fae8b28ffadd2e5308c768227b8a9ccbfabe15f'],
+  ['autorreparable', autorreparable, 'd6caf2f8261e504df27f2145997b1a2f7fd386bddc81d9a4dc8c84021dbd8d84', '1580fa828c2feddb45d4d64b307acc15b3a16b9148bc670c44ff27eae242a40f'],
+  ['araujo5365', araujo5365, '72e6bdc92868d2f53fd79d8988da9ed4db1ed46c65a0cdf4cb68b38ca4bea726', '4a4a5ee5b2dad512107f4893e92248802ec8fbf7ec858e9fd424bed898f8d77f'],
   ['araujo5733', araujo5733, 'ac0df5d734e0055d8c2157ef504ff41590b2faff32bd0113bd087c973b48bb8d', '37317a5f38aba560097c6507ec2b4f05e9959a18bc926785893a274f5793811b'],
 ] as const;
 
 describe('el escuadrado del 5391 conserva las demás confecciones', () => {
   it.each(casos)('%s: mismas piezas, posiciones, rótulos y archivos', (id, crear, huella, core) => {
     const p = crear(), pedido = pedidoDe(id, p), r = calcularPuerta(p);
-    const huellas = [hash(r), hash(geometriaAlzado(p, r)), hash(generarCortePuertas(pedido)),
-      hash(escribirPlanoPuertas({ pedido, cabecera: { cliente: 'PRUEBA', tecnico: 'IVÁN', revisor: '', fecha: '04/11/2026' } }))];
+    const calculado = corteHistorico(generarCortePuertas(pedido));
+    const huellas = [hash(r), hash(geometriaAlzado(p, r)), hash(calculado),
+      hash(escribirPlanoPuertas({ pedido, calculado, cabecera: { cliente: 'PRUEBA', tecnico: 'IVÁN', revisor: '', fecha: '04/11/2026' } }))];
     expect(hash(huellas.slice(0, 3).join(':'))).toBe(core);
     expect(hash(huellas.join(':'))).toBe(huella);
   });

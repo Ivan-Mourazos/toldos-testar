@@ -14,7 +14,10 @@ export function dibujo(colocadas, anchoRolloMm, { of, tela }) {
   for (const p of colocadas) {
     if (p.geometria) {
       const d = dibujoPiezaEmbudo(p);
-      oblicuas.push(...d.lineas); arcos.push(...d.arcos); propios.push(...d.textos);
+      // Tampoco las piezas con contorno propio (cristal, embudos) llevan raya recta sobre el orillo (Iván, 16/12/2026).
+      const enOrillo = (l) => !p.aparte && Math.abs(l.y1 - l.y2) < 0.01
+        && (Math.abs(l.y1) < 0.01 || Math.abs(l.y1 - anchoRolloMm) < 0.01);
+      oblicuas.push(...d.lineas.filter((l) => !enOrillo(l))); arcos.push(...d.arcos); propios.push(...d.textos);
       continue;
     }
     const [x0, y0, x1, y1] = [p.x, p.y, p.x + p.ancho, p.y + p.hueco];

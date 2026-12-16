@@ -8,6 +8,14 @@ import type { AvisoPuerta, CortePuertas, EntidadesPuertas, PiezaPuerta, Puerta, 
 // con «×N»; el técnico de la máquina la repite.
 export const REGLAS_SYSTEM_DOCK = { largo: 1, ancho: 6.6, material: 'PVC G650', color: 'NEGRO', rollo: 250, maxUnidades: 500 } as const;
 
+/** Cabecera del corte de System Dock: altura impresa en A4 (mm), altura en DXF directo (mm) y separación en múltiplos de altura. */
+export const ALTO_CABECERA_CORTE_PAPEL_MM = 5;
+export const ALTO_CABECERA_CORTE_MM = 350;
+export const MARGEN_CABECERA_CORTE_H = 0.5;
+export const PASO_CABECERA_CORTE_H = 1.45;
+/** Altura impresa en A4 (mm) de las cifras de cota en el plano de System Dock (alzado y corte). */
+export const ALTO_COTA_PAPEL_MM = 4.5;
+
 // Varilla de las vainas. La de siempre, negra de 4,5: 3,3 por lado. Macarrón de 8 (pedido de 03/12/2026):
 // comprobado en fábrica, llega con 3,5 por lado (Iván, 03/12/2026).
 export const VARILLAS_SYSTEM_DOCK = {
@@ -87,8 +95,10 @@ export function cortarSystemDock(lonas: Array<{ pieza: PiezaPuerta; medida: stri
     const rolloCm = grupo[0].pieza.rollo, rollo = mm(rolloCm);
     const entidades: EntidadesPuertas = { lineas: [], textos: [], arcos: [], circulos: [] };
     const colocadas: CortePuertas['colocadas'] = [];
-    let x = 0, total = 0;
-    for (const t of tandasSystemDock(grupo, rolloCm)) {
+    const tandas = tandasSystemDock(grupo, rolloCm);
+    const repetidas: Array<{ x: number; veces: number }> = [];
+    let x = 0, ocupado = 0, total = 0;
+    for (const t of tandas) {
       let y = 0;
       for (const { pieza, medida } of t.lonas) {
         const w = mm(pieza.ancho), h = mm(pieza.alto);
@@ -100,13 +110,25 @@ export function cortarSystemDock(lonas: Array<{ pieza: PiezaPuerta; medida: stri
         colocadas.push({ pieza, x, y, girada: false });
         y += h;
       }
-      if (t.veces > 1) entidades.textos.push({ capa: 'texto', x, y: rollo + 120, h: 150, valor: `TANDA ×${t.veces} · CORTAR ${t.veces} VECES` });
+      if (t.veces > 1) repetidas.push({ x, veces: t.veces });
+      ocupado = Math.max(ocupado, y);
       x += mm(t.largo); total += t.largo * t.veces;
     }
-    // Arriba, las unidades totales, para que el técnico de corte cuente las tandas (Iván, 23/10/2026).
+    // Cabecera pegada encima de lo ocupado, alineada a la izquierda y en el orden de Iván (23/10/2026):
+    // arriba las unidades totales, en medio el material y debajo cada tanda repetida sobre su inicio.
+    const hCabecera = ALTO_CABECERA_CORTE_MM;
+    const base = ocupado + Math.round(hCabecera * MARGEN_CABECERA_CORTE_H);
+    const paso = Math.round(hCabecera * PASO_CABECERA_CORTE_H);
+    const hayRepetida = repetidas.length > 0;
+    for (const r of repetidas) {
+      entidades.textos.push({ capa: 'texto', x: r.x, y: base, h: hCabecera, valor: `TANDA ×${r.veces} · CORTAR ${r.veces} VECES` });
+    }
     const unidades = grupo.reduce((s, l) => s + l.pieza.cantidad, 0);
-    entidades.textos.push({ capa: 'texto', x: 0, y: rollo + 480, h: 150, valor: `UNIDADES TOTALES: ${unidades}` },
-      { capa: 'texto', x: 0, y: rollo + 300, h: 100, valor: `${grupo[0].pieza.material} · CORTE · ${numero(total / 100)} M EN TOTAL` });
-    return { material: grupo[0].pieza.material, anchoRollo: rollo, largo: x, opcion: 'principal' as const, entidades, colocadas };
+    entidades.textos.push(
+      { capa: 'texto', x: 0, y: base + (hayRepetida ? 2 * paso : paso), h: hCabecera, valor: `UNIDADES TOTALES: ${unidades}` },
+      { capa: 'texto', x: 0, y: base + (hayRepetida ? paso : 0), h: hCabecera, valor: `${grupo[0].pieza.material} · CORTE · ${numero(total / 100)} M EN TOTAL` },
+    );
+    // El dibujo tiene cada tanda una vez; la lona que se gasta es la de todas las veces que se corta.
+    return { material: grupo[0].pieza.material, anchoRollo: rollo, largo: x, largoConsumo: mm(total), opcion: 'principal' as const, entidades, colocadas };
   });
 }

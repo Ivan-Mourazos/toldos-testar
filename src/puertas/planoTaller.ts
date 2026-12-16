@@ -1,3 +1,4 @@
+import { AIRE_SOBRE_AVISOS_CM, tieneOpciones } from './opcionesRestos.ts';
 import { rotuloEnCajaAbrigo, rotulosAbrigo } from './rotulosAbrigo.ts';
 import { BORDE_MINIMO_MM } from '../domain/corteLona/estirarAlBorde.js';
 import { rotularCortePortanova } from './rotulosCortePortanova.js';
@@ -13,7 +14,7 @@ import { anchoArial, textoSeguro } from '../domain/corteLona/texto.js';
 import { alturasTubos, calcularPuerta, desfaseCintas } from './calcular.ts';
 import { huecosSinEscuadrado, llevaEscuadrado } from './escuadrado.ts';
 import { flechaEmpate } from './marcasEmpate.ts';
-import { fusionarCortesPuertas, SEPARACION_EXTRA_FILAS, TITULO_MATERIAL_MM } from './corte.ts';
+import { fusionarCortesPuertas, RENGLON_TITULO_MM, SEPARACION_EXTRA_FILAS, TITULO_MATERIAL_MM } from './corte.ts';
 import { esClientePortanova } from './clientePortanova.ts';
 import { ALTO_PUERTA_DEL_SACO, esSoloSaco, materialVisible, puertaDelSaco } from './soloSaco.ts';
 import { fichaDePuerta } from './clientes.ts';
@@ -659,7 +660,7 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
   // primero el saco entero, luego el saco en dos, el cristal y, al final, la lona.
   const prioridad = (c: CortePuertas) => c.colocadas.every(t => t.pieza.clase === 'saco') ? 0
     : c.colocadas.every(t => t.pieza.clase === 'cristal') ? 1 : 2;
-  const ordenOpcion = (c: CortePuertas) => ['principal', 'saco-entero', 'saco-partido'].indexOf(c.opcion);
+  const ordenOpcion = (c: CortePuertas) => c.opcion === 'con-restos' ? 0 : ['principal', 'saco-entero', 'saco-partido'].indexOf(c.opcion);
   const puertaDe = (p: PiezaPuerta) => p.id.split(':')[0];
   // El saco entero de cada puerta, para acotar el saco en dos con su largo ya empatado (Iván, 24/10/2026, AR2605035).
   const sacoEntero = (puerta: string) => cortes.filter(x => x.opcion !== 'saco-partido').flatMap(x => x.colocadas)
@@ -713,7 +714,7 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
           const y = arriba - p.alto;
           // Lo del bot dentro de la pieza (Iván, 24/10/2026, flujo del DWG: el corte del plano es el que se manda): rayas,
           // radios, marcas, mininúmeros y sus textos.
-          const dentro = entidadesDePieza(c, c.colocadas.find(t => t.pieza.id === p.id)!);
+          const dentro = entidadesDePieza(c, c.colocadas.find(t => t.pieza.id === p.id)!, { cerrarOrillo: true });
           // El cristal, en azul, como en el plano a mano de AR2605134 (el color no va al bot: solo cuenta la capa).
           if (p.clase === 'cristal') dentro.lineas = dentro.lineas.map(a => (a.capa === 'DISCO1' ? { ...a, color: 5 } : a));
           sumarEntidades(dibujo, dentro, 0, y);
@@ -756,7 +757,13 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
       techo = banda.fondo - 95 - SEPARACION_EXTRA_FILAS;
       continue;
     }
-    const yc = techo - c.anchoRollo / 10;
+    const opciones = tieneOpciones(c);
+    // Reservar el título completo antes de situar la fila, también si el rollo está lleno.
+    const altoFila = opciones ? Math.max(c.anchoRollo, ...c.entidades.textos.map(t => t.y + t.h)) : c.anchoRollo;
+    // Con «CORTAR POR EL REVÉS» debajo del material, la fila baja ese renglón: el mismo aire que las de un renglón
+    // (Iván, 16/12/2026, AR2605639).
+    const dosRenglones = !opciones && c.entidades.textos.some(t => /^CORTAR POR EL (REVÉS|DERECHO)$/.test(t.valor));
+    const yc = techo - altoFila / 10 - (opciones ? AIRE_SOBRE_AVISOS_CM : dosRenglones ? RENGLON_TITULO_MM / 10 : 0);
     // Todo lo del bot en su sitio (Iván, 24/10/2026, flujo del DWG): rayas, giros, espaciadores, huecos, flechas,
     // mininúmeros y textos, también los de los sacos de stock. El plano no vuelve a anidar ni a rotular.
     // El negro de los contornos del abrigo es solo del dibujo; en el corte el CUTTER sigue en verde (Iván, 20/11/2026).
@@ -775,7 +782,10 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
     const alto = Math.max(0, ...c.colocadas.filter(t => !t.aparte).map(t => t.y / 10 + (t.girada ? t.pieza.ancho : t.pieza.alto)));
     // Lo que queda a menos de 1 cm del borde se estira hasta él (Iván, 02/12/2026): la cota llega al rollo.
     const ocupado = c.anchoRollo / 10 - alto < BORDE_MINIMO_MM / 10 ? c.anchoRollo / 10 : alto;
-    cota(l, 0, yc, c.largo / 10, yc, yc - 30, 'XERA 20'); cota(l, 0, yc, 0, yc + ocupado, -35, 'XERA 20');
+    if (c.largo > 0) {
+      cota(l, 0, yc, c.largo / 10, yc, yc - 30, 'XERA 20');
+      cota(l, 0, yc, 0, yc + ocupado, -35, 'XERA 20');
+    }
     const restos = cajaRestos(c, yc);
     if (restos) {
       const r = cotasRestos(restos, 30, 35);
@@ -784,7 +794,7 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
       zonasRestos.push({ x0: restos.x0 - 20, x1: r.hasta + 25, y0: restos.y0 - 64, y1: restos.y1 + 65 });
     }
     const filaCortina = c.colocadas.some(({ pieza }) => pedido.elementos.some(e => esCortina(e.input) && puertaDe(pieza) === e.id));
-    const titulos = filaCortina ? textosFuera(c) : [];
+    const titulos = filaCortina || opciones ? textosFuera(c).filter(t => t.valor !== 'CORTAR DE RESTOS') : [];
     // Los dos renglones deben entrar completos en la ventana CORTE.
     const limiteSuperior = Math.max(techo + 45, ...titulos.map(t => yc + (t.y + t.h) / 10 + 10));
     const anchoFila = Math.max(c.largo / 10, ...titulos.map(t => (t.x + anchoArial(t.valor, t.h)) / 10));
@@ -801,6 +811,8 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
   // Si otro rollo llega más lejos, su caja conjunta incluiría los restos del rollo más corto.
   // Se encuadra cada rollo completo por separado en ese caso.
   const muestras = anchoMuestrasVisto ? [{ x0: -70, x1: anchoMuestrasVisto + 55, y0: fondoMuestras - 55, y1: zona.y1 }] : [];
+  // En las alternativas cada resto se mantiene junto a su opción, en la misma zona.
+  if (cortes.some(tieneOpciones)) return { lienzo: l, zona, filas, piezasVista, zonasVista: [zona] };
   const zonasVista = zonasRestos.some(r => r.x0 < principal.x1) ? [...zonasRollos, ...muestras] : [principal];
   return { lienzo: l, zona, filas, piezasVista, zonasVista: [...zonasVista, ...zonasRestos] };
 }
@@ -886,8 +898,12 @@ export function escribirPlanoTaller(pedido: PedidoPuertas, cortes: CortePuertas[
   const corteModelo = lienzoAMetros(corte.lienzo, ox, oy);
   const repartos = portanova ? repartirHojaPortanova(corte.zonasVista.map(z => zonaM(z, ox, oy)), zonasHoja, sinGiro, pedido) : [];
   const piezasVista = corte.piezasVista.map(z => zonaM(z, ox, oy));
-  const reparto = repartos[0];
-  const rotulos = reparto && !sinGiro ? rotularCortePortanova(corteModelo, reparto.ventanas, piezasVista) : null;
+  // Con varias opciones, prima la lectura de los avisos sin girar la hoja.
+  const conOpciones = cortes.some(tieneOpciones);
+  const reparto = conOpciones
+    ? repartos.find(r => r.ventanas.every(v => !v.giro) && r.escala >= .75 * repartos[0].escala) ?? repartos[0]
+    : repartos[0];
+  const rotulos = reparto && !sinGiro ? rotularCortePortanova(corteModelo, reparto.ventanas, piezasVista, conOpciones) : null;
   if (rotulos && reparto) for (const v of reparto.ventanas) v.congelar = ['texto'];
   return escribir({ ...dibujo, corte: rotulos?.corte ?? corteModelo, zonas: { toldos: za, corte: zc, corteReal: zc }, corteDerecho: true,
     corteGirable: !portanova && !sinGiro, hojas: soloAbrigo?[{nombre:'ABRIGO',zona:za,cajetin:{OF:'VARIAS',HOJA:'1/1',MATERIAL:'LONA 3 MM / PVC ALPHA 580'}}]:hojasPuertas(pedido, zonasHoja, cortes),

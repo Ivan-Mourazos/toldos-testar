@@ -275,7 +275,7 @@ export interface PedidoPuertas {
 }
 export interface EntidadesPuertas {
   lineas: Array<{ capa: string; x1: number; y1: number; x2: number; y2: number }>;
-  textos: Array<{ capa: string; x: number; y: number; h: number; valor: string; giro?: number; centrado?: boolean; literal?: boolean }>;
+  textos: Array<{ capa: string; x: number; y: number; h: number; valor: string; giro?: number; centrado?: boolean; literal?: boolean; color?: number }>;
   arcos: Array<{ capa: string; x: number; y: number; r: number; desde: number; hasta: number }>;
   circulos: Array<{ capa: string; x: number; y: number; r: number }>;
 }
@@ -286,7 +286,10 @@ export interface CortePuertas {
   extensionDibujo?: number;
   /** Largo del bloque «CORTAR DE RESTOS», en mm: si no hay resto, sale del rollo. */
   largoRestos?: number;
-  opcion: 'principal' | 'saco-entero' | 'saco-partido';
+  /** Largo de lona que se gasta de verdad, en mm, si el dibujo se corta varias veces (System Dock: cada tanda
+   * «×N» se dibuja una vez). Sin él, se gasta `largo`. */
+  largoConsumo?: number;
+  opcion: 'principal' | 'con-restos' | 'saco-entero' | 'saco-partido';
   entidades: EntidadesPuertas;
   colocadas: Array<{ pieza: PiezaPuerta; x: number; y: number; girada: boolean; aparte?: boolean }>;
 }

@@ -46,7 +46,7 @@ describe('Identificación de las soldaduras del corte', () => {
     const p = autorreparable();
     p.autorreparable.empates = [100, 200];
     const r = generarCortePuertas(pedidoDe('PRUEBA', p, p));
-    const textos = r.cortes.flatMap(c => c.entidades.textos).filter(t => t.capa === 'ROTULADOR');
+    const textos = r.cortes.filter(c => c.opcion !== 'con-restos').flatMap(c => c.entidades.textos).filter(t => t.capa === 'ROTULADOR');
     for (const valor of ['a1', 'a2', 'b1', 'b2']) expect(textos.filter(t => t.valor === valor)).toHaveLength(4);
   });
 });

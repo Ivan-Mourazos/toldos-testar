@@ -68,8 +68,8 @@ describe('Espaciadores de la autorreparable según el dibujo', () => {
       [[10, 2, 10, 175], [416, 2, 416, 175], [211.1, 2, 211.1, 175]],
     ]);
     const corte = generarCortePuertas(pedidoDe('PRUEBA', p));
-    expect(corte.cortes.flatMap(c => c.entidades.lineas).filter(l => l.capa === 'ROTULADOR').length).toBeGreaterThan(6);
-    expect(corte.cortes.flatMap(c => c.entidades.textos).filter(t => t.capa === 'ROTULADOR' && t.valor === 'a1' && t.h === 10)).toHaveLength(4);
+    expect(corte.cortes.filter(c => c.opcion !== 'con-restos').flatMap(c => c.entidades.lineas).filter(l => l.capa === 'ROTULADOR').length).toBeGreaterThan(6);
+    expect(corte.cortes.filter(c => c.opcion !== 'con-restos').flatMap(c => c.entidades.textos).filter(t => t.capa === 'ROTULADOR' && t.valor === 'a1' && t.h === 10)).toHaveLength(4);
   });
 
   it('dibuja la central doble continua, su texto vertical y el empate de 2 cm en el alzado y CAD', () => {

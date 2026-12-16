@@ -20,7 +20,7 @@ describe('Lo que no llega a medio rollo sale suelto, de restos', () => {
   // rollo, suelto. En este caso deberían salir las E.T. y los cachos encima y nada más», y los cachos tumbados.
   it('AR2605742: el rollo se queda en el largo de los paños; E.T. y cachos aparte, sin sacos', () => {
     const { cortes } = generarCortePuertas(pedidoDe('AR2605742', puerta5742()), { ofStockSacos: '0230811' });
-    const lona = cortes.find(c => c.opcion === 'principal' && c.colocadas.some(t => t.pieza.clase === 'pano'))!;
+    const lona = cortes.find(c => c.opcion === 'con-restos' && c.colocadas.some(t => t.pieza.clase === 'pano'))!;
     const largoPanos = Math.max(...lona.colocadas.filter(t => t.pieza.clase === 'pano').map(t => t.x + (t.girada ? t.pieza.alto : t.pieza.ancho) * 10));
     expect(lona.largo).toBe(largoPanos);
     const aparte = lona.colocadas.filter(t => t.aparte);

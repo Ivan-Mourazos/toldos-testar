@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { pedidosCompatibilidadClientes } from './__fixtures__/compatibilidadClientes.ts';
 import { calcularPuerta } from './calcular.ts';
+import { corteHistorico } from './__fixtures__/corteHistorico.ts';
 import { generarCortePuertas } from './corte.ts';
 import { leerPedidoPuertas } from './pedido.ts';
 import { escribirPlanoPuertas } from './plano.ts';
@@ -16,9 +17,9 @@ const hash=(s:string)=>createHash('sha256').update(s).digest('hex');
 // 19/11/2026: el 5246 sale del ejemplo 4638, que ya lleva sus tres E.T. (60, 131 y 191); antes solo la de 60.
 // 20/11/2026: se actualizan el bot y el plano de AR2605035 por las medidas y posiciones de sus tiras de stock.
 const huellas:Record<string,string[]>={
- AR2605246:['59fcde4280e6cf8c534127defa01fd1c31c47776df1e6e7910b56f4a4cfb8527','1b185ef12a60d50204a74854496e4bffb82a11391ab039f957a5e1f6e127e753','314e64c59c1032bc4b8f0d96c23c3a12a5d486453e00d8cf1befa24a019bb7da','6220ce9a2bd771ae5f8fb4f3f69061b19b67c15b03780ee15a965be474919c09'],
- AR2605220:['2d3805fca845c43338af3ed41ae1383a2a9fd78b16c87736019930d3b76d2e33','f404e03c7050d002944949bf369652a289a8ee31668bbfef6add86b62fada5c3','427bde4fc1d0af0e1c9a91b6a1fb6b545faf99cf057d8dbf3e30a4c74d672063','eadb2c95681b0fb23f29c60bd64be2e315a4a251b0c53f5277e201a160935121'],
- AR2605035:['7a300790349ce58674f2b7412da91374b5ed904f67d19a24f7be7e9fd54ff932','4a34ddd7d8e82bc5c891fca4f12b655cf881f7997ee211d24c56d13b076a515c','06f3d4b8ae8161ed9b7aeed6f97f5b38e268c51f617027017cdcbca787e352b8','f49f95889f4238854cf510fe4e7584225474f88b301dc1d6b161278609760fc7'],
+ AR2605246:['59fcde4280e6cf8c534127defa01fd1c31c47776df1e6e7910b56f4a4cfb8527','1b185ef12a60d50204a74854496e4bffb82a11391ab039f957a5e1f6e127e753','5908bfa1b6bc02ea237a0c3bf9ed8ddfdbd08253865609da115b0eb4193cd46f','509b9fd7b4f16fc2ecc9b674a9fc586d09ff2d7cc5560fc63401f68d28a0af32'],
+ AR2605220:['2d3805fca845c43338af3ed41ae1383a2a9fd78b16c87736019930d3b76d2e33','f404e03c7050d002944949bf369652a289a8ee31668bbfef6add86b62fada5c3','35cbfa8e05c1b6a6c8b7860480d67bdac720ed1c430b17d5998c3d107395ee6d','231929bc187d7035ae68ae7bb07c4c3185688de1f0fdf26e7f10281c84b66010'],
+ AR2605035:['7a300790349ce58674f2b7412da91374b5ed904f67d19a24f7be7e9fd54ff932','4a34ddd7d8e82bc5c891fca4f12b655cf881f7997ee211d24c56d13b076a515c','738d06c94e73178ba6328fe8b4ce2bf89be53508cb590cb2eda8e0e0c245acfd','2a2c0f2af38035e4020dd872513b41eefee1148e2c25b1d8dfc7eda8665b7190'],
 };
 describe('fichas de clientes de Puertas',()=>{
  it('rechaza una ficha de cálculo TGM sin los parámetros de enrolle',()=>{
@@ -78,8 +79,9 @@ describe('fichas de clientes de Puertas',()=>{
  });
  it.each(pedidosCompatibilidadClientes())('$orderCode abre y conserva documento, cálculo y bot idénticos; presentación A4 revisada',pedido=>{
   const p=leerPedidoPuertas(JSON.parse(JSON.stringify(pedido)));
+  const calculado=corteHistorico(generarCortePuertas(p,{ofStockSacos:'0230811'}));
   expect(fichaDePuerta(p.elementos[0].input).id).toBe('portanova');
   expect([hash(JSON.stringify(p)),hash(JSON.stringify(p.elementos.map(e=>calcularPuerta(e.input)))),
-   hash(generarCortePuertas(p,{ofStockSacos:'0230811'}).archivo!.dxf),hash(escribirPlanoPuertas({pedido:p,ofStockSacos:'0230811',cabecera:{cliente:'PORTANOVA',tecnico:'IVÁN',revisor:'DAVID',fecha:'2026-10-23'}}))]).toEqual(huellas[p.orderCode]);
+   hash(calculado.archivo!.dxf),hash(escribirPlanoPuertas({pedido:p,calculado,ofStockSacos:'0230811',cabecera:{cliente:'PORTANOVA',tecnico:'IVÁN',revisor:'DAVID',fecha:'2026-10-23'}}))]).toEqual(huellas[p.orderCode]);
  });
 });

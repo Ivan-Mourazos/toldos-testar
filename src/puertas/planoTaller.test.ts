@@ -5,6 +5,7 @@ import { anchoArial } from '../domain/corteLona/texto.js';
 import { base, pedidoDe } from './__fixtures__/ejemplos.ts';
 import { puertaPlanoReal } from './__fixtures__/planosReales.ts';
 import { escribirPlanoPuertas } from './plano.ts';
+import { corteHistorico } from './__fixtures__/corteHistorico.ts';
 import { generarCortePuertas } from './corte.ts';
 
 /** Donde empieza el corte en el modelo: su cota más a la izquierda (las del corte van en XERA 20). */
@@ -156,12 +157,14 @@ describe('Planos de apilables y autorreparables, según capas de oficina', () =>
     const p = { ...base('PUERTAENR', 212, 360), of: '0233175', cantidad: 3,
       entradas: [60, 131, 191].map(altura => ({ altura, diametro: 30 as const, largo: 212, alto: 8, huecos: [] })),
       enrollable: { T: 169, D: 60, margen: 6, empates: [] } };
-    const entidades = registrosDxf(escribirPlanoPuertas({ pedido: pedidoDe('AR2605134', p), cabecera }))
+    const pedido = pedidoDe('AR2605134', p);
+    const calculado = corteHistorico(generarCortePuertas(pedido));
+    const entidades = registrosDxf(escribirPlanoPuertas({ pedido, calculado, cabecera }))
       .filter(r => valor(r, 67) !== '1' && r.tipo !== 'DIMENSION' && !(r.tipo === 'LINE' && valor(r, 8) === 'cotas')).map(r => ({ tipo: r.tipo,
         pares: (r.pares as Array<[number, string]>).filter(([k]) => ![5, 330].includes(k)) }));
     expect(createHash('sha256').update(JSON.stringify(entidades)).digest('hex'))
-      .toBe('a67c3fb7084050b3ae8fe35c2647f8dc4d89c852edfa11c4375858a2c38b4414');
-    expect(createHash('sha256').update(escribirPlanoPuertas({ pedido: pedidoDe('AR2605134', p), cabecera })).digest('hex'))
-      .toBe('c44712f8a28e1ef0d91e6927cc94616c60c31442f5d44343102480cbea79095a');
+      .toBe('585c4a14921c9ec4dc4d0f2e90be0cb29bfac07cb3aef65ff227ee3fddcadf85');
+    expect(createHash('sha256').update(escribirPlanoPuertas({ pedido, calculado, cabecera })).digest('hex'))
+      .toBe('05620496865bb3d213a22cccb2281d7081f0c7bb939c118bff7d4c779aaec664');
   });
 });

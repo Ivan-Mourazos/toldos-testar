@@ -3,6 +3,7 @@ import antes from './__fixtures__/cortesAntesTetris.json';
 import revision from './__fixtures__/cortesAntesAnchoTotal.json';
 import catalogo from './__fixtures__/cortesSacos130x85.json';
 import { pedidosTetris } from './__fixtures__/cortesTetris.ts';
+import { corteHistorico } from './__fixtures__/corteHistorico.ts';
 import { generarCortePuertas } from './corte.ts';
 
 describe('Tetris contra todos los pedidos configurables de las fixtures', () => {
@@ -15,11 +16,21 @@ describe('Tetris contra todos los pedidos configurables de las fixtures', () => 
     // Desde el 03/12/2026 las E.T. de las puertas plata salen aparte, en gris 7038 (AR2604524).
     const etPlata = (c: typeof r.cortes[number]) => c.material.endsWith('GRIS 7038') && c.colocadas.every(t => t.pieza.clase === 'entrada')
       && p.elementos.some(e => /9006|PLATA/i.test(e.input.color ?? ''));
-    const nuevos = r.cortes.slice(previo.largos.length).filter(c => !etPlata(c));
+    const anteriores = corteHistorico(r).cortes;
+    const nuevos = anteriores.slice(previo.largos.length).filter(c => !etPlata(c));
     expect(nuevos.every(c => c.opcion === 'saco-partido')).toBe(true);
-    expect(r.cortes.filter(c => !etPlata(c)).length - nuevos.length).toBe(previo.largos.length);
-    r.cortes.forEach((c, i) => {
-      if (i < previo.largos.length) {
+    expect(anteriores.filter(c => !etPlata(c)).length - nuevos.length).toBe(previo.largos.length);
+    // El catálogo mide la opción que aprovechaba restos. En ambas comprobar geometría y cantidades.
+    r.cortes.forEach((c, indice) => {
+      const siguiente = r.cortes[indice + 1];
+      const nuevaPrincipal = c.opcion === 'principal' && siguiente?.opcion === 'con-restos';
+      expect(c.colocadas.some(t => t.aparte)).toBe(c.opcion === 'con-restos');
+      if (nuevaPrincipal) {
+        expect(c.material).toBe(siguiente.material);
+        expect(c.largo).toBeGreaterThan(siguiente.largo);
+      }
+      const i = r.cortes.slice(0, indice).filter((x, j) => r.cortes[j + 1].opcion !== 'con-restos').length;
+      if (!nuevaPrincipal && i < previo.largos.length) {
         // Con la casilla «saco en dos piezas» (quitada el 02/12/2026), antes solo salían las mitades: se comparan
         // con la opción del saco en dos, que sigue saliendo.
         const casilla = p.elementos.some(e => e.input.enrollable?.sacoPartido) && c.colocadas.every(t => t.pieza.clase === 'saco');
@@ -51,7 +62,7 @@ describe('Tetris contra todos los pedidos configurables de las fixtures', () => 
         });
       });
       const piezasPedido = c.colocadas.filter(s => !s.pieza.id.startsWith('stock-'));
-      const originales = r.resultados.flatMap(r => c.opcion === 'principal' ? r.piezas : c.opcion === 'saco-entero' ? r.alternativasSaco?.entero ?? [] : r.alternativasSaco?.partido ?? [])
+      const originales = r.resultados.flatMap(r => (c.opcion === 'principal' || c.opcion === 'con-restos') ? r.piezas : c.opcion === 'saco-entero' ? r.alternativasSaco?.entero ?? [] : r.alternativasSaco?.partido ?? [])
         .filter(p => p.material === c.material && p.rollo * 10 === c.anchoRollo);
       for (const pieza of originales.filter(p => p.clase !== 'cristal' && p.clase !== 'saco')) {
         expect(piezasPedido.filter(s => s.pieza.id === pieza.id)).toHaveLength(pieza.cantidad);
@@ -63,7 +74,7 @@ describe('Tetris contra todos los pedidos configurables de las fixtures', () => 
         expect(puestos[0].pieza.multiplicador ?? 1).toBe(pieza.cantidad);
       }
       // Iván, 17/11/2026: se compara el stock con el catálogo nuevo; los largos anteriores siguen acotando el gasto.
-      if (originales.some(p => p.clase === 'pano')) {
+      if (!nuevaPrincipal && originales.some(p => p.clase === 'pano')) {
         const stock = c.colocadas.filter(s => s.pieza.id.startsWith('stock-'));
         const areaStock = stock.reduce((area, s) => area + s.pieza.ancho * s.pieza.alto, 0);
         const anchoTotal = Math.max(...c.colocadas.filter(s => !s.aparte).map(s => s.y / 10 + (s.girada ? s.pieza.ancho : s.pieza.alto)));
@@ -83,7 +94,7 @@ describe('Tetris contra todos los pedidos configurables de las fixtures', () => 
     for (let n = 1; n <= 5; n++) {
       const pedido = { ...p, elementos: Array.from({ length: n }, (_, i) => ({ id: `puerta-${i}`, input: structuredClone(p.elementos[0].input) })) };
       const r = generarCortePuertas(pedido);
-      expect(r.cortes.flatMap(c => c.colocadas).filter(s => s.pieza.clase === 'pano')).toHaveLength(n * 2);
+      expect(r.cortes.filter(c => c.opcion === 'principal').flatMap(c => c.colocadas).filter(s => s.pieza.clase === 'pano')).toHaveLength(n * 2);
       expect(r.archivo).not.toBeNull();
       expect(generarCortePuertas(pedido).cortes).toEqual(r.cortes);
     }

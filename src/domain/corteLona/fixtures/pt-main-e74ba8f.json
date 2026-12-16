@@ -179,7 +179,7 @@
       "modelos": [
         "EMBUDO"
       ],
-      "corte": "08aba78c4a9c3ed78ee39b688754b1dd0814f57c82c8913ddc070f1c08abe410"
+      "corte": "88653fd8cbfb9590d454db41e1534247325a91db01f838139640d5d2586fec56"
     },
     {
       "pedido": "AR2609999",
@@ -199,43 +199,43 @@
   "integridadPuertas": [
     {
       "pedido": "AR2604638",
-      "corte": "4cf98995248d66201a3166b63c00d0ebcf9a21f642921a7f3f4a09473aacd64e",
-      "archivo": "c05e1755be613eb8cc6e646edcef65185c1e12935e16d55e899815df8cd2345b"
+      "corte": "cfe40906d8a7e8770b994f8c44e7235c1f5c8f1dfaebd341f15c5f43d432bffd",
+      "archivo": "fbbc42fd5bec6d1524ba0030861f01eec3ac628676698aacaf8a5cea1eb64c8e"
     },
     {
       "pedido": "AR2605036",
-      "corte": "196ad37cc0572762eac441b417532d94d3a436951075a1801540ac65a53f137c",
-      "archivo": "2bc85acbce0b017b1b3df297c8e0440d8b1c714b698b9972bb4260f826258a59"
+      "corte": "a97ad0c0415a0ff54d97bbdebf1feb2ceb6ebc4a1143e93101a064310fa7b71e",
+      "archivo": "8e30b7f6678f875e97eb9bde4d9335939c86074e5e78791c0ee89724f082653c"
     },
     {
       "pedido": "AR2604906",
-      "corte": "63935b9cbdc37ac823f6e602c79e146215c90b177c01830b5ed68cee09d0d2a8",
-      "archivo": "848e584fd303d65c89fd8d40588b2a048009f986a6118000b9ea7f896152c5d8"
+      "corte": "4d6e589ede2b857b3f1a5bb281ddc4036bc8b81a5802a2647a1d0ed280c44025",
+      "archivo": "adb25ec02d3182e423696d505b38a26e07f3a0aaeee3cbef29d259c791a09ec5"
     },
     {
       "pedido": "AR2604904",
-      "corte": "ed1811d9d41e5e07bdc0f601602e5c25574f73f8f4342c932892be09d9e2d8b3",
-      "archivo": "524c377c7d57489dd7b3632768049b5014175dc2d6bb76b92946ed9928223302"
+      "corte": "1899471352bdb37428ec672de711c584afb1d199e9c9da77e3ddcb404204837e",
+      "archivo": "4d8eaa93b340bef329a90f954d84c232c6ce448a328f55e6f950afcc11b2885a"
     },
     {
       "pedido": "AR2605246",
-      "corte": "b338d252f9380d725ef3a10666df04fbad91d5e9767f340c11ed9d2420c9bf42",
-      "archivo": "04f81607db52ce594765d1814ae8db851be024c0725318922a06c96e8e131606"
+      "corte": "fe2c6822028579e06c9da4c4419921a98df8d7ff6a519f05e158f402a0c0890c",
+      "archivo": "dfbb87cb5da1b65993e321c239aecff8d7c51d4b0494d572f2a1b5054059cf5d"
     },
     {
       "pedido": "AR2605220",
-      "corte": "3c214707b157c23e496098fb6f341981701b1a6560472d7d041c3bf9518ee2ac",
-      "archivo": "26bdef69b4e826b4289483a55efd5c1cb781093507652492574a13305e4c229c"
+      "corte": "10b806e6d471e9ae9261c2a47549e896fa40845040b89e14aee78853d3c46044",
+      "archivo": "0f05711a5bb663b2c7027cb39d272768bbc471bc6b2ca5d9207cc057816f3f40"
     },
     {
       "pedido": "AR2605035",
-      "corte": "17842ee375c7ee9ac0d04b4f94cba9767e7121b2cd4972fdef143cf5d7eeb31b",
-      "archivo": "3fca11ba935f3244093f73598e930b55d4101b39ed140f5a9828949aef787c85"
+      "corte": "7fc5b121f2b8d02bbc0fa5f654f466c0a1102af3944a7fc080b483de5e80ff9a",
+      "archivo": "87e9c280e07a1dde8af43a40d9e65f6f279c358fc5e63e7c049e3f9dfd229bb2"
     },
     {
       "pedido": "AR2605365",
-      "corte": "1d477ead6b3b19449f82c9cd1e8d8efe671951d2c82ded4b93f2e5c2bf28f5a7",
-      "archivo": "ef7c259cc5cfcdb7298af67afdf94de96431a787dca5a204b4adf2efbea06db8"
+      "corte": "fe1889b70a4fb80568bd8047777ea1789668dfad8fda8f11ae8e26b283559d54",
+      "archivo": "aa9e89de5e3fffaea9a74e119d9cf9634f7fb3dd12327603109027e70c3ea2d8"
     },
     {
       "pedido": "AR2505733",
@@ -244,38 +244,38 @@
     },
     {
       "pedido": "AR2604292",
-      "corte": "1bf8c891bceda8efe362627fecf98f7ebb6150563f77e7dbbe996072b7a0f00e",
-      "archivo": "9f73e714c8c520dd19c44f164b81cd4723ad8a2da44a3514cc65f111eb85cebc"
+      "corte": "e04852750ad6afe0308bce83472c75bb606962c3a869965dae5bdb5da83480cf",
+      "archivo": "615fcb1f3cc2057d62626ca5fa8f261971fd3bcbb7491964018485826d9211e4"
     },
     {
       "pedido": "AR2604373",
-      "corte": "825b6f75c13919fc271a11ee050bda20dd94c033131d25787493f9a8d7b7ce19",
-      "archivo": "b3938f04193445304774b5b1e98882030055843ca03d5fe8b176ed00b48e26a5"
+      "corte": "abed44b79e035b5a3efd943c4dfa74123e1ec865c5c0ac0c5c4151ac005bd009",
+      "archivo": "8d83fc033a918d2c99369409e1813507523b7c65663a5e5e835a90f9668e4f00"
     },
     {
       "pedido": "AR2602391",
-      "corte": "1f748810583156662ab1bfab6544e9f1b58ebc5fb283729d6c177d3079b9962a",
-      "archivo": "d94e3c02f713fc27ef04888894b80bc8642733cd35cdc3ca785da0fa4b72255b"
+      "corte": "a009d24a3c2471c535039a8cdabcd341969b1ee3581965eb4f14faad1a0ad571",
+      "archivo": "3fab31b11e704a0bf238e486ca7e98c6fd3332a34ed453a8a9039f5218b0aa70"
     },
     {
       "pedido": "AR2506255",
-      "corte": "8cd4515503af41e6b7b28fb6da433f5086fb7a3c4d56751ccc665c71a52c9f6a",
-      "archivo": "5e0bbe33129fb9b345e5415546a63bece19ce03a71d736525e35c202778a18a3"
+      "corte": "2936bdaa19bd87cd17e484be3dad342c9d813b3bbc3dda0804ade24e016b20fb",
+      "archivo": "e88d677dc298869a466eb345603e149077453f790433e5a0918bfea8368d0d2b"
     },
     {
       "pedido": "AR2604815",
-      "corte": "c92cbd8d359145788506eeaf0732c1f3ed51785d40236dd50613f178c7a0eb65",
-      "archivo": "0097773d290f8edb189b75d08b76cbe5507d3345178e329e20dc432bc267a78f"
+      "corte": "839505e8cb07880f38ca98edfd8147adaab96a506b4c48c0fa92e4422bcbebeb",
+      "archivo": "8caae6b8e2a50b7c9cdd99cd3af66bbb0673e2b2dc4f05c5b3a38c771102f6ad"
     },
     {
       "pedido": "AR2605363",
-      "corte": "982bd0de9c1a867d850413abffcf5c6fc50248a470b8b2d97943eb38468cd9f1",
-      "archivo": "e34eb46800c1d0486e5ec477e9ffacfb3015aed7d126ac0cf7be6eb6ad15acae"
+      "corte": "f930c2fcd3af15f8c7e1cd6cc18dab642840e1f24498f10bc13ce735dbfcaeff",
+      "archivo": "259a7e217ae36e62f3d0969900f855c76e69437a1d0f97a5bfad45fb111834ad"
     },
     {
       "pedido": "AR2604615",
-      "corte": "c827c9dcd69ceeae1dc6fa40eb515f75da330995eae2083a4a28f22a5cc975c0",
-      "archivo": "ac0440530b24e5771102fbd8e4b16f61a71f8d5fda2146e27a5b0d19b490dde0"
+      "corte": "336b3750071e0de2839def2b949da6847261018a6730fe5e7f657d8d6b8412df",
+      "archivo": "84f5a991f3e9c8ed7ff8b427d281316efa07c64ea44e9b998fae1cce6f94e325"
     }
   ],
   "planos": [
@@ -700,7 +700,7 @@
       "familia": "Toldos / EMBUDO",
       "ejemplo": "AR2600169 recto (vista previa sin OF)",
       "dxf": "88f564b5750de65c9d31b4bbd2caa9f67beb2a9196ae03a2a52d951c8c45dad9",
-      "geometria": "0f60a0f3bf2c782402031486ae58ca8918cd4002abb07a78b4150e4b2e7104b3",
+      "geometria": "d51dfd45b33b6573f940c190a576c5746caaa61ea42f361078c1a6180976c926",
       "textosFijos": "0916ee116899d13b0f5f025a978e7763915d383e25f848d1d3b463cf44e0e3f7",
       "textos": "d65da29a2ce5b134ba16d361f68ca66fece79348d6749a9a23de5558e043bdc7",
       "cotas": "de037540ec77f3e45de9c34eb239671f7a2da26a8942ada29424caecbfa5cf8e",
@@ -2201,11 +2201,11 @@
     {
       "familia": "Puertas / Araujo",
       "ejemplo": "AR2605365",
-      "dxf": "5f78e780665079e51ab30c454b9c4252035639b81688e7b8d0c5c5d85829d007",
-      "geometria": "333dd6db7bafba26febf431e74ca49e723cc448ebd83a3330e528bf7a3971bba",
+      "dxf": "abe17d1dd4ae0f1f8ce22480408234d9404b44e29eaa5fd17155c39299e4dd25",
+      "geometria": "357743634059eeeade0defb6990e62f6d2799bae4692e02f61c98ec0753ece48",
       "textosFijos": "6cb5f2f858c3388f284b9a492770c95f6a4c0af2cd9b6b9b11530a4dce6c8e88",
       "textos": "ca6f839471b7673cff06cd8f70718c2c553debecbe5c110031e4f970e84b1f7f",
-      "cotas": "cb6d5dfa968cf2149a6b027174f5cf13994f93aecf211abd24ffb8bd292dd0ac",
+      "cotas": "6f2e23704fb8f708506f22a7796111482db0e87d7ba4e6eaf9aac33410cfb7fa",
       "cotasPosicionHash": "998ad27cc78dbc27917da639187d5f87b66683ca2cfd0af30ab9c0dd82e69f7d",
       "ordenTextos": "fe197125050cd443699b4164e691559aa6745cf14ae6711dc488e7a0184324cb",
       "textosEnHoja": [
@@ -2363,11 +2363,11 @@
     {
       "familia": "Puertas / Araujo",
       "ejemplo": "AR2604292",
-      "dxf": "ac47779cd61aa56acb1e641e6bd0e4f9d5e24ed97e994f9e4a02dd62a6c5634b",
-      "geometria": "5eda95568aadbbdab381aa87c865c7db323ee79b772c504069bbb26d54fcf8ab",
+      "dxf": "39e751ef180f7e6e6afed41f5b7d56e37d4342edfc8004eab33d1ab45e63c48c",
+      "geometria": "ad8cb286b9c3ca39ae219cdaf6b2d04b60c4ccdd3a3d9b71c8d0cb21d0ff02e1",
       "textosFijos": "554592d80c646fe816af72f3ca5c1cf4f34d3d080d514c6c260c7f6032257a61",
       "textos": "24dca268a52262ca7002e644b2c1c41e964d9e98f127527ad6be24b576091a7b",
-      "cotas": "b45921db901613c837bb96c45100db6271483bb0471f8c854c8caf31e5b230de",
+      "cotas": "a21eb02baf8563d5b8c0f20430db72a4cb6bd233cd7d3afa01dd1e65fe2e35c3",
       "cotasPosicionHash": "77fd75fb7ecde1ac004faa8ed8bfcc6d435bbc53281c646ac96dd266f54b9454",
       "ordenTextos": "d4c49d75325ce1aa89f0a1baff10bc018b4a32171f9e0c06cdf305bdac3ba870",
       "textosEnHoja": [
@@ -2420,11 +2420,11 @@
     {
       "familia": "Puertas / Araujo",
       "ejemplo": "AR2604373",
-      "dxf": "fa9efd8b80e1f947b0722207c21659d78bfb7a010082d5fe3c7bbc6ed329cdc4",
-      "geometria": "b87ef9bd852cb664c89803acd93a7c74802daad7dcb0f4e29ba8ef8cb11e1738",
+      "dxf": "44cb3f560a38275e0ce108d59f1489ac7311d4e6777e94be8da74e19b8672ebf",
+      "geometria": "4fdc621713685f0600faa0cc342a35999072af197a93dcfea8844f790eaf885b",
       "textosFijos": "1b4302c977bb4ea35f047c0f1dc51d5d7af806ac24ca888fc40895d44e5dcd8f",
       "textos": "35893ef773d8cd35b75aa59d12741abb8e9c0d160d99af1d0d52d94efb3ba8fb",
-      "cotas": "703e90b789f372e9657afc27668d0279510bb895cbdf1c1cf7b89e3bbc5bdaad",
+      "cotas": "b4d25e02f08f88ec4e4b3b29350d0d931f950e9f89fce244523ed606edc0bd7d",
       "cotasPosicionHash": "a1e9ac86b5ab9a8b4090146dde66d73813760043b3f3b923757c56789f9c40a8",
       "ordenTextos": "66bf2218c2d9e62bf4b442d10f515139f2834283ed84ceec124625dc96472e74",
       "textosEnHoja": [
@@ -2467,8 +2467,8 @@
     {
       "familia": "Puertas / Araujo",
       "ejemplo": "AR2602391",
-      "dxf": "baa3a6870069176c192b2a884e129cb14915897ce93a37742086587704487b75",
-      "geometria": "e2f13529d4149c60da3c687f1de5fb161c0ae6aa221484cdccc77ef3ff4ca3fd",
+      "dxf": "b658013f1a4fdb2feb62d4a2c56f796eee9d76f7e33302554cc4898856f789fb",
+      "geometria": "4e329155da2e0ffa7b0160ebdba861a29e42ad5ec989057fdf7b9728b3b47e0d",
       "textosFijos": "9794b196bbf27d1af9f7b83a2af2124b1bd3d8d86473df47cba5392a5b5f1a82",
       "textos": "679865772e02a51fd24e05bc79137ef66870fc31b08432ec0a978e37836f9637",
       "cotas": "2526a45e7527f26783a5f0fb6973d3c45314274d0a69990e54756490d2006d36",
@@ -2574,7 +2574,7 @@
       "familia": "Puertas / Araujo",
       "ejemplo": "AR2506255",
       "dxf": "12b4464c5cedf159ce8e19909f2609f4403483e5ae5c71fed4a8dc9d69fb6870",
-      "geometria": "e9f7b9cf44291d7a9bbfe5f8f4d9d3a7eca17e5107a5a51549d67e9590665d1a",
+      "geometria": "8c53e06c5f5d5fc5f4a6a098fd1fbb48c153dbd4827fa521e5ad5fb2ea74c0e2",
       "textosFijos": "74622de9c7cd8fe88bd94d96e530551c1e92bcc395fbf2d9591aa8535532620d",
       "textos": "f86a8f8dab0cadfba6224b84c7ae52617b79e8a51b895c2941f8154168a988cb",
       "cotas": "c1fe984889c27fb2b9c98ab5c5f2e556095301cb5990c90d6814e08f5a9d36db",
@@ -2617,8 +2617,8 @@
     {
       "familia": "Puertas / Santa Pau",
       "ejemplo": "AR2604815",
-      "dxf": "358c04c65510ca96a5087c5bf108b3e8a731707be16b7a59da6fbf177ee461f3",
-      "geometria": "9c1a5110211b75e2b878d1c9e070dd7a4150bbc0fca5b5e3d42cfd059def745c",
+      "dxf": "3fbf565fd2cf71957dccffc7e750f0e47f99bcccc74ae64a5041ad2e7e18053c",
+      "geometria": "e07a6cc47b919113bf43845722ebc138ecfc3d51e0779e285e397f491d7a82f6",
       "textosFijos": "05ac021516a5c86a0512288adccd7286b232e955c1f29558f2c02bc955021125",
       "textos": "676f08c35ae5654ee9a9abd8e2f82d33fbd322a349524249a6bbc89904abc790",
       "cotas": "7cd63478884d8b9e1adb91151b3aaeb06ed8fa0d3a3c1966b1c46375d25bbc3d",
@@ -2698,8 +2698,8 @@
     {
       "familia": "Puertas / Santa Pau",
       "ejemplo": "AR2605363",
-      "dxf": "d737cf721a8bb2c08b919668f262e180a9ea10354ae3a4fa9f2394712fa99bec",
-      "geometria": "3e790bc747ea59bf464fd036c82f4dc05fd9144b0eb9d71623573d5baa0cb7e2",
+      "dxf": "c54474d6ba451c020167a2df1f0f84965883368387f771f7b5fc260e43395923",
+      "geometria": "40a7b5332897b21f1320c9015a0a8bf3c60e2e15cde14e5e001a00e6ad35f115",
       "textosFijos": "6cb7c8583b99282f0bad4b622de6ddc3421e457e48e5937d4420b99d53e85440",
       "textos": "48b758ea274bd69f97584e07b9dc0436bf3cbdc871e691c7441dbd7cb2833b43",
       "cotas": "52f3f22779ca202ece7bc1fa7d89bdfaf729d10bf2b401f0382df387b4794d65",
@@ -2786,10 +2786,10 @@
       "familia": "Puertas / System Dock",
       "ejemplo": "AR2604615",
       "dxf": "acf49d5309b813376536d12c862baa3c7380e3ca728e1f54a7336aa6105b1deb",
-      "geometria": "998e6e60f1a41df00d1ab8d685837225b2b9bae73f60622f24cf849c411bab06",
-      "textosFijos": "e172270fc3950a3671686e2e360cf2db043af0f57b6d894ea0957236f544224c",
+      "geometria": "9be98ac89baa93d92f85aa7a669a060aca095990a1e2e99107b165cf75c0c0c9",
+      "textosFijos": "ba20f9446e055e36869553a9d1286a27305fdb7ff91ac3602295aacd33a77032",
       "textos": "f5cbd386b0e894f531ad363089d41b7f4a05714de9f406611227de5ab0b06b3d",
-      "cotas": "986d3cd240a7b3e753d0f9b511176922b238f4b35c5a96b9cc7bd7d58f007230",
+      "cotas": "f8855921d5a897588dab1bf3b13dd26fcb31fa3987a7fc3264c49c8065532105",
       "cotasPosicionHash": "4ff2d3a55355186c6be1b2a0030d00ab03045b291fcc1ecb597206a0f23bac72",
       "ordenTextos": "574d03a161569763ab78d1e5606154e4794f2a5a9690c1c19eb19478d8244a27",
       "textosEnHoja": [

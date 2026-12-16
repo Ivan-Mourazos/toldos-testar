@@ -1,3 +1,4 @@
+import { AIRE_SOBRE_AVISOS_CM, COLOR_OPCIONES } from './opcionesRestos.ts';
 import { separacionCorte } from '../domain/corteLona/presentacion.js';
 import { anchoArial, textoSeguro } from '../domain/corteLona/texto.js';
 import { awningLetter } from '../domain/awningCompleteness.js';
@@ -439,7 +440,7 @@ export function dibujarCorte(cortes: CortePuertas[], _pedido: PedidoPuertas): { 
     for (const [j, { c, t }] of g.entries()) {
       const p = t.pieza, y = arriba - p.alto, xMuestra = -.8974 + x0 + xo;
       // El cristal, en azul, como en el plano a mano de AR2605134 (el color no va al bot: solo cuenta la capa).
-      const pieza = entidadesDePieza(c, t);
+      const pieza = entidadesDePieza(c, t, { cerrarOrillo: true });
       if (p.clase === 'cristal') pieza.lineas = pieza.lineas.map(a => (a.capa === 'DISCO1' ? { ...a, color: 5 } : a));
       sumar(l, pieza, xMuestra, y);
       // Encima de la fila, grandes (Iván, 24/10/2026: hasta 20 cm), los textos del bot que no son de ninguna pieza: el título
@@ -474,7 +475,10 @@ export function dibujarCorte(cortes: CortePuertas[], _pedido: PedidoPuertas): { 
     techo = banda.fondo - (fila[0].t.pieza.clase === 'saco' ? 82.0735 : 92.3202) - SEPARACION_EXTRA_FILAS;
   }
   for (const c of cortes.filter(c => c.colocadas.some(t => !['saco', 'cristal'].includes(t.pieza.clase)))) {
-    const alto = c.anchoRollo / 10, yc = techo - alto;
+    const alto = c.anchoRollo / 10;
+    const avisos = c.entidades.textos.filter(t => t.color === COLOR_OPCIONES);
+    const yc = techo - Math.max(alto, ...avisos.map(t => (t.y + t.h) / 10)) - (avisos.length ? AIRE_SOBRE_AVISOS_CM : 0);
+    for (const t of avisos) anchoMax = Math.max(anchoMax, anchoArial(t.valor, t.h) / 10);
     // Todo lo del bot en su sitio: rayas, marcas, flechas, mininúmeros, textos y los sacos de stock con los suyos.
     sumar(l, corteEnPlano(c, yc));
     // Se acota el ancho que ocupan las piezas, hasta el último corte, y no el del rollo (Iván, 23/10/2026, AR2605220:

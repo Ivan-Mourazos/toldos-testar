@@ -37,7 +37,8 @@ import type { CorteDelPlanoCliente } from '../components/CortesDelPlano';
 import { ConfirmarGestionRegistro, type GestionRegistro } from '../components/ConfirmarGestionRegistro';
 import { mensajeGestionRegistro, solicitarGestionRegistro } from '../gestionRegistro';
 import { estadoGenerarPuertas } from './generarPuertas';
-import { CortesPlanoPuertas, DibujoCortePuertas, largoReferenciaCortes, textoCabeceraCorte } from './VistaCortePuertas';
+import { tieneOpciones } from '../../puertas/opcionesRestos.ts';
+import { nombreOpcion, CortesPlanoPuertas, DibujoCortePuertas, largoReferenciaCortes, textoCabeceraCorte } from './VistaCortePuertas';
 import '../coordina/corte-lona.css';
 import './puertas.css';
 
@@ -98,11 +99,12 @@ function CortePuertasGuardado({ ruta, version, historial, acciones, confirmado, 
       {estado?.error && <p role="alert" className="corte-aviso">{estado.error}</p>}
       {datos?.avisos.some((aviso) => aviso.nivel === 'error') && <p role="alert" className="corte-aviso">Hay medidas pendientes de corregir: el corte está incompleto.</p>}
       {/* Iván, 26/11/2026: el recuadro CORTE del plano que escribiría la web, con sus cotas; sin él, cada rollo. */}
+      {confirmado && datos?.cortes.some(c => c.opcion === 'con-restos') && <p className="corte-ayuda">Vista recalculada. El plano confirmado se conserva hasta que se regenere.</p>}
       {datos?.cortesPlano?.length ? <CortesPlanoPuertas datos={datos} enCm={enCm} /> : null}
       {!datos?.cortesPlano?.length && datos?.cortes.map((c, i) => (
         <article className="corte-material" key={i}>
-          <header><h3>{c.material}</h3><span>{textoCabeceraCorte(c, enCm)}</span></header>
-          {c.opcion !== 'principal' && <p className="corte-aviso">{c.opcion === 'saco-entero' ? 'Opción saco entero' : 'Opción saco en dos piezas'} · Alternativas de un mismo saco: elige una.</p>}
+          <header><h3>{c.material}{tieneOpciones(c) && nombreOpcion(c)}</h3><span>{textoCabeceraCorte(c, enCm)}</span></header>
+          {tieneOpciones(c) ? <p className="corte-aviso">Alternativas del mismo corte. Cortar solo una de las dos opciones.</p> : c.opcion !== 'principal' && <p className="corte-aviso">{c.opcion === 'saco-entero' ? 'Opción saco entero' : 'Opción saco en dos piezas'} · Alternativas de un mismo saco: elige una.</p>}
           <DibujoCortePuertas corte={c} ajustado largoReferencia={largoReferencia} />
           <small className="corte-leyenda"><span>DISCO1 · corte</span>{!systemDock&&<><span className="puerta-cutter-texto">CUTTER · huecos y curvas</span><span>ROTULADOR · marcas</span></>}</small>
         </article>

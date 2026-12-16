@@ -82,7 +82,7 @@ describe('Santa Pau: confección contrastada con varios fabricados',()=>{
   const p=caso();p.cantidad=2;p.santapau.anchoRefuerzo=10;
   const pedido:PedidoPuertas={schemaVersion:1,kind:'puertas',orderCode:'AR2604815',elementos:[{id:'a',input:p}]};
   const con=generarCortePuertas(pedido);
-  const refuerzos=con.cortes.flatMap(c=>c.colocadas).filter(t=>t.pieza.clase==='refuerzo');
+  const refuerzos=con.cortes.filter(c => c.opcion !== 'con-restos').flatMap(c=>c.colocadas).filter(t=>t.pieza.clase==='refuerzo');
   expect(refuerzos).toHaveLength(12);
   expect(refuerzos.every(t=>t.pieza.ancho===10&&t.pieza.alto===9)).toBe(true);
   expect(refuerzos.reduce((s,t)=>s+t.pieza.ancho*t.pieza.alto,0)).toBe(1080);

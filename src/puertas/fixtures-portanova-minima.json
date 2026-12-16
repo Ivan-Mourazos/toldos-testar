@@ -5,7 +5,7 @@
     {
       "familia": "Puertas / Portanova Enrollable",
       "ejemplo": "AR2604638",
-      "extraccion": {"huella":"064ecfa1ff9c3b45edd837b8e9ecbce9ff7febd387b70177aff376bd212f3373","bot":"31f4c1bee89252560f37e814a93eb2c326b2114a8e9a07eaba406280966a5fde"},
+      "extraccion": {"huella":"7689f04c49c76a3c6881c3008664cae96f29bb9545e34a8b64ac7aa221ce9c29","bot":"26ad099e969c2bc838dbfd0987d10163f8ec68cf0a080aac386aa107edf02d0a"},
       "ventanas": [
         [
           {
@@ -862,7 +862,7 @@
     {
       "familia": "Puertas / Portanova Plegable",
       "ejemplo": "AR2605036",
-      "extraccion": {"huella":"b090bec6cbc3cbf5a30254686c981060d56e0ff6e70ebba27289738811fbd2be","bot":"9bc1b92723d562d3334bf2a915f4df185be4d3b5e41cfd1c143b36c3c56d872c"},
+      "extraccion": {"huella":"f818f08a27663fa304affa5b7dc8f2d9c2faa13f35ad0c786dfd77e1259d0d21","bot":"38aebfee65ea306d4890a510bd2c8a72e8c073bef52fcc0cecc059922e079b19"},
       "ventanas": [
         [
           {
@@ -1869,7 +1869,7 @@
     {
       "familia": "Puertas / Portanova Apilable",
       "ejemplo": "AR2604906",
-      "extraccion": {"huella":"6ae0f7bb072102c57b2f87814495dea2ff77d059529f052959647b0c8f728284","bot":"101009a12a202eb1781f65dc9d04daa703e78e5e6ac668837c34180c3a871ee2"},
+      "extraccion": {"huella":"7118b35f666170f58b1fe58b0d89bc239cce9b935160a2b35d30eec7b80dcdad","bot":"f95f064867d6a7fc1cba73851ff3270ef0944185176c74e66225121f4adecc9e"},
       "ventanas": [
         [
           {
@@ -2913,7 +2913,7 @@
     {
       "familia": "Puertas / Portanova Autorreparable",
       "ejemplo": "AR2604904",
-      "extraccion": {"huella":"019cba16fec0a8bffbf2b3eee4adf3c485e8322b817eb9483bf450aca96ed4ec","bot":"247461403cf6fbd1ad80853c781c559b048ba81b35b9489089ca85e332f7616c"},
+      "extraccion": {"huella":"dbe7def22198f42346d64148e2e036a17ec688086e4c22a8d1c28a60c38196de","bot":"dff4248ee115d47fd3e5b9186099da39e02f9d3799da5510d60524a3dd2ce5df"},
       "ventanas": [
         [
           {
@@ -3897,7 +3897,7 @@
     {
       "familia": "Puertas / Portanova compatibilidad",
       "ejemplo": "AR2605246",
-      "extraccion": {"huella":"f4b658c359c522b923914a3c4d7afcef49e5bce8d059945071955b2be13448ff","bot":"f40d5779566b2cfa0fcf733c5e252a7b16afd23d5d3bfe48a21cf2ed2f7427c0"},
+      "extraccion": {"huella":"404a06c7ef0083f819c5537c90729e732735519d47d5083424eb5c7723b3186c","bot":"6e2d7eccd0c2964b5121ffd563caa3e847548d5249d3ec41e859d61f43261f3c"},
       "ventanas": [
         [
           {
@@ -5707,7 +5707,7 @@
     {
       "familia": "Puertas / Portanova compatibilidad",
       "ejemplo": "AR2605220",
-      "extraccion": {"huella":"f874cd01578a6d97cb20a8880c1b7d5d38dd536c32df672e6ced15a072daa9d0","bot":"fbaa4047da8e83eedcfe8c843c215121d602bd8cc4dda332a2a08b875a922cda"},
+      "extraccion": {"huella":"be1883ac68093a1fc9c0beb39b725048466b7c4c5ceac56a143d48b26fbc5889","bot":"f3e35206c8355ee9e65589cf15042be60d695ced20affca89684ded5ad023f3b"},
       "ventanas": [
         [
           {
@@ -6954,7 +6954,7 @@
     {
       "familia": "Puertas / Portanova compatibilidad",
       "ejemplo": "AR2605035",
-      "extraccion": {"huella":"b078c4dee4749b5835970b9b04786a3234fad1288e5d41fe1eff91a60740d623","bot":"f42002b76387488f20899c9a7ae428b3f7abc6e4948abe472c14394432b15a79"},
+      "extraccion": {"huella":"4f7476854caa28057eae6382ef0c13d22c5b70f3487d90113ca9c08173d3cb9c","bot":"67b9a0287cd85cbeee39f1a31cf99bc1030db5cc10f84be9be1a0379e435365f"},
       "ventanas": [
         [
           {
@@ -10790,7 +10790,7 @@
     {
       "familia": "Toldos / EMBUDO",
       "ejemplo": "AR2600169 recto (vista previa sin OF)",
-      "sha": "a7d8e87ba8b37f66c69e6acd6fdb7e03667af3599ec8cdbe7313f4cec729bf2c"
+      "sha": "b5841ca7ac71b6f1e662240455aafde0853a7fb8767d8b2ca18aec7ae54cc215"
     },
     {
       "familia": "Toldos / BAMBALINAS",
@@ -10905,7 +10905,7 @@
     {
       "familia": "Puertas / Araujo",
       "ejemplo": "AR2605365",
-      "sha": "5f78e780665079e51ab30c454b9c4252035639b81688e7b8d0c5c5d85829d007"
+      "sha": "abe17d1dd4ae0f1f8ce22480408234d9404b44e29eaa5fd17155c39299e4dd25"
     },
     {
       "familia": "Puertas / Araujo",
@@ -10915,37 +10915,37 @@
     {
       "familia": "Puertas / Araujo",
       "ejemplo": "AR2604292",
-      "sha": "ac47779cd61aa56acb1e641e6bd0e4f9d5e24ed97e994f9e4a02dd62a6c5634b"
+      "sha": "39e751ef180f7e6e6afed41f5b7d56e37d4342edfc8004eab33d1ab45e63c48c"
     },
     {
       "familia": "Puertas / Araujo",
       "ejemplo": "AR2604373",
-      "sha": "fa9efd8b80e1f947b0722207c21659d78bfb7a010082d5fe3c7bbc6ed329cdc4"
+      "sha": "44cb3f560a38275e0ce108d59f1489ac7311d4e6777e94be8da74e19b8672ebf"
     },
     {
       "familia": "Puertas / Araujo",
       "ejemplo": "AR2602391",
-      "sha": "baa3a6870069176c192b2a884e129cb14915897ce93a37742086587704487b75"
+      "sha": "b658013f1a4fdb2feb62d4a2c56f796eee9d76f7e33302554cc4898856f789fb"
     },
     {
       "familia": "Puertas / Araujo",
       "ejemplo": "AR2506255",
-      "sha": "83c080dc740e138f758340a4a57eff43dd4ee3002e47ed408ff85a09aee3e041"
+      "sha": "5ed161696392ff5be198e6b2e08a8a57140fb0074fd3f6307418a493efa808c3"
     },
     {
       "familia": "Puertas / Santa Pau",
       "ejemplo": "AR2604815",
-      "sha": "358c04c65510ca96a5087c5bf108b3e8a731707be16b7a59da6fbf177ee461f3"
+      "sha": "3fbf565fd2cf71957dccffc7e750f0e47f99bcccc74ae64a5041ad2e7e18053c"
     },
     {
       "familia": "Puertas / Santa Pau",
       "ejemplo": "AR2605363",
-      "sha": "d737cf721a8bb2c08b919668f262e180a9ea10354ae3a4fa9f2394712fa99bec"
+      "sha": "c54474d6ba451c020167a2df1f0f84965883368387f771f7b5fc260e43395923"
     },
     {
       "familia": "Puertas / System Dock",
       "ejemplo": "AR2604615",
-      "sha": "c13baafedbeeb7a4db68a62deb5b7b35089b3cb3689494066c0feca1445f70d3"
+      "sha": "f777387b96878d59fe52cd53266dd274fdc9432b619b00dc91dfbd909a18cd11"
     },
     {
       "familia": "ASSA / lote",

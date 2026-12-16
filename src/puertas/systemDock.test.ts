@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { nuevaPuerta } from './calcular.ts';
 import { generarCortePuertas } from './corte.ts';
+import { textoMlPuerta } from './metrosPorOf.ts';
+import { lineasLonaPuertas, lonasPorElegirPuertas } from '../stockLona.js';
 import { puertasDesdeRps } from './rps.ts';
 import { calcularSystemDock, tandasSystemDock } from './systemDock.ts';
 import type { PedidoPuertas, Puerta } from './tipos.ts';
@@ -65,6 +67,19 @@ describe('SYSTEM DOCK · lona perimetral', () => {
     expect(textos).toContain('TANDA ×10 · CORTAR 10 VECES');
   });
 
+  it('los ML de la lona cuentan todas las tandas, no solo la dibujada: stock, reserva y cajetín (AR2606019, 16/12/2026)', () => {
+    const p = pedido('AR2606019', lona(1040, 55, 100, '0234839'));
+    const r = generarCortePuertas(p, { incluirMetrosLona: true });
+    expect(r.cortes[0].largo).toBe(10410);
+    expect(r.metrosLona).toEqual([expect.objectContaining({ material: 'PVC G650 NEGRO', of: '0234839', cm: 26025 })]);
+    expect(textoMlPuerta(r.cortes, p.elementos[0])).toBe('260,25 ML');
+    const ml = [...lineasLonaPuertas(r), ...lonasPorElegirPuertas(r)].reduce((s, l) => s + l.ml, 0);
+    expect(ml).toBeCloseTo(260.25, 6);
+    // 41 lonas: 10 tandas de cuatro y una suelta, 11 × 10,41.
+    const p41 = pedido('AR2600041', lona(1040, 55, 41, '0230041'));
+    expect(textoMlPuerta(generarCortePuertas(p41).cortes, p41.elementos[0])).toBe('114,51 ML');
+  });
+
   it('con lonas de 85 caben dos por tanda en el rollo de 250 (AR.26.02949)', () => {
     const tandas = tandasSystemDock([
       ...calcularSystemDock(lona(1060, 85, 1, '0229533')).piezas, ...calcularSystemDock(lona(1040, 85, 2, '0229532')).piezas,
@@ -120,5 +135,171 @@ describe('SYSTEM DOCK · macarrón de 8', () => {
       { articulo: 'A110210400550', cantidad: 1, descripcion: 'LONA PERIMETRAL 10400X550 (ESTANDAR)', comentario: '', of: '0240003' },
     ], { clienteCodigo: '032286' });
     expect(puertas.map(p => p.varillaDock ?? 'negra45')).toEqual(['macarron8', 'macarron8', 'negra45']);
+  });
+});
+
+describe('SYSTEM DOCK · cabecera del corte en plano y máquina', () => {
+  type TextoAuditado = { ventana: number | null; capa: string; texto: string; alturaMm: number; caja: { x0: number; y0: number; x1: number; y1: number } };
+  type HojaAuditada = { nombre: string; solapes: unknown[]; cruces: unknown[]; recortes: unknown[]; encimaCajetin: unknown[]; textos: TextoAuditado[] };
+  type BotExtraido = {
+    lineas: Array<{ capa: string; x1: number; y1: number; x2: number; y2: number }>;
+    textos: Array<{ capa: string; x: number; y: number; h: number; valor: string; giro?: number; centrado?: boolean; literal?: boolean }>;
+    arcos: Array<{ capa: string; x: number; y: number; r: number; desde: number; hasta: number }>;
+    circulos: Array<{ capa: string; x: number; y: number; r: number }>;
+  };
+  const cabecera = { cliente: 'SYSTEM DOCK, S.L', tecnico: 'IVÁN', revisor: '', fecha: '2026-12-15' };
+  const esCabecera = (t: string) => /^(UNIDADES TOTALES:|PVC |TANDA )/.test(t);
+
+  async function revisarPedido(orderCode: string, ...lonas: Puerta[]) {
+    const { escribirPlanoSystemDock } = await import('./planoSystemDock.ts');
+    const { auditarDxf } = await import('../domain/corteLona/auditoriaPlano.js');
+    const { corteDelPlano, entidadesBot } = await import('../flujoDwg/corteDwg.js');
+    const { escribirDxf2004 } = await import('../domain/corteLona/dxfCorte.js');
+    const { cortesDelDxf } = await import('../cadPaginas/cortesDxf.ts');
+    const { dxfACmt } = await import('../cmt/index.ts');
+    const { UNIDADES } = await import('../cmt/geometria.ts');
+    const p = pedido(orderCode, ...lonas);
+    const { cortes } = generarCortePuertas(p);
+    const dxfPlano = escribirPlanoSystemDock(p, cortes, cabecera);
+    const aud = auditarDxf(dxfPlano, { capasTextosExcluidas: ['ROTULADOR'] } as never) as { hojas: HojaAuditada[] };
+    const corte = corteDelPlano(dxfPlano);
+    const bot = entidadesBot(corte.entidades) as BotExtraido;
+    const dxfMaquina = escribirDxf2004(bot);
+    const cmt = dxfACmt(dxfMaquina, { sinLeyenda: true });
+    const minXDisco = Math.min(...cmt.objetos.filter(o => o.layer === 'DISCO1').flatMap(o => o.paths.flatMap(ps => ps.map(q => q.x / UNIDADES))));
+    const vistaWeb = cortesDelDxf(dxfPlano);
+    return { cortes, dxfPlano, aud, corte, bot, dxfMaquina, cmt, minXDisco, vistaWeb };
+  }
+
+  it('AR2606019 (100 lonas, 1 tanda ×25): cabeceras ≥ 4,5 mm en A4, en orden, alineadas a x=0 y DISCO1 en X=300 mm en CMT', async () => {
+    const { aud, corte, bot, cmt, minXDisco, vistaWeb } = await revisarPedido('AR2606019', lona(1040, 55, 100, '0234839'));
+    expect(corte.error).toBeNull();
+    expect(cmt.dudas).toEqual([]);
+    const hoja = aud.hojas[0];
+    expect(hoja.solapes).toEqual([]);
+    expect(hoja.cruces).toEqual([]);
+    expect(hoja.recortes).toEqual([]);
+
+    const enCorte = hoja.textos.filter(t => t.ventana === 3 && t.capa === 'texto');
+    const unidades = enCorte.find(t => t.texto === 'UNIDADES TOTALES: 100')!;
+    const material = enCorte.find(t => t.texto === 'PVC G650 NEGRO · CORTE · 260,25 M EN TOTAL')!;
+    const tanda = enCorte.find(t => t.texto === 'TANDA ×25 · CORTAR 25 VECES')!;
+    expect([unidades, material, tanda].every(Boolean)).toBe(true);
+    for (const t of [unidades, material, tanda]) expect(t.alturaMm).toBeGreaterThanOrEqual(4.5);
+    // Orden de arriba abajo: UNIDADES > material > TANDA, sin apelotonarse.
+    expect(unidades.caja.y0).toBeGreaterThan(material.caja.y1 + 1);
+    expect(material.caja.y0).toBeGreaterThan(tanda.caja.y1 + 1);
+    // Alineación izquierda idéntica en x=0 y sin salirse a la izquierda de DISCO1.
+    expect(Math.abs(unidades.caja.x0 - material.caja.x0)).toBeLessThan(0.5);
+    expect(Math.abs(material.caja.x0 - tanda.caja.x0)).toBeLessThan(0.5);
+    const minXDiscoBot = Math.min(...bot.lineas.filter(l => l.capa === 'DISCO1').flatMap(l => [l.x1, l.x2]));
+    for (const t of bot.textos.filter(x => esCabecera(x.valor))) {
+      expect(t.centrado).toBe(false);
+      expect(t.x).toBeGreaterThanOrEqual(minXDiscoBot - 0.1);
+    }
+    // En CMT sin leyenda, DISCO1 arranca en X = 300 mm sin desplazamiento por los textos.
+    expect(minXDisco).toBeCloseTo(300, 0);
+    // La vista previa web (cortesDelDxf) conserva las tres cabeceras dentro del recuadro CORTE.
+    const textosVista = vistaWeb[0].vista.filter(e => e.tipo === 'texto').map(e => e.pares.find(p => p[0] === 1)?.[1]);
+    expect(textosVista).toEqual(expect.arrayContaining([
+      'UNIDADES TOTALES: 100',
+      'PVC G650 NEGRO · CORTE · 260,25 M EN TOTAL',
+      'TANDA ×25 · CORTAR 25 VECES',
+    ]));
+  });
+
+  it('41 lonas (2 tandas: 4×10 y 1×1): cabeceras ≥ 4,5 mm, TANDA sobre su tanda, sin solapes y DISCO1 en X=300 mm', async () => {
+    const { aud, bot, minXDisco } = await revisarPedido('AR2600041', lona(1040, 55, 41, '0230041'));
+    const hoja = aud.hojas[0];
+    expect(hoja.solapes).toEqual([]);
+    expect(hoja.cruces).toEqual([]);
+    expect(hoja.recortes).toEqual([]);
+    const cabeceras = hoja.textos.filter(t => t.ventana === 3 && t.capa === 'texto' && esCabecera(t.texto));
+    expect(cabeceras).toHaveLength(3);
+    for (const t of cabeceras) expect(t.alturaMm).toBeGreaterThanOrEqual(4.5);
+    const minXDiscoBot = Math.min(...bot.lineas.filter(l => l.capa === 'DISCO1').flatMap(l => [l.x1, l.x2]));
+    const tanda = bot.textos.find(t => t.valor === 'TANDA ×10 · CORTAR 10 VECES')!;
+    expect(tanda.x).toBeCloseTo(minXDiscoBot, 0);
+    expect(minXDisco).toBeCloseTo(300, 0);
+  });
+
+  it('1 de 1270 y 3 de 1040 (AR.26.04615) y dos tandas repetidas distintas: cabeceras ≥ 4,5 mm, TANDA sobre cada tanda y DISCO1 en X=300 mm', async () => {
+    const r4615 = await revisarPedido('AR2604615', lona(1040, 55, 3, '0232270'), lona(1270, 55, 1, '0232269'));
+    for (const hoja of r4615.aud.hojas) {
+      expect(hoja.solapes).toEqual([]);
+      expect(hoja.cruces).toEqual([]);
+      expect(hoja.recortes).toEqual([]);
+      const cab = hoja.textos.filter(t => t.ventana != null && t.caja.y1 < 120 && t.capa === 'texto' && esCabecera(t.texto));
+      expect(cab).toHaveLength(2);
+      for (const t of cab) expect(t.alturaMm).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(r4615.minXDisco).toBeCloseTo(300, 0);
+
+    // Dos tandas repetidas distintas: 8 de 1270 (2 tandas de 4) y 8 de 1040 (2 tandas de 4).
+    const rDos = await revisarPedido('AR2600016', lona(1270, 55, 8, '0232269'), lona(1040, 55, 8, '0232270'));
+    for (const hoja of rDos.aud.hojas) {
+      expect(hoja.solapes).toEqual([]);
+      expect(hoja.cruces).toEqual([]);
+      expect(hoja.recortes).toEqual([]);
+      const cab = hoja.textos.filter(t => t.ventana != null && t.caja.y1 < 120 && t.capa === 'texto' && esCabecera(t.texto));
+      expect(cab).toHaveLength(4);
+      for (const t of cab) expect(t.alturaMm).toBeGreaterThanOrEqual(4.5);
+    }
+    const minXDiscoBot = Math.min(...rDos.bot.lineas.filter(l => l.capa === 'DISCO1').flatMap(l => [l.x1, l.x2]));
+    const tandas = rDos.bot.textos.filter(t => t.valor.startsWith('TANDA ')).sort((a, b) => a.x - b.x);
+    expect(tandas).toHaveLength(2);
+    expect(tandas[0].x).toBeCloseTo(minXDiscoBot, 0);
+    expect(tandas[1].x).toBeCloseTo(minXDiscoBot + 12710, 0);
+    expect(rDos.minXDisco).toBeCloseTo(300, 0);
+  });
+
+  it('1 sola lona (1040×55): cabeceras ≥ 4,5 mm, pegadas encima de lo ocupado (61,6 cm, no 250 cm) y DISCO1 en X=300 mm', async () => {
+    const { cortes, aud, bot, minXDisco } = await revisarPedido('AR2600001', lona(1040, 55, 1, '0230001'));
+    const hoja = aud.hojas[0];
+    expect(hoja.solapes).toEqual([]);
+    expect(hoja.cruces).toEqual([]);
+    expect(hoja.recortes).toEqual([]);
+    const cabeceras = hoja.textos.filter(t => t.ventana === 3 && t.capa === 'texto' && esCabecera(t.texto));
+    expect(cabeceras).toHaveLength(2);
+    for (const t of cabeceras) expect(t.alturaMm).toBeGreaterThanOrEqual(4.5);
+    // En el modelo del corte, la cabecera de material va pegada encima de la tira (616 mm), no en rollo=2500 mm.
+    const matModelo = cortes[0].entidades.textos.find(t => t.valor.startsWith('PVC '))!;
+    expect(matModelo.y).toBeLessThan(1200);
+    // También en el DXF extraído del plano, el material va cerca de la tira (616 mm), no a 2500 mm.
+    const matBot = bot.textos.find(t => t.valor.startsWith('PVC '))!;
+    expect(matBot.y).toBeLessThan(1200);
+    expect(minXDisco).toBeCloseTo(300, 0);
+  });
+
+  it('cotas de alzado y corte ≥ 4 mm impresas, AL CORTE simétricos sin raya de enlace y cero solapes/cruces en todos los casos', async () => {
+    const { leerPlanoTexto } = await import('../flujoDwg/planoDxf.js');
+    const casos: Array<[string, Puerta[]]> = [
+      ['AR2606019', [lona(1040, 55, 100, '0234839')]],
+      ['AR2600041', [lona(1040, 55, 41, '0230041')]],
+      ['AR2604615', [lona(1040, 55, 3, '0232270'), lona(1270, 55, 1, '0232269')]],
+      ['AR2600016', [lona(1270, 55, 8, '0232269'), lona(1040, 55, 8, '0232270')]],
+      ['AR2600001', [lona(1040, 55, 1, '0230001')]],
+    ];
+    for (const [codigo, lonas] of casos) {
+      const { aud, dxfPlano } = await revisarPedido(codigo, ...lonas);
+      const modelo = leerPlanoTexto(dxfPlano).modelo as Array<{ tipo: string; capa: string; deCota?: boolean }>;
+      // Sin rayas sueltas de enlace en capa cotas (como la que salía al expulsar AL CORTE derecho).
+      expect(modelo.filter(p => p.tipo === 'raya' && p.capa === 'cotas' && !p.deCota), codigo).toEqual([]);
+      for (const hoja of aud.hojas) {
+        expect(hoja.solapes, `${codigo} ${hoja.nombre}`).toEqual([]);
+        expect(hoja.cruces, `${codigo} ${hoja.nombre}`).toEqual([]);
+        expect(hoja.recortes, `${codigo} ${hoja.nombre}`).toEqual([]);
+        expect(hoja.encimaCajetin, `${codigo} ${hoja.nombre}`).toEqual([]);
+        const cotas = hoja.textos.filter(t => t.ventana != null && t.capa === 'cotas');
+        expect(cotas.length, `${codigo} ${hoja.nombre}`).toBeGreaterThanOrEqual(4);
+        for (const c of cotas) expect(c.alturaMm, `${codigo} ${hoja.nombre} cota ${c.texto}`).toBeGreaterThanOrEqual(4);
+        const alCorte = hoja.textos.filter(t => t.ventana != null && t.texto === 'AL CORTE').sort((a, b) => a.caja.x0 - b.caja.x0);
+        expect(alCorte, `${codigo} ${hoja.nombre}`).toHaveLength(2);
+        expect(alCorte[0].alturaMm, `${codigo} AL CORTE izq`).toBeGreaterThanOrEqual(2);
+        expect(Math.abs(alCorte[0].alturaMm - alCorte[1].alturaMm), `${codigo} altura AL CORTE`).toBeLessThan(0.05);
+        expect(Math.abs(alCorte[0].caja.y0 - alCorte[1].caja.y0), `${codigo} y0 AL CORTE`).toBeLessThan(0.5);
+        expect(Math.abs(alCorte[0].caja.y1 - alCorte[1].caja.y1), `${codigo} y1 AL CORTE`).toBeLessThan(0.5);
+      }
+    }
   });
 });

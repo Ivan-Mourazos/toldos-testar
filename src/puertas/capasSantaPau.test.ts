@@ -42,7 +42,7 @@ describe('Santa Pau: entidades de confección del 4815 de Iván',()=>{
   const panos=c.resultados[0].piezas.filter(p=>p.clase==='pano');
   expect(panos[0].marcas.filter(m=>m[0]===m[2]&&Math.abs(m[3]-m[1])===1)).toHaveLength(1);
   expect(panos[1].marcas.filter(m=>m[0]===m[2]&&Math.abs(m[3]-m[1])===1)).toHaveLength(2);
-  expect(c.archivo!.entidades.circulos.filter(a=>a.capa==='ROTULADOR'&&a.r===7.3)).toHaveLength(2);
+  for (const opcion of ['principal', 'con-restos']) expect(c.cortes.filter(x=>x.opcion===opcion).flatMap(x=>x.entidades.circulos).filter(a=>a.capa==='ROTULADOR'&&a.r===7.3)).toHaveLength(2);
  });
  it('5363 revisado: inferiores137,5, tubo121, flecha superior en la E.T. y las dos cotas nuevas del cristal',()=>{
   const p=pedidosSantaPau()[1].elementos[0].input,r=calcularPuerta(p),g=geometriaAlzado(p,r);

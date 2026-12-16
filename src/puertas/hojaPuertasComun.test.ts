@@ -15,7 +15,7 @@ describe('la misma hoja y el mismo corte para todas las puertas', () => {
       const r = calcularPuerta(crear());
       expect(r.alternativasSaco?.partido, crear.name).toHaveLength(2);
       const corte = generarCortePuertas(pedidoDe('AR2600001', crear()), { ofStockSacos: '0230811' });
-      const titulos = corte.cortes.flatMap(c => c.entidades.textos).map(t => t.valor);
+      const titulos = corte.cortes.filter(c => c.opcion !== 'con-restos').flatMap(c => c.entidades.textos).map(t => t.valor);
       expect(titulos.some(t => t.endsWith(' · SACO ENTERO')), crear.name).toBe(true);
       expect(titulos.some(t => t.endsWith(' · SACO EN DOS')), crear.name).toBe(true);
       expect(titulos.some(t => t.includes('ALTERNATIVA')), crear.name).toBe(false);
@@ -24,7 +24,7 @@ describe('la misma hoja y el mismo corte para todas las puertas', () => {
 
   it('las piezas del corte no llevan REVÉS: lo dice el título «CORTAR POR EL REVÉS»', () => {
     for (const crear of [puerta4638, apilable, autorreparable]) {
-      const textos = generarCortePuertas(pedidoDe('AR2600001', crear())).cortes.flatMap(c => c.entidades.textos);
+      const textos = generarCortePuertas(pedidoDe('AR2600001', crear())).cortes.filter(c => c.opcion !== 'con-restos').flatMap(c => c.entidades.textos);
       expect(textos.filter(t => t.valor === 'REVÉS'), crear.name).toEqual([]);
       expect(textos.filter(t => t.valor === 'CORTAR POR EL REVÉS'), crear.name).toHaveLength(1);
     }

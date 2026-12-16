@@ -20,7 +20,7 @@ describe('Varios ventanales continuos del corte manual', () => {
       'Entrada entre ventanales 1 · delantera','Entrada entre ventanales 1 · trasera',
     ]);
     expect(et).toHaveLength(5);
-    const mini = generarCortePuertas(pedidoDe('AR2605065',p)).cortes.flatMap(c => c.entidades.textos).filter(t => t.capa === 'ROTULADOR' && /^[a-z]\d+$/.test(t.valor));
+    const mini = generarCortePuertas(pedidoDe('AR2605065',p)).cortes.filter(c => c.opcion !== 'con-restos').flatMap(c => c.entidades.textos).filter(t => t.capa === 'ROTULADOR' && /^[a-z]\d+$/.test(t.valor));
     for (let n=1;n<=8;n++) expect(mini.filter(t => t.valor === `a${n}`)).toHaveLength(2);
     // Iván, 22/10/2026: en la E.T. del medio los mininúmeros van solo en una; la de detrás no los lleva.
     const entre = calcularPuerta(p).piezas.filter(x => /entre ventanales/.test(x.nombre));

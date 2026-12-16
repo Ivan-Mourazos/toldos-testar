@@ -3,16 +3,37 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { anchoArial } from '../../domain/corteLona/texto.js';
 import { generarCortePuertas } from '../../puertas/corte.ts';
+import { pedido6017 } from '../../puertas/__fixtures__/pedido6017.ts';
+import { escribirPlanoPuertas } from '../../puertas/plano.ts';
+import { cortesDelDxf } from '../../cadPaginas/cortesDxf.ts';
+import { colorAci, legible } from '../../cmt/colorAci.ts';
 import { puertaPlanoReal } from '../../puertas/__fixtures__/planosReales.ts';
 import { araujo5365 } from '../../puertas/__fixtures__/araujo.ts';
 import { pedidoDe } from '../../puertas/__fixtures__/ejemplos.ts';
 import type { CortePuertas } from '../../puertas/tipos.ts';
 import {
+  CortesPlanoPuertas,
   anchoOcupadoCorte,
   DibujoCortePuertas,
   geometriaCorteAjustado,
   textoCabeceraCorte,
 } from './VistaCortePuertas';
+
+it('el corte del plano avisa de las alternativas y conserva el color de los rótulos en claro y oscuro', () => {
+  const pedido = pedido6017(), calculado = generarCortePuertas(pedido);
+  const cabecera = { cliente: 'PORTANOVA', tecnico: '', revisor: '', fecha: '2026-12-15' };
+  const cortesPlano = cortesDelDxf(escribirPlanoPuertas({ pedido, calculado, cabecera }));
+  const html = renderToStaticMarkup(<CortesPlanoPuertas datos={{ ...calculado, cortesPlano }} enCm={false} />);
+  expect(html).toContain('Cortar solo una de las dos opciones');
+  expect(html).toContain('Opción 2 · Con restos');
+  // Sin «ahorra» ni el resto que hace falta (Iván, 16/12/2026).
+  expect(html).not.toContain('AHORRA');
+  expect(html).not.toContain('NECESITA UN RESTO');
+  for (const aviso of ['OPCIÓN 1', 'OPCIÓN 2', 'CORTAR SOLO UNA']) {
+    const texto = html.split('<text ').find(t => t.split('</text>')[0].includes(aviso));
+    for (const tema of ['claro', 'oscuro'] as const) expect(texto).toContain('--cmt-' + tema + ':' + legible(colorAci(23)!, tema));
+  }
+});
 
 describe('VistaCortePuertas · ancho ocupado y dibujo ajustado', () => {
   it('calcula el ancho real ocupado en mm considerando piezas normales y giradas', () => {

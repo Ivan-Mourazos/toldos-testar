@@ -3,7 +3,7 @@ import { CheckCircle2, ChevronLeft, ChevronRight, Maximize2, RefreshCw, Scissors
 import { CORTE_NO_REGENERADO } from '../../toldosEditable.js';
 import type { RespuestaCadPaginasCliente } from '../components/CadPaginas';
 import { CabeceraDocumento } from '../components/DocumentosPedido';
-import { CortesDelPlano } from '../components/CortesDelPlano';
+import { CortesConOpciones } from './VistaCortePuertas';
 import { PdfPreviewToolbar, type PdfZoom } from '../components/PdfPreviewToolbar';
 import '../coordina/cad-paginas.css';
 
@@ -379,7 +379,7 @@ export function CadPaginasPuertas({
           <p className="corte-aviso" role="status">El plano no tiene recuadro CORTE: este es el corte que calcula la web.</p>
           {fallback}
         </>
-        : <CortesDelPlano cortes={datosActivos.cortes ?? []} atenuado={desactualizado} />)}
+        : <CortesConOpciones cortes={datosActivos.cortes ?? []} atenuado={desactualizado} />)}
     </dialog>
   );
 }

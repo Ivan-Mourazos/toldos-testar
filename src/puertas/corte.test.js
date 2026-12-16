@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { corteHistorico } from './__fixtures__/corteHistorico.ts';
 import express from 'express';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs/promises';
@@ -17,17 +19,24 @@ describe('Corte de puertas', () => {
     Object.assign(p.elementos[0].input, { frente: 474, alto: 430, of: '0232504', color: 'GRIS 7038' });
     p.elementos[0].input.enrollable = { T: 239, D: 60, margen: 11, empates: [], sacoPartido: true };
     p.elementos[0].input.entradas = [60, 131, 191, 241].map(altura => ({ altura, diametro: 30, largo: 474, alto: 8, huecos: [] }));
-    const conStock = generarCortePuertas(p, { ofStockSacos: '0230811' }).cortes;
-    const lona = conStock.find(c => c.material === 'LAC900 GRIS 7038');
-    // Antes, A2 en el rollo con cuatro sacos encima (9,48 m); ahora A2 a restos y el rollo, solo con A1 (4,74 m).
+    p.orderCode = 'AR2604725';
+    const calculado = generarCortePuertas(p, { ofStockSacos: '0230811' });
+    const conStock = calculado.cortes;
+    expect(conStock[0].largo).toBe(9480);
+    expect(conStock[0].colocadas.some(t => t.aparte)).toBe(false);
+    // Misma huella histórica de la puerta que comprueba sacos-regresion, al aislar el corte con restos.
+    expect(createHash('sha256').update(corteHistorico(calculado).archivo.dxf, 'latin1').digest('hex'))
+      .toBe('3631fc478e94e06b83a2f0997a6c0a11c9f951e1689092e41746f73a11552494');
+    const lona = conStock.find(c => c.opcion === 'con-restos' && c.material === 'LAC900 GRIS 7038');
+    // Opción 1 con A2 en el rollo (9,48 m). Opción 2 con A2 de restos y solo A1 en el rollo (4,74 m).
     expect(lona.largo).toBe(4740);
     expect(lona.colocadas.filter(k => k.pieza.nombre === 'Saco de stock')).toHaveLength(0);
     const aparte = lona.colocadas.filter(k => k.aparte);
     expect(aparte.map(k => k.pieza.nombre)).toEqual(['Paño inferior']);
     expect(aparte.every(k => k.x >= lona.largo + 1500)).toBe(true);
     // Ni en el transparente ni en el saco, y sin OF de stock no hay sacos.
-    expect(conStock.flatMap(c => c.colocadas).some(k => k.pieza.nombre === 'Saco de stock')).toBe(false);
-    expect(lona.largo).toBe(generarCortePuertas(p).cortes.find(c => c.material === 'LAC900 GRIS 7038').largo);
+    expect(conStock.filter(c => c.opcion !== 'principal' || !c.material.includes('GRIS')).flatMap(c => c.colocadas).some(k => k.pieza.nombre === 'Saco de stock')).toBe(false);
+    expect(lona.largo).toBe(generarCortePuertas(p).cortes.find(c => c.opcion === 'con-restos' && c.material === 'LAC900 GRIS 7038').largo);
   });
   it('aprovecha el rollo como el corte a mano: AR2604638 gasta 172 cm de lona (paños con el frente a lo largo)', () => {
     const p = pedido();
@@ -40,7 +49,7 @@ describe('Corte de puertas', () => {
     Object.assign(p.elementos[0].input, { frente: 212, alto: 360, cantidad: 3 });
     p.elementos[0].input.enrollable = { T: 169, D: 60, margen: 6, empates: [] };
     p.elementos[0].input.entradas = [60, 131, 191].map(altura => ({ altura, diametro: 30, largo: 212, alto: 8, huecos: [] }));
-    const lona = generarCortePuertas(p).cortes.find(c => c.material === 'LAC900 AZUL 5002');
+    const lona = generarCortePuertas(p).cortes.find(c => c.opcion === 'con-restos' && c.material === 'LAC900 AZUL 5002');
     expect(lona.colocadas.filter(k => k.pieza.clase === 'pano').every(k => !k.girada)).toBe(true);
     expect(lona.colocadas.filter(k => k.aparte && k.pieza.clase === 'entrada')).toHaveLength(9);
     expect(lona.largo).toBe(6500);
@@ -111,7 +120,7 @@ describe('Corte de puertas', () => {
     Object.assign(p.elementos[0].input, { frente: 366, alto: 410, of: '0233291', color: 'AZUL 5010' });
     p.elementos[0].input.enrollable = { T: 229, D: 60, margen: 8, empates: [] };
     p.elementos[0].input.entradas = [50, 121, 181, 231].map(altura => ({ altura, diametro: 30, largo: 366, alto: 8, huecos: [] }));
-    const lona = generarCortePuertas(p, { ofStockSacos: '0230811' }).cortes.find(c => c.material === 'LAC900 AZUL 5010');
+    const lona = generarCortePuertas(p, { ofStockSacos: '0230811' }).cortes.find(c => c.opcion === 'con-restos' && c.material === 'LAC900 AZUL 5010');
     // Antes 7,32 m con seis trozos de saco encima de A2.
     expect(lona.largo).toBe(3660);
     expect(lona.colocadas.filter(k => k.pieza.id.startsWith('stock-'))).toHaveLength(0);
@@ -178,5 +187,18 @@ describe('POST /api/puertas/corte/vista-previa', () => {
   });
   it.each([{}, {elementos:'mal'}, { ...pedido(), elementos: [{id:'x',input:{modelo:'otro'}}] }, { ...pedido(), elementos:Array(51).fill(pedido().elementos[0]) }])('rechaza estructuras inválidas sin calcular (%j)', async body=>{
     expect((await post(body)).status).toBe(400);
+  });
+});
+
+// Iván, 16/12/2026: en el taller ya no quieren nunca la raya del borde del rollo, tampoco en sacos y cristales.
+describe('Ningún corte lleva raya sobre el orillo', () => {
+  const sobreOrillo = c => c.entidades.lineas.filter(l => ['DISCO1', 'DISCO2', 'CUTTER'].includes(l.capa)
+    && Math.abs(l.y1 - l.y2) < .01 && (Math.abs(l.y1) < .01 || Math.abs(l.y1 - c.anchoRollo) < .01) && Math.max(l.x1, l.x2) <= c.largo + .01);
+  it.each([['sin sacos de stock', {}], ['con sacos de stock', { ofStockSacos: '0230811' }]])('AR2604638 %s: lona, sacos y cristal', (_, opciones) => {
+    const p = pedido();
+    p.elementos[0].input.enrollable.sacoPartido = true;
+    const { cortes } = generarCortePuertas(p, opciones);
+    for (const clase of ['pano', 'saco', 'cristal']) expect(cortes.some(c => c.colocadas.some(t => t.pieza.clase === clase)), clase).toBe(true);
+    for (const c of cortes) expect(sobreOrillo(c), `${c.material} · ${c.opcion}`).toEqual([]);
   });
 });

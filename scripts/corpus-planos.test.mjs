@@ -6,6 +6,7 @@ import referencia from '../src/domain/corteLona/fixtures/pt-main-e74ba8f.json' w
 import { corteDelPlano, entidadesBot } from '../src/flujoDwg/corteDwg.js';
 import { segmentos } from '../src/domain/corteLona/rotulosImpresion.js';
 import { cajaPrimitiva, leerPlanoTexto, presentacionesDxf } from '../src/flujoDwg/planoDxf.js';
+import { corteHistorico } from '../src/puertas/__fixtures__/corteHistorico.ts';
 import cotasMain from '../src/puertas/fixtures-cotas-impresion.json' with { type: 'json' };
 import crucesMain from '../src/puertas/fixtures-cruces-portanova.json' with { type: 'json' };
 import referenciaPortanova from '../src/puertas/fixtures-portanova-minima.json' with { type: 'json' };
@@ -15,9 +16,16 @@ import { generarMuestras } from './lib/muestras-planos.mjs';
 const hash = x => createHash('sha256').update(typeof x === 'string' ? x : JSON.stringify(x)).digest('hex');
 const sinHandle = p => Object.fromEntries(Object.entries(p).filter(([k]) => k !== 'handle'));
 
+// Las huellas anteriores a la doble opción corresponden al corte con restos.
+const anterioresPuertas = new Map();
+const paraHuella = dxf => anterioresPuertas.get(dxf) ?? dxf;
 let corpus;
 beforeAll(async () => {
-  corpus = await generarMuestras();
+  corpus = await generarMuestras({ referenciaPuertas(calculado, dxf, plano) {
+    const anterior = corteHistorico(calculado);
+    anterioresPuertas.set(dxf, plano(anterior));
+    return anterior;
+  } });
   expect(corpus.excluidas.filter(e => e.ejemplo), 'Todas las muestras deben generarse').toEqual([]);
 }, 120000);
 
@@ -44,10 +52,12 @@ describe('Impresión de puertas', () => {
       expect(h.recortes, h.nombre).toEqual([]);
       expect(h.encimaCajetin, h.nombre).toEqual([]);
     }
-    const ps = leerPlanoTexto(m.dxf).modelo.map(sinHandle);
-    const ts = leerPlanoTexto(m.dxf).modelo.filter(p => p.tipo === 'texto' && !p.deCota);
+    const anterior = paraHuella(m.dxf);
+    const ps = leerPlanoTexto(anterior).modelo.map(sinHandle);
+    const ts = leerPlanoTexto(anterior).modelo.filter(p => p.tipo === 'texto' && !p.deCota);
     expect(hash(ts.map(({ capa, valor }) => ({ capa, valor })))).toBe(p.ordenTextos);
-    const visibles = new Set(a.hojas.flatMap(h => h.textos.filter(t => t.ventana).map(t => t.handle)));
+    const referenciaVisible = anterior === m.dxf ? a : auditarDxf(anterior, { capasTextosExcluidas: ['ROTULADOR'] });
+    const visibles = new Set(referenciaVisible.hojas.flatMap(h => h.textos.filter(t => t.ventana).map(t => t.handle)));
     for (const i of p.textosEnHoja) expect(visibles.has(ts[i].handle), ts[i].valor).toBe(true);
     expect(hash(ps.filter(p => !p.deCota && !['texto', 'cota'].includes(p.tipo) && p.capa !== 'cotas'))).toBe(p.geometria);
     expect(hash(ps.filter(p => p.tipo === 'texto' && !p.deCota && p.capa !== 'texto'))).toBe(p.textosFijos);
@@ -64,12 +74,21 @@ describe('Impresión de puertas', () => {
       expect(hash(c), `cota ${i}: ${c.valor ?? c.medida}`).toBe(f.cotas[i]);
       expect(hash(bloques[i]), `líneas y número de cota ${i}`).toBe(f.bloques[i]);
     } });
-    if (/Santa Pau/.test(p.familia) || /Araujo/.test(p.familia) && p.ejemplo !== 'AR2506255') expect(hash(m.dxf)).toBe(p.dxf);
+    if (/Santa Pau/.test(p.familia) || /Araujo/.test(p.familia) && p.ejemplo !== 'AR2506255') expect(hash(anterior)).toBe(p.dxf);
   }, 30000);
   it('System Dock: una presentación por cada una de sus dos lonas, con el corte compartido completo', () => {
     const m = corpus.muestras.find(m => m.familia === 'Puertas / System Dock');
     const a = auditarDxf(m.dxf, { capasTextosExcluidas: ['ROTULADOR'] });
     expect(a.hojas).toHaveLength(2);
+  });
+  it('en cada hoja de puertas con restos se leen las dos opciones del mismo corte', () => {
+    expect(anterioresPuertas.size).toBeGreaterThan(0);
+    for (const dxf of anterioresPuertas.keys()) {
+      for (const hoja of presentacionesDxf(dxf)) {
+        const titulos = hoja.primitivas.filter(p => p.tipo === 'texto' && p.color === 23).map(p => p.valor);
+        expect(titulos).toEqual(expect.arrayContaining(['OPCIÓN 1 · TODO EN EL ROLLO', 'OPCIÓN 2 · CON RESTOS', 'CORTAR SOLO UNA DE LAS DOS OPCIONES']));
+      }
+    }
   });
   it('conserva todos los cortes y archivos del bot', () => {
     for (const k of ['integridadToldos', 'integridadPuertas', 'integridadRemolques']) expect(corpus[k], k).toEqual(referencia[k]);
@@ -82,8 +101,9 @@ describe('Portanova en la hoja A4', () => {
     const dxf = corpus.muestras.find(m => m.familia === r.familia && m.ejemplo === r.ejemplo).dxf;
     const corte = corteDelPlano(dxf);
     expect(corte.error).toBeNull();
-    expect(corte.huella).toBe(r.extraccion.huella);
-    expect(hash(entidadesBot(corte.entidades))).toBe(r.extraccion.bot);
+    const anterior = corteDelPlano(paraHuella(dxf));
+    expect(anterior.huella).toBe(r.extraccion.huella);
+    expect(hash(entidadesBot(anterior.entidades))).toBe(r.extraccion.bot);
 
     const plano = leerPlanoTexto(dxf), presentaciones = presentacionesDxf(dxf, plano);
     const auditadas = auditarDxf(dxf, { plano, presentaciones, capasTextosExcluidas: ['ROTULADOR'] }).hojas;
@@ -121,7 +141,7 @@ describe('Portanova en la hoja A4', () => {
   it('conserva los 42 DXF de las familias aprobadas', () => {
     for (const p of referenciaPortanova.protegidos) {
       const m = corpus.muestras.find(m => m.familia === p.familia && m.ejemplo === p.ejemplo);
-      expect(createHash('sha256').update(m.dxf).digest('hex'), `${p.familia} ${p.ejemplo}`).toBe(p.sha);
+      expect(createHash('sha256').update(paraHuella(m.dxf)).digest('hex'), `${p.familia} ${p.ejemplo}`).toBe(p.sha);
     }
   });
   it('AR2605220: separa la nota del saco de su cota sin reducir la letra', () => {

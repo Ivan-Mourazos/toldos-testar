@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { calcularPuerta, yEnTramo } from './calcular.ts';
+import { corteHistorico } from './__fixtures__/corteHistorico.ts';
 import { generarCortePuertas } from './corte.ts';
 import { geometriaAlzado } from './alzado.ts';
 import { dibujarAlzadoEnrollable } from './planoEnrollable.ts';
@@ -106,7 +107,8 @@ describe('Portanova conserva el bot de main 1734a4d y fija el plano de corte ent
   it.each(Object.entries(huellas))('%s · huellas SHA-256 del plano y del bot', (codigo, esperado) => {
     const pedido = pedidoDe(codigo, puertaPlanoReal(codigo));
     const sha = (s: string) => createHash('sha256').update(s).digest('hex');
-    expect(sha(escribirPlanoPuertas({ pedido, cabecera: { cliente: 'PORTANOVA', tecnico: 'IVÁN', revisor: '', fecha: '10/11/2026' } }))).toBe(esperado.plano);
-    expect(sha(generarCortePuertas(pedido).archivo!.dxf)).toBe(esperado.bot);
+    const calculado = corteHistorico(generarCortePuertas(pedido));
+    expect(sha(escribirPlanoPuertas({ pedido, calculado, cabecera: { cliente: 'PORTANOVA', tecnico: 'IVÁN', revisor: '', fecha: '10/11/2026' } }))).toBe(esperado.plano);
+    expect(sha(calculado.archivo!.dxf)).toBe(esperado.bot);
   });
 });

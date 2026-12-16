@@ -512,9 +512,12 @@ describe('Faldones de fachada', () => {
     const [normal, faldon] = salida.cortes.conSacos;
     expect(faldon.codigoTela).toBe(normal.codigoTela);
     expect(faldon).toMatchObject({ colocadas: [], largo: 7400 });
-    expect(faldon.dibujo.lineas.filter(l => l.capa === 'DISCO1')).toHaveLength(8);
+    // Dos faldones de cuatro lados, sin el de abajo, que va en el orillo (Iván, 16/12/2026).
+    expect(faldon.dibujo.lineas.filter(l => l.capa === 'DISCO1')).toHaveLength(6);
     const archivo = archivoCorte(salida.cortes, order.orderCode);
-    expect(archivo.dibujo.lineas.filter(l => l.capa === 'DISCO1' && l.x2 - l.x1 === 3450)).toHaveLength(2);
+    // Todas las rayas del faldón siguen en el DXF del pedido (antes se contaban las dos de abajo, que ya no van).
+    const largos = (ls) => ls.filter(l => l.capa === 'DISCO1').map(l => Math.round(Math.hypot(l.x2 - l.x1, l.y2 - l.y1)));
+    expect(largos(archivo.dibujo.lineas)).toEqual(expect.arrayContaining(largos(faldon.dibujo.lineas)));
   });
 
   it('marca el faldón acrílico y separa el cristal sin colocación de rollo ni sacos', () => {

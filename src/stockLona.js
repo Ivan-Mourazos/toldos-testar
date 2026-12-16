@@ -210,7 +210,7 @@ function opcionesLonaCorte(nombre, anchoRollo) {
  * con el mismo nombre; si no, las de su grupo de lonas (Iván, 26/11/2026). */
 function rollosPuertas({ cortes }, ofsEntrega) {
   const seleccionadas = ofsEntrega && new Set(ofsEntrega);
-  return cortes.flatMap(({ material, opcion, anchoRollo, largo, largoRestos, colocadas }) => {
+  return cortes.flatMap(({ material, opcion, anchoRollo, largo, largoConsumo, largoRestos, colocadas }) => {
     if (opcion !== 'principal') return [];
     const ofs = colocadas.filter(t => t.pieza.clase !== 'cristal').map(t => normalizeOf(t.pieza.of))
       .filter(of => of && (!seleccionadas || seleccionadas.has(of)));
@@ -223,7 +223,8 @@ function rollosPuertas({ cortes }, ofsEntrega) {
     const opciones = coincide && CODIGO_RPS.test(catalogada.code)
       ? [{ codigo: catalogada.code, nombre: material }]
       : opcionesLonaCorte(nombre, anchoRollo);
-    return [{ ofs: [...new Set(ofs)], material, ml: metrosDelCorte({ largo, largoRestos }), opciones }];
+    // System Dock dibuja cada tanda una vez: se gasta `largoConsumo` (todas las veces que se corta).
+    return [{ ofs: [...new Set(ofs)], material, ml: metrosDelCorte({ largo, largoMaterial: largoConsumo, largoRestos }), opciones }];
   });
 }
 

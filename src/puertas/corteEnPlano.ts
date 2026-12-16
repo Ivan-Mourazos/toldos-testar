@@ -103,6 +103,22 @@ function tramosEnPieza([x1, y1, x2, y2]: number[], contorno: number[][]): number
   return tramos;
 }
 
+const CAPAS_CORTE = ['DISCO1', 'DISCO2', 'CUTTER'];
+const capaDeCorte = (lineas: EntidadesPuertas['lineas']) => lineas.find(l => CAPAS_CORTE.includes(l.capa))?.capa ?? 'DISCO1';
+
+/** Los lados rectos del contorno que caen en el orillo del rollo, sin las esquinas redondeadas, en mm del rollo. */
+function tramosEnOrillo(c: CortePuertas, t: Colocada, contorno: number[][]): number[][] {
+  const r = (t.pieza.radio ?? 0) * 10, tramos: number[][] = [];
+  contorno.forEach((a, i) => {
+    const b = contorno[(i + 1) % contorno.length];
+    const borde = [0, c.anchoRollo].find(y => Math.abs(a[1] - y) < .01 && Math.abs(b[1] - y) < .01);
+    if (borde === undefined) return;
+    const [x0, x1] = [Math.min(a[0], b[0]) + r, Math.max(a[0], b[0]) - r];
+    if (x1 - x0 > .01) tramos.push([x0, borde, x1, borde]);
+  });
+  return tramos;
+}
+
 /** Los textos del bot que no son de ninguna pieza (el título «MATERIAL · CORTE», REVÉS…), en el orden del bot. */
 export function textosFuera(c: CortePuertas): EntidadesPuertas['textos'] {
   return c.entidades.textos.filter(a => !c.colocadas.some(t => {
@@ -114,8 +130,10 @@ export function textosFuera(c: CortePuertas): EntidadesPuertas['textos'] {
 /**
  * Lo del bot dentro de una pieza colocada, en cm y en el sistema de la pieza: sin girar, con su esquina de abajo a la
  * izquierda en el origen. Las líneas que la cruzan (cortes compartidos con sus vecinas) se recortan a su caja.
+ * `cerrarOrillo`: para las muestras del plano, que no van contra el borde del rollo. El lado que en el rollo apoyaba en
+ * el orillo no lleva raya en el bot (Iván, 16/12/2026), pero suelta la pieza tiene que salir cerrada.
  */
-export function entidadesDePieza(c: CortePuertas, t: Colocada): EntidadesPuertas {
+export function entidadesDePieza(c: CortePuertas, t: Colocada, { cerrarOrillo = false } = {}): EntidadesPuertas {
   const p = t.pieza, [w, h] = t.girada ? [p.alto, p.ancho] : [p.ancho, p.alto];
   const caja = { x0: t.x, y0: t.y, x1: t.x + w * 10, y1: t.y + h * 10 };
   const dentro = (x: number, y: number) => x >= caja.x0 - .01 && x <= caja.x1 + .01 && y >= caja.y0 - .01 && y <= caja.y1 + .01;
@@ -136,6 +154,10 @@ export function entidadesDePieza(c: CortePuertas, t: Colocada): EntidadesPuertas
       const [p1, p2] = [local(s[0], s[1]), local(s[2], s[3])];
       salida.lineas.push({ ...a, x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1] });
     }
+  }
+  if (cerrarOrillo) for (const tramo of tramosEnOrillo(c, t, contorno)) {
+    const [p1, p2] = [local(tramo[0], tramo[1]), local(tramo[2], tramo[3])];
+    salida.lineas.push({ capa: capaDeCorte(salida.lineas), x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1] });
   }
   for (const a of c.entidades.arcos) {
     if (!dentro(a.x, a.y)) continue;

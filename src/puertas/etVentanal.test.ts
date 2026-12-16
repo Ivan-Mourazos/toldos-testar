@@ -43,10 +43,12 @@ describe('E.T. enteras de restos en el mismo corte', () => {
     const b = { ...a, frente: 322, cantidad: 2, of: '0234165', entradas: a.entradas.map(e => ({ ...e, largo: 322 })) };
     const c = { ...a, alto: 360, cantidad: 2, of: '0234166', enrollable: { ...a.enrollable, T: 169 } };
     const pedido = pedidoDe('AR2605639', a, b, c);
-    const lona = generarCortePuertas(pedido, stock).cortes[0];
+    const { cortes } = generarCortePuertas(pedido, stock);
+    const lona = cortes[0];
+    expect(cortes.some(c => c.opcion === 'con-restos')).toBe(false);
     // 18,92 ML a mano. Los dos A2 de 125,75 de la puerta C, juntos, pasan de medio rollo: van uno encima de otro en la
     // lona y no sueltos a restos (Iván, 02/12/2026).
-    expect(lona.largo).toBeLessThanOrEqual(18920);
+    expect(lona.largo).toBe(18920);
     expect(lona.colocadas.filter(t => t.pieza.clase === 'entrada')).toHaveLength(15);
     expect(lona.colocadas.filter(t => t.aparte)).toHaveLength(0);
     expect(lona.colocadas.filter(t => t.pieza.clase === 'pano')).toHaveLength(10);
@@ -63,11 +65,11 @@ describe('E.T. enteras de restos en el mismo corte', () => {
   it('5639 conserva todas las piezas y sus bordes, con el consumo acotado al rollo principal', () => {
     const pedido = pedidoDe('AR2605639', puerta5639([60,131,191]));
     const {cortes, archivo, resultados} = generarCortePuertas(pedido, stock);
-    const lona = cortes[0], aparte = lona.colocadas.filter(t => t.x >= lona.largo + 1500);
+    const lona = cortes.find(c => c.opcion === 'con-restos')!, aparte = lona.colocadas.filter(t => t.x >= lona.largo + 1500);
     expect(lona.largo).toBe(3120);
     expect(aparte).toHaveLength(3);
     expect(aparte.every(t => t.pieza.clase === 'entrada')).toBe(true);
-    // Lo que mide el bloque de restos: el stock lo suma al rollo (si no hay resto, sale del rollo).
+    // Lo que mide el bloque de restos: lo necesita la segunda opción.
     expect(lona.largoRestos).toBe(Math.max(...aparte.map(t => t.x + 10 * (t.girada ? t.pieza.alto : t.pieza.ancho))) - lona.largo - 1500);
     const ids = cortes.filter(c => c.opcion === 'principal').flatMap(c => c.colocadas.filter(t=>!t.pieza.id.startsWith('stock-')).map(t=>t.pieza.id)).sort();
     expect(ids).toEqual(resultados.flatMap(r=>r.piezas.flatMap(p=>Array(p.cantidad).fill(p.id))).sort());
@@ -112,7 +114,7 @@ describe('E.T. enteras de restos en el mismo corte', () => {
     const p = puerta5639([60, 131, 191]);
     p.alto = 337;
     p.enrollable.T = 146;
-    const c = generarCortePuertas(pedidoDe('AR2605639', p), stock).cortes[0];
+    const c = generarCortePuertas(pedidoDe('AR2605639', p), stock).cortes.find(t => t.opcion === 'con-restos')!;
     expect(c.largo).toBe(3120);
     expect(c.colocadas.filter(t => t.pieza.clase === 'entrada' && !t.aparte)).toHaveLength(1);
     expect(c.colocadas.filter(t => t.aparte)).toHaveLength(2);
@@ -120,7 +122,7 @@ describe('E.T. enteras de restos en el mismo corte', () => {
   it.each([[49, 3], [50, 0]])('tres E.T. de %i cm frente a medio rollo de 150 cm', (alto, apartes) => {
     const p = puerta5639([60, 131, 191]);
     p.enrollable.anchoEt = alto;
-    const c = generarCortePuertas(pedidoDe('AR2605639', p), stock).cortes[0];
+    const c = generarCortePuertas(pedidoDe('AR2605639', p), stock).cortes.find(t => t.opcion === (apartes ? 'con-restos' : 'principal'))!;
     expect(c.colocadas.filter(t => t.aparte)).toHaveLength(apartes);
   });
   it('mantiene en el rollo las tiras numerosas y completa huecos con stock', () => {

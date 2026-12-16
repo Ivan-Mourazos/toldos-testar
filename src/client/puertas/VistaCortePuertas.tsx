@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { colorAci, legible } from '../../cmt/colorAci.ts';
+import { AVISO_OPCIONES, COLOR_OPCIONES, esAvisoOpcion, tieneOpciones } from '../../puertas/opcionesRestos.ts';
 import { RefreshCw } from 'lucide-react';
 import type { CortePuertas, EntidadesPuertas, PedidoPuertas, VistaPuertas } from '../../puertas/tipos.ts';
 import { anchoArial } from '../../domain/corteLona/texto.js';
@@ -9,6 +11,9 @@ import '../coordina/corte-lona.css';
 import { numeroPuerta, textoMedidasMm } from './medidasPuertas';
 import { CortesDelPlano, type CorteDelPlanoCliente } from '../components/CortesDelPlano';
 
+const colorOpcion = colorAci(COLOR_OPCIONES)!;
+const tintaOpcion = { fill: `light-dark(${legible(colorOpcion, 'claro')}, ${legible(colorOpcion, 'oscuro')})` };
+
 function TrazosCorte({ entidades, factorMm = 1 }: { entidades: EntidadesPuertas; factorMm?: number }) {
   return <>
     {entidades.lineas.map((l,i)=><line key={i} x1={l.x1} y1={-l.y1} x2={l.x2} y2={-l.y2} data-capa={l.capa} className={l.capa==='ROTULADOR'?'corte-marca':l.capa==='CUTTER'?'puerta-cutter':'corte-linea'} vectorEffect="non-scaling-stroke"/>)}
@@ -18,7 +23,7 @@ function TrazosCorte({ entidades, factorMm = 1 }: { entidades: EntidadesPuertas;
       const x1=a.x+a.r*Math.cos(rad(a.hasta)),y1=-a.y-a.r*Math.sin(rad(a.hasta));
       return <path key={i} d={`M ${x0} ${y0} A ${a.r} ${a.r} 0 0 0 ${x1} ${y1}`} data-capa={a.capa} className={a.capa==='CUTTER'?'puerta-cutter':'corte-linea'} vectorEffect="non-scaling-stroke"/>;
     })}
-    {entidades.textos.map((t,i)=><text key={i} data-capa={t.capa} x={t.x} y={-t.y} fontSize={t.h} className={t.capa==='ROTULADOR'?'puerta-texto-rotulador':undefined} textAnchor={t.centrado?'middle':'start'} dominantBaseline={t.centrado?'central':'auto'} transform={t.giro?`rotate(${-t.giro} ${t.x} ${-t.y})`:undefined}>{textoMedidasMm(t.valor)}<title>{t.capa} · {textoMedidasMm(t.valor)} · {(t.h * factorMm).toLocaleString('es-ES')} mm</title></text>)}
+    {entidades.textos.map((t,i)=><text key={i} style={t.color === COLOR_OPCIONES ? tintaOpcion : undefined} data-capa={t.capa} x={t.x} y={-t.y} fontSize={t.h} className={t.capa==='ROTULADOR'?'puerta-texto-rotulador':undefined} textAnchor={t.centrado?'middle':'start'} dominantBaseline={t.centrado?'central':'auto'} transform={t.giro?`rotate(${-t.giro} ${t.x} ${-t.y})`:undefined}>{textoMedidasMm(t.valor)}<title>{t.capa} · {textoMedidasMm(t.valor)} · {(t.h * factorMm).toLocaleString('es-ES')} mm</title></text>)}
   </>;
 }
 
@@ -181,14 +186,33 @@ export function DibujoCortePuertas({ corte, zoom = 1, ajustado = false, largoRef
   );
 }
 
+const avisoOpciones = <p className="corte-aviso"><strong>Cortar solo una de las dos opciones del mismo corte.</strong>{' '}
+  Opción 1 · Todo en el rollo. Opción 2 · Con restos, si hay un resto suficiente.</p>;
+
+// La conversión de MTEXT a las líneas de la vista conserva la capa, pero pierde el color propio.
+export function CortesConOpciones({ cortes, atenuado }: React.ComponentProps<typeof CortesDelPlano>) {
+  let alternativas = false;
+  const planos = cortes.map(c => ({ ...c, vista: c.vista.map(p => {
+    if (p.tipo !== 'texto' || p.capa !== 'texto') return p;
+    const texto = p.pares.find(([codigo]) => codigo === 1)?.[1] ?? '';
+    if (!esAvisoOpcion(texto)) return p;
+    if (texto === AVISO_OPCIONES) alternativas = true;
+    return { ...p, color: colorOpcion };
+  }) }));
+  return <>
+    {alternativas && <div>{avisoOpciones}</div>}
+    <CortesDelPlano cortes={alternativas ? planos : cortes} atenuado={atenuado} />
+  </>;
+}
+
 /** Con el recuadro CORTE del plano que escribiría la web (cotas y orden del corte real). */
 type DatosVista = VistaPuertas & { cortesPlano?: Omit<CorteDelPlanoCliente, 'archivo'>[] };
 export function CortesPlanoPuertas({ datos, enCm }: { datos: DatosVista; enCm: boolean }) {
   const cortes = datos.cortesPlano ?? [];
   return <>
-    <CortesDelPlano cortes={cortes.map(c => ({ ...c, medidasMm: enCm ? null : c.medidasMm, archivo: '' }))} />
+    <CortesConOpciones cortes={cortes.map(c => ({ ...c, medidasMm: enCm ? null : c.medidasMm, archivo: '' }))} />
     {enCm && <div>{datos.cortes.map((c, i) => <p className="corte-ayuda" key={i}>
-      {datos.cortes.length > 1 ? `${c.material} · ` : ''}{textoCabeceraCorte(c, true)}
+      {datos.cortes.length > 1 ? `${c.material}${tieneOpciones(c) ? nombreOpcion(c) : ''} · ` : ''}{textoCabeceraCorte(c, true)}
     </p>)}</div>}
   </>;
 }
@@ -221,7 +245,8 @@ export function useVistaCortePuertas(pedido: PedidoPuertas, activo: boolean): Vi
   return { actual, anticuada: Boolean(vista && !actual), calcular };
 }
 
-const nombreOpcion = (c: CortePuertas) => c.opcion === 'saco-entero' ? ' · saco entero (alternativa)' : c.opcion === 'saco-partido' ? ' · saco en dos' : '';
+export const nombreOpcion = (c: CortePuertas) => c.opcion === 'con-restos' ? ' · Opción 2 · Con restos'
+  : tieneOpciones(c) ? ' · Opción 1 · Todo en el rollo' : c.opcion === 'saco-entero' ? ' · saco entero (alternativa)' : c.opcion === 'saco-partido' ? ' · saco en dos' : '';
 
 /**
  * El corte junto al alzado. Iván, 26/11/2026: enseña lo que irá en el corte real, el recuadro CORTE del plano que
@@ -233,7 +258,7 @@ export function CorteResumen({ vista, enCm = false }: { vista: VistaCorte; enCm?
   const cortesPlano = actual?.datos?.cortesPlano ?? [];
   return (
     <section className="puerta-corte-resumen panel panel-vidrio" aria-label="Corte del pedido" aria-busy={Boolean(actual?.cargando)}>
-      <h2>Corte <span>{actual?.cargando ? 'calculando…' : actual?.datos && !cortesPlano.length ? `${actual.datos.cortes.length} ${actual.datos.cortes.length === 1 ? 'rollo' : 'rollos'}` : ''}</span>
+      <h2>Corte <span>{actual?.cargando ? 'calculando…' : actual?.datos && !cortesPlano.length && !actual.datos.cortes.some(tieneOpciones) ? `${actual.datos.cortes.length} ${actual.datos.cortes.length === 1 ? 'rollo' : 'rollos'}` : ''}</span>
         {/* Iván, 26/11/2026: rehacer el corte con el código de hoy sin tocar el DWG real ni guardar nada. */}
         <button type="button" className="ghost-button boton-3d puerta-corte-recalcular" disabled={Boolean(actual?.cargando)}
           title="Rehace el corte con la web actual. No guarda nada ni toca el DWG." onClick={() => void vista.calcular()}>
@@ -241,6 +266,7 @@ export function CorteResumen({ vista, enCm = false }: { vista: VistaCorte; enCm?
         </button></h2>
       {actual?.error && <p role="alert" className="corte-aviso">{actual.error}</p>}
       {actual?.datos && !actual.datos.cortes.length && <p className="puerta-ayuda">Completa las medidas y los anchos de rollo para colocar las piezas.</p>}
+      {!cortesPlano.length && actual?.datos?.cortes.some(tieneOpciones) && avisoOpciones}
       {cortesPlano.length > 0 && actual?.datos
         ? <CortesPlanoPuertas datos={actual.datos} enCm={enCm} />
         : actual?.datos?.cortes.map((c, i) => (
