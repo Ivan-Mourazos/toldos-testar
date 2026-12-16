@@ -13,21 +13,16 @@ interface MedidasEntrada { largo: number; ancho: number; anchoAtras?: number; de
 export const cercaParaOllaos = (origen: number, destino: number) => origen > 0 && destino > 0
   && Math.abs(destino - origen) <= Math.min(5, origen * 0.05);
 
-/** Mantiene los márgenes originales y estira los huecos; nunca invierte el convenio de los lados. */
+/** Mantiene los márgenes originales y estira los huecos; nunca invierte el convenio de los lados.
+ *  Nunca añade ollaos (Iván, 15/12/2026): con 5 cm como mucho de diferencia, uno más no se justifica.
+ *  Antes partía cada hueco que creciera más de 0,5 cm y el AR2605991 salió con 5 ollaos en vez de 3. */
 export function adaptarPosiciones(pos: readonly number[], origen: number, destino: number): number[] | null {
   if (!Number.isFinite(origen) || !Number.isFinite(destino) || pos.length < 2
     || !pos.every((v, i) => Number.isFinite(v) && v > 0 && v < origen && (i === 0 || v > pos[i - 1]))) return null;
   const primero = pos[0], ultimo = destino - (origen - pos[pos.length - 1]);
   if (!(ultimo > primero)) return null;
   const escala = (ultimo - primero) / (pos[pos.length - 1] - primero);
-  const estiradas = pos.map(v => r1(primero + (v - primero) * escala));
-  const maximo = Math.max(...pos.slice(1).map((v, i) => v - pos[i])) + 0.5;
-  const salida = [estiradas[0]];
-  for (let i = 1; i < estiradas.length; i++) {
-    const a = estiradas[i - 1], b = estiradas[i];
-    const intervalos = Math.ceil(r1(b - a) / maximo);
-    for (let k = 1; k <= intervalos; k++) salida.push(r1(a + (b - a) * k / intervalos));
-  }
+  const salida = pos.map(v => r1(primero + (v - primero) * escala));
   return salida.every((v, i) => i === 0 || v > salida[i - 1]) ? salida : null;
 }
 

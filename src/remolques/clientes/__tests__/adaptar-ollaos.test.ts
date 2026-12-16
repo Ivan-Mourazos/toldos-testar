@@ -11,11 +11,13 @@ const input = { ...emptyLona(), largo: 201, ancho: 131, demasiaLonaHecha: 2 };
 
 describe("propuestas de ollaos cercanos", () => {
   it("estira el recorrido útil y conserva las distancias de las puntas", () => {
-    expect(adaptarPosiciones([10, 42.7, 88.2, 121], 131, 133)).toEqual([10, 43.3, 66.4, 89.6, 123]);
+    expect(adaptarPosiciones([10, 42.7, 88.2, 121], 131, 133)).toEqual([10, 43.3, 89.6, 123]);
     expect(adaptarPosiciones([2.5, 50, 97.5], 100, 100.4)).toEqual([2.5, 50.2, 97.9]);
   });
-  it("añade intermedios si se supera el mayor hueco original más 0,5", () => {
-    expect(adaptarPosiciones([10, 50, 90], 100, 110)).toEqual([10, 32.5, 55, 77.5, 100]);
+  it("nunca añade ollaos: solo estira los huecos (Iván, 15/12/2026)", () => {
+    expect(adaptarPosiciones([10, 50, 90], 100, 110)).toEqual([10, 55, 100]);
+    // AR2605991: baquetón 131×103 de Remolcar desde el 130×100 del AR2603827 (hecha 101 → 104).
+    expect(adaptarPosiciones([8, 50.5, 93], 101, 104)).toEqual([8, 52, 96]);
   });
   it("rechaza medidas inválidas y patrones que no se pueden estirar", () => {
     for (const p of [[], [10], [10, 10], [50, 10], [10, NaN], [10, 110]]) expect(adaptarPosiciones(p, 100, 101)).toBeNull();
@@ -27,7 +29,7 @@ describe("propuestas de ollaos cercanos", () => {
   });
   it("usa una cercana por lado, con su medida hecha original y con aviso", () => {
     const p = propuestaOllaos(ficha, "lona", input, DEFAULT_PARAMS)!;
-    expect(p.ollaos!.delante).toEqual([10, 43.3, 66.4, 89.6, 123]);
+    expect(p.ollaos!.delante).toEqual([10, 43.3, 89.6, 123]);
     expect(p.origenes).toEqual(["200×130"]);
     const linea = aplicarFichaAlImportar({ tipo: "lona", version: "10", input: { ...input, demasiaLonaHecha: undefined } }, ficha);
     expect(linea.input).toMatchObject({ modoOllaos: "SEGUN SE INDICA", ollaosAdaptados: { origenes: ["200×130"] } });
