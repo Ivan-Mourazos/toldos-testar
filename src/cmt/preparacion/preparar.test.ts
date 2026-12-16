@@ -85,6 +85,20 @@ it('excluye del análisis una polilínea con anchura que queda fuera del marco',
   expect(preparar(t, { origen: 'dwg', tabla: {} }).listo).toBe(true);
 });
 
+it('acepta como marco el rectángulo de la capa 0 con grosor (AR2605336)', () => {
+  const grueso = marco(0, 0, 10, 5).replace('70\n1\n', '70\n1\n43\n0.02\n');
+  const r = preparar(dxfPrueba({ entidades: [grueso, L('DISCO1', 1, 1, 4, 1), L('DISCO1', 20, 20, 21, 20)] }), { origen: 'dwg', tabla: {} });
+  expect(r.dudas).toEqual([]);
+  expect(r.listo).toBe(true); expect(r.medidasMm).toEqual({ ancho: 3000, alto: 0 });
+});
+
+it('sin marco explica qué falla en la capa 0', () => {
+  const inclinado = marco(0, 0, 10, 5).replace('70\n1\n', '70\n1\n210\n0.5\n');
+  const r = preparar(dxfPrueba({ entidades: [inclinado, L('DISCO1', 1, 1, 4, 1)] }), { origen: 'dwg', tabla: {} });
+  expect(r.dudas[0].motivo).toMatch(/No hay marco/);
+  expect(r.dudas[1]?.motivo).toMatch(/plano XY/);
+});
+
 it('no usa el contorno de un bloque de capa 0 como marco', () => {
   const bloque = ['0', 'BLOCK', '2', 'CAJETIN', marco(0, 0, 10, 5), '0', 'ENDBLK'].join('\n');
   const referencia = ['0', 'INSERT', '2', 'CAJETIN', '8', '0', '10', '0', '20', '0'].join('\n');

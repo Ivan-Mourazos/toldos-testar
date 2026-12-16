@@ -148,6 +148,8 @@ export function preparar(dxfTexto: string, o: OpcionesPreparacion): ResultadoPre
     const marcos = unirMarcos(buscarMarcos(h.piezas), deLaWeb);
     if (!marcos.length && o.origen === 'dwg') {
       dudas.push({ motivo: 'No hay marco del corte: dibuja un rectángulo en la capa 0 alrededor del corte o deja el recuadro CORTE de la web' });
+      // Si el marco está pero no se ha podido leer, que se vea por qué.
+      for (const error of errores) if (error.capa === '0') dudas.push(error.duda);
       return resultado;
     }
     const marco = marcos.length === 1 ? marcos[0] : dec.marco === undefined ? undefined : marcos[dec.marco];

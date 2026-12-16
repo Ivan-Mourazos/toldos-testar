@@ -123,7 +123,8 @@ function validarEntidad(e: EntidadDxf, capa: string) {
   if (['ARC', 'CIRCLE', 'TEXT'].includes(e.type) && number(e, 40) <= 0) {
     throw new Error(`La entidad ${e.type} en la capa ${capa} no tiene radio o altura positivos: corrígela en ZWCAD`);
   }
-  if (e.type === 'LWPOLYLINE' && e.pairs.some(([c, v]) => [40, 41, 43].includes(c) && Number(v) !== 0)) {
+  // La capa 0 no se corta (es el marco), así que su grosor da igual (AR2605336: marco con anchura 0,02).
+  if (e.type === 'LWPOLYLINE' && capa !== '0' && e.pairs.some(([c, v]) => [40, 41, 43].includes(c) && Number(v) !== 0)) {
     throw new Error(`La polilínea en la capa ${capa} tiene anchura: dibuja sus bordes como contornos en ZWCAD`);
   }
 }
