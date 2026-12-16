@@ -88,23 +88,58 @@ export function restar(p: Pieza, q: Pieza, tol = TOL_MM): Pieza[] {
   if (p.tipo === 'arco' && q.tipo === 'arco') return restarArcos(p, q, tol);
   return [p];
 }
+// Las piezas no cambian una vez hechas: su caja se calcula una vez (AR2605891 pasaba 13 s recalculándolas).
+const cajas = new WeakMap<Pieza, Caja>();
+const cajaGuardada = (p: Pieza) => { let c = cajas.get(p); if (!c) { c = cajaPieza(p); cajas.set(p, c); } return c; };
 function restarTodas(p: Pieza, otras: Pieza[]): Pieza[] {
   let trozos = [p];
   for (const q of otras) {
-    const cq = cajaPieza(q);
-    trozos = trozos.flatMap(t => cercanas(cajaPieza(t), cq, TOL_MM) ? restar(t, q) : [t]);
+    const cq = cajaGuardada(q);
+    trozos = trozos.flatMap(t => cercanas(cajaGuardada(t), cq, TOL_MM) ? restar(t, q) : [t]);
     if (!trozos.length) break;
   }
   return trozos;
 }
+/**
+ * Piezas ya colocadas de una capa repartidas por zonas de 100 mm, para comparar cada pieza nueva solo con las
+ * cercanas. Devuelve las cercanas en el orden en que se añadieron, como si se recorrieran todas.
+ */
+class Rejilla {
+  private readonly lado = 100;
+  private readonly zonas = new Map<string, number[]>();
+  private readonly grandes: number[] = [];
+  private readonly piezas: Pieza[] = [];
+  private rango(c: Caja) {
+    const f = (v: number) => Math.floor(v / this.lado);
+    return { i0: f(c.x0 - TOL_MM), i1: f(c.x1 + TOL_MM), j0: f(c.y0 - TOL_MM), j1: f(c.y1 + TOL_MM) };
+  }
+  añadir(p: Pieza) {
+    const n = this.piezas.push(p) - 1, { i0, i1, j0, j1 } = this.rango(cajaGuardada(p));
+    if (![i0, i1, j0, j1].every(Number.isFinite) || (i1 - i0 + 1) * (j1 - j0 + 1) > 256) { this.grandes.push(n); return; }
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const k = `${i},${j}`, lista = this.zonas.get(k);
+      if (lista) lista.push(n); else this.zonas.set(k, [n]);
+    }
+  }
+  cerca(c: Caja): Pieza[] {
+    const { i0, i1, j0, j1 } = this.rango(c);
+    if (![i0, i1, j0, j1].every(Number.isFinite) || (i1 - i0 + 1) * (j1 - j0 + 1) > 256) return [...this.piezas];
+    const vistos = new Set(this.grandes);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const n of this.zonas.get(`${i},${j}`) ?? []) vistos.add(n);
+    return [...vistos].sort((a, b) => a - b).map(n => this.piezas[n]);
+  }
+}
+
 export function quitarRepetidos(piezas: Pieza[]): { piezas: Pieza[]; mm: number } {
-  const salida: Pieza[] = [], porCapa = new Map<string, Pieza[]>(); let mm = 0;
+  const salida: Pieza[] = [], porCapa = new Map<string, Rejilla>(); let mm = 0;
   for (const p of piezas) {
     if (p.tipo === 'texto') { salida.push(p); continue; }
-    const previas = porCapa.get(p.capa) ?? [];
-    const trozos = restarTodas(p, previas);
+    const previas = porCapa.get(p.capa) ?? new Rejilla();
+    // Los trozos de p caben en la caja de p: lo que no está cerca de ella no puede pisarlos.
+    const trozos = restarTodas(p, previas.cerca(cajaGuardada(p)));
     mm += longitud(p) - trozos.reduce((s, t) => s + longitud(t), 0);
-    previas.push(...trozos); porCapa.set(p.capa, previas); salida.push(...trozos);
+    for (const t of trozos) previas.añadir(t);
+    porCapa.set(p.capa, previas); salida.push(...trozos);
   }
   return { piezas: salida, mm };
 }

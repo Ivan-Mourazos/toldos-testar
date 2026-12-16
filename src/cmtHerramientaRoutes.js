@@ -7,6 +7,7 @@ import { HERRAMIENTAS } from './cmt/preparacion/tipos.ts';
 import { esObjeto } from './cmtTablaCapas.js';
 import { lineaDuda, textoDxf } from './cmtPiloto.js';
 import { detectarStockPlano } from './cmtStockLona.js';
+import { pasoDado } from './cmtPasosDados.js';
 
 const MAX_DXF = 30 * 1024 * 1024;
 const ERROR_TAMANO = 'El DXF supera el máximo de 30 MB por fichero.';
@@ -14,7 +15,8 @@ const etiquetas = { 'CM-CUTW-Def': 'Disco 1', 'CM-CUTW-6': 'Disco 2', 'CM-CUTK-D
 // Al técnico solo le sirven los avisos sobre su dibujo; los internos del conversor no se enseñan.
 // Los POINT (puntos de definición de las cotas) nunca se cortan y un plano real trae decenas.
 const AVISO_INTERNO = /^(Se reproduce el redondeo SVG del robot|Entidad de espacio papel excluida|Ventana de presentación excluida|El POINT no se dibuja)/;
-const avisosLegibles = avisos => [...new Set(avisos.filter(a => !AVISO_INTERNO.test(a.motivo)).map(lineaDuda))];
+// Un paso dado va sin capa ni entidad: así los repetidos salen una vez. Los demás conservan dónde están.
+const avisosLegibles = avisos => [...new Set(avisos.filter(a => !AVISO_INTERNO.test(a.motivo)).map(a => pasoDado(a.motivo) ?? lineaDuda(a)))];
 
 // Extremos reales de una Bézier cúbica: sus controles pueden sobresalir del dibujo.
 function extremos(a, b, c, d) {

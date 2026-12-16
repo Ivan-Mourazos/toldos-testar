@@ -110,6 +110,10 @@ export function cajaDudosa(e: EntidadDxf): Caja | null {
     } else if (e.type === 'MULTILEADER' && plana) {
       ps = puntosFlecha(e);
       if (!ps.length) return null;
+    } else if (e.type === 'POLYLINE3D') {
+      // Sus vértices ya están en coordenadas del dibujo: en planta basta con x e y.
+      ps = centro;
+      if (ps.length < 2) return null;
     } else if (e.type === 'LINE') {
       ps = [...centro, ...puntos(e, 11, 21)];
       if (centro.length !== 1 || ps.length !== 2) return null;

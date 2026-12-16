@@ -124,6 +124,49 @@ it('un texto de pie que en planta cae dentro del marco sigue siendo duda', () =>
   expect(r.dudas[0]?.motivo).toMatch(/plano XY/);
 });
 
+// Polilínea 3D (POLYLINE con 70=8 y vértices 70=32) como las de la vista 3D del AR2604082.
+const polilinea3d = (capa: string, puntos: [number, number, number][], cerrada = false) => [
+  '0', 'POLYLINE', '5', '1B475', '8', capa, '66', '1', '70', cerrada ? '9' : '8',
+  ...puntos.flatMap(([x, y, z]) => ['0', 'VERTEX', '8', capa, '10', x, '20', y, '30', z, '70', '32']),
+  '0', 'SEQEND',
+].join('\n');
+
+it('una polilínea 3D fuera del marco no tumba el plano (AR2604082)', () => {
+  const curva = polilinea3d('ROTULADOR', [[20, 1, 0.38], [21, 1.5, 0.39], [22, 1, 0.4]]);
+  const r = preparar(dxfPrueba({ entidades: [marco(0, 0, 10, 5), L('DISCO1', 1, 1, 4, 1), curva] }), { origen: 'dwg', tabla: {} });
+  expect(r.dudas).toEqual([]);
+  expect(r.listo).toBe(true);
+});
+
+it('una polilínea 3D dentro del marco pide aplanarla', () => {
+  const curva = polilinea3d('ROTULADOR', [[2, 2, 0.38], [3, 2.5, 0.39], [4, 2, 0.4]]);
+  const r = preparar(dxfPrueba({ entidades: [marco(0, 0, 10, 5), L('DISCO1', 1, 1, 4, 1), curva] }), { origen: 'dwg', tabla: {} });
+  expect(r.dudas[0]?.motivo).toMatch(/polilínea 3D.*aplánala/);
+});
+
+it('una polilínea 3D plana se corta como una polilínea', () => {
+  const plana = polilinea3d('DISCO1', [[2, 2, 0], [4, 2, 0], [4, 4, 0]], true);
+  const r = preparar(dxfPrueba({ entidades: [marco(0, 0, 10, 5), plana] }), { origen: 'dwg', tabla: {} });
+  expect(r.dudas).toEqual([]);
+  expect(r.medidasMm).toEqual({ ancho: 2000, alto: 2000 });
+});
+
+it('los rectángulos de la capa 0 sin nada de corte dentro no son marco (AR2604761)', () => {
+  const t = dxfPrueba({ entidades: [marco(0, 0, 10, 5), marco(20, 0, 20.15, 0.37), marco(22, 0, 22.15, 0.37), L('DISCO1', 1, 1, 4, 1)] });
+  const r = preparar(t, { origen: 'dwg', tabla: {} });
+  expect(r.pendientes.marcos).toBeUndefined();
+  expect(r.listo).toBe(true);
+});
+
+it('si ningún rectángulo de la capa 0 rodea el corte, falta el marco', () => {
+  // Rectangulitos de plantilla con una referencia dentro, que no se corta.
+  const t = dxfPrueba({ entidades: [marco(20, 0, 20.15, 0.37), marco(22, 0, 22.15, 0.37), L('REF', 20.05, 0.1, 20.1, 0.1),
+    L('REF', 22.05, 0.1, 22.1, 0.1), L('DISCO1', 1, 1, 4, 1)] });
+  const r = preparar(t, { origen: 'dwg', tabla: { REF: 'NO_CORTAR' } });
+  expect(r.pendientes.marcos).toBeUndefined();
+  expect(r.dudas[0]?.motivo).toMatch(/No hay marco del corte.*no rodean/);
+});
+
 it('acepta como marco el rectángulo de la capa 0 con grosor (AR2605336)', () => {
   const grueso = marco(0, 0, 10, 5).replace('70\n1\n', '70\n1\n43\n0.02\n');
   const r = preparar(dxfPrueba({ entidades: [grueso, L('DISCO1', 1, 1, 4, 1), L('DISCO1', 20, 20, 21, 20)] }), { origen: 'dwg', tabla: {} });

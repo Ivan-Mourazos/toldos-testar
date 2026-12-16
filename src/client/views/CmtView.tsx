@@ -242,7 +242,7 @@ function Ficha({ fila, listos, descargando, onProcesar, onCambio, onStock, onGua
         {r.resumen.porHerramienta.map(h => <div key={h.herramienta}><dt>{h.etiqueta}</dt><dd>{mm(h.trazos)} {h.trazos === 1 ? 'trazo' : 'trazos'}</dd></div>)}
       </dl>}
       {r?.resumen && !r.medidasMm && <p className="cmt-progreso">{medidasCmt(r.resumen)}</p>}
-      {!!r?.avisos.length && <details className="cmt-notas"><summary>Avisos ({mm(r.avisos.length)})</summary><ul>{r.avisos.map(a => <li key={a}>{a}</li>)}</ul></details>}
+      {!!r?.avisos.length && <details className="cmt-notas"><summary>Pasos dados ({mm(r.avisos.length)})</summary><ul>{r.avisos.map(a => <li key={a}>{a}</li>)}</ul></details>}
     </footer>}
   </article>;
 }

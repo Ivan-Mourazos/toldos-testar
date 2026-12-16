@@ -145,9 +145,15 @@ export function preparar(dxfTexto: string, o: OpcionesPreparacion): ResultadoPre
 
     const deLaWeb = marcosWeb(originales, h.piezas);
     resultado.planoWeb ||= deLaWeb.length > 0;
-    const marcos = unirMarcos(buscarMarcos(h.piezas), deLaWeb);
+    // Un rectángulo de la capa 0 solo es marco si tiene algo de corte dentro o cruzándolo. Los planos de antes del
+    // marco traen rectangulitos de plantilla vacíos (AR2604761) que pedían elegir y luego no daban nada que cortar.
+    const candidatos = unirMarcos(buscarMarcos(h.piezas), deLaWeb);
+    const deCorte = h.piezas.filter(p => p.capa !== '0' && !noCorta(p.capa));
+    // Sin nada de corte en todo el plano se conservan, para decir que no queda nada que cortar.
+    const marcos = deCorte.length ? candidatos.filter(m => deCorte.some(p => clasificar(p, m, toleranciaDe(m)) !== 'fuera')) : candidatos;
     if (!marcos.length && o.origen === 'dwg') {
-      dudas.push({ motivo: 'No hay marco del corte: dibuja un rectángulo en la capa 0 alrededor del corte o deja el recuadro CORTE de la web' });
+      dudas.push({ motivo: 'No hay marco del corte: dibuja un rectángulo en la capa 0 alrededor del corte o deja el recuadro CORTE de la web'
+        + (candidatos.length ? ' (los rectángulos de la capa 0 que hay no rodean nada que cortar)' : '') });
       // Si el marco está pero no se ha podido leer, que se vea por qué.
       for (const error of errores) if (error.capa === '0') dudas.push(error.duda);
       return resultado;

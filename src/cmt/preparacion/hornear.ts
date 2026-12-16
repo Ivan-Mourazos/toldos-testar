@@ -115,6 +115,7 @@ function validarEntidad(e: EntidadDxf, capa: string) {
   const requeridos = [...(Object.hasOwn(REQUERIDOS, e.type) ? REQUERIDOS[e.type] : [])];
   if (!requeridos.length) {
     if (e.type === 'INSERT') throw new Error(`Hay un INSERT con normal no admitida en la capa ${capa}: descompón el bloque en ZWCAD`);
+    if (e.type === 'POLYLINE3D') throw new Error(`Hay una polilínea 3D con relieve en la capa ${capa}: aplánala en ZWCAD (todos sus puntos a Z = 0)`);
     throw new Error(`Hay una entidad ${e.type} en la capa ${capa}: conviértela a polilínea en ZWCAD`);
   }
   if (e.type === 'TEXT' && anclaTexto(e.pairs) === 11) requeridos.push(11, 21);

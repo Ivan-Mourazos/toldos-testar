@@ -104,14 +104,22 @@ export function contornosTextCad(e:EntidadDxf,d:Pick<Dxf,'styles'>,base:Fuente,a
   return {...q,x:normal*(bx+c*xx-s*yy),y:by+s*xx+c*yy};
  }));
 }
+// Objetos por handle, uno por plano: buscarlos uno a uno por cada MTEXT tardaba 15 s en el AR2605504 (16 MB).
+const objetosPorHandle=new WeakMap<EntidadDxf[],Map<string,EntidadDxf>>();
+function objeto(d:Partial<Pick<Dxf,'sections'>>,handle:string|undefined):EntidadDxf|undefined{
+ const objetos=d.sections?.OBJECTS;if(!objetos||handle===undefined)return undefined;
+ let indice=objetosPorHandle.get(objetos);
+ if(!indice){indice=new Map();for(const o of objetos){const h=value(o,5);if(!indice.has(h))indice.set(h,o);}objetosPorHandle.set(objetos,indice);}
+ return indice.get(handle);
+}
 /** Descompone el cuadro CAD antes de importar TEXT; no recurre al MTEXT de Inkscape. */
 export function descomponerMtext(e:EntidadDxf,d:Pick<Dxf,'styles'>&Partial<Pick<Dxf,'sections'>>,base:Fuente,avisos:Duda[]=[]):EntidadDxf[] {
  const st=estilo(e,d),h=number(e,40),width=number(e,41),ancla=number(e,71,1);
  let raw=values(e,3).join('')+value(e,1);
- const dictionary=d.sections?.OBJECTS?.find(o=>value(o,5)===value(e,360));
+ const dictionary=objeto(d,value(e,360));
  if(dictionary){
   const i=dictionary.pairs.findIndex(([c,v])=>c===3&&v==='ACAD_MTEXT_2008_RT');
-  const record=d.sections?.OBJECTS?.find(o=>value(o,5)===dictionary.pairs[i+1]?.[1]);
+  const record=objeto(d,dictionary.pairs[i+1]?.[1]);
   if(i>=0&&record)raw=values(record,3).join('')+value(record,1,raw);
  }
  const parsed=interpretarMtext(raw.trim(),h,{ancho:Number(st[41]??1),oblicuo:Number(st[50]??0),fuente:st[3]||st[1000]||''});

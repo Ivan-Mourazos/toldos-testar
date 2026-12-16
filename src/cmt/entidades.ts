@@ -48,8 +48,15 @@ export function prepararEntidades(d:Dxf,avisos:Duda[]):void {
     contar('polilíneas');
     const vertices:EntidadDxf[]=[];while(entidades[i+1]?.type==='VERTEX')vertices.push(entidades[++i]);
     if(entidades[i+1]?.type!=='SEQEND')throw Error(`POLYLINE ${handle} sin SEQEND`);i++;
-    if(number(e,70)&~1)throw Error(`POLYLINE ${handle} con malla o ajuste sin ejemplo contrastado`);
-    e={type:'LWPOLYLINE',pairs:e.pairs.filter(([c])=>![10,20,30,66,90].includes(c)).concat([[90,String(vertices.length)]],vertices.flatMap(v=>v.pairs.filter(([c])=>[10,20,42].includes(c))))};
+    // Polilínea 3D (70=8, vértices en coordenadas del dibujo): plana se corta como polilínea; con relieve
+    // (AR2604082, vista 3D) queda como duda propia, que se descarta si cae fuera del marco.
+    if((number(e,70)&~9)===0&&number(e,70)&8){
+     const zs=vertices.map(v=>number(v,30)),plana=zs.every(z=>Math.abs(z-zs[0])<1e-6);
+     e={type:plana?'LWPOLYLINE':'POLYLINE3D',pairs:e.pairs.filter(([c])=>![10,20,30,66,70,90,210,220,230].includes(c)).concat([[70,String(number(e,70)&1)],[90,String(vertices.length)]],vertices.flatMap(v=>v.pairs.filter(([c])=>[10,20].includes(c))))};
+    }else{
+     if(number(e,70)&~1)throw Error(`POLYLINE ${handle} con malla o ajuste sin ejemplo contrastado`);
+     e={type:'LWPOLYLINE',pairs:e.pairs.filter(([c])=>![10,20,30,66,90].includes(c)).concat([[90,String(vertices.length)]],vertices.flatMap(v=>v.pairs.filter(([c])=>[10,20,42].includes(c))))};
+    }
    }
    if(e.type==='POINT'){avisos.push({handle,tipo:e.type,capa,motivo:'El POINT no se dibuja, igual que en los ejemplos del robot'});continue;}
    // EXPLODE conserva las capas distintas de 0, también «marca».
