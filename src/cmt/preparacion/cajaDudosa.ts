@@ -31,6 +31,35 @@ function cajaPolilinea(e: EntidadDxf): Caja | null {
   return { x0: caja.x0 - ancho, x1: caja.x1 + ancho, y0: caja.y0 - ancho, y1: caja.y1 + ancho };
 }
 
+/**
+ * Puntos de una flecha con texto (MULTILEADER): base, texto, plano y vértices de las flechas, solo dentro de
+ * CONTEXT_DATA (los 10/20 de después son la escala del bloque). El texto se agranda con su largo por su altura,
+ * que es más de lo que ocupa (AR2605727: «CORREAS» fuera del marco bloqueaba el corte).
+ */
+function puntosFlecha(e: EntidadDxf): P[] {
+  const ps: P[] = [];
+  let dentro = false, nivel = 0, altura = 0, texto = '';
+  const pendientes = new Map<number, string>();
+  for (const [c, v] of e.pairs) {
+    if (!dentro) { if (c === 300 && v.trim() === 'CONTEXT_DATA{') dentro = true; continue; }
+    if ([302, 304].includes(c) && v.trim().endsWith('{')) { nivel++; continue; }
+    if ([301, 303, 305].includes(c) && v.trim() === '}') { if (nivel-- === 0) break; continue; }
+    if (c === 41 && nivel === 0) altura = Math.abs(Number(v));
+    else if (c === 304) texto = v;
+    else if ([10, 12, 110].includes(c)) pendientes.set(c, v);
+    else if ([20, 22, 120].includes(c) && pendientes.has(c - 10)) {
+      const p = { x: Number(pendientes.get(c - 10)), y: Number(v) };
+      pendientes.delete(c - 10);
+      if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) throw new Error('Coordenadas inválidas');
+      const margen = c === 22 ? texto.length * altura : 0;
+      if (!Number.isFinite(margen)) throw new Error('Altura inválida');
+      ps.push({ x: p.x - margen, y: p.y - margen }, { x: p.x + margen, y: p.y + margen });
+    }
+  }
+  if (!dentro || nivel >= 0) throw new Error('Flecha sin datos completos');
+  return ps;
+}
+
 /** Envolvente conservadora. Si no se puede comprobar, la entidad sigue siendo una duda. */
 export function cajaDudosa(e: EntidadDxf): Caja | null {
   try {
@@ -57,6 +86,9 @@ export function cajaDudosa(e: EntidadDxf): Caja | null {
       const [p] = puntos(e, ancla, ancla + 10);
       if (!p) return null;
       ps = [{ x: signoX * p.x, y: p.y }];
+    } else if (e.type === 'MULTILEADER' && plana) {
+      ps = puntosFlecha(e);
+      if (!ps.length) return null;
     } else if (e.type === 'LINE') {
       ps = [...centro, ...puntos(e, 11, 21)];
       if (centro.length !== 1 || ps.length !== 2) return null;

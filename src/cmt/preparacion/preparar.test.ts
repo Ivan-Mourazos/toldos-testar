@@ -85,6 +85,28 @@ it('excluye del análisis una polilínea con anchura que queda fuera del marco',
   expect(preparar(t, { origen: 'dwg', tabla: {} }).listo).toBe(true);
 });
 
+// Flecha con texto como la del AR2605727: puntos en CONTEXT_DATA; los 10/20 de después son la escala.
+const flecha = (x: number, y: number) => [
+  '0', 'MULTILEADER', '5', '235CA', '8', 'texto', '100', 'AcDbMLeader', '300', 'CONTEXT_DATA{',
+  '40', '1.0', '10', x, '20', y, '41', '0.075', '290', '1', '304', 'CORREAS', '11', '0', '21', '0',
+  '12', x + 0.14, '22', y + 0.23, '13', '0.775', '23', '0.632', '110', x + 0.1, '120', y - 0.05,
+  '302', 'LEADER{', '10', x - 0.28, '20', y - 0.23, '11', '0.775', '21', '0.632',
+  '304', 'LEADER_LINE{', '10', x + 0.1, '20', y - 0.05, '305', '}', '303', '}', '301', '}',
+  '10', '1.0', '20', '1.0', '30', '1.0',
+].join('\n');
+
+it('excluye una flecha con texto que queda fuera del marco (AR2605727)', () => {
+  const t = dxfPrueba({ entidades: [marco(0, 0, 10, 5), L('DISCO1', 1, 1, 4, 1), flecha(15, 2)] });
+  const r = preparar(t, { origen: 'dwg', tabla: { TEXTO: 'texto' } });
+  expect(r.dudas).toEqual([]);
+  expect(r.listo).toBe(true);
+});
+
+it('una flecha con texto dentro del marco sigue siendo duda', () => {
+  const t = dxfPrueba({ entidades: [marco(0, 0, 10, 5), L('DISCO1', 1, 1, 4, 1), flecha(5, 2)] });
+  expect(preparar(t, { origen: 'dwg', tabla: { TEXTO: 'texto' } }).dudas[0]?.motivo).toMatch(/MULTILEADER/);
+});
+
 it('acepta como marco el rectángulo de la capa 0 con grosor (AR2605336)', () => {
   const grueso = marco(0, 0, 10, 5).replace('70\n1\n', '70\n1\n43\n0.02\n');
   const r = preparar(dxfPrueba({ entidades: [grueso, L('DISCO1', 1, 1, 4, 1), L('DISCO1', 20, 20, 21, 20)] }), { origen: 'dwg', tabla: {} });
