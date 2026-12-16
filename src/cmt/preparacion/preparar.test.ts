@@ -107,6 +107,23 @@ it('una flecha con texto dentro del marco sigue siendo duda', () => {
   expect(preparar(t, { origen: 'dwg', tabla: { TEXTO: 'texto' } }).dudas[0]?.motivo).toMatch(/MULTILEADER/);
 });
 
+// Texto de pie de la vista 3D como los del AR2605979: normal −X, en planta cae en (−z, −x).
+const textoDePie = (x: number, z: number) => ['0', 'TEXT', '5', '1F4EA', '8', 'ROTULADOR', '10', x, '20', '0.4375', '30', z,
+  '40', '0.015', '1', 'VELCRO(5) NEGRO', '210', '-1.0', '220', '0', '230', '0'].join('\n');
+
+it('excluye un texto de pie que en planta queda fuera del marco (AR2605979)', () => {
+  const r = preparar(dxfPrueba({ entidades: [marco(0, 0, 10, 5), L('DISCO1', 1, 1, 4, 1), textoDePie(-2, -15)] }),
+    { origen: 'dwg', tabla: {} });
+  expect(r.dudas).toEqual([]);
+  expect(r.listo).toBe(true);
+});
+
+it('un texto de pie que en planta cae dentro del marco sigue siendo duda', () => {
+  const r = preparar(dxfPrueba({ entidades: [marco(0, 0, 10, 5), L('DISCO1', 1, 1, 4, 1), textoDePie(-2, -5)] }),
+    { origen: 'dwg', tabla: {} });
+  expect(r.dudas[0]?.motivo).toMatch(/plano XY/);
+});
+
 it('acepta como marco el rectángulo de la capa 0 con grosor (AR2605336)', () => {
   const grueso = marco(0, 0, 10, 5).replace('70\n1\n', '70\n1\n43\n0.02\n');
   const r = preparar(dxfPrueba({ entidades: [grueso, L('DISCO1', 1, 1, 4, 1), L('DISCO1', 20, 20, 21, 20)] }), { origen: 'dwg', tabla: {} });

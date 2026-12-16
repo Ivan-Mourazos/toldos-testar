@@ -60,13 +60,32 @@ function puntosFlecha(e: EntidadDxf): P[] {
   return ps;
 }
 
+/**
+ * Lleva a planta (XY) un punto del plano propio de la entidad (OCS, eje arbitrario de AutoCAD). Con la normal
+ * hacia abajo solo cambia el signo de x; con la entidad de pie (AR2605979: textos de la vista 3D con normal −X)
+ * da dónde cae su canto en planta.
+ */
+function aPlanta(e: EntidadDxf, z: number): (p: P) => P {
+  const n = [Number(value(e, 210, '0')), Number(value(e, 220, '0')), Number(value(e, 230, '1'))];
+  const largo = Math.hypot(n[0], n[1], n[2]);
+  if (!(largo > 0) || !n.every(Number.isFinite) || !Number.isFinite(z)) throw new Error('Normal inválida');
+  const [nx, ny, nz] = n.map(v => v / largo);
+  const casiZ = Math.abs(nx) < 1 / 64 && Math.abs(ny) < 1 / 64;
+  let ax = casiZ ? [nz, 0, -nx] : [-ny, nx, 0];
+  const la = Math.hypot(ax[0], ax[1], ax[2]);
+  ax = ax.map(v => v / la);
+  const ay = [ny * ax[2] - nz * ax[1], nz * ax[0] - nx * ax[2], nx * ax[1] - ny * ax[0]];
+  return p => ({ x: p.x * ax[0] + p.y * ay[0] + z * nx, y: p.x * ax[1] + p.y * ay[1] + z * ny });
+}
+
 /** Envolvente conservadora. Si no se puede comprobar, la entidad sigue siendo una duda. */
 export function cajaDudosa(e: EntidadDxf): Caja | null {
   try {
     const plana = !Number(value(e, 210, '0')) && !Number(value(e, 220, '0'));
     const centro = puntos(e, 10, 20);
-    const signoX = Number(value(e, 230, '1')) < 0 ? -1 : 1;
     const m = e.transformacion;
+    // Caja en el plano propio de la entidad (OCS) y su altura, que luego se lleva a planta.
+    let ocs: { ps: P[]; z: number } | null = null;
     let ps: P[];
     if (e.type === 'SPLINE') {
       if (values(e, 41).some(v => !(Number(v) > 0)) || centro.length < 2) return null;
@@ -77,35 +96,40 @@ export function cajaDudosa(e: EntidadDxf): Caja | null {
       if (!a || !b || !(ratio > 0 && ratio <= 1)) return null;
       const dx = Math.hypot(b.x, b.y * ratio), dy = Math.hypot(b.y, b.x * ratio);
       ps = [{ x: a.x - dx, y: a.y - dy }, { x: a.x + dx, y: a.y + dy }];
-    } else if (e.type === 'LWPOLYLINE' && plana) {
+    } else if (e.type === 'LWPOLYLINE') {
       const c = cajaPolilinea(e);
       if (!c) return null;
-      ps = [{ x: signoX * c.x0, y: c.y0 }, { x: signoX * c.x1, y: c.y1 }];
-    } else if (e.type === 'TEXT' && plana) {
+      ocs = { ps: [{ x: c.x0, y: c.y0 }, { x: c.x1, y: c.y1 }], z: Number(value(e, 38, '0')) };
+      ps = [];
+    } else if (e.type === 'TEXT') {
       const ancla = anclaTexto(e.pairs);
       const [p] = puntos(e, ancla, ancla + 10);
       if (!p) return null;
-      ps = [{ x: signoX * p.x, y: p.y }];
+      ocs = { ps: [p], z: Number(value(e, ancla + 20, '0')) };
+      ps = [];
     } else if (e.type === 'MULTILEADER' && plana) {
       ps = puntosFlecha(e);
       if (!ps.length) return null;
     } else if (e.type === 'LINE') {
       ps = [...centro, ...puntos(e, 11, 21)];
       if (centro.length !== 1 || ps.length !== 2) return null;
-    } else if (['CIRCLE', 'ARC'].includes(e.type) && plana) {
+    } else if (['CIRCLE', 'ARC'].includes(e.type)) {
       const [c] = centro, r = Number(value(e, 40));
       if (!c || !(r > 0)) return null;
-      const x = signoX * c.x;
-      ps = [{ x: x - r, y: c.y - r }, { x: x + r, y: c.y + r }];
+      ocs = { ps: [{ x: c.x - r, y: c.y - r }, { x: c.x + r, y: c.y + r }], z: Number(value(e, 30, '0')) };
+      ps = [];
     } else {
       return null;
     }
+    // Las esquinas cruzadas conservan la caja cuando el bloque lleva giro o la entidad no está en planta.
+    const esquinas = (lista: P[]) => {
+      if (lista.length !== 2) return lista;
+      const [a, b] = lista;
+      return [a, b, { x: a.x, y: b.y }, { x: b.x, y: a.y }];
+    };
+    if (ocs) ps = esquinas(ocs.ps).map(aPlanta(e, ocs.z));
+    else if (e.type !== 'LINE' && e.type !== 'SPLINE') ps = esquinas(ps);
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    // Las esquinas cruzadas conservan la caja cuando el bloque lleva giro.
-    if (ps.length === 2 && e.type !== 'LINE' && e.type !== 'SPLINE') {
-      const [a, b] = ps;
-      ps.push({ x: a.x, y: b.y }, { x: b.x, y: a.y });
-    }
     for (const p of ps) {
       const q = m ? aplicar(m, p) : p;
       x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x);
