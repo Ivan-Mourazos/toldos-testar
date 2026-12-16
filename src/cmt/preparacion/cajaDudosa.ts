@@ -144,3 +144,33 @@ export function cajaDudosa(e: EntidadDxf): Caja | null {
     return null;
   }
 }
+
+
+/** Caja holgada de los TEXT que salen de un MTEXT: desde el ancla, a lo largo del giro, una altura
+ * por letra y una de margen. Sirve para saber si un texto que no se puede dibujar queda fuera del
+ * marco; si no se puede medir, sigue siendo una duda. */
+export function cajaTextos(textos: EntidadDxf[]): Caja | null {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  try {
+    for (const t of textos) {
+      const ancla = anclaTexto(t.pairs);
+      const [p] = puntos(t, ancla, ancla + 10);
+      const h = Math.abs(Number(value(t, 40))), ancho = Math.max(1, Math.abs(Number(value(t, 41, '1'))), Number(t.trackingCad ?? 1));
+      const largo = h * ([...value(t, 1)].length * ancho + 1);
+      if (!p || !(largo > 0) || !Number.isFinite(largo)) return null;
+      const giro = Number(value(t, 50, '0')) * Math.PI / 180, c = Math.cos(giro), s = Math.sin(giro);
+      const signoX = Number(value(t, 230, '1')) < 0 ? -1 : 1;
+      // Con ancla alineada (72/73) el texto puede correr hacia los dos lados.
+      const desde = ancla === 11 ? -largo : -h;
+      for (const [u, v] of [[desde, -h], [largo, -h], [desde, 2 * h], [largo, 2 * h]]) {
+        const q = { x: signoX * (p.x + u * c - v * s), y: p.y + u * s + v * c };
+        const z = t.transformacion ? aplicar(t.transformacion, q) : q;
+        x0 = Math.min(x0, z.x); x1 = Math.max(x1, z.x);
+        y0 = Math.min(y0, z.y); y1 = Math.max(y1, z.y);
+      }
+    }
+  } catch {
+    return null;
+  }
+  return [x0, y0, x1, y1].every(Number.isFinite) ? { x0, y0, x1, y1 } : null;
+}

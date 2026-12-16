@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { leerDxf, value } from '../dxf.ts';
+import { cajaTextos } from './cajaDudosa.ts';
 import { preparar } from './index.ts';
 import { dxfPrueba } from './pruebaDxf.ts';
 
@@ -206,6 +207,38 @@ it.skipIf(!existsSync(arial))('conserva la capa de las barras de fracción al de
   const entidades = leerDxf(r.dxf!).entities;
   expect(entidades.some(e => e.type === 'LINE' && value(e, 8) === 'ROTULADOR')).toBe(true);
   expect(entidades.filter(e => e.type === 'TEXT').map(e => value(e, 8))).toEqual(['ROTULADOR', 'ROTULADOR']);
+});
+
+describe('textos con un signo que no tiene ninguna fuente', () => {
+  // AR2605806 (16/12/2026): la lista de calderería del plano lleva «TUBO ⌀30» y quedaba fuera del marco.
+  const mtext = (texto: string, x: number, y: number) =>
+    ['0', 'MTEXT', '8', 'texto', '5', 'T1', '10', x, '20', y, '40', '0.2', '41', '6', '71', '1', '1', texto].join('\n');
+  const plano = (texto: string, x: number, y: number) =>
+    dxfPrueba({ entidades: [marco(30, 0, 45, 10), L('DISCO1', 31, 1, 40, 1), mtext(texto, x, y)] });
+  const lucida = 'C:/Windows/Fonts/l_10646.ttf';
+
+  it.skipIf(!existsSync(arial))('fuera del marco no frena el corte', () => {
+    const r = preparar(plano('MATERIAL CALDERERIA\\P1UD TUBO 𝄞30 DE 2310mm DE LARGO', 8, 9.8), { origen: 'dwg', tabla: {}, rutaFuente: arial });
+    expect(r.dudas).toEqual([]);
+    expect(r.listo).toBe(true);
+  });
+  it.skipIf(!existsSync(arial))('dentro del marco sigue siendo duda', () => {
+    const r = preparar(plano('TUBO 𝄞30', 32, 5), { origen: 'dwg', tabla: {}, rutaFuente: arial });
+    expect(r.listo).toBe(false);
+    expect(r.dudas[0]).toMatchObject({ handle: 'T1', motivo: expect.stringMatching(/Glifo ausente/) });
+  });
+  it('la caja sigue el giro del texto', () => {
+    const texto = (giro: number) => ({ type: 'TEXT', pairs: [[1, 'ABCD'], [10, '10'], [20, '5'], [40, '1'], [50, String(giro)]] as [number, string][] });
+    expect(cajaTextos([texto(0)])).toEqual({ x0: 9, y0: 4, x1: 15, y1: 7 });
+    const girada = cajaTextos([texto(90)])!;
+    expect([girada.x0, girada.y0, girada.x1, girada.y1].map(n => Math.round(n * 1e9) / 1e9)).toEqual([8, 4, 11, 10]);
+  });
+  it.skipIf(!existsSync(arial) || !existsSync(lucida))('⌀ se dibuja como ∅, que es el mismo signo, y lo avisa', () => {
+    const r = preparar(plano('TUBO ⌀30', 32, 5), { origen: 'dwg', tabla: {}, rutaFuente: arial });
+    expect(r.dudas).toEqual([]);
+    expect(r.listo).toBe(true);
+    expect(r.avisos.some(a => /⌀.*∅/.test(a.motivo))).toBe(true);
+  });
 });
 
 it('captura el fallo al leer la fuente del MTEXT', () => {

@@ -1,12 +1,12 @@
 import { colorAci, colorVerdadero } from '../colorAci.ts';
 import { leerDxf, number, value } from '../dxf.ts';
-import { leerFuente } from '../fuente.ts';
+import { leerFuente, type Fuente } from '../fuente.ts';
 import { quitarLeyendaWeb } from '../leyenda.ts';
 import { conReservas } from '../reservas.ts';
 import { descomponerMtext } from '../textos-cad.ts';
 import type { Dxf, Duda, EntidadDxf } from '../tipos.ts';
 import { asignarCapas, claveCapa, herramientaCapa, normalizarCapas, type CapaDesconocida } from './capas.ts';
-import { cajaDudosa } from './cajaDudosa.ts';
+import { cajaDudosa, cajaTextos } from './cajaDudosa.ts';
 import { descomponer, hornear, transformarPieza } from './hornear.ts';
 import { cotasDelPlano, cotasParaVista, textoLimpio, tramosDelCorte, type CotaVista, type TramoCorte } from './lonasCorte.ts';
 import { buscarMarcos, cajaDe, clasificar, esBorde, marcosWeb, toleranciaDe, unirMarcos } from './marco.ts';
@@ -68,11 +68,25 @@ function coloreador(entidades: EntidadDxf[], d: Dxf) {
   });
 }
 
+/** Un MTEXT con un signo sin fuente se mide con huecos en su lugar: si cae fuera del marco
+ * (AR2605806, la lista de calderería con «TUBO ⌀30»), no frena el corte. */
+function cajaSinGlifos(e: EntidadDxf, d: Dxf, fuente: Fuente): Caja | null {
+  const conHuecos: Fuente = { ...fuente, paths: (ch: string) => {
+    try { return fuente.paths(ch); } catch { return { paths: [], advance: 1 }; }
+  } };
+  try {
+    return cajaTextos(descomponerMtext(e, d, conHuecos, []).map(t => ({ ...t, transformacion: t.transformacion ?? e.transformacion })));
+  } catch {
+    return null;
+  }
+}
+
 function expandirTextos(d: Dxf, o: OpcionesPreparacion, avisos: Duda[], errores: DudaLocal[]): EntidadDxf[] {
   if (o.sinTextos) return d.entities.filter(e => e.type !== 'TEXT' && e.type !== 'MTEXT');
   const ruta = o.rutaFuente ?? process.env.CMT_ARIAL_PATH ?? (process.platform === 'win32' ? 'C:/Windows/Fonts/arial.ttf' : undefined);
   let fuente: ReturnType<typeof leerFuente> | undefined;
   return d.entities.flatMap(e => {
+    let dibujando = false;
     if (e.type !== 'MTEXT' || number(e, 67)) return [e];
     const capa = value(e, 8).trim() || '0', handle = value(e, 5);
     try {
@@ -88,13 +102,15 @@ function expandirTextos(d: Dxf, o: OpcionesPreparacion, avisos: Duda[], errores:
         }
       }
       if (number(e, 230, 1) < 0 || number(e, 210) || number(e, 220)) throw new Error('Hay un MTEXT reflejado o inclinado: descomponlo en ZWCAD');
+      dibujando = true;
       return descomponerMtext(e, d, fuente, avisos).map(t => ({
         ...t,
         pairs: [...t.pairs, ...([5, 8] as const).filter(c => !value(t, c)).map((c): [number, string] => [c, value(e, c)])],
         transformacion: t.transformacion ?? e.transformacion,
       }));
     } catch (error) {
-      errores.push({ capa, caja: null, duda: { capa, handle, tipo: 'MTEXT', motivo: String((error as Error).message) } });
+      const caja = dibujando && fuente ? cajaSinGlifos(e, d, fuente) : null;
+      errores.push({ capa, caja, duda: { capa, handle, tipo: 'MTEXT', motivo: String((error as Error).message) } });
       return [];
     }
   });
