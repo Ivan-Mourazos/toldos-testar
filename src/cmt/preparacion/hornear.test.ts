@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hornear, transformarPiezas, tramoPolilinea } from './hornear.ts';
+import { aplicar, hornear, transformarPiezas, tramoPolilinea } from './hornear.ts';
 import type { EntidadDxf } from '../tipos.ts';
 
 const e = (type: string, pairs: [number, string][], transformacion?: EntidadDxf['transformacion']): EntidadDxf => ({ type, pairs, transformacion });
@@ -71,7 +71,7 @@ describe('transformarPiezas', () => {
     expect(t.tipo === 'texto' && Number(t.pares.find(p => p[0] === 40)![1])).toBeCloseTo(50);
   });
 });
-import { leerDxf } from '../dxf.ts';
+import { leerDxf, number } from '../dxf.ts';
 import { dxfPrueba } from './pruebaDxf.ts';
 import { descomponer } from './hornear.ts';
 
@@ -117,6 +117,71 @@ it('conserva las dimensiones del bloque contrastado con el robot', () => {
   expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(resumen.anchoMm, 1);
   expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(resumen.altoMm, 1);
 });
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { leerFuente } from '../fuente.ts';
+import { contornosTextCad } from '../textos-cad.ts';
+import type { Matriz } from './tipos.ts';
 import { dxfACmt } from '../index.ts';
 import { resumirObjetos } from '../../cmtHerramientaRoutes.js';
+
+const arial = process.env.CMT_ARIAL_PATH ?? 'C:/Windows/Fonts/arial.ttf';
+const textoIzquierda = e('TEXT', [[1, 'H'], [10, '12'], [20, '7'], [40, '15']]);
+
+describe('textos reflejados de bloques', () => {
+  it.each([0, 92.38])('endereza un INSERT con escala X negativa y giro de %s°', giro => {
+    const texto = '0\nTEXT\n8\n0\n' + textoIzquierda.pairs.flat().join('\n');
+    const d = leerDxf(dxfPrueba({
+      bloques: [`0\nBLOCK\n2\nROTULO\n${texto}\n0\nENDBLK`],
+      entidades: [`0\nINSERT\n8\nROTULADOR\n2\nROTULO\n10\n100\n20\n200\n41\n-1\n50\n${giro}`],
+    }));
+    descomponer(d, []);
+    const r = hornear(d.entities);
+    expect(r.dudas).toEqual([]);
+    const t = r.piezas[0];
+    if (t?.tipo !== 'texto') throw new Error('Falta el texto enderezado');
+    const entidad = e('TEXT', t.pares);
+    const a = aplicar(d.entities[0].transformacion!, { x: 12, y: 7 });
+    expect(number(entidad, 72)).toBe(2);
+    expect(number(entidad, 11)).toBeCloseTo(a.x, 9);
+    expect(number(entidad, 21)).toBeCloseTo(a.y, 9);
+    expect(number(entidad, 50)).toBeCloseTo(giro, 9);
+    expect(number(entidad, 40)).toBe(15);
+  });
+
+  it.skipIf(!existsSync(arial))('la H enderezada queda donde la reflejada salvo el hueco lateral de la letra (menos de 1/3 de su altura)', () => {
+    const m: Matriz = [-1, 0, 0, 1, 100, 200];
+    const [t] = hornear([{ ...textoIzquierda, transformacion: m }]).piezas;
+    if (t?.tipo !== 'texto') throw new Error('Falta el texto enderezado');
+    const fuente = leerFuente(arial);
+    const contornos = (text: EntidadDxf) => contornosTextCad(text, { styles: {} }, fuente).flat();
+    const caja = (puntos: { x: number; y: number }[]) => {
+      const xs = puntos.map(p => p.x), ys = puntos.map(p => p.y);
+      return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    };
+    const reflejada = caja(contornos(textoIzquierda).map(p => aplicar(m, p)));
+    const derecha = caja(contornos(e('TEXT', t.pares)));
+    // Sin marcas propias en el DXF de la máquina no se conoce aquí la tinta: se admite el hueco lateral de Arial.
+    expect(Math.abs(derecha[0] - reflejada[0])).toBeLessThan(15 / 3);
+    expect(Math.abs(derecha[1] - reflejada[1])).toBeLessThan(15 / 3);
+    expect(derecha.slice(2)).toEqual(reflejada.slice(2));
+  });
+
+  it.each([0, 1, 2, 3, 4, 5])('transforma la justificación %s y conserva la vertical', horizontal => {
+    const vertical = [3, 4, 5].includes(horizontal) ? 0 : 2;
+    const t = e('TEXT', [...textoIzquierda.pairs, [72, String(horizontal)], [73, String(vertical)], [11, '30'], [21, '7']],
+      [-1, 0, 0, 1, 100, 200]);
+    const [pieza] = hornear([t]).piezas;
+    if (pieza?.tipo !== 'texto') throw new Error('Falta el texto enderezado');
+    const entidad = e('TEXT', pieza.pares);
+    const ajustado = [3, 5].includes(horizontal);
+    expect(number(entidad, 72)).toBe([2, 1, 0, 3, 4, 5][horizontal]);
+    expect(number(entidad, 73)).toBe(vertical);
+    expect(number(entidad, 10)).toBe(ajustado ? 70 : 88);
+    expect(number(entidad, 11)).toBe(ajustado ? 88 : 70);
+  });
+
+  it('mantiene la duda si el texto reflejado tiene escala desigual', () => {
+    const r = hornear([{ ...textoIzquierda, transformacion: [-2, 0, 0, 1, 0, 0] }]);
+    expect(r.dudas[0].motivo).toMatch(/escala desigual/);
+  });
+});

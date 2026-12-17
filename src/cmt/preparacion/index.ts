@@ -223,6 +223,8 @@ export function preparar(dxfTexto: string, o: OpcionesPreparacion): ResultadoPre
       const posicion = marco ? clasificar(p, marco, tol) : 'dentro';
       if (incluir(posicion)) elegibles.push(escalarPieza({ ...p, cruza: posicion === 'cruza' && !dec.cruces }, k));
     }
+    const enderezados = elegibles.filter(p => h.textosEnderezados.has(p.id)).length;
+    if (enderezados) avisos.push({ motivo: `Se han enderezado ${enderezados} textos reflejados de bloques: revísalos en la vista previa` });
     const dudasIncluidas = errores.filter(error => afectaAlCorte(error) && incluir(posicionDuda(error.caja, marco)));
     if (cruces && !dec.cruces) pendientes.cruces = cruces;
     const simuladas: Pieza[] = dudasIncluidas.map(({ capa }, i) => ({ id: `d${i}`, capa, tipo: 'linea', a: { x: 0, y: 0 }, b: { x: 0, y: 0 } }));

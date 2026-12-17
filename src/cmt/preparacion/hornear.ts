@@ -11,11 +11,12 @@ const RAD = Math.PI / 180;
 export const normGrados = (g: number) => ((g % 360) + 360) % 360;
 export const aplicar = (m: Matriz, p: P): P => ({ x: m[0] * p.x + m[2] * p.y + m[4], y: m[1] * p.x + m[3] * p.y + m[5] });
 export const componer = (a: Matriz, b: Matriz): Matriz => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
+const tieneEspejo = (m: Matriz) => m[0] * m[3] - m[1] * m[2] < 0;
 
 function uniforme(m: Matriz): { s: number; espejo: boolean } | null {
   const a2 = m[0] ** 2 + m[1] ** 2, b2 = m[2] ** 2 + m[3] ** 2, cruz = m[0] * m[2] + m[1] * m[3], ref = Math.max(a2, b2);
   if (!(ref > 0) || !Number.isFinite(ref) || Math.abs(a2 - b2) > 1e-6 * ref || Math.abs(cruz) > 1e-6 * ref) return null;
-  return { s: Math.sqrt(a2), espejo: m[0] * m[3] - m[1] * m[2] < 0 };
+  return { s: Math.sqrt(a2), espejo: tieneEspejo(m) };
 }
 const anguloImagen = (m: Matriz, g: number) => normGrados(Math.atan2(m[1] * Math.cos(g * RAD) + m[3] * Math.sin(g * RAD), m[0] * Math.cos(g * RAD) + m[2] * Math.sin(g * RAD)) / RAD);
 
@@ -40,20 +41,42 @@ export function transformarPieza(p: Pieza, m: Matriz): Pieza {
     const a0 = anguloImagen(m, p.desde), a1 = anguloImagen(m, p.hasta);
     return { ...p, c, r, desde: u.espejo ? a1 : a0, hasta: u.espejo ? a0 : a1 };
   }
-  if (u.espejo) throw new Error(`Hay un texto reflejado en la capa ${p.capa}: descompón el bloque en ZWCAD y endereza el texto`);
-  const pares = p.pares.filter(([c]) => anclaTexto(p.pares) === 11 || (c !== 11 && c !== 21 && c !== 31)).map(([c, v]) => [c, v] as [number, string]);
-  const punto = (cx: number, cy: number) => {
-    const ix = pares.findIndex(([c]) => c === cx), iy = pares.findIndex(([c]) => c === cy);
-    if (ix < 0 || iy < 0) return;
-    const q = aplicar(m, { x: Number(pares[ix][1]), y: Number(pares[iy][1]) });
-    pares[ix] = [cx, String(q.x)]; pares[iy] = [cy, String(q.y)];
+  const texto = { type: 'TEXT', pairs: p.pares };
+  const pares = [...p.pares];
+  const escribir = (codigo: number, dato: number) => {
+    const i = pares.findIndex(([c]) => c === codigo);
+    const par: [number, string] = [codigo, String(dato)];
+    if (i < 0) pares.push(par);
+    else pares[i] = par;
   };
-  punto(10, 20);
-  if (anclaTexto(pares) === 11) punto(11, 21);
-  const i40 = pares.findIndex(([c]) => c === 40); if (i40 >= 0) pares[i40] = [40, String(Number(pares[i40][1]) * u.s)];
-  const i50 = pares.findIndex(([c]) => c === 50), g = anguloImagen(m, i50 >= 0 ? Number(pares[i50][1]) : 0);
-  if (i50 >= 0) pares[i50] = [50, String(g)]; else if (g > 1e-9) pares.push([50, String(g)]);
-  return { ...p, pares };
+  const horizontal = number(texto, 72), vertical = number(texto, 73);
+  const ajustado = horizontal === 3 || horizontal === 5;
+  const primero = aplicar(m, { x: number(texto, 10), y: number(texto, 20) });
+  const segundo = anclaTexto(p.pares) === 11 ? aplicar(m, { x: number(texto, 11), y: number(texto, 21) }) : primero;
+  let base = primero, ancla = segundo;
+  let giro = anguloImagen(m, number(texto, 50));
+  if (u.espejo) {
+    // Invertir la línea base conserva el «arriba» y deja las letras en su orden de lectura.
+    giro = normGrados(giro + 180);
+    if (ajustado) {
+      base = segundo;
+      ancla = primero;
+      giro = normGrados(Math.atan2(ancla.y - base.y, ancla.x - base.x) / RAD);
+    } else if (horizontal === 0 || horizontal === 2) {
+      escribir(72, 2 - horizontal);
+      if (horizontal === 2 && vertical === 0) base = segundo;
+    }
+  }
+  escribir(10, base.x);
+  escribir(20, base.y);
+  const usaSegundo = anclaTexto(pares) === 11;
+  if (usaSegundo) {
+    escribir(11, ancla.x);
+    escribir(21, ancla.y);
+  }
+  escribir(40, number(texto, 40) * u.s);
+  if (giro > 1e-9 || pares.some(([c]) => c === 50)) escribir(50, giro);
+  return { ...p, pares: usaSegundo ? pares : pares.filter(([c]) => c !== 11 && c !== 21 && c !== 31) };
 }
 export const transformarPiezas = (piezas: Pieza[], m: Matriz) => piezas.map(p => transformarPieza(p, m));
 
@@ -141,8 +164,9 @@ export function descomponer(d: Dxf, avisos: Duda[]) {
   d.entities = d.entities.map(e => e.type === 'INSERT_NO_ADMITIDO' ? { ...e, type: 'INSERT' } : e);
 }
 
-export function hornear(entidades: EntidadDxf[], estilos: Dxf['styles'] = {}): { piezas: Pieza[]; avisos: Duda[]; dudas: (Duda & { indice: number })[] } {
+export function hornear(entidades: EntidadDxf[], estilos: Dxf['styles'] = {}) {
   const piezas: Pieza[] = [], avisos: Duda[] = [], dudas: (Duda & { indice: number })[] = [];
+  const textosEnderezados = new Set<string>();
   const omitidas = new Map<string, number>();
   const fuentes = new Set<string>();
   const tablaEstilos = new Map(Object.entries(estilos).map(([nombre, estilo]) => [nombre.toUpperCase(), estilo]));
@@ -162,8 +186,13 @@ export function hornear(entidades: EntidadDxf[], estilos: Dxf['styles'] = {}): {
       const m = e.transformacion ?? ID;
       if (!m.every(Number.isFinite)) throw new Error('El bloque tiene una transformación inválida: corrígelo en ZWCAD');
       const total = e.type !== 'LINE' && number(e, 230, 1) < 0 ? componer(m, ESPEJO_OCS) : m;
+      const textoReflejado = e.type === 'TEXT' && tieneEspejo(total);
+      if (textoReflejado && !e.transformacion) {
+        throw new Error(`Hay un texto reflejado en la capa ${capa}: descompón el bloque en ZWCAD y endereza el texto`);
+      }
       const estilo = tablaEstilos.get(value(e, 7, 'Standard').toUpperCase());
       const nuevas = locales(e, capa, `e${i}`, estilo).map(p => transformarPieza(p, total));
+      if (textoReflejado) textosEnderezados.add(`e${i}`);
       const fuente = estilo?.[3];
       if (e.type === 'TEXT' && fuente && /\.shx$/i.test(fuente) && !fuentes.has(fuente)) {
         fuentes.add(fuente);
@@ -175,5 +204,5 @@ export function hornear(entidades: EntidadDxf[], estilos: Dxf['styles'] = {}): {
     }
   }
   for (const [tipo, n] of omitidas) avisos.push({ tipo, motivo: `Se han omitido ${n} ${tipo} (no se cortan)` });
-  return { piezas, avisos, dudas };
+  return { piezas, avisos, dudas, textosEnderezados };
 }

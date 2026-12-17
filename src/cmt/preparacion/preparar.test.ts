@@ -8,6 +8,38 @@ import { dxfPrueba } from './pruebaDxf.ts';
 const L = (capa: string, x1: number, y1: number, x2: number, y2: number) => `0\nLINE\n8\n${capa}\n10\n${x1}\n20\n${y1}\n11\n${x2}\n21\n${y2}`;
 const marco = (x0: number, y0: number, x1: number, y1: number) => `0\nLWPOLYLINE\n8\n0\n90\n4\n70\n1\n10\n${x0}\n20\n${y0}\n10\n${x1}\n20\n${y0}\n10\n${x1}\n20\n${y1}\n10\n${x0}\n20\n${y1}`;
 
+it('agrupa en un aviso los textos de bloques enderezados dentro del marco del corte', () => {
+  const bloque = '0\nBLOCK\n2\nROTULO\n0\nTEXT\n8\nROTULADOR\n1\nH.M.\n10\n0\n20\n0\n40\n15\n999\nNota del CAD\n0\nENDBLK';
+  const insert = (x: number) => `0\nINSERT\n2\nROTULO\n10\n${x}\n20\n100\n41\n-1`;
+  const r = preparar(dxfPrueba({ insunits: 4, bloques: [bloque],
+    entidades: [marco(0, 0, 1000, 500), L('CUTTER', 100, 200, 400, 200), insert(100), insert(200), insert(2000)] }),
+    { origen: 'dwg', tabla: {} });
+  expect(r.dudas).toEqual([]);
+  expect(r.listo).toBe(true);
+  expect(r.avisos.filter(a => a.motivo.includes('enderezado'))).toEqual([
+    { motivo: 'Se han enderezado 2 textos reflejados de bloques: revísalos en la vista previa' },
+  ]);
+  const textos = leerDxf(r.dxf ?? '').entities.filter(e => e.type === 'TEXT');
+  expect(textos.map(e => value(e, 72))).toEqual(['2', '2']);
+  // Nada de comentarios 999 en el DXF que va a la máquina.
+  expect(textos.every(e => !e.pairs.some(([c]) => c === 999))).toBe(true);
+});
+
+it.skipIf(!existsSync(process.env.CMT_ARIAL_PATH ?? 'C:/Windows/Fonts/arial.ttf'))(
+  'endereza los TEXT de un MTEXT dentro de un bloque y mantiene la duda del MTEXT suelto con normal negativa', () => {
+    const texto = '0\nMTEXT\n8\nROTULADOR\n1\nH.M.\n10\n0\n20\n0\n40\n15';
+    const bloque = `0\nBLOCK\n2\nROTULO\n${texto}\n0\nENDBLK`;
+    const base = [marco(0, 0, 1000, 500), L('CUTTER', 100, 200, 400, 200)];
+    const opciones = { origen: 'dwg', tabla: {} } as const;
+    const reflejado = preparar(dxfPrueba({ insunits: 4, bloques: [bloque],
+      entidades: [...base, '0\nINSERT\n2\nROTULO\n10\n100\n20\n100\n41\n-1'] }), opciones);
+    expect(reflejado.dudas).toEqual([]);
+    expect(reflejado.listo).toBe(true);
+    expect(reflejado.avisos.some(a => a.motivo.includes('enderezado 1'))).toBe(true);
+    const suelto = preparar(dxfPrueba({ insunits: 4, entidades: [...base, `${texto}\n230\n-1`] }), opciones);
+    expect(suelto.dudas[0].motivo).toMatch(/MTEXT reflejado/);
+  });
+
 describe('preparar', () => {
   it('DWG con marco: coge lo de dentro, ×1000 y genera', () => {
     const r = preparar(dxfPrueba({ entidades: [marco(0, 0, 10, 5), L('DISCO1', 1, 1, 4, 1), L('DISCO1', 20, 20, 21, 20)] }), { origen: 'dwg', tabla: {} });
