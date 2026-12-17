@@ -5,7 +5,7 @@ import { quitarLeyendaWeb } from '../leyenda.ts';
 import { conReservas } from '../reservas.ts';
 import { descomponerMtext } from '../textos-cad.ts';
 import type { Dxf, Duda, EntidadDxf } from '../tipos.ts';
-import { asignarCapas, claveCapa, herramientaCapa, normalizarCapas, type CapaDesconocida } from './capas.ts';
+import { asignarCapas, claveCapa, herramientaCapa, listarCapas, normalizarCapas, type CapaDesconocida, type CapaPlano } from './capas.ts';
 import { cajaDudosa, cajaTextos } from './cajaDudosa.ts';
 import { descomponer, hornear, transformarPieza } from './hornear.ts';
 import { cotasDelPlano, cotasParaVista, textoLimpio, tramosDelCorte, type CotaVista, type TramoCorte } from './lonasCorte.ts';
@@ -24,6 +24,7 @@ export interface ResultadoPreparacion {
   // Trozos de lona del corte con la cota que los mide y lo que pone dentro, para el aviso de stock.
   tramos?: TramoCorte[];
   pendientes: Pendientes; avisos: Duda[]; dudas: Duda[];
+  capas?: CapaPlano[];
   // Líneas, arcos y textos del corte en mm, para la vista previa, con el color CSS que tienen en el plano
   // (sin color = tinta: el 7 de CAD, negro en fondo claro y blanco en oscuro).
   vista: (Pieza & { cruza?: boolean; color?: string })[];
@@ -164,9 +165,18 @@ export function preparar(dxfTexto: string, o: OpcionesPreparacion): ResultadoPre
     // Un rectángulo de la capa 0 solo es marco si tiene algo de corte dentro o cruzándolo. Los planos de antes del
     // marco traen rectangulitos de plantilla vacíos (AR2604761) que pedían elegir y luego no daban nada que cortar.
     const candidatos = unirMarcos(buscarMarcos(h.piezas), deLaWeb);
-    const deCorte = h.piezas.filter(p => p.capa !== '0' && !noCorta(p.capa));
+    // Las decisiones de capa no cambian los índices de los marcos entre preparaciones.
+    const deCorte = h.piezas.filter(p => herramientaCapa(p.capa, tabla) !== 'NO_CORTAR');
     // Sin nada de corte en todo el plano se conservan, para decir que no queda nada que cortar.
     const marcos = deCorte.length ? candidatos.filter(m => deCorte.some(p => clasificar(p, m, toleranciaDe(m)) !== 'fuera')) : candidatos;
+    const marco = marcos.length === 1 ? marcos[0] : dec.marco === undefined ? undefined : marcos[dec.marco];
+    const tol = marco ? toleranciaDe(marco) : 0;
+    if (marco || !marcos.length) {
+      resultado.capas = listarCapas([
+        ...h.piezas.filter(p => !marco || clasificar(p, marco, tol) !== 'fuera').map(p => p.capa),
+        ...errores.filter(e => posicionDuda(e.caja, marco) !== 'fuera').map(e => e.capa),
+      ], tabla, decisionesCapas, d.layers);
+    }
     if (!marcos.length && o.origen === 'dwg') {
       dudas.push({ motivo: 'No hay marco del corte: dibuja un rectángulo en la capa 0 alrededor del corte o deja el recuadro CORTE de la web'
         + (candidatos.length ? ' (los rectángulos de la capa 0 que hay no rodean nada que cortar)' : '') });
@@ -174,7 +184,6 @@ export function preparar(dxfTexto: string, o: OpcionesPreparacion): ResultadoPre
       for (const error of errores) if (error.capa === '0') dudas.push(error.duda);
       return resultado;
     }
-    const marco = marcos.length === 1 ? marcos[0] : dec.marco === undefined ? undefined : marcos[dec.marco];
     const cajaEscala = marco ?? marcos.reduce<Caja | null>((mayor, caja) => !mayor || lado(caja) > lado(mayor) ? caja : mayor, null)
       ?? cajaDe(h.piezas.filter(p => !noCorta(p.capa)));
     if (!cajaEscala) {
@@ -190,7 +199,6 @@ export function preparar(dxfTexto: string, o: OpcionesPreparacion): ResultadoPre
     resultado.escala = k;
     avisos.push({ motivo: escala.motivo });
 
-    const tol = marco ? toleranciaDe(marco) : 0;
     resultado.cotas = cotasParaVista(dimensiones, k,
       marco && { x0: marco.x0 - tol, y0: marco.y0 - tol, x1: marco.x1 + tol, y1: marco.y1 + tol });
     const capa0 = errores.filter(({ capa }) => capa === '0').length + h.piezas.filter(p => p.capa === '0'

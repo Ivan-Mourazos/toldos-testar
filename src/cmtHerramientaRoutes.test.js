@@ -31,6 +31,20 @@ const prepararPost = (body, raw = false) => fetch(url.replace('/convertir', '/pr
 const archivo = { nombre: 'C:/planos/CON.dwg', archivoBase64: Buffer.from('DWG').toString('base64') };
 
 describe('preparación DWG/DXF', () => {
+  it('devuelve las capas con pendientes y admite decisiones para capas de la tabla y fijas', async () => {
+    const tabla = { EJES: 'NO_CORTAR' };
+    const decisiones = { capas: { Ejes: 'texto', CUTTER: 'DISCO1' } };
+    const capas = [
+      { capa: 'Ejes', color: 1, piezas: 2, herramienta: 'texto', origen: 'plano' },
+      { capa: 'CUTTER', color: 7, piezas: 3, herramienta: 'DISCO1', origen: 'plano' },
+    ];
+    tablaCapas.leer.mockResolvedValue(tabla);
+    preparar.mockReturnValueOnce({ ...preparar(), capas });
+    const respuesta = await prepararPost({ ...archivo, decisiones });
+    expect(respuesta.status).toBe(200);
+    expect(await respuesta.json()).toMatchObject({ capas, pendientes: { cruces: 1 } });
+    expect(preparar).toHaveBeenLastCalledWith('DXF de ODA', expect.objectContaining({ tabla, decisiones }));
+  });
   it.each([
     { nombre: 'corte.txt' }, { decisiones: null }, { decisiones: [] },
     { decisiones: { cruces: 'sí' } }, { archivoBase64: '!!!!' },

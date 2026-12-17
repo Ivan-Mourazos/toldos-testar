@@ -6,10 +6,13 @@ import { MenuMas } from '../components/MenuMas';
 import { medidas, medidasCmt, mm, permiteSinTextos, prepararArchivo, type PlanoPreparado } from '../cmt/conversion';
 import { descargarCmt, descargarDxf, descargarPlanos } from '../cmt/descarga';
 import { BuscadorPlanos } from '../cmt/BuscadorPlanos';
+import { CapasPlano } from '../cmt/CapasPlano';
 import { hayPendientes, Pendientes } from '../cmt/Pendientes';
 import { VistaPreparacion } from '../cmt/VistaPreparacion';
 import { StockLonaPlano } from '../cmt/StockLonaPlano';
 import type { DecisionesPreparacion } from '../../cmt/preparacion/index.ts';
+import { claveCapa } from '../../cmt/preparacion/capas.ts';
+import type { Herramienta } from '../../cmt/preparacion/tipos.ts';
 import '../cmt/cmt.css';
 
 interface FilaCmt {
@@ -20,9 +23,16 @@ interface FilaCmt {
   ocupado?: 'Analizando…' | 'Generando…';
   sinTextos: boolean;
   decisiones: DecisionesPreparacion;
+  capasBase?: Record<string, Herramienta>;
   resultado?: PlanoPreparado;
   error?: string;
   envio?: EnvioMaquina;
+}
+
+interface OpcionesProceso {
+  generar?: boolean;
+  sinTextos?: boolean;
+  decisiones?: DecisionesPreparacion;
 }
 
 const mismoArchivo = (a: File, b: File) => a.size === b.size && a.lastModified === b.lastModified;
@@ -61,12 +71,14 @@ export function CmtView() {
   const actualizar = (id: number, cambios: Partial<FilaCmt>) =>
     setFilas(actuales => actuales.map(f => f.id === id ? { ...f, ...cambios } : f));
 
-  async function procesar(fila: FilaCmt, { generar = false, sinTextos = fila.sinTextos } = {}) {
-    const decisiones = sinTextos === fila.sinTextos ? fila.decisiones : {};
+  async function procesar(fila: FilaCmt, { generar = false, sinTextos = fila.sinTextos,
+    decisiones = sinTextos === fila.sinTextos ? fila.decisiones : {} }: OpcionesProceso = {}) {
     actualizar(fila.id, { ocupado: generar ? 'Generando…' : 'Analizando…', decisiones, sinTextos, envio: undefined, error: undefined });
     try {
       const resultado = await prepararArchivo(fila.archivo, decisiones, sinTextos, fetch, generar, generar ? fila.resultado?.huella : undefined, fila.carpeta);
-      actualizar(fila.id, { resultado, revision: fila.revision + 1 });
+      const capasBase = { ...fila.capasBase, ...Object.fromEntries((resultado.capas ?? []).flatMap(c =>
+        (c.origen === 'fija' || c.origen === 'tabla') && c.herramienta ? [[claveCapa(c.capa), c.herramienta]] : [])) };
+      actualizar(fila.id, { resultado, capasBase, revision: fila.revision + 1 });
       if (resultado.listo && resultado.stockLona?.aplica) abrirStock(fila.id);
     } catch (error) {
       actualizar(fila.id, { error: error instanceof Error ? error.message : 'No se pudo leer el plano.' });
@@ -93,7 +105,7 @@ export function CmtView() {
         continue;
       }
       const fila: FilaCmt = abierta
-        ? { ...abierta, archivo, decisiones: {}, sinTextos: false, resultado: undefined, error: undefined, envio: undefined, ocupado: 'Analizando…' }
+        ? { ...abierta, archivo, decisiones: {}, capasBase: undefined, sinTextos: false, resultado: undefined, error: undefined, envio: undefined, ocupado: 'Analizando…' }
         : { id: siguienteId.current++, revision: 0, archivo, carpeta: origen, ocupado: 'Analizando…', sinTextos: false, decisiones: {} };
       primera ??= fila.id;
       aLeer.push(fila);
@@ -186,7 +198,7 @@ function Ficha({ fila, listos, descargando, onProcesar, onCambio, onStock, onGua
   fila: FilaCmt;
   listos: number;
   descargando: boolean;
-  onProcesar: (opciones?: { generar?: boolean; sinTextos?: boolean }) => void;
+  onProcesar: (opciones?: OpcionesProceso) => void;
   onCambio: (cambios: Partial<FilaCmt>) => void;
   onStock: () => void;
   onGuardar: (operacion: () => Promise<unknown>) => void;
@@ -227,6 +239,8 @@ function Ficha({ fila, listos, descargando, onProcesar, onCambio, onStock, onGua
     </header>
     {fila.envio && <p className="cmt-enviado" role="status">Mandado a la máquina por {controlLabel(fila.envio.usuario)} a las {new Date(fila.envio.fecha).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</p>}
     {fila.error && <p className="cmt-error" role="alert">{fila.error}</p>}
+    {r?.capas && !r.listo && <CapasPlano capas={r.capas} base={fila.capasBase ?? {}} valor={fila.decisiones}
+      ocupado={Boolean(fila.ocupado)} onAplicar={decisiones => onProcesar({ decisiones })} />}
     {!!r?.dudas.length && <div className="cmt-notas cmt-dudas"><h4>Revisa el plano antes de generar</h4><ul>{r.dudas.map(d => <li key={d}>{d}</li>)}</ul>
       {permiteSinTextos(r.dudas, fila.sinTextos) && <button type="button" className="ghost-button" disabled={Boolean(fila.ocupado)}
         onClick={() => onProcesar({ sinTextos: true })}>Convertir sin textos</button>}

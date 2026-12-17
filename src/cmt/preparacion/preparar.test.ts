@@ -300,6 +300,50 @@ describe('recuadro CORTE de la web como marco', () => {
   });
 });
 
+describe('capas del plano', () => {
+  const tabla = { Ejes: 'NO_CORTAR', REFERENCIAS: 'NO_CORTAR' } as const;
+  const base = [marco(0, 0, 10, 5), L('CUTTER', 1, 1, 4, 1), L('Ejes', 1, 2, 4, 2),
+    L('REFERENCIAS', 1, 3, 4, 3), L('Fuera', 20, 1, 22, 1)];
+
+  it('lista capas originales, también las descartadas, mientras hay decisiones pendientes', () => {
+    const r = preparar(dxfPrueba({ capas: { Ejes: 3 }, entidades: [...base, L('Nueva', 1, 4, 4, 4)] }),
+      { origen: 'dwg', tabla });
+    expect(r.pendientes.capas).toHaveLength(1);
+    expect(r.capas).toEqual([
+      { capa: 'CUTTER', color: 0, piezas: 1, herramienta: 'CUTTER', origen: 'fija' },
+      { capa: 'Ejes', color: 3, piezas: 1, herramienta: 'NO_CORTAR', origen: 'tabla' },
+      { capa: 'REFERENCIAS', color: 0, piezas: 1, herramienta: 'NO_CORTAR', origen: 'tabla' },
+      { capa: 'Nueva', color: 0, piezas: 1, origen: 'nueva' },
+    ]);
+  });
+
+  it('escribe la herramienta elegida en el DXF sin incorporarla a la tabla', () => {
+    const r = preparar(dxfPrueba({ entidades: base }),
+      { origen: 'dwg', tabla, decisiones: { capas: { CUTTER: 'DISCO1', Ejes: 'texto' } } });
+    expect(r.listo).toBe(true);
+    expect(leerDxf(r.dxf ?? '').entities.map(e => value(e, 8))).toEqual(['DISCO1', 'texto']);
+    expect(r.capas).toEqual(expect.arrayContaining([
+      expect.objectContaining({ capa: 'CUTTER', herramienta: 'DISCO1', origen: 'plano' }),
+      expect.objectContaining({ capa: 'Ejes', herramienta: 'texto', origen: 'plano' }),
+    ]));
+    expect(r.capasNuevas).toEqual({});
+  });
+
+  it('lista las capas de un DXF sin marco aunque todas estén en No cortar', () => {
+    const r = preparar(dxfPrueba({ entidades: [L('Ejes', 1, 2, 4, 2)] }), { origen: 'dxf', tabla });
+    expect(r.capas).toEqual([{ capa: 'Ejes', color: 0, piezas: 1, herramienta: 'NO_CORTAR', origen: 'tabla' }]);
+  });
+
+  it('mantiene el marco elegido al descartar su única capa de corte', () => {
+    const t = dxfPrueba({ entidades: [marco(0, 0, 10, 5), L('CUTTER', 1, 1, 4, 1),
+      marco(20, 0, 30, 5), L('DISCO1', 21, 1, 24, 1)] });
+    expect(preparar(t, { origen: 'dwg', tabla }).capas).toBeUndefined();
+    const r = preparar(t, { origen: 'dwg', tabla, decisiones: { marco: 0, capas: { CUTTER: 'NO_CORTAR' } } });
+    expect(r.capas).toEqual([{ capa: 'CUTTER', color: 0, piezas: 1, herramienta: 'NO_CORTAR', origen: 'plano' }]);
+    expect(r.listo).toBe(false);
+  });
+});
+
 describe('dudas fuera del marco (AR2605410, 17/12/2026)', () => {
   // MULTILEADER como la de ZWCAD: punto base, texto, origen del plano, una directriz y, tras el contexto, la escala del bloque (10/20 = 1).
   const directriz = (x: number, y: number) => ['0', 'MULTILEADER', '8', 'Texto', '5', 'ML1', '100', 'AcDbMLeader', '300', 'CONTEXT_DATA{',

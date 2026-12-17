@@ -101,7 +101,7 @@ export function registrarRutasCmtHerramienta(app, { convertir = dxfACmt, prepara
       const r = preparar(textoDxf(contenido), { origen: tipo, tabla, decisiones, sinTextos, soloAnalisis: !confirmada });
       const base = nombreBaseDxf(nombre.replace(/\.dwg$/i, '.dxf'));
       const salida = { ok: true, listo: false, preparado: r.listo && !r.dudas.length, nombre: base, huella: huellaActual,
-        escala: r.escala, medidasMm: r.medidasMm, pendientes: r.pendientes, vista: r.vista,
+        escala: r.escala, medidasMm: r.medidasMm, pendientes: r.pendientes, vista: r.vista, capas: r.capas,
         avisos: avisosLegibles(r.avisos), dudas: [...new Set(r.dudas.map(lineaDuda))] };
       if (generar && !confirmada && salida.preparado) salida.revisarVista = 'La preparación ha cambiado. Revisa la vista previa y confirma de nuevo.';
       if (!confirmada || !salida.preparado || !r.dxf) return res.json(salida);
