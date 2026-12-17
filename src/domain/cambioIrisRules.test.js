@@ -43,16 +43,30 @@ describe('Cambio Iris', () => {
     expect(result.diagnostics.some((d) => d.level === 'warn' && /un mes/.test(d.message))).toBe(true);
   });
 
-  test('hasta arriba calcula el alto, reserva dos cristales y permite girar la lona', () => {
+  test('hasta arriba calcula el alto, reserva dos cristales y prueba la lona en los dos sentidos', () => {
     const result = calc({ ...ventana, curtainWindowToTop: true, curtainWindowHeight: 240,
       curtainWindowFloorHeight: 70, curtainWindowReference: 'TUBO DE CARGA' });
+    // 70 cm de lona abajo: tres paños de 70 gastan menos que la tela girada (3 ml).
     expect(result.calculation).toMatchObject({
-      valid: true, fabricDrop: 290, irisWindowToTop: true, irisWindowHeight: 180, irisWindowFloorHeight: 70,
-      glassPieces: 2, fabricMl: 3, fabricPanels: 1, fabricRotated: true
+      valid: true, fabricDrop: 290, irisWindowToTop: true, irisWindowHeight: 180, irisGlassHeight: 220,
+      irisWindowFloorHeight: 70, glassPieces: 2, fabricMl: 2.1, fabricPanels: 3, fabricRotated: false
     });
     expect(code(result, 'CRISESTP140350C').quantity).toBe(2);
     expect(result.diagnostics.some((d) => d.level === 'warn' && /empate/.test(d.message))).toBe(true);
     expect(result.diagnostics.filter((d) => d.level === 'error')).toEqual([]);
+  });
+
+  // Iván, 17/12/2026 (Q-CI03, de principio y pendiente de confirmar): con el cristal hasta arriba se enrolla cristal.
+  test('hasta arriba: lo sumado para enrolle y tubo es cristal y la lona es solo la franja de abajo', () => {
+    const hastaArriba = { ...ventana, curtainWindowToTop: true, curtainWindowFloorHeight: 120, curtainWindowReference: 'TUBO DE CARGA' };
+    const result = calc(hastaArriba);
+    const lonaSola = calc({ projection: 120 - 40, cambioTelaExtraCm: 40 });
+    expect(result.calculation).toMatchObject({ valid: true, irisWindowHeight: 130, irisGlassHeight: 170, glassPieces: 2 });
+    expect(result.calculation.fabricMl).toBe(lonaSola.calculation.fabricMl);
+    expect(code(result, 'CRISESTP140350C').quantity).toBe(2);
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({ level: 'warn', message: expect.stringContaining('170 cm de cristal') }));
+    // Sin hasta arriba, lo sumado sigue siendo lona.
+    expect(calc({ ...ventana, curtainWindowHeight: 130, curtainWindowFloorHeight: 60 }).calculation.irisGlassHeight).toBe(130);
   });
 
   test('con No se conserva el cálculo anterior y se exige lona por encima', () => {

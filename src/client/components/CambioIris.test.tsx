@@ -41,6 +41,9 @@ describe('tarjeta del Cambio Iris', () => {
     expect(hastaArriba).not.toContain('Altura ventana');
     expect(hastaArriba).toContain('Ventana de 160 cm de alto');
     expect(hastaArriba).toContain('Ventana hasta arriba, sin lona por encima');
+    // Q-CI03: lo sumado para enrolle y tubo también es cristal.
+    expect(hastaArriba).toContain('con los 40 cm de enrolle y tubo, 200 cm de cristal');
+    expect(hastaArriba).toContain('Cristal en 2 piezas');
     expect(hastaArriba.match(/>Lona<\/text>/g)).toHaveLength(1);
   });
 
