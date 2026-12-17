@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyBaqueton, emptyLona } from "../../entradas-vacias.ts";
+import { emptyBaqueton, emptyGanado, emptyLona } from "../../entradas-vacias.ts";
 import { errorPlanteamientoIncompleto, erroresPlanteamiento } from "../validar-planteamiento.ts";
 
 // Una lona válida ya no es solo una lona medida: es una lona *decidida*. Las
@@ -20,6 +20,7 @@ const lonaValida = () => ({
   bastillaEnfundar: false,
   rotulacion: false,
   modoOllaos: "REPARTIDOS" as const,
+  goma: { codigo: "GOMAELBLAN6MM" },
 });
 
 describe("validación previa al guardado y PDF", () => {
@@ -121,7 +122,7 @@ describe("las decisiones sin tomar son errores", () => {
   it("no deja completar una lona sin ninguna decisión tomada", () => {
     expect(campos(conMedidas())).toEqual(expect.arrayContaining([
       "tipoPerfil", "modoOllaos", "recogeDelante", "recogeAtras",
-      "ventana", "rotulacion", "bastillaEnfundar",
+      "ventana", "rotulacion", "bastillaEnfundar", "goma",
     ]));
   });
 
@@ -132,6 +133,7 @@ describe("las decisiones sin tomar son errores", () => {
       recogeDelante: "NO", recogeAtras: "NO",
       ventana: false, rotulacion: false, bastillaEnfundar: false,
       modoOllaos: "REPARTIDOS" as const,
+      goma: { codigo: "GOMAELBLAN6MM" },
     };
     expect(erroresPlanteamiento(decidida)).toEqual([]);
   });
@@ -203,10 +205,41 @@ describe("ollaos según ganchos", () => {
     const baqueton = {
       ...emptyBaqueton(),
       cabecera: { ...emptyBaqueton().cabecera, numeroPedido: "AR2603583" },
-      largo: 181, ancho: 121, baqueton: 22, material: "PVC 580 AZUL", rotulacion: false,
+      largo: 181, ancho: 121, baqueton: 22, material: "PVC 580 AZUL", rotulacion: false, goma: { codigo: "GOMAELBLAN6MM" },
       modoOllaos: "SEGUN GANCHOS" as const,
       ganchos: { laterales: [10, 170], atras: [20], delante: [20, 100] },
     };
     expect(camposGanchos(baqueton)).toEqual(["Pon al menos dos ganchos en atrás: los ollaos van entre ellos."]);
+  });
+});
+
+describe("goma perimetral (17/12/2026)", () => {
+  const errores = (goma: object | undefined, base: object = lonaValida()) =>
+    erroresPlanteamiento({ ...base, goma } as Parameters<typeof erroresPlanteamiento>[0]).map((e) => `${e.campo}: ${e.mensaje}`);
+
+  it("un elemento nuevo sin goma está incompleto; «Sin goma» vale", () => {
+    expect(errores({ codigo: "" })).toEqual(["goma: Elige la goma del contorno o marca «Sin goma»."]);
+    expect(errores({ codigo: "SIN" })).toEqual([]);
+  });
+
+  it("los pedidos de antes, sin el campo, no la piden", () => {
+    expect(errores(undefined)).toEqual([]);
+  });
+
+  it("metros a mano no válidos", () => {
+    expect(errores({ codigo: "GOMAELBLAN6MM", metrosManual: 0 })).toEqual(["gomaMetros: Escribe los metros de goma o vuelve a los calculados."]);
+    expect(errores({ codigo: "GOMAELBLAN6MM", metrosManual: 20 })).toEqual([]);
+  });
+
+  it("en Cal por medidas los metros se escriben a mano", () => {
+    const cal = { ...emptyGanado("CAL_MEDIDAS"), cabecera: { ...emptyGanado().cabecera, numeroPedido: "AR2603583" }, material: "PVC" };
+    const deGoma = (goma: object) => errores(goma, cal).filter((e) => e.startsWith("goma"));
+    expect(deGoma({ codigo: "GOMAELBLAN8MM" })).toEqual(["gomaMetros: Escribe los metros de goma: en Cal por medidas no se calculan."]);
+    expect(deGoma({ codigo: "GOMAELBLAN8MM", metrosManual: 18 })).toEqual([]);
+  });
+
+  it("el ganado de plantilla también la pide", () => {
+    const ganado = { ...emptyGanado(), cabecera: { ...emptyGanado().cabecera, numeroPedido: "AR2603583" }, material: "PVC" };
+    expect(errores({ codigo: "" }, ganado)).toContain("goma: Elige la goma del contorno o marca «Sin goma».");
   });
 });

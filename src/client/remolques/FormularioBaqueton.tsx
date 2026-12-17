@@ -1,8 +1,10 @@
 import React from 'react';
 import type { BaquetonInput } from '../../remolques/calc/baqueton.ts';
 import type { Material } from '../../remolques/calc/materiales-seed.ts';
+import { GOMAS_SEED, metrosGomaCalculados, type Goma } from '../../remolques/calc/goma.ts';
 import { DEFAULT_PARAMS, type CalcParams } from '../../remolques/calc/params.ts';
 import { CampoMaterial, CampoNum, CampoSelect, CampoSiNo, CampoTexto, MarcaDelCliente, PasoFormulario } from './Campos';
+import { CampoGoma } from './CampoGoma';
 import { ObservationLines } from '../components/ObservationLines';
 import { avanzarConIntro } from '../avanzarConIntro';
 import { MODOS_OLLAOS, opcionesConEtiqueta } from './opciones';
@@ -19,9 +21,10 @@ const MODOS_CAIDA = [
   { value: 'MEDIDA', label: 'Medida diferente' },
 ];
 
-export function FormularioBaqueton({ input, materiales, params, errores = {}, metrosTela = 0, ofsPedido, delCliente = [], refuerzosPorDefecto = false, onChange, onCampoTocado }: {
+export function FormularioBaqueton({ input, materiales, gomas = GOMAS_SEED, params, errores = {}, metrosTela = 0, ofsPedido, delCliente = [], refuerzosPorDefecto = false, onChange, onCampoTocado }: {
   input: BaquetonInput;
   materiales: Material[];
+  gomas?: Goma[];
   params?: CalcParams;
   errores?: Record<string, string>;
   /** Metros de tela que pide este elemento: el stock de la bobina avisa si no llegan. */
@@ -84,6 +87,9 @@ export function FormularioBaqueton({ input, materiales, params, errores = {}, me
           value={input.rotulacion} onChange={(v) => set('rotulacion', v)} />
         <CampoMaterial span={4} delCliente={dc('material')} value={input.material} opciones={materiales} error={errores.material}
           metrosTela={metrosTela} ofsPedido={ofsPedido} onChange={(v) => set('material', v)} />
+        <CampoGoma value={input.goma} gomas={gomas} metrosCalculados={metrosGomaCalculados(input)} cantidad={input.cantidad}
+          delCliente={dc('goma')} error={errores.goma} errorMetros={errores.gomaMetros}
+          onChange={(v) => set('goma', v)} />
         <AvisoOllaosAdaptados propuesta={input.ollaosAdaptados} modo={input.modoOllaos} />
         <div className="rem-banda rem-span-4">
           <CampoSelect name="modoOllaos" delCliente={dc('modoOllaos')} label="Distribución de ollaos" span={input.modoOllaos === 'REPARTIDOS' || input.modoOllaos === 'SIN OLLAOS' ? 4 : 2} value={input.modoOllaos} opciones={MODOS_OLLAOS}

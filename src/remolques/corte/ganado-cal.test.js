@@ -11,7 +11,7 @@ import { erroresPlanteamiento } from '../pedidos/validar-planteamiento.ts';
 import { RECTANGULOS_ESTANDAR_PENDIENTES, PIEZAS_ESTANDAR_CONFECCION } from '../ganado/estandarConfeccion.ts';
 
 function elemento(medidasCal, pedido = 'AR2506052', of = '0223263') {
-  const input = { ...emptyGanado('CAL_MEDIDAS'), medidasCal, material: 'LONA PVC 580 GRIS 7037 :250 AN (580)', arcosComprobados: true };
+  const input = { ...emptyGanado('CAL_MEDIDAS'), medidasCal, material: 'LONA PVC 580 GRIS 7037 :250 AN (580)', arcosComprobados: true, goma: { codigo: 'SIN' } };
   input.cabecera = { ...input.cabecera, numeroPedido: pedido, cliente: 'TALLERES CAL', ordenFabricacion: of };
   return { tipo: 'ganado', version: '10', input, result: calcGanado(input), paramsSnapshot: base.params, of };
 }

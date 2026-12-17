@@ -40,6 +40,8 @@ export interface LineaPedidoRps {
   materialRps: MaterialRps;
   /** Resuelta en el servidor: bobina compatible con mayor stock actual. */
   materialSugerido?: string | null;
+  /** Resuelta en el servidor con las gomas de RPS: la goma perimetral que dice el pedido, "" si no dice nada. */
+  gomaSugerida?: string;
   descripcion: string;
   detalle: string;
   requiereRevision: boolean;
@@ -51,6 +53,8 @@ export interface PedidoRps {
   fechaSalida: string | null;
   cliente: ClienteRps;
   lineas: LineaPedidoRps[];
+  /** Códigos de artículo de goma (GOMA…) de todas las líneas del pedido, también las que no son de remolque. */
+  gomasPedido?: string[];
 }
 
 export interface OrigenRps {

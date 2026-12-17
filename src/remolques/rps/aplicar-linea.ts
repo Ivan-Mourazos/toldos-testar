@@ -6,6 +6,8 @@ import type { GanadoInput } from "../calc/ganado.ts";
 import { emptyBaqueton, emptyGanado, emptyLona } from "../entradas-vacias.ts";
 import type { LineaPedidoRps, PedidoRps } from "./types.ts";
 import { materialPreferidoRps } from "./material-rps.ts";
+import { GOMAS_SEED } from "../calc/goma.ts";
+import { gomaPropuestaRps } from "./goma-rps.ts";
 
 const normalizar = (value: string) => value
   .normalize("NFD")
@@ -42,11 +44,13 @@ export function crearInputDesdeRps(
 ): { tipo: "lona"; input: LonaInput } | { tipo: "baqueton"; input: BaquetonInput } | { tipo: "ganado"; input: GanadoInput } {
   const version = String(10 + indice);
   const material = linea.materialSugerido || materialPreferidoRps(linea, materiales);
+  // Goma perimetral: solo qué goma dice el pedido, nunca sus metros (las cantidades de RPS no sirven).
+  const goma = { codigo: linea.gomaSugerida ?? gomaPropuestaRps(pedido, linea, GOMAS_SEED) };
   // El de ganado trae sus piezas de la plantilla: de RPS, solo la cabecera, la cantidad y el material.
   if (linea.tipoTrabajo === "ganado") {
     return {
       tipo: "ganado",
-      input: { ...emptyGanado(linea.modeloGanado ?? ""), cabecera: cabeceraRps(pedido, linea, version, realizadoPor), cantidad: linea.cantidad, material },
+      input: { ...emptyGanado(linea.modeloGanado ?? ""), cabecera: cabeceraRps(pedido, linea, version, realizadoPor), cantidad: linea.cantidad, material, goma },
     };
   }
   if (linea.tipoTrabajo === "baqueton") {
@@ -66,6 +70,7 @@ export function crearInputDesdeRps(
         baqueton: linea.baqueton ?? 0,
         clienteEspecifico,
         material,
+        goma,
         rotulacion: linea.rotulacion ?? input.rotulacion,
         observaciones: "",
       },
@@ -96,6 +101,7 @@ export function crearInputDesdeRps(
       recogeAtras: linea.recogidaAtras ? "" : "NO",
       rotulacion: linea.rotulacion ?? input.rotulacion,
       material,
+      goma,
       observaciones: "",
     },
   };

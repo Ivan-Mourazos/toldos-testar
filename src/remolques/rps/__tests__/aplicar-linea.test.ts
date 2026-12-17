@@ -115,3 +115,20 @@ describe("crearInputDesdeRps", () => {
     expect(result.input).toMatchObject({ baqueton: 14, largo: 250, ancho: 150 });
   });
 });
+
+describe("goma perimetral desde RPS (17/12/2026)", () => {
+  const goma = (l: Partial<LineaPedidoRps>, p: Partial<PedidoRps> = {}) =>
+    crearInputDesdeRps({ ...pedido, ...p }, { ...linea, ...l }, 0, [], DEFAULT_PARAMS).input.goma;
+
+  it("la del texto de la línea, la sugerida por el servidor o la única del pedido; nunca metros", () => {
+    expect(goma({ detalle: "INCLUYE OLLAOS Y GOMA NEGRA DE 6 MM PARA SU SUJECION" })).toEqual({ codigo: "GOMAELNEGRO6MM" });
+    expect(goma({ gomaSugerida: "GOMAELBLAN9MM" })).toEqual({ codigo: "GOMAELBLAN9MM" });
+    expect(goma({}, { gomasPedido: ["GOMAELBLAN8MM"] })).toEqual({ codigo: "GOMAELBLAN8MM" });
+  });
+
+  it("sin nada, sin elegir; también en baquetón y ganado", () => {
+    expect(goma({})).toEqual({ codigo: "" });
+    expect(goma({ tipoTrabajo: "baqueton", detalle: "GOMA BLANCA DE 6 MM" })).toEqual({ codigo: "GOMAELBLAN6MM" });
+    expect(goma({ tipoTrabajo: "ganado", modeloGanado: "REMOLCAR_ECONOMICO", detalle: "GOMA BLANCA DE 6 MM" })).toEqual({ codigo: "GOMAELBLAN6MM" });
+  });
+});

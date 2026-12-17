@@ -149,6 +149,7 @@ function comprobarOpcionales(
     }
   }
   if (f.material !== undefined && !esTexto(f.material)) mal("el material tiene que ser un texto");
+  if (f.goma !== undefined && !esTexto(f.goma)) mal("la goma tiene que ser un texto");
   if (f.demasiaLonaHecha !== undefined && !noNegativo(f.demasiaLonaHecha)) mal("la demasía de lona hecha tiene que ser un número mayor o igual que 0");
   if (f.sesgoDetras !== undefined && !positivo(f.sesgoDetras)) mal("el sesgo detrás tiene que ser un número mayor que 0");
   if (f.extrasBaqueton !== undefined) {

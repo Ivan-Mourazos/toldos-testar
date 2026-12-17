@@ -82,6 +82,8 @@ import { paramsConFichas } from './remolques/clientes/params-efectivos.ts';
 import { errorPorRecogidasEnUso, normalizarNombre as normalizarNombreFicha } from './remolques/clientes/reglas.ts';
 import { fichasSemilla } from './remolques/clientes/semilla.ts';
 import { getMaterialesConOrigen, materialesParaPropuesta } from './remolques/materiales.ts';
+import { getGomasConOrigen } from './remolques/gomas.ts';
+import { gomaPropuestaRps } from './remolques/rps/goma-rps.ts';
 import { filasPedidoRps, pedidoRpsPorNumero } from './remolques/rps/pedido-rps.ts';
 import { puertasDesdeRps } from './puertas/rps.ts';
 import { materialPreferidoRps } from './remolques/rps/material-rps.ts';
@@ -944,13 +946,22 @@ app.get('/api/remolques/materiales', async (_req, res, next) => {
   }
 });
 
+// Goma perimetral (17/12/2026): las gomas elásticas de RPS, solo lectura, con copia de reserva.
+app.get('/api/remolques/gomas', async (_req, res, next) => {
+  try {
+    res.json(await getGomasConOrigen());
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.get('/api/remolques/rps-pedido', async (req, res) => {
   try {
     const numero = typeof req.query.numero === 'string' ? req.query.numero : '';
-    const [pedido, { materiales }] = await Promise.all([pedidoRpsPorNumero(numero), getMaterialesConOrigen()]);
+    const [pedido, { materiales }, { gomas }] = await Promise.all([pedidoRpsPorNumero(numero), getMaterialesConOrigen(), getGomasConOrigen()]);
     // Número no válido o pedido inexistente: 200 con pedido null, como en el original.
     const enriquecido = pedido
-      ? { ...pedido, lineas: pedido.lineas.map((linea) => ({ ...linea, materialSugerido: materialPreferidoRps(linea, materiales) || null })) }
+      ? { ...pedido, lineas: pedido.lineas.map((linea) => ({ ...linea, materialSugerido: materialPreferidoRps(linea, materiales) || null, gomaSugerida: gomaPropuestaRps(pedido, linea, gomas) })) }
       : null;
     res.set('Cache-Control', 'no-store').json({ pedido: enriquecido });
   } catch (error) {

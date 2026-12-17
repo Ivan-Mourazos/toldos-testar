@@ -75,3 +75,14 @@ describe("fichaConCambios", () => {
     expect(fichaConCambios(BASE, b, ["extrasBaqueton"], DEFAULT_PARAMS).extrasBaqueton).toEqual(extras);
   });
 });
+
+describe("goma perimetral en «Guardar en la ficha» (17/12/2026)", () => {
+  it("propone guardar la goma elegida, sin metros", () => {
+    const d = diferenciasConFicha(lona({ goma: { codigo: "GOMAELBLAN6MM", metrosManual: 20 } }), BASE, DEFAULT_PARAMS);
+    expect(d).toEqual([expect.objectContaining({ clave: "goma", etiqueta: "Goma", antes: "—", despues: "Blanco · 6 mm", marcada: false })]);
+    expect(fichaConCambios(BASE, lona({ goma: { codigo: "SIN" } }), ["goma"], DEFAULT_PARAMS).goma).toBe("SIN");
+  });
+  it("sin elegir no propone nada", () => {
+    expect(diferenciasConFicha(lona({ goma: { codigo: "" } }), BASE, DEFAULT_PARAMS)).toEqual([]);
+  });
+});

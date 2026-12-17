@@ -23,6 +23,7 @@ export function emptyLona(): LonaInput {
     modoOllaos: "", pasoOllaos: DEFAULT_PARAMS.pasoOllaosDefecto,
     primerOllao: DEFAULT_PARAMS.primerOllao,
     ollaosManuales: sinOllaos(), material: "", observaciones: "",
+    goma: { codigo: "" },
   };
 }
 
@@ -35,6 +36,7 @@ export function emptyBaqueton(): BaquetonInput {
     primerOllao: DEFAULT_PARAMS.primerOllao,
     ollaosManuales: sinOllaos(), rotulacion: null,
     material: "", observaciones: "",
+    goma: { codigo: "" },
   };
 }
 
@@ -45,5 +47,6 @@ export function emptyGanado(modelo: ModeloGanado | "" = "REMOLCAR_ECONOMICO"): G
     cabecera: cabecera(),
     ganado: modelo, cantidad: 1, largo: ficha?.largo ?? 0, ancho: ficha?.ancho ?? 0,
     arcosComprobados: false, material: "", observaciones: "",
+    goma: { codigo: "" },
   };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BaquetonInput } from "../../calc/baqueton.ts";
 import type { LonaInput } from "../../calc/lona.ts";
-import { emptyBaqueton, emptyLona } from "../../entradas-vacias.ts";
+import { emptyBaqueton, emptyGanado, emptyLona } from "../../entradas-vacias.ts";
 import type { LineaPedido } from "../../workspace/lineas.ts";
 import { aplicarFichaALineas, aplicarFichaAlImportar, LINEA_CREMALLERA, marcasTrasCambio } from "../aplicar.ts";
 import type { ExtrasBaqueton, FichaCliente, MedidaHabitual } from "../tipos.ts";
@@ -148,5 +148,22 @@ describe("aplicarFichaAlImportar · ollaos siempre repartidos (CARMA, Camacho; I
   });
   it("lo que ya trae el elemento no se toca", () => {
     expect((aplicarFichaAlImportar(deRps({ largo: 230, modoOllaos: "SEGUN GANCHOS" }), REPARTIDOS).input as LonaInput).modoOllaos).toBe("SEGUN GANCHOS");
+  });
+});
+
+describe("goma perimetral de la ficha (17/12/2026)", () => {
+  const conGoma: FichaCliente = { id: "x", nombre: "X", codigosRps: ["1"], goma: "GOMAELNEGR8MM" };
+  it("solo si sigue sin elegir, y lo marca del cliente", () => {
+    const linea = aplicarFichaAlImportar(deRps(), conGoma);
+    expect(linea.input.goma).toEqual({ codigo: "GOMAELNEGR8MM" });
+    expect(linea.delCliente?.campos).toContain("goma");
+    expect(aplicarFichaAlImportar(deRps({ goma: { codigo: "GOMAELBLAN6MM" } }), conGoma).input.goma).toEqual({ codigo: "GOMAELBLAN6MM" });
+    expect(aplicarFichaAlImportar(deRps({ goma: undefined }), conGoma).input.goma).toBeUndefined();
+  });
+  it("también en baquetón y ganado", () => {
+    expect(aplicarFichaAlImportar(baqueton(), conGoma).input.goma).toEqual({ codigo: "GOMAELNEGR8MM" });
+    const ganado = aplicarFichaAlImportar({ version: "12", tipo: "ganado", input: emptyGanado() }, conGoma);
+    expect(ganado.input.goma).toEqual({ codigo: "GOMAELNEGR8MM" });
+    expect(ganado.delCliente?.campos).toEqual(["goma"]);
   });
 });

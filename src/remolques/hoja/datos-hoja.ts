@@ -1,4 +1,5 @@
 import { aguasLongitudinales, recorteDelantero, type LonaInput, type LonaResult } from "../calc/lona.ts";
+import { GOMAS_SEED, textoGomaHoja } from "../calc/goma.ts";
 import type { BaquetonInput, BaquetonResult } from "../calc/baqueton.ts";
 import type { GanadoInput, GanadoResult } from "../calc/ganado.ts";
 import type { PlanteamientoRecord, TipoPlanteamiento } from "../store/types.ts";
@@ -59,6 +60,12 @@ function textoVentana(i: LonaInput): string {
 function contornoPuntas(r: LonaResult): string {
   const detras = r.contornoAtrasAjustado ? fmt(r.contornoAtrasAjustado) : "—";
   return `${fmt(r.contornoAjustado)} DEL. / ${detras} TRAS.`;
+}
+
+/** Goma perimetral (17/12/2026); sin fila en los pedidos de antes, que no tienen el campo. */
+function filaGoma(i: LonaInput | BaquetonInput | GanadoInput): Dato[] {
+  const texto = textoGomaHoja(i, GOMAS_SEED);
+  return texto == null ? [] : [{ etiqueta: "GOMA", valores: [texto] }];
 }
 
 export function hojaLona(i: LonaInput, r: LonaResult): CuerpoHoja {
@@ -134,6 +141,7 @@ export function hojaLona(i: LonaInput, r: LonaResult): CuerpoHoja {
           // Fase 4: la bastilla cambia el corte y la hoja vieja no la decía.
           { etiqueta: "BASTILLA ENFUNDAR", valores: [siNo(i.bastillaEnfundar)] },
           { etiqueta: "ROTULACIÓN", valores: [siNo(i.rotulacion)] },
+          ...filaGoma(i),
         ],
       },
     ],
@@ -174,6 +182,7 @@ export function hojaBaqueton(i: BaquetonInput, r: BaquetonResult): CuerpoHoja {
           // marcar, sí para PAMILAKAN (Iván, 10/12/2026: «los baquetones con refuerzos no se indican en el PDF»).
           { etiqueta: "REFUERZOS", valores: [(i.refuerzosEsquinas ?? /PAMILAKAN/i.test(i.cabecera?.cliente ?? "")) ? "SÍ · EN LAS ESQUINAS" : "NO"] },
           { etiqueta: "ROTULACIÓN", valores: [siNo(i.rotulacion)] },
+          ...filaGoma(i),
         ],
       },
     ],
@@ -223,7 +232,7 @@ export function hojaGanado(i: GanadoInput, r: GanadoResult): CuerpoHoja {
         ...(!parcial && i.medidasCal?.puertaMorro && i.medidasCal.puerta !== 'NINGUNA' ? [{ etiqueta: `PUERTA ${i.medidasCal.puerta}`, valores: ['EN DIAGONAL DEL MORRO', `CREMALLERAS A ${fmt(i.medidasCal.puertaMorro.separacionBorde)}`, 'SIN SOLAPAS'] }] : []),
         ...(parcial ? [{ etiqueta: "PUERTA", valores: [`FALTA DEFINIR ${i.medidasCal?.puerta} · CORTE COMPLETO A MANO`] }] : []),
       ] }] : []),
-      { titulo: "ACABADOS", datos: [{ etiqueta: "ARCOS COMPROBADOS", valores: [i.arcosComprobados ? "SÍ" : "NO · COMPROBAR ANTES DE CORTAR"] }] },
+      { titulo: "ACABADOS", datos: [{ etiqueta: "ARCOS COMPROBADOS", valores: [i.arcosComprobados ? "SÍ" : "NO · COMPROBAR ANTES DE CORTAR"] }, ...filaGoma(i)] },
     ],
     material: oRaya(i.material),
     observaciones: oRaya(i.observaciones),

@@ -63,8 +63,15 @@ function conOllaos<T extends LonaInput | BaquetonInput>(input: T, ollaos: Repart
   };
 }
 
+/** Goma perimetral (17/12/2026): la de la ficha solo si sigue sin elegir (ni RPS ni el técnico dijeron otra). */
+function conGomaDeFicha<T extends LonaInput | BaquetonInput | GanadoInput>(input: T, ficha: FichaCliente, campos: string[]): T {
+  if (!ficha.goma || input.goma?.codigo !== "") return input;
+  campos.push("goma");
+  return { ...input, goma: { codigo: ficha.goma } };
+}
+
 function aplicarLona(entrada: LonaInput, ficha: FichaCliente, campos: string[], params: CalcParams): LonaInput {
-  let input: LonaInput = { ...entrada };
+  let input: LonaInput = conGomaDeFicha({ ...entrada }, ficha, campos);
   // Ayala (AR2605823, 01/12/2026) escribe «113/124» por el alto del lateral y el de la cumbrera:
   // RPS lo lee como delante/detrás y aquí pasa a 124 de alto con 11 de aguas.
   if (ficha.altoBarraAguas && !(input.aguas ?? 0) && input.altoDelante > 0 && input.altoAtras > input.altoDelante) {
@@ -142,7 +149,7 @@ function aplicarLona(entrada: LonaInput, ficha: FichaCliente, campos: string[], 
 }
 
 function aplicarBaqueton(entrada: BaquetonInput, ficha: FichaCliente, campos: string[], params: CalcParams): BaquetonInput {
-  let input: BaquetonInput = { ...entrada };
+  let input: BaquetonInput = conGomaDeFicha({ ...entrada }, ficha, campos);
   if (ficha.extrasBaqueton && input.clienteEspecifico === "GENERAL") {
     input.clienteEspecifico = ficha.nombre;
     campos.push("clienteEspecifico");
@@ -162,10 +169,13 @@ function aplicarBaqueton(entrada: BaquetonInput, ficha: FichaCliente, campos: st
 /** La ficha sobre un elemento recién creado desde RPS: solo rellena lo vacío y marca lo que pone. */
 export function aplicarFichaAlImportar(linea: LineaPedido, ficha: FichaCliente, params: CalcParams = DEFAULT_PARAMS): LineaPedido {
   if (linea.tipo === "ganado") {
-    const input = linea.input as GanadoInput;
-    if (input.ganado !== 'CAL_MEDIDAS' || ficha.refuerzoMfdCal === undefined || input.medidasCal?.refuerzoMfd !== undefined) return linea;
-    return { ...linea, input: { ...input, medidasCal: { ...(input.medidasCal ?? MEDIDAS_CAL_VACIAS), refuerzoMfd: ficha.refuerzoMfdCal } },
-      delCliente: { ficha: ficha.nombre, campos: ['medidasCal'] } };
+    const campos: string[] = [];
+    let input = conGomaDeFicha(linea.input as GanadoInput, ficha, campos);
+    if (input.ganado === 'CAL_MEDIDAS' && ficha.refuerzoMfdCal !== undefined && input.medidasCal?.refuerzoMfd === undefined) {
+      input = { ...input, medidasCal: { ...(input.medidasCal ?? MEDIDAS_CAL_VACIAS), refuerzoMfd: ficha.refuerzoMfdCal } };
+      campos.push('medidasCal');
+    }
+    return campos.length > 0 ? { ...linea, input, delCliente: { ficha: ficha.nombre, campos } } : linea;
   }
   const campos: string[] = [];
   const input = linea.tipo === "lona"

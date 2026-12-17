@@ -74,5 +74,7 @@ export async function pedidoRpsPorNumero(numero: string): Promise<PedidoRps | nu
   if (!pedido) return null;
   const { filas, ...cabecera } = pedido;
   const lineas = filas.map(interpretarLineaRps).filter((linea): linea is NonNullable<typeof linea> => linea !== null);
-  return { ...cabecera, lineas };
+  // Goma perimetral (17/12/2026): las líneas de goma no son elementos, pero dicen qué goma lleva.
+  const gomasPedido = filas.map((fila) => (fila.CodArticle ?? "").trim().toUpperCase()).filter((codigo) => codigo.startsWith("GOMA"));
+  return { ...cabecera, lineas, gomasPedido };
 }

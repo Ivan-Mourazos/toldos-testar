@@ -37,6 +37,7 @@ describe("remolque de ganado desde RPS", () => {
       ganado: "REMOLCAR_ECONOMICO", cantidad: 2, largo: 300, ancho: 150, arcosComprobados: false,
       cabecera: { numeroPedido: "AR2600752", ordenFabricacion: "0225519", realizadoPor: "IVÁN" },
     });
-    expect(erroresPlanteamiento(creado.input)).toEqual([]);
+    // Sin goma en el texto ni en el pedido (17/12/2026): solo falta elegirla.
+    expect(erroresPlanteamiento(creado.input).map((e) => e.campo)).toEqual(["goma"]);
   });
 });

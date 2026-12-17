@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { calcLona, type LonaInput } from '../../remolques/calc/lona.ts';
 import { calcBaqueton, type BaquetonInput } from '../../remolques/calc/baqueton.ts';
 import type { Material } from '../../remolques/calc/materiales-seed.ts';
+import { GOMAS_SEED, type Goma } from '../../remolques/calc/goma.ts';
 import { DEFAULT_PARAMS, type CalcParams } from '../../remolques/calc/params.ts';
 import type { TipoPlanteamiento } from '../../remolques/store/types.ts';
 import { emptyLona, emptyBaqueton, emptyGanado } from '../../remolques/entradas-vacias.ts';
@@ -148,6 +149,22 @@ async function pedirMateriales(): Promise<{ materiales: Material[]; origen: Orig
   return respuesta.json();
 }
 
+export async function pedirGomas(
+  fetcher: typeof fetch = fetch,
+): Promise<{ gomas: Goma[]; origen: OrigenMateriales }> {
+  try {
+    const respuesta = await fetcher('/api/remolques/gomas', { cache: 'no-store' });
+    if (!respuesta.ok) return { gomas: GOMAS_SEED, origen: 'semilla' };
+    const datos = await respuesta.json() as { gomas?: Goma[]; origen?: OrigenMateriales };
+    if (!Array.isArray(datos?.gomas) || datos.gomas.length === 0) {
+      return { gomas: GOMAS_SEED, origen: 'semilla' };
+    }
+    return { gomas: datos.gomas, origen: datos.origen === 'rps' ? 'rps' : 'semilla' };
+  } catch {
+    return { gomas: GOMAS_SEED, origen: 'semilla' };
+  }
+}
+
 /**
  * Si ya se han leído los parámetros comunes de remolques. Hasta la primera lectura buena la pantalla
  * solo tiene los del código (DEFAULT_PARAMS), y con ellos no se guarda ni se obtiene un pedido.
@@ -179,6 +196,8 @@ export function bloqueoParametros(
 function useCatalogos() {
   const [materiales, setMateriales] = useState<Material[]>([]);
   const [origenMateriales, setOrigenMateriales] = useState<OrigenMateriales | null>(null);
+  const [gomas, setGomas] = useState<Goma[]>(GOMAS_SEED);
+  const [origenGomas, setOrigenGomas] = useState<OrigenMateriales | null>(null);
   const [params, setParams] = useState<CalcParams>(DEFAULT_PARAMS);
   const [estadoParams, setEstadoParams] = useState<EstadoParametros>('cargando');
   const materialesRef = useRef<Material[]>([]);
@@ -189,6 +208,16 @@ function useCatalogos() {
       setMateriales(datos.materiales);
       setOrigenMateriales(datos.origen);
     }).catch(() => setMateriales([]));
+  }, []);
+
+  useEffect(() => {
+    let activo = true;
+    void pedirGomas().then((datos) => {
+      if (!activo) return;
+      setGomas(datos.gomas);
+      setOrigenGomas(datos.origen);
+    });
+    return () => { activo = false; };
   }, []);
 
   useEffect(() => {
@@ -218,7 +247,7 @@ function useCatalogos() {
     };
   }, []);
 
-  return { materiales, origenMateriales, params, estadoParams, materialesRef, setMateriales };
+  return { materiales, origenMateriales, gomas, origenGomas, params, estadoParams, materialesRef, setMateriales };
 }
 
 /**
@@ -249,7 +278,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     validacionIntentada, camposTocados, rps, cargandoPedido,
   } = estado;
   const {
-    materiales, origenMateriales, params: paramsComunes, estadoParams, materialesRef, setMateriales,
+    materiales, origenMateriales, gomas, origenGomas, params: paramsComunes, estadoParams, materialesRef, setMateriales,
   } = useCatalogos();
   // «Corregir» un pedido guardado calcula con los parámetros con que se guardó (fase 5); lo demás,
   // con los comunes. Se vuelve a los comunes al cambiar de pedido, al limpiar y al guardar. Van con
@@ -1055,6 +1084,8 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     empezarConTipo,
     materiales,
     origenMateriales,
+    gomas,
+    origenGomas,
     params,
     guardando,
     guardandoBorrador,

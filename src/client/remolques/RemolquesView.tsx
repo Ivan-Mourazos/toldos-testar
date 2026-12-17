@@ -277,17 +277,17 @@ export function RemolquesView({ controlRef, usuario, notify, askForConfirmation,
             <div className="rem-editor-izquierda">
               {lineaActiva.tipo === 'lona' ? (
                 // key: los «Sí» pulsados a mano en el formulario son de cada elemento, no pasan al siguiente.
-                <FormularioLona key={lineaActiva.version} input={lona} materiales={ws.materiales} params={params}
+                <FormularioLona key={lineaActiva.version} input={lona} materiales={ws.materiales} gomas={ws.gomas} params={params}
                   errores={ws.erroresVisibles} metrosTela={ws.medidasSuficientes ? resLona.metrosTela : 0}
                   ofsPedido={ofsPedido} delCliente={lineaActiva.delCliente?.campos}
                   onChange={ws.cambiarInput} onCampoTocado={ws.marcarCampoTocado}
                   onConfirm={askForConfirmation} />
               ) : lineaActiva.tipo === 'ganado' ? (
-                <FormularioGanado input={ws.gan} materiales={ws.materiales} errores={ws.erroresVisibles}
+                <FormularioGanado input={ws.gan} materiales={ws.materiales} gomas={ws.gomas} errores={ws.erroresVisibles}
                   metrosTela={ws.medidasSuficientes ? ws.resGan.metrosTela : 0} ofsPedido={ofsPedido}
                   onChange={ws.cambiarInput} onCampoTocado={ws.marcarCampoTocado} />
               ) : (
-                <FormularioBaqueton input={baq} materiales={ws.materiales} params={params} errores={ws.erroresVisibles}
+                <FormularioBaqueton input={baq} materiales={ws.materiales} gomas={ws.gomas} params={params} errores={ws.erroresVisibles}
                   metrosTela={ws.medidasSuficientes ? resBaq.metrosTela : 0} ofsPedido={ofsPedido} refuerzosPorDefecto={/PAMILAKAN/i.test(cliente ?? '')}
                   delCliente={lineaActiva.delCliente?.campos}
                   onChange={ws.cambiarInput} onCampoTocado={ws.marcarCampoTocado} />

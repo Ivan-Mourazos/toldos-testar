@@ -7,6 +7,7 @@ import { erroresGanchos, medidasRemolque } from "../calc/ganchos.ts";
 import { PASO_MINIMO_OLLAOS, sinPosiciones } from "../calc/ollaos.ts";
 import { DEFAULT_PARAMS } from "../calc/params.ts";
 import { erroresPuertaLateral } from "../calc/puerta-lateral.ts";
+import { metrosGoma, SIN_GOMA } from "../calc/goma.ts";
 
 export interface ErrorPlanteamiento {
   campo: string;
@@ -18,6 +19,23 @@ const pasoValido = (valor: number | null | undefined) => Number.isFinite(valor) 
 
 /** El remolque de ganado se distingue por su modelo de plantilla (`ganado`), igual que el baquetón por `baqueton`. */
 export const esGanado = (input: LonaInput | BaquetonInput | GanadoInput): input is GanadoInput => "ganado" in input;
+
+/**
+ * Goma perimetral (17/12/2026). Solo si el elemento tiene el campo: los pedidos de antes no lo tienen y no la piden.
+ */
+function erroresGoma(input: LonaInput | BaquetonInput | GanadoInput): ErrorPlanteamiento[] {
+  const goma = input.goma;
+  if (!goma) return [];
+  if (!goma.codigo) return [{ campo: "goma", mensaje: "Elige la goma del contorno o marca «Sin goma»." }];
+  if (goma.codigo === SIN_GOMA) return [];
+  if (goma.metrosManual !== undefined && !(Number.isFinite(goma.metrosManual) && goma.metrosManual > 0)) {
+    return [{ campo: "gomaMetros", mensaje: "Escribe los metros de goma o vuelve a los calculados." }];
+  }
+  if (metrosGoma(input) == null && esGanado(input) && input.ganado === "CAL_MEDIDAS") {
+    return [{ campo: "gomaMetros", mensaje: "Escribe los metros de goma: en Cal por medidas no se calculan." }];
+  }
+  return [];
+}
 
 export function erroresPlanteamiento(input: LonaInput | BaquetonInput | GanadoInput, demasiaLonaHecha = DEFAULT_PARAMS.demasiaLonaHecha): ErrorPlanteamiento[] {
   const errores: ErrorPlanteamiento[] = [];
@@ -37,11 +55,13 @@ export function erroresPlanteamiento(input: LonaInput | BaquetonInput | GanadoIn
     }
     agregar(!esModeloGanado(input.ganado), "ganado", "Elige el modelo del remolque de ganado.");
     agregar(!input.material.trim(), "material", "Selecciona o escribe el material.");
+    errores.push(...erroresGoma(input));
     return errores;
   }
   agregar(!positivo(input.largo), "largo", "Introduce el largo del remolque.");
   agregar(!positivo(input.ancho), "ancho", "Introduce el ancho del remolque.");
   agregar(!input.material.trim(), "material", "Selecciona o escribe el material.");
+  errores.push(...erroresGoma(input));
 
   if ("baqueton" in input) {
     agregar(!positivo(input.baqueton), "baqueton", "Introduce la medida del baquetón.");

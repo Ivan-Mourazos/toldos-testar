@@ -1,7 +1,9 @@
 import React from 'react';
 import { MODELOS_GANADO, type GanadoInput, type ModeloGanado } from '../../remolques/calc/ganado.ts';
 import type { Material } from '../../remolques/calc/materiales-seed.ts';
+import { GOMAS_SEED, metrosGomaCalculados, type Goma } from '../../remolques/calc/goma.ts';
 import { CampoMaterial, CampoNum, CampoSelect, CampoSiNo, CampoTexto, PasoFormulario } from './Campos';
+import { CampoGoma } from './CampoGoma';
 import { ObservationLines } from '../components/ObservationLines';
 import { avanzarConIntro } from '../avanzarConIntro';
 import { MedidasCalCampos } from './MedidasCalCampos';
@@ -11,9 +13,10 @@ import { MedidasCalCampos } from './MedidasCalCampos';
 
 const MODELOS = Object.entries(MODELOS_GANADO).map(([value, m]) => ({ value, label: m.nombre }));
 
-export function FormularioGanado({ input, materiales, errores = {}, metrosTela = 0, ofsPedido, onChange, onCampoTocado }: {
+export function FormularioGanado({ input, materiales, gomas = GOMAS_SEED, errores = {}, metrosTela = 0, ofsPedido, onChange, onCampoTocado }: {
   input: GanadoInput;
   materiales: Material[];
+  gomas?: Goma[];
   errores?: Record<string, string>;
   /** Metros de tela que pide este elemento: el stock de la bobina avisa si no llegan. */
   metrosTela?: number;
@@ -58,6 +61,9 @@ export function FormularioGanado({ input, materiales, errores = {}, metrosTela =
       <PasoFormulario titulo="Material y comprobación" columnas={4}>
         <CampoMaterial span={4} value={input.material} opciones={materiales} error={errores.material}
           metrosTela={metrosTela} ofsPedido={ofsPedido} onChange={(v) => set('material', v)} />
+        <CampoGoma value={input.goma} gomas={gomas} metrosCalculados={metrosGomaCalculados(input)} cantidad={input.cantidad}
+          error={errores.goma} errorMetros={errores.gomaMetros}
+          onChange={(v) => set('goma', v)} />
         {/* Iván, 23/10/2026: hay remolques que llegaron con los arcos distintos; se comprueban antes de cortar. */}
         <CampoSiNo name="arcosComprobados" span={2} label="Arcos del remolque comprobados" value={input.arcosComprobados}
           onChange={(v) => set('arcosComprobados', v)} />

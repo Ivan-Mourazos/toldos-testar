@@ -62,6 +62,8 @@ export interface FichaCliente {
   rotulacion?: boolean;
   /** La bobina, con el mismo texto que el campo «Material» del formulario. */
   material?: string;
+  /** Goma perimetral (17/12/2026): código de RPS o "SIN". Solo qué goma, nunca los metros. */
+  goma?: string;
   /** Cuántos cm es más ancho el remolque detrás: pone el ancho de detrás («Detrás distinto»). */
   sesgoDetras?: number;
   /** Demasía actual de sus lonas altas; vacío = la general. Se copia al importar el pedido. */

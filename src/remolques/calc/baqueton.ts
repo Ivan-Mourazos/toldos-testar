@@ -1,4 +1,5 @@
 import { excelRound } from "./redondeo.ts";
+import type { GomaElegida } from "./goma.ts";
 import { findClienteBaqueton, type CalcParams } from "./params.ts";
 import { calcOllaos, sinPosiciones, type ModoOllaos, type OllaosResult, type RepartoLados } from "./ollaos.ts";
 import { ollaosSegunGanchos, sinReves, type LadosAlReves } from "./ganchos.ts";
@@ -33,6 +34,8 @@ export interface BaquetonInput {
   /** Refuerzos de esquina. Sin marcar: sí para PAMILAKAN, no para el resto. */
   refuerzosEsquinas?: boolean;
   material: string; observaciones: string;
+  /** Goma perimetral (17/12/2026); ausente en los pedidos de antes, que no la piden ni la llevan en la hoja. */
+  goma?: GomaElegida;
 }
 
 export interface BaquetonResult {

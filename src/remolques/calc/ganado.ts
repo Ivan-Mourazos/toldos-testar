@@ -1,4 +1,5 @@
 import { excelRound } from "./redondeo.ts";
+import type { GomaElegida } from "./goma.ts";
 import type { CabeceraInput } from "./lona.ts";
 import { colocarTodo } from "../corte/lonaAlta.js";
 import { piezasEconomico } from "../ganado/economicoPiezas.js";
@@ -30,6 +31,8 @@ export interface GanadoInput {
   material: string;
   observaciones: string;
   medidasCal?: MedidasCal;
+  /** Goma perimetral (17/12/2026); ausente en los pedidos de antes, que no la piden ni la llevan en la hoja. */
+  goma?: GomaElegida;
 }
 
 export interface PiezaGanado {

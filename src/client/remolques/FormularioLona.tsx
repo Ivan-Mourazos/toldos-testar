@@ -3,8 +3,10 @@ import React, { useId, useRef, useState } from 'react';
 import type { AskForConfirmation } from '../components/NotificationCenter';
 import { aguasLongitudinales, CONTORNO_LONGITUDINAL_PENDIENTE, contornoAutomatico, solapeSoldadura, type LonaInput } from '../../remolques/calc/lona.ts';
 import type { Material } from '../../remolques/calc/materiales-seed.ts';
+import { GOMAS_SEED, metrosGomaCalculados, type Goma } from '../../remolques/calc/goma.ts';
 import { ajusteContorno, DEFAULT_PARAMS, PERFILES, type CalcParams } from '../../remolques/calc/params.ts';
 import { CampoMaterial, CampoNum, CampoSelect, CampoSiNo, CampoTexto, MarcaDelCliente, PasoFormulario } from './Campos';
+import { CampoGoma } from './CampoGoma';
 import {
   conMedidaDelante, hayValoresDetras, radiosOpcionales, sinDetras, sinRadios, tieneDetras, tieneRadios,
 } from './medidasOpcionales';
@@ -153,9 +155,10 @@ function CamposPuertaLateral({ puerta, cambiar, errores }: {
   );
 }
 
-export function FormularioLona({ input, materiales, params, errores = {}, metrosTela = 0, ofsPedido, delCliente = [], onChange, onCampoTocado, onConfirm }: {
+export function FormularioLona({ input, materiales, gomas = GOMAS_SEED, params, errores = {}, metrosTela = 0, ofsPedido, delCliente = [], onChange, onCampoTocado, onConfirm }: {
   input: LonaInput;
   materiales: Material[];
+  gomas?: Goma[];
   /** Metros de tela que pide este elemento: el stock de la bobina avisa si no llegan. */
   metrosTela?: number;
   ofsPedido?: readonly string[];
@@ -258,78 +261,9 @@ export function FormularioLona({ input, materiales, params, errores = {}, metros
         <CampoNum name="cantidad" error={errores.cantidad} label="Cantidad" value={input.cantidad} onChange={(v) => set('cantidad', v)} />
       </PasoFormulario>
 
-      {/* La forma con lo que la define al lado del tipo (aguas, chaflán o radio) y, debajo, la bobina
-          a todo lo ancho. */}
-      <PasoFormulario numero={1} titulo="Forma del remolque" columnas={4}>
-        <CampoSelect name="tipoPerfil" delCliente={dc('tipoPerfil')} label="Tipo" span={2} value={input.tipoPerfil} opciones={PERFILES_VISIBLES}
-          sinElegir="Elige el perfil" error={errores.tipoPerfil}
-          onChange={(v) => set('tipoPerfil', v as LonaInput['tipoPerfil'])} />
-        {['TIPO 02', 'TIPO 03'].includes(input.tipoPerfil) && (
-          <CampoNum name="aguas" delCliente={dc('aguas')} error={errores.aguas} label="Aguas" value={input.aguas ?? 0} onChange={(v) => onChange(conAguasDelPedido(input, v))} />
-        )}
-        {input.tipoPerfil === 'TIPO 02' && (
-          <CampoSelect name="direccionAguas" label="Aguas hacia" span={2} error={errores.direccionAguas} value={input.direccionAguas ?? 'laterales'}
-            opciones={[{ value: 'laterales', label: 'Los laterales' }, { value: 'delante-atras', label: 'Delante y atrás' }]}
-            onChange={(v) => set('direccionAguas', v as LonaInput['direccionAguas'])} />
-        )}
-        {longitudinal && <>
-          <CampoNum name="solapeSoldaduraLateral" label="Solape soldadura" error={errores.solapeSoldaduraLateral}
-            value={solapeSoldadura(input)} onChange={(v) => set('solapeSoldaduraLateral', v)} />
-          <p className="rem-nota rem-span-4" role="status">{CONTORNO_LONGITUDINAL_PENDIENTE} El techo monta encima del lateral: marca roja en los laterales, a {fmt(solapeSoldadura(input))} cm del borde.</p>
-        </>}
-        {input.tipoPerfil === 'TIPO 04' && (
-          <CampoSelect name="modoChaflan" label="Cómo se mide" span={2} value={input.modoChaflan ?? 'cara'}
-            opciones={[{ value: 'cara', label: 'Cara del chaflán' }, { value: 'plano-aguas', label: 'Plano superior y aguas' }]}
-            onChange={(v) => set('modoChaflan', v as LonaInput['modoChaflan'])} />
-        )}
-        {porPlano && <>
-          <CampoNum name="anchoPlanoSuperior" label="Plano superior" error={errores.anchoPlanoSuperior}
-            value={input.anchoPlanoSuperior ?? 0} onChange={(v) => set('anchoPlanoSuperior', v)} />
-          <CampoNum name="aguas" label="Aguas" error={errores.aguas}
-            value={input.aguas ?? 0} onChange={(v) => onChange(conAguasDelPedido(input, v))} />
-          <p className="rem-nota rem-span-4">Medidas del remolque. El plano se mide entre las curvas.
-            {/* Iván, 11/11/2026: el remolque exacto desplazado medio centímetro; el plano entre curvas no cambia. */}
-            {(input.anchoPlanoSuperior ?? 0) > 0 && <> Plano de lona hecha: {fmt(input.anchoPlanoSuperior!)} cm (el remolque con medio centímetro más por todo el contorno).</>}
-            {esquina && <> Chaflán calculado entre vértices: {fmt(esquina.cara)} cm.</>}
-            {porPlano && <> Los radios son los de la lona terminada.</>}
-          </p>
-        </>}
-        {input.tipoPerfil === 'TIPO 04' && !porPlano && (
-          <CampoNum name="chaflan" delCliente={dc('chaflan')} error={errores.chaflan} label="Chaflán · vértices"
-            value={input.chaflan ?? 0} onChange={(v) => set('chaflan', v)} />
-        )}
-        {input.tipoPerfil === 'TIPO 05' && (
-          <CampoNum name="radioEsquina" delCliente={dc('radioEsquina')} error={errores.radioEsquina} label="Radio esquina" value={input.radioEsquina ?? 0} onChange={(v) => set('radioEsquina', v)} />
-        )}
-        {/* Los radios del TIPO 03 y del TIPO 04 son opcionales (sin ellos, aristas vivas): van tras un
-            Sí / No. El del TIPO 05 no, porque sin él no hay contorno. */}
-        {camposRadio.length > 0 && (
-          <CampoSiNo name="conRadios" label="Con radios" value={verRadios} onChange={cambiarRadios} />
-        )}
-        {camposRadio.length > 0 && verRadios && (
-          <div className="rem-banda rem-span-4">
-            {camposRadio.map((campo) => (
-              <CampoNum key={campo} name={campo} delCliente={dc(campo)} label={ETIQUETAS_RADIO[campo]} error={errores[campo]} value={input[campo] ?? 0}
-                onChange={(v) => set(campo, v)} />
-            ))}
-          </div>
-        )}
-        <CampoMaterial span={4} delCliente={dc('material')} value={input.material} opciones={materiales} error={errores.material}
-          metrosTela={metrosTela} ofsPedido={ofsPedido} onChange={(v) => set('material', v)} />
-      </PasoFormulario>
-
-      <PasoFormulario numero={2} titulo="Recogidas" columnas={4}>
-        <CampoSelect name="recogeDelante" span={2} delCliente={dc('recogeDelante')} label="Delante" value={input.recogeDelante} opciones={RECOGIDAS}
-          sinElegir="Elige la recogida" error={errores.recogeDelante}
-          onChange={(v) => set('recogeDelante', v)} />
-        <CampoSelect name="recogeAtras" span={2} delCliente={dc('recogeAtras')} label="Atrás" value={input.recogeAtras} opciones={RECOGIDAS}
-          sinElegir="Elige la recogida" error={errores.recogeAtras}
-          onChange={(v) => set('recogeAtras', v)} />
-        <CampoSiNo name="bastillaEnfundar" delCliente={dc('bastillaEnfundar')} label="Bastilla enfundar" error={errores.bastillaEnfundar}
-          value={input.bastillaEnfundar} onChange={(v) => set('bastillaEnfundar', v)} />
-      </PasoFormulario>
-
-      <PasoFormulario numero={3} titulo="Medidas · cm" columnas={4}>
+      {/* Las medidas del remolque, lo primero tras la O.F. (Iván, 17/12/2026): de ellas salen el contorno,
+          la tela y la goma. */}
+      <PasoFormulario numero={1} titulo="Medidas · cm" columnas={4}>
         <div className="rem-fila rem-medidas-principales rem-span-4">
           <CampoNum name="largo" error={errores.largo} label="Largo" value={input.largo} onChange={(v) => set('largo', v)} />
           <CampoNum name="ancho" error={errores.ancho} label="Ancho" value={input.ancho}
@@ -395,6 +329,80 @@ export function FormularioLona({ input, materiales, params, errores = {}, metros
             </>
           )}
         </div>
+      </PasoFormulario>
+
+      {/* La forma con lo que la define al lado del tipo (aguas, chaflán o radio) y, debajo, la bobina
+          a todo lo ancho. */}
+      <PasoFormulario numero={2} titulo="Forma del remolque" columnas={4}>
+        <CampoSelect name="tipoPerfil" delCliente={dc('tipoPerfil')} label="Tipo" span={2} value={input.tipoPerfil} opciones={PERFILES_VISIBLES}
+          sinElegir="Elige el perfil" error={errores.tipoPerfil}
+          onChange={(v) => set('tipoPerfil', v as LonaInput['tipoPerfil'])} />
+        {['TIPO 02', 'TIPO 03'].includes(input.tipoPerfil) && (
+          <CampoNum name="aguas" delCliente={dc('aguas')} error={errores.aguas} label="Aguas" value={input.aguas ?? 0} onChange={(v) => onChange(conAguasDelPedido(input, v))} />
+        )}
+        {input.tipoPerfil === 'TIPO 02' && (
+          <CampoSelect name="direccionAguas" label="Aguas hacia" span={2} error={errores.direccionAguas} value={input.direccionAguas ?? 'laterales'}
+            opciones={[{ value: 'laterales', label: 'Los laterales' }, { value: 'delante-atras', label: 'Delante y atrás' }]}
+            onChange={(v) => set('direccionAguas', v as LonaInput['direccionAguas'])} />
+        )}
+        {longitudinal && <>
+          <CampoNum name="solapeSoldaduraLateral" label="Solape soldadura" error={errores.solapeSoldaduraLateral}
+            value={solapeSoldadura(input)} onChange={(v) => set('solapeSoldaduraLateral', v)} />
+          <p className="rem-nota rem-span-4" role="status">{CONTORNO_LONGITUDINAL_PENDIENTE} El techo monta encima del lateral: marca roja en los laterales, a {fmt(solapeSoldadura(input))} cm del borde.</p>
+        </>}
+        {input.tipoPerfil === 'TIPO 04' && (
+          <CampoSelect name="modoChaflan" label="Cómo se mide" span={2} value={input.modoChaflan ?? 'cara'}
+            opciones={[{ value: 'cara', label: 'Cara del chaflán' }, { value: 'plano-aguas', label: 'Plano superior y aguas' }]}
+            onChange={(v) => set('modoChaflan', v as LonaInput['modoChaflan'])} />
+        )}
+        {porPlano && <>
+          <CampoNum name="anchoPlanoSuperior" label="Plano superior" error={errores.anchoPlanoSuperior}
+            value={input.anchoPlanoSuperior ?? 0} onChange={(v) => set('anchoPlanoSuperior', v)} />
+          <CampoNum name="aguas" label="Aguas" error={errores.aguas}
+            value={input.aguas ?? 0} onChange={(v) => onChange(conAguasDelPedido(input, v))} />
+          <p className="rem-nota rem-span-4">Medidas del remolque. El plano se mide entre las curvas.
+            {/* Iván, 11/11/2026: el remolque exacto desplazado medio centímetro; el plano entre curvas no cambia. */}
+            {(input.anchoPlanoSuperior ?? 0) > 0 && <> Plano de lona hecha: {fmt(input.anchoPlanoSuperior!)} cm (el remolque con medio centímetro más por todo el contorno).</>}
+            {esquina && <> Chaflán calculado entre vértices: {fmt(esquina.cara)} cm.</>}
+            {porPlano && <> Los radios son los de la lona terminada.</>}
+          </p>
+        </>}
+        {input.tipoPerfil === 'TIPO 04' && !porPlano && (
+          <CampoNum name="chaflan" delCliente={dc('chaflan')} error={errores.chaflan} label="Chaflán · vértices"
+            value={input.chaflan ?? 0} onChange={(v) => set('chaflan', v)} />
+        )}
+        {input.tipoPerfil === 'TIPO 05' && (
+          <CampoNum name="radioEsquina" delCliente={dc('radioEsquina')} error={errores.radioEsquina} label="Radio esquina" value={input.radioEsquina ?? 0} onChange={(v) => set('radioEsquina', v)} />
+        )}
+        {/* Los radios del TIPO 03 y del TIPO 04 son opcionales (sin ellos, aristas vivas): van tras un
+            Sí / No. El del TIPO 05 no, porque sin él no hay contorno. */}
+        {camposRadio.length > 0 && (
+          <CampoSiNo name="conRadios" label="Con radios" value={verRadios} onChange={cambiarRadios} />
+        )}
+        {camposRadio.length > 0 && verRadios && (
+          <div className="rem-banda rem-span-4">
+            {camposRadio.map((campo) => (
+              <CampoNum key={campo} name={campo} delCliente={dc(campo)} label={ETIQUETAS_RADIO[campo]} error={errores[campo]} value={input[campo] ?? 0}
+                onChange={(v) => set(campo, v)} />
+            ))}
+          </div>
+        )}
+        <CampoMaterial span={4} delCliente={dc('material')} value={input.material} opciones={materiales} error={errores.material}
+          metrosTela={metrosTela} ofsPedido={ofsPedido} onChange={(v) => set('material', v)} />
+        <CampoGoma value={input.goma} gomas={gomas} metrosCalculados={metrosGomaCalculados(input)} cantidad={input.cantidad}
+          delCliente={dc('goma')} error={errores.goma} errorMetros={errores.gomaMetros}
+          onChange={(v) => set('goma', v)} />
+      </PasoFormulario>
+
+      <PasoFormulario numero={3} titulo="Recogidas" columnas={4}>
+        <CampoSelect name="recogeDelante" span={2} delCliente={dc('recogeDelante')} label="Delante" value={input.recogeDelante} opciones={RECOGIDAS}
+          sinElegir="Elige la recogida" error={errores.recogeDelante}
+          onChange={(v) => set('recogeDelante', v)} />
+        <CampoSelect name="recogeAtras" span={2} delCliente={dc('recogeAtras')} label="Atrás" value={input.recogeAtras} opciones={RECOGIDAS}
+          sinElegir="Elige la recogida" error={errores.recogeAtras}
+          onChange={(v) => set('recogeAtras', v)} />
+        <CampoSiNo name="bastillaEnfundar" delCliente={dc('bastillaEnfundar')} label="Bastilla enfundar" error={errores.bastillaEnfundar}
+          value={input.bastillaEnfundar} onChange={(v) => set('bastillaEnfundar', v)} />
       </PasoFormulario>
 
       <PasoFormulario numero={4} titulo="Ajustes finales" columnas={4}>

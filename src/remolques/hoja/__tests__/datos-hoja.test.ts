@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { datosHoja, hojaBaqueton, hojaLona, textoPanos, tituloPagina } from "../datos-hoja.ts";
+import { datosHoja, hojaBaqueton, hojaGanado, hojaLona, textoPanos, tituloPagina } from "../datos-hoja.ts";
 import { calcBaqueton, type BaquetonInput } from "../../calc/baqueton.ts";
 import { calcLona, type LonaInput } from "../../calc/lona.ts";
 import { DEFAULT_PARAMS } from "../../calc/params.ts";
-import { emptyBaqueton, emptyLona } from "../../entradas-vacias.ts";
+import { emptyBaqueton, emptyGanado, emptyLona } from "../../entradas-vacias.ts";
+import { calcGanado } from "../../calc/ganado.ts";
 import type { PlanteamientoRecord } from "../../store/types.ts";
 
 describe("textos sueltos de la hoja", () => {
@@ -141,7 +142,7 @@ describe("datos del baquetón en la hoja", () => {
       .toEqual(["PAÑOS A CORTAR", "MEDIDA LONA HECHA", "BAQUETÓN"]);
     expect(hoja.banda[2].notas).toEqual(["EN LÍNEA"]);
     const etiquetas = hoja.grupos.flatMap((grupo) => grupo.datos.map((dato) => dato.etiqueta));
-    expect(etiquetas).toEqual(["CLIENTE ESPECÍFICO", "REFUERZOS", "ROTULACIÓN"]);
+    expect(etiquetas).toEqual(["CLIENTE ESPECÍFICO", "REFUERZOS", "ROTULACIÓN", "GOMA"]);
     expect(etiquetas).not.toContain("PERFIL");
     expect(etiquetas).not.toContain("VENTANA");
   });
@@ -158,5 +159,29 @@ describe("reparto por tipo de planteamiento", () => {
     const hoja = datosHoja(registro, 1, 3);
     expect(hoja.titulo).toBe("BAQUETÓN · 2 DE 3");
     expect(hoja.banda[1].titulo).toBe("MEDIDA LONA HECHA");
+  });
+});
+
+describe("goma perimetral en la hoja (17/12/2026)", () => {
+  const filaGoma = (grupos: { datos: { etiqueta: string; valores: string[] }[] }[]) =>
+    grupos.flatMap((g) => g.datos).filter((d) => d.etiqueta === "GOMA").map((d) => d.valores[0]);
+
+  it("lona: goma, grosor y metros, y el total con varias unidades", () => {
+    // 300 × 157: 2 × 300 + 2 × 157 = 914 + 100 → 10,14 m → 10,5 m.
+    expect(filaGoma(hojaDeLona({ goma: { codigo: "GOMAELBLAN6MM" } }).grupos)).toEqual(["BLANCO 6 MM · 10,5 M"]);
+    expect(filaGoma(hojaDeLona({ cantidad: 2, goma: { codigo: "GOMAELNEGR8MM", metrosManual: 12 } }).grupos))
+      .toEqual(["NEGRO 8 MM · 12 M POR REMOLQUE · 24 M EN TOTAL"]);
+    expect(filaGoma(hojaDeLona({ goma: { codigo: "SIN" } }).grupos)).toEqual(["SIN GOMA"]);
+  });
+
+  it("los pedidos de antes, sin el campo, no sacan la fila", () => {
+    expect(filaGoma(hojaDeLona({ goma: undefined }).grupos)).toEqual([]);
+  });
+
+  it("baquetón y ganado también la llevan", () => {
+    const baq: BaquetonInput = { ...emptyBaqueton(), largo: 300, ancho: 150, baqueton: 12, goma: { codigo: "GOMAELBLAN8MM" } };
+    expect(filaGoma(hojaBaqueton(baq, calcBaqueton(baq, DEFAULT_PARAMS)).grupos)).toEqual(["BLANCO 8 MM · 10 M"]);
+    const gan = { ...emptyGanado("REMOLCAR_ECONOMICO"), goma: { codigo: "GOMAELBLAN8MM" } };
+    expect(filaGoma(hojaGanado(gan, calcGanado(gan)).grupos)).toEqual(["BLANCO 8 MM · 10 M"]);
   });
 });

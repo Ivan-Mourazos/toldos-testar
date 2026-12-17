@@ -3,6 +3,7 @@ import type { LonaInput } from "../calc/lona.ts";
 import type { RepartoLados } from "../calc/ollaos.ts";
 import { findClienteBaqueton, nombrePerfil, type CalcParams } from "../calc/params.ts";
 import { etiquetaOpcion } from "../etiquetas.ts";
+import { GOMAS_SEED, nombreGoma, SIN_GOMA } from "../calc/goma.ts";
 import { LINEA_CREMALLERA, medidaHabitual } from "./aplicar.ts";
 import { CAMPOS_EXTRAS, CAMPOS_PERFIL, normalizarNombre } from "./reglas.ts";
 import type { ExtrasBaqueton, FichaCliente, MedidaHabitual, PerfilFicha, VentanaFicha } from "./tipos.ts";
@@ -14,7 +15,7 @@ import { hechaParaOllaos } from "./adaptar-ollaos.ts";
 export type ElementoFicha = { tipo: "lona"; input: LonaInput } | { tipo: "baqueton"; input: BaquetonInput };
 
 export const CLAVES_FICHA = [
-  "medida", "perfil", "recogeDelante", "recogeAtras", "bastillaEnfundar", "ventana", "rotulacion", "material",
+  "medida", "perfil", "recogeDelante", "recogeAtras", "bastillaEnfundar", "ventana", "rotulacion", "material", "goma",
   "sesgoDetras", "demasiaLonaHecha", "cremallera", "extrasBaqueton",
 ] as const;
 export type ClaveFicha = (typeof CLAVES_FICHA)[number];
@@ -28,6 +29,7 @@ export interface ValoresFicha {
   ventana?: VentanaFicha;
   rotulacion?: boolean;
   material?: string;
+  goma?: string;
   sesgoDetras?: number;
   demasiaLonaHecha?: number;
   cremallera?: boolean;
@@ -64,7 +66,7 @@ const ETIQUETA_PERFIL: Record<(typeof CAMPOS_PERFIL)[number], string> = {
 };
 const ETIQUETAS: Record<Exclude<ClaveFicha, "medida">, string> = {
   perfil: "Perfil y sus medidas", recogeDelante: "Recogida delante", recogeAtras: "Recogida detrás",
-  bastillaEnfundar: "Bastilla de enfundar", ventana: "Ventana", rotulacion: "Rotulación", material: "Material",
+  bastillaEnfundar: "Bastilla de enfundar", ventana: "Ventana", rotulacion: "Rotulación", material: "Material", goma: "Goma",
   sesgoDetras: "Sesgo detrás", cremallera: "Cremallera del 9", extrasBaqueton: "Extras de baquetón",
   demasiaLonaHecha: "Demasía de lona hecha",
 };
@@ -100,6 +102,8 @@ export function valoresDelElemento(elemento: ElementoFicha, params: CalcParams):
   }
   if (input.rotulacion !== null) valores.rotulacion = input.rotulacion;
   if (input.material.trim()) valores.material = input.material.trim();
+  // La goma, sin sus metros (17/12/2026).
+  if (input.goma?.codigo) valores.goma = input.goma.codigo;
   if (elemento.tipo === "lona") {
     const lona = elemento.input;
     if (lona.ancho > 0 && (lona.anchoAtras ?? 0) > lona.ancho) valores.sesgoDetras = r1((lona.anchoAtras ?? 0) - lona.ancho);
@@ -154,6 +158,11 @@ function texto(clave: ClaveFicha, valor: unknown): string {
     }
     case "material":
       return String(valor);
+    case "goma": {
+      if (valor === SIN_GOMA) return "Sin goma";
+      const goma = GOMAS_SEED.find((g) => g.codigo === valor);
+      return goma ? nombreGoma(goma) : String(valor);
+    }
     case "sesgoDetras":
       return `${fmt(valor as number)} cm más ancho detrás`;
     case "demasiaLonaHecha":
@@ -286,7 +295,7 @@ export function resumenCambios(antes: FichaCliente | null, despues: FichaCliente
     else if (pa.nombre !== pd.nombre) lineas.push(`Recogida propia: ${pa.nombre} → ${pd.nombre}`);
     else lineas.push(`Recogida propia ${pd.nombre} cambiada`);
   }
-  (["bastillaEnfundar", "ventana", "rotulacion", "material", "sesgoDetras", "demasiaLonaHecha", "cremallera"] as const).forEach(valor);
+  (["bastillaEnfundar", "ventana", "rotulacion", "material", "goma", "sesgoDetras", "demasiaLonaHecha", "cremallera"] as const).forEach(valor);
   const siNo = (v: boolean | undefined) => v === undefined ? NADA : v ? "Sí" : "No";
   for (const [clave, nombre] of [["ollaosRepartidos", "Ollaos siempre repartidos"], ["altoSinAguas", "Alto del pedido sin aguas"],
     ["altoBarraAguas", "Alto con barra = aguas"],

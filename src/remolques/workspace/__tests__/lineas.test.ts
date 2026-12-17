@@ -14,6 +14,7 @@ const lonaCompleta = (version: string): LonaInput => ({
   largo: 600, ancho: 250, altoDelante: 220, contorno: 620, material: "PVC 580 AZUL",
   tipoPerfil: "TIPO 01", recogeDelante: "NO", recogeAtras: "NO",
   ventana: false, rotulacion: false, bastillaEnfundar: false, modoOllaos: "REPARTIDOS",
+  goma: { codigo: "GOMAELBLAN6MM" },
 });
 
 const linea = (version: string, cambios: Partial<LineaPedido> = {}): LineaPedido => ({

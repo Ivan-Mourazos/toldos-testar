@@ -1,6 +1,7 @@
 import { errorChaflanConAguas, type DefinicionChaflan } from "../geometry/chaflan.ts";
 import { contornoCalculado } from "../geometry/contorno.ts";
 import { excelRound } from "./redondeo.ts";
+import type { GomaElegida } from "./goma.ts";
 import { ajusteContorno, findRecogida, type CalcParams, type TipoPerfil } from "./params.ts";
 import { calcOllaos, sinPosiciones, type ModoOllaos, type OllaosResult, type RepartoLados } from "./ollaos.ts";
 import { ollaosSegunGanchos, sinReves, type LadosAlReves } from "./ganchos.ts";
@@ -97,6 +98,8 @@ export interface LonaInput extends DefinicionChaflan {
   /** Con «SEGUN GANCHOS»: un ollao más en cada extremo, a `primerOllao` del borde. Ausente = sí. */
   ollaosExtremos?: boolean;
   material: string; observaciones: string;
+  /** Goma perimetral (17/12/2026); ausente en los pedidos de antes, que no la piden ni la llevan en la hoja. */
+  goma?: GomaElegida;
 }
 
 export interface Pano {
