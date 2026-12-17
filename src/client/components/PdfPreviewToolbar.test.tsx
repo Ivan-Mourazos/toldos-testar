@@ -33,3 +33,24 @@ it('varias hojas comparten una barra de zoom y navegación con los nombres acces
   expect(html).toContain('aria-label="Ir a página del PDF"');
   expect(html).toContain('aria-current="page" aria-label="Página 2"');
 });
+it('con muchas hojas enseña la primera, la última y las de alrededor, y no tapa Imprimir', () => {
+  const html = renderToStaticMarkup(<PdfPreviewToolbar {...props} pageCount={41} pageNumber={13} onPrint={() => {}} />);
+  for (const page of [1, 11, 12, 13, 14, 15, 41]) expect(html).toContain(`aria-label="Página ${page}"`);
+  for (const page of [2, 10, 16, 30, 40]) expect(html).not.toContain(`aria-label="Página ${page}"`);
+  expect(html.match(/…<\/span>/g)).toHaveLength(2);
+  expect(html).toContain('Imprimir');
+});
+it('al principio y al final del PDF no deja un salto de una sola hoja', () => {
+  const start = renderToStaticMarkup(<PdfPreviewToolbar {...props} pageCount={41} pageNumber={1} />);
+  for (const page of [1, 2, 3, 4, 5, 41]) expect(start).toContain(`aria-label="Página ${page}"`);
+  expect(start.match(/…<\/span>/g)).toHaveLength(1);
+  const near = renderToStaticMarkup(<PdfPreviewToolbar {...props} pageCount={41} pageNumber={4} />);
+  expect(near).toContain('aria-label="Página 2"');
+  expect(near.match(/…<\/span>/g)).toHaveLength(1);
+  // Hasta 7 hojas caben todas; con 12 ya ocuparían la barra hasta Imprimir.
+  const all = renderToStaticMarkup(<PdfPreviewToolbar {...props} pageCount={7} pageNumber={4} />);
+  expect(all).toContain('aria-label="Página 7"');
+  expect(all).not.toContain('…</span>');
+  const twelve = renderToStaticMarkup(<PdfPreviewToolbar {...props} pageCount={12} pageNumber={6} />);
+  expect(twelve.match(/…<\/span>/g)).toHaveLength(2);
+});

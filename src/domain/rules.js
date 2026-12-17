@@ -81,11 +81,10 @@ function withCoherentException({ result, rule, order, awning, model, changes }) 
     ...reasons,
     ...changes.map(({ label, value, standard: normal }) => `${label} ${formatOverride(value)} (normal ${formatOverride(normal)})`)
   ];
-  const message = described.length
-    ? `Excepción técnica en OF ${awning.of}: ${described.join('; ')}.`
-    : `Excepción técnica en OF ${awning.of} activada sin cambios: se calcula con los valores normales.`;
   const diagnostics = (result.diagnostics || []).filter((item) => !/^Excepción técnica en OF /.test(item.message || ''));
-  diagnostics.push({ level: 'warn', awningId: awning.id, message });
+  if (described.length) {
+    diagnostics.push({ level: 'warn', awningId: awning.id, message: `Excepción técnica en OF ${awning.of}: ${described.join('; ')}.` });
+  }
   return {
     ...result,
     diagnostics,

@@ -698,9 +698,10 @@ button.orders-code:focus-visible { outline: 2px solid var(--color-brand-400); ou
 }
 .review-generate-note {
   color: var(--text-muted);
+  flex-basis: 100%;
   font-size: 11px;
   line-height: 1rem;
-  max-width: 20rem;
+  text-align: left;
   white-space: normal;
 }
 /* Archivos generados: un `bloque-3d rounded-xl p-3` (MarcoFicha.tsx 253), que pone el JSX. */

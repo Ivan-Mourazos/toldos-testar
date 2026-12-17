@@ -111,8 +111,8 @@ function Cabecera({ cabecera }: { cabecera: HojaEstructuraDatos['header'] }) {
 
 /** DATOS DE PARTIDA, DETALLES y DIMENSIONES TELA, como drawMiniTable. */
 function Tabla({ y, titulo, filas, altoFila = FILA_TABLA, altoBarra = BARRA_H }: { y: number; titulo: string; filas: Array<[string, string]>; altoFila?: number; altoBarra?: number }) {
-  // Ancho para que «COLOCACIÓN MÁQUINA» quepa con la misma letra que las etiquetas cortas.
-  const etiquetaW = 80;
+  // Como drawMiniTable (~70,5 pt): deja ancho suficiente para lacados como «ROJO VINO BRILLO 3005».
+  const etiquetaW = 70.5;
   return (
     <>
       {filas.map(([etiqueta, valor], indice) => (

@@ -31,6 +31,19 @@ describe('tarjeta del Cambio Iris', () => {
     expect(html.indexOf('Altura ventana')).toBeGreaterThan(html.indexOf('Telón'));
   });
 
+  test('hasta arriba solo se ofrece en Cambio Iris con ventana y el dibujo muestra el alto calculado', () => {
+    const ventana: Partial<Awning> = { curtainHasWindow: true, curtainWindowFloorHeight: 90, curtainWindowReference: 'TUBO DE CARGA' };
+    expect(tarjeta()).not.toContain('Ventana hasta arriba');
+    expect(tarjeta(ventana, 'IRIS')).not.toContain('Ventana hasta arriba');
+    expect(tarjeta(ventana)).toContain('aria-label="Ventana hasta arriba"');
+    expect(tarjeta(ventana)).toContain('Altura ventana');
+    const hastaArriba = tarjeta({ ...ventana, curtainWindowToTop: true });
+    expect(hastaArriba).not.toContain('Altura ventana');
+    expect(hastaArriba).toContain('Ventana de 160 cm de alto');
+    expect(hastaArriba).toContain('Ventana hasta arriba, sin lona por encima');
+    expect(hastaArriba.match(/>Lona<\/text>/g)).toHaveLength(1);
+  });
+
   // Iván, 17/12/2026 (Q-CI01): el color solo se pregunta con todo cristal y cremallera nueva.
   test('con todo cristal pregunta el color de la cremallera', () => {
     expect(tarjeta({ irisGlassCurtain: true, curtainHasWindow: false })).toContain('Color cremallera');

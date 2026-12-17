@@ -5,7 +5,8 @@ import { irisBoxPieces, irisCommonPieces, irisGuidePieces, irisZipAndHemPieces }
 import { findNegativeCuts, negativeCutMessage } from './cutGuards.js';
 import { resolveFabric } from './fabricCatalog.js';
 import behaviorData from './data/modelBehavior.json' with { type: 'json' };
-import { squareIrisOpening } from './irisGeometry.js';
+import { squareIrisOpening, irisGuideCuts, irisPiece as piece } from './irisGeometry.js';
+import { evaluateIrisOpening } from './irisSquaringView.js';
 import { getIrisWindow } from './irisWindow.js';
 import { resolveMotorRemote } from './motorAccessories.js';
 import { chosenMotor, irisDefaultMotor, irisMotorPowers, screenMotorMaterials } from './screenMotors.js';
@@ -61,7 +62,6 @@ export function calculateIris({ order, awning }) {
     : 0;
   // La fila «techo» de los descuentos es la guía entre paredes (Iván, 09/11/2026).
   const onCeiling = guideFixing === 'ENTRE PAREDES';
-  const guideDiscount = onCeiling ? cuts.guideCeiling : cuts.guideWall;
   const zipDiscount = onCeiling ? cuts.zipCeiling : cuts.zipWall;
   const compensatorDiscount = onCeiling ? cuts.compensatorCeiling : cuts.compensatorWall;
 
@@ -76,8 +76,7 @@ export function calculateIris({ order, awning }) {
   const loadBarLength = piece(opening.frontToldo, cuts.loadBar, extra);
   const ballastLength = piece(opening.frontToldo, cuts.ballast, extra);
   const boxProfileLength = hasBox ? piece(boxFront, cuts.box, extra) : 0;
-  const guideLeftLength = piece(opening.heightLeft, guideDiscount);
-  const guideRightLength = piece(opening.heightRight, guideDiscount);
+  const { discount: guideDiscount, left: guideLeftLength, right: guideRightLength } = irisGuideCuts(opening, cuts, guideFixing);
   const zipLeftLength = piece(opening.heightLeft, zipDiscount);
   const zipRightLength = piece(opening.heightRight, zipDiscount);
   const compensatorLeftLength = hasCompensator ? piece(opening.heightLeft, compensatorDiscount) : 0;
@@ -126,18 +125,7 @@ export function calculateIris({ order, awning }) {
     opening.frontToldo > limits.maxWidth || opening.frontToldo < limits.minWidth
     || opening.dropOpening > limits.maxDrop || opening.dropOpening < limits.minDrop
   );
-  const slack = Math.max(opening.slackLeft, opening.slackRight);
-  const compensatorOverMax = hasCompensator && slack > parameters.compensatorMaxCm;
-  const frontDifference = Math.abs(opening.frontTop - opening.frontBottom);
-  // Las seis medidas tienen que cuadrar, y sin compensadora el hueco no puede salirse de escuadra
-  // más de lo que la compensadora absorbería (Iván, 08/10/2026, AR2604748: medidas exageradas
-  // daban válido). Escuadrado por defecto, cuadra siempre.
-  const squaringMismatch = opening.valid && awning.irisAssumeSquare !== true
-    ? Math.abs(opening.frontBottomFromDiagonals - opening.frontBottom)
-    : 0;
-  const measuresDontMatch = squaringMismatch > parameters.squaringToleranceCm;
-  const outOfSquare = opening.valid && !hasCompensator && !measuresDontMatch && slack > parameters.compensatorNeededCm;
-  const outOfSquareOverMax = outOfSquare && slack > parameters.compensatorMaxCm;
+  const evaluation = evaluateIrisOpening(opening, guideType, parameters);
 
   // Solo comprobamos piezas cuando la geometría y la configuración ya son
   // válidas: si el hueco está roto o la combinación no existe, ese error ya
@@ -183,16 +171,8 @@ export function calculateIris({ order, awning }) {
   if (outOfRange && !modified) {
     diagnostics.push({ level: 'error', awningId: awning.id, message: `IRIS ${series} fuera de medidas: el manual admite de ${formatNumber(limits.minWidth)}x${formatNumber(limits.minDrop)} a ${formatNumber(limits.maxWidth)}x${formatNumber(limits.maxDrop)} cm. Activa una excepción técnica para continuar.` });
   }
-  if (measuresDontMatch && !modified) {
-    diagnostics.push({ level: 'error', awningId: awning.id, message: `IRIS en OF ${awning.of}: las seis medidas del hueco no cuadran. Con el frente superior, las salidas y las diagonales, el frente inferior sería de ${formatNumber(round1(opening.frontBottomFromDiagonals))} cm y el pedido dice ${formatNumber(opening.frontBottom)}. Revisa las medidas (la diagonal 1 va con la salida izquierda y la 2 con la derecha).` });
-  }
-  if (outOfSquareOverMax && !modified) {
-    diagnostics.push({ level: 'error', awningId: awning.id, message: `IRIS en OF ${awning.of}: el hueco está ${formatNumber(round1(slack))} cm fuera de escuadra por guía; ni la guía compensadora absorbe más de ${formatNumber(parameters.compensatorMaxCm)} cm. Revisa las medidas con comercial, o activa una excepción técnica para continuar.` });
-  } else if (outOfSquare) {
-    diagnostics.push({ level: 'warn', awningId: awning.id, message: `IRIS sin compensadora con el hueco ${formatNumber(round1(slack))} cm fuera de escuadra por guía: avisar a comercial; con más de ${formatNumber(parameters.compensatorNeededCm)} cm debería llevar guía compensadora.` });
-  }
-  if (compensatorOverMax && !modified) {
-    diagnostics.push({ level: 'error', awningId: awning.id, message: `IRIS con compensadora: hay que absorber ${formatNumber(round1(slack))} cm por guía y el máximo tolerado son ${formatNumber(parameters.compensatorMaxCm)} cm. Revisa las medidas del hueco.` });
+  if (opening.valid && (evaluation.level === 'warn' || (evaluation.level === 'error' && !modified))) {
+    diagnostics.push({ level: evaluation.level, awningId: awning.id, source: 'irisOpening', message: evaluation.text });
   }
   if (negativePieces.length) {
     diagnostics.push({ level: 'error', awningId: awning.id, message: negativeCutMessage('IRIS', awning.of, negativePieces) });
@@ -202,13 +182,8 @@ export function calculateIris({ order, awning }) {
   } else if (glassOutOfCatalog && !modified) {
     diagnostics.push({ level: 'error', awningId: awning.id, message: `IRIS con ventana en OF ${awning.of}: el frente de tela (${formatNumber(fabricWidth)} cm) supera los 450 cm, que es el rollo de cristal más largo que se compra. Consúltalo con compras, o activa una excepción técnica para continuar sin cristal.` });
   }
-  if (hasCompensator && slack > parameters.compensatorWarnCm && !compensatorOverMax) {
-    diagnostics.push({ level: 'warn', awningId: awning.id, message: `IRIS con compensadora: hay que absorber ${formatNumber(round1(slack))} cm por guía y BAT da 2,5 cm como máximo del perfil. Comprueba el ajuste antes de fabricar.` });
-  }
-  if (opening.valid && !hasCompensator && frontDifference > parameters.compensatorNeededCm) {
-    diagnostics.push({ level: 'warn', awningId: awning.id, message: `IRIS sin compensadora con ${formatNumber(round1(frontDifference))} cm de diferencia entre frentes: avisar a comercial para que el cliente decida.` });
-  }
-  if (guideLeftLength && guideRightLength && guideLeftLength !== guideRightLength) {
+  // Por décimas no se avisa: el dibujo y el despiece ya dan cada guía (AR2605907, 27 de 27 Iris).
+  if (guideLeftLength && guideRightLength && Math.abs(guideLeftLength - guideRightLength) >= 1) {
     diagnostics.push({ level: 'warn', awningId: awning.id, message: `IRIS con guías de distinta medida: MFI ${formatNumber(guideLeftLength)} y MFD ${formatNumber(guideRightLength)} cm.` });
   }
   if (cuts.unverified) {
@@ -235,9 +210,7 @@ export function calculateIris({ order, awning }) {
     && (glassCurtain || Boolean(fabric))
     && !(motorOnly && device === 'MAQUINA')
     && (!outOfRange || modified)
-    && (!compensatorOverMax || modified)
-    && (!measuresDontMatch || modified)
-    && (!outOfSquareOverMax || modified)
+    && (evaluation.level !== 'error' || modified)
     && negativePieces.length === 0
     && (!glassOutOfCatalog || modified);
 
@@ -277,7 +250,7 @@ export function calculateIris({ order, awning }) {
     materials.push(...box.lines, ...guides.lines, ...irisZipAndHemPieces({ lacado, units, front: opening.frontToldo, fabricDrop }));
     structure.pieces.push(...box.lines, ...guides.lines);
     diagnostics.push(...irisStockWarnings([...box.issues, ...guides.issues], structureColor)
-      .map((message) => ({ level: 'warn', awningId: awning.id, message: `IRIS en OF ${awning.of}: ${message}` })));
+      .map(({ level, message }) => ({ level, awningId: awning.id, message: `IRIS en OF ${awning.of}: ${message}` })));
   }
 
   return {
@@ -316,8 +289,8 @@ export function calculateIris({ order, awning }) {
       irisConfigCode: configCode,
       irisHeightLeft: round1(opening.heightLeft),
       irisHeightRight: round1(opening.heightRight),
-      irisSlackLeft: round1(opening.slackLeft),
-      irisSlackRight: round1(opening.slackRight),
+      irisSlackLeft: evaluation.slack.left,
+      irisSlackRight: evaluation.slack.right,
       irisFabricDropAllowanceCm: dropAllowance,
       fabricWidth,
       fabricDrop,
@@ -371,10 +344,10 @@ function irisStockWarnings(issues, structureColor) {
   const rawLength = group(true, 'length');
   const noneColor = group(false, 'color');
   const noneLength = group(false, 'length');
-  if (rawColor.text) messages.push(`BAT no tiene en ${structureColor} ${rawColor.text}; se reserva en bruto para lacarlo fuera.`);
-  if (rawLength.text) messages.push(`en ${structureColor}, ${rawLength.text} no ${rawLength.many ? 'llegan' : 'llega'} al largo del corte; se reserva en bruto, más largo, para lacarlo fuera.`);
-  if (noneColor.text) messages.push(`en ${structureColor} no hay en RPS ${noneColor.text}, ni lacado ni en bruto. ${noneColor.many ? 'Añádelos' : 'Añádelo'} a mano en la reserva.`);
-  if (noneLength.text) messages.push(`no hay en RPS ${noneLength.text} de largo suficiente para el corte, ni en ${structureColor} ni en bruto. ${noneLength.many ? 'Añádelos' : 'Añádelo'} a mano en la reserva.`);
+  if (rawColor.text) messages.push({ level: 'info', message: `BAT no tiene en ${structureColor} ${rawColor.text}; se reserva en bruto para lacarlo fuera.` });
+  if (rawLength.text) messages.push({ level: 'info', message: `en ${structureColor}, ${rawLength.text} no ${rawLength.many ? 'llegan' : 'llega'} al largo del corte; se reserva en bruto, más largo, para lacarlo fuera.` });
+  if (noneColor.text) messages.push({ level: 'warn', message: `en ${structureColor} no hay en RPS ${noneColor.text}, ni lacado ni en bruto. ${noneColor.many ? 'Añádelos' : 'Añádelo'} a mano en la reserva.` });
+  if (noneLength.text) messages.push({ level: 'warn', message: `no hay en RPS ${noneLength.text} de largo suficiente para el corte, ni en ${structureColor} ni en bruto. ${noneLength.many ? 'Añádelos' : 'Añádelo'} a mano en la reserva.` });
   return messages;
 }
 
@@ -479,11 +452,6 @@ function buildDescription(submodel, guideType, calculation) {
   }
   return `Toldo ${submodel || 'IRIS'}${guide} · ${formatNumber(calculation.frontToldo)}x${formatNumber(calculation.fabricDrop)}`
     + ` · tela ${formatNumber(calculation.fabricWidth)}x${formatNumber(calculation.fabricDrop)} · ${formatNumber(calculation.fabricMl)} ml`;
-}
-
-function piece(base, discount, extra = 0) {
-  if (!(base > 0) || discount === undefined || discount === null) return 0;
-  return round1(base - (Number(discount) + extra));
 }
 
 function round1(value) {

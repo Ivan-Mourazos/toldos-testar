@@ -161,6 +161,12 @@ export function getMissingFields(awning, order = null) {
   // y llevaba al OF (revisión del 16/10/2026).
   if ((curtain || isSelena || (model === 'IRIS' && !irisGlass)) && typeof awning.curtainHasWindow !== 'boolean') add('curtainHasWindow', model === 'IRIS' ? 'telón' : 'ventana');
   // Redondo o cuadrado cambia el perfil inferior y las tapas del cofre (taller, 24/09/2026).
+  if (model === 'IRIS' && awning.irisAssumeSquare !== true) {
+    for (const [field, label] of [['irisFrontBottom', 'frente inferior'], ['irisExitRight', 'salida derecha'],
+      ['irisDiagonal1', 'diagonal 1'], ['irisDiagonal2', 'diagonal 2']]) {
+      if (!(Number(awning[field]) > 0)) add(field, label);
+    }
+  }
   if (model === 'IRIS' && irisAsksBoxShape(awning) && !normalizeIrisBoxShape(awning.irisBoxShape)) add('irisBoxShape', 'forma del cofre');
   if (model === 'IRIS') {
     for (const { field, label } of getIrisWindow(awning).errors) add(field, label);

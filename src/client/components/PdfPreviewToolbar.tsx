@@ -3,6 +3,24 @@ import { ChevronLeft, ChevronRight, Minus, Plus, Printer } from 'lucide-react';
 
 export type PdfZoom = 'height' | 'fit' | number;
 
+// Con muchas hojas, todos los números no caben y tapaban Imprimir (AR2605907, 41 hojas): se ven la
+// primera, la última y cinco alrededor de la actual. Un salto de una sola hoja se enseña con su número.
+const ALL_PAGES_UP_TO = 7;
+export function visiblePages(pageNumber: number, pageCount: number): Array<number | 'gap'> {
+  if (pageCount <= ALL_PAGES_UP_TO) return Array.from({ length: pageCount }, (_, index) => index + 1);
+  const start = Math.max(1, Math.min(pageNumber - 2, pageCount - 4));
+  const end = start + 4;
+  const pages: Array<number | 'gap'> = [];
+  if (start > 1) pages.push(1);
+  if (start === 3) pages.push(2);
+  else if (start > 3) pages.push('gap');
+  for (let page = start; page <= end; page++) pages.push(page);
+  if (end === pageCount - 2) pages.push(pageCount - 1);
+  else if (end < pageCount - 2) pages.push('gap');
+  if (end < pageCount) pages.push(pageCount);
+  return pages;
+}
+
 export function PdfPreviewToolbar({ heading, actions, zoom, pageNumber, pageCount, onZoom, onZoomStep, onPage, onPrint, printing = false }: {
   heading?: React.ReactNode;
   actions?: React.ReactNode;
@@ -32,7 +50,9 @@ export function PdfPreviewToolbar({ heading, actions, zoom, pageNumber, pageCoun
         <button type="button" onClick={() => onPage(pageNumber + 1)} disabled={pageNumber >= pageCount} aria-label="Página siguiente"><ChevronRight aria-hidden="true" /></button>
       </div>
       <nav className="pdf-carousel-pages" aria-label="Ir a página del PDF">
-        {Array.from({ length: pageCount }, (_, index) => <button key={index} type="button" aria-current={pageNumber === index + 1 ? 'page' : undefined} aria-label={`Página ${index + 1}`} onClick={() => onPage(index + 1)}>{index + 1}</button>)}
+        {visiblePages(pageNumber, pageCount).map((page, index) => page === 'gap'
+          ? <span key={`gap-${index}`} className="pdf-carousel-gap" aria-hidden="true">…</span>
+          : <button key={page} type="button" aria-current={pageNumber === page ? 'page' : undefined} aria-label={`Página ${page}`} onClick={() => onPage(page)}>{page}</button>)}
       </nav>
     </div>}
     {(actions || onPrint) && <div className="pdf-carousel-actions">

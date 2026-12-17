@@ -30,8 +30,8 @@ describe('excepción técnica coherente', () => {
     expect(exceptionWarnings(result)[0].message).toContain('Descuento frente tela 13 (normal 12)');
   });
 
-  test('candado activado sin cambios ni motivo: lo dice así', () => {
+  test('candado activado sin cambios ni motivo: no genera aviso', () => {
     const result = calculateOrder({ ...base, awnings: [{ ...cortina, width: 400 }] });
-    expect(exceptionWarnings(result)[0].message).toContain('activada sin cambios');
+    expect(exceptionWarnings(result)).toEqual([]);
   });
 });

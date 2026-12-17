@@ -47,7 +47,7 @@ describe('dibujo del escuadrado del Iris', () => {
     const view = buildIrisSquaringView({ ...cad, irisFrontBottom: 330 });
     const check = view.checks.find((c) => c.id === 'cuadran');
     expect(check.level).toBe('error');
-    expect(check.text).toContain('350');
+    expect(view.frontBottomFromDiagonals).toBeCloseTo(350, 0);
   });
 
   test('un hueco escuadrado no tiene desfases ni avisos', () => {
@@ -55,5 +55,47 @@ describe('dibujo del escuadrado del Iris', () => {
     expect(view.slack).toEqual({ left: 0, right: 0 });
     expect(view.toldo).toMatchObject({ width: 253.5, drop: 220 });
     expect(view.checks.every((c) => c.level === 'ok')).toBe(true);
+  });
+
+  // AR2605907: huecos de unos 147 × 153 con diagonales medidas a medio centímetro.
+  const toldoF = {
+    irisAssumeSquare: false, irisFrontTop: 147.2, irisFrontBottom: 148, irisExitLeft: 153.5, irisExitRight: 153.6,
+    irisDiagonal1: 212, irisDiagonal2: 212, irisGuideType: 'ESTÁNDAR'
+  };
+
+  test('sin cuadrar solo se muestra un error', () => {
+    const view = buildIrisSquaringView({ ...toldoF, irisFrontBottom: 148.5 });
+    expect(view.checks).toEqual([{ id: 'cuadran', level: 'error', text: 'Sin cuadrar las medidas no se puede confirmar la guía compensadora.' }]);
+  });
+
+  test.each([
+    ['AA', 146.2, 146.7, 153.1, 153.6, 211.5, 211, 'error'],
+    ['AC', 146, 147.6, 153.6, 153.8, 212.2, 211.2, 'error'],
+    ['Z', 78.8, 77, 209.3, 208.9, 222, 222.5, 'error']
+  ])('%s compara a décimas y tiene en cuenta ambos frentes', (_, irisFrontTop, irisFrontBottom, irisExitLeft, irisExitRight, irisDiagonal1, irisDiagonal2, level) => {
+    const view = buildIrisSquaringView({ ...toldoF, irisFrontTop, irisFrontBottom, irisExitLeft, irisExitRight, irisDiagonal1, irisDiagonal2 });
+    expect(view.exaggeration).toBeLessThanOrEqual(8);
+    expect(view.checks.at(-1).level).toBe(level);
+  });
+
+  test('si cuadran, la diferencia entre frentes también puede pedir compensadora', () => {
+    const view = buildIrisSquaringView({ ...toldoF, irisFrontBottom: 145.4 });
+    expect(view.checks.at(-1)).toMatchObject({ level: 'warn', text: expect.stringContaining('1,8 cm de diferencia entre frentes') });
+  });
+
+  test('la compensadora se dice primero: si hace falta, si la absorbe o si ni con ella', () => {
+    const escuadra = (awning) => buildIrisSquaringView(awning).checks.find((c) => c.id === 'escuadra');
+    // 1,6 cm a la derecha sin compensadora: hace falta.
+    const needed = escuadra({ ...cad, irisFrontTop: 77.5, irisFrontBottom: 76, irisExitLeft: 208, irisExitRight: 208.1, irisDiagonal1: 222, irisDiagonal2: 221.5 });
+    expect(needed.level).toBe('warn');
+    expect(needed.text).toMatch(/^Hace falta guía compensadora: /);
+    expect(needed.text).toContain('«Compensadora»');
+    expect(needed.side).toBe('right');
+    const absorbed = escuadra({ ...cad, irisFrontTop: 77.5, irisFrontBottom: 76, irisExitLeft: 208, irisExitRight: 208.1, irisDiagonal1: 222, irisDiagonal2: 221.5, irisGuideType: 'COMPENSADORA' });
+    expect(absorbed).toMatchObject({ level: 'ok' });
+    expect(absorbed.text).toMatch(/^La guía compensadora lo absorbe: /);
+    expect(escuadra(cad).text).toMatch(/^Ni la guía compensadora lo absorbe: /);
+    const none = escuadra({ irisAssumeSquare: true, irisFrontTop: 253.5, irisExitLeft: 220 });
+    expect(none.text).toMatch(/^No hace falta guía compensadora/);
   });
 });

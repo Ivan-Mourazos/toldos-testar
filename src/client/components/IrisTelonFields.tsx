@@ -11,14 +11,16 @@ export const irisCurtainOptions = ['LONA', 'LONA CON VENTANA', 'TODO CRISTAL'];
  * que se dibuja la ventana (en el Cambio Iris, adaptado a un hueco de frente × caída del pedido).
  */
 // Se llama como función, no como componente: AwningFormBody coloca cada campo por su etiqueta.
-export function irisTelonFields({ awning, windowAwning = awning, update, isMissing }: {
+export function irisTelonFields({ awning, windowAwning = awning, allowWindowToTop = false, update, isMissing }: {
   awning: Awning;
   windowAwning?: Awning;
+  allowWindowToTop?: boolean;
   update: (patch: Partial<Awning>) => void;
   isMissing: (field: string) => boolean;
 }) {
   const value = awning.irisGlassCurtain ? irisCurtainOptions[2]
     : awning.curtainHasWindow === null ? '' : awning.curtainHasWindow ? irisCurtainOptions[1] : irisCurtainOptions[0];
+  const toTop = allowWindowToTop && awning.curtainWindowToTop === true;
   const fromTube = awning.curtainWindowReference === 'TUBO DE CARGA';
   return <>
     <SegmentedField
@@ -26,15 +28,16 @@ export function irisTelonFields({ awning, windowAwning = awning, update, isMissi
       value={value}
       options={irisCurtainOptions}
       onChange={(option) => update(option === irisCurtainOptions[2]
-        ? { irisGlassCurtain: true, curtainHasWindow: false }
+        ? { irisGlassCurtain: true, curtainHasWindow: false, curtainWindowToTop: false }
         : { irisGlassCurtain: false, curtainHasWindow: option === irisCurtainOptions[1],
-          ...(option === irisCurtainOptions[1] ? { curtainWindowHeight: Number(awning.curtainWindowHeight) > 0 ? awning.curtainWindowHeight : 140 } : {}) })}
+          ...(option === irisCurtainOptions[1] ? { curtainWindowHeight: Number(awning.curtainWindowHeight) > 0 ? awning.curtainWindowHeight : 140 } : { curtainWindowToTop: false }) })}
     />
     {awning.curtainHasWindow === true && !awning.irisGlassCurtain && <>
       <div className="curtain-window-measures" role="region" aria-label="Medidas de ventana">
         <SegmentedField label="Medida a ventana desde" value={fromTube ? 'TUBO DE CARGA' : 'SUELO'} options={['SUELO', 'TUBO DE CARGA']} onChange={(curtainWindowReference) => update({ curtainWindowReference: curtainWindowReference as Awning['curtainWindowReference'] })} />
         <NumberField label={fromTube ? 'Tubo-ventana' : 'Suelo-ventana'} missing={isMissing('curtainWindowFloorHeight')} value={awning.curtainWindowFloorHeight} min={fromTube ? 0.5 : 18.5} step={0.5} onChange={(curtainWindowFloorHeight) => update({ curtainWindowFloorHeight })} />
-        <NumberField label="Altura ventana" missing={isMissing('curtainWindowHeight')} value={awning.curtainWindowHeight} min={0.5} step={0.5} onChange={(curtainWindowHeight) => update({ curtainWindowHeight })} />
+        {allowWindowToTop && <SegmentedField label="Ventana hasta arriba" value={toTop ? 'SÍ' : 'NO'} options={['NO', 'SÍ']} onChange={(option) => update({ curtainWindowToTop: option === 'SÍ' })} />}
+        {!toTop && <NumberField label="Altura ventana" missing={isMissing('curtainWindowHeight')} value={awning.curtainWindowHeight} min={0.5} step={0.5} onChange={(curtainWindowHeight) => update({ curtainWindowHeight })} />}
       </div>
       <div data-form-group="estructura">
         <IrisWindowDiagram awning={windowAwning} />

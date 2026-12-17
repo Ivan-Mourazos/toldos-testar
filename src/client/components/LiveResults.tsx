@@ -23,7 +23,7 @@ type UpdateAwning = (id: string, patch: Partial<Awning>) => void;
 export function LiveResults({ calculation, state, awnings }: Props) {
   const materialRows = groupMaterialRows(calculation?.ofs || []);
   const summary = planningSummary(calculation);
-  const diagnostics = calculation?.diagnostics || [];
+  const diagnostics = calculation?.diagnostics.filter(item => item.level !== 'info') || [];
   const orderDiagnostics = diagnostics.filter((item) => !awnings.some((awning) => awning.id === item.awningId));
   const awningSummaries = awnings.flatMap((awning, index) => {
     const own = diagnostics.filter((item) => item.awningId === awning.id);

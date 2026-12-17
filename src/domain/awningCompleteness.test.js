@@ -83,8 +83,17 @@ describe('getMissingFields', () => {
     ]);
   });
 
+  it('Cambio Iris hasta arriba pide la posición aunque el alto se calcule', () => {
+    const awning = { model: 'CAMBIO IRIS', of: '1', width: 300, projection: 250,
+      curtainHasWindow: true, curtainWindowToTop: true, curtainWindowReference: 'TUBO DE CARGA' };
+    expect(fields(awning)).not.toContain('curtainWindowHeight');
+    expect(fields(awning)).toContain('curtainWindowFloorHeight');
+    expect(fields({ ...awning, curtainWindowFloorHeight: 70 })).not.toContain('curtainWindowFloorHeight');
+    expect(fields({ ...awning, curtainWindowToTop: false })).toContain('curtainWindowHeight');
+  });
+
   it('Iris pide si lleva ventana de cristal, pero no confección', () => {
-    const iris = { model: 'IRIS', of: '1', irisFrontTop: 300, irisExitLeft: 250, submodel: 'IRIS 110 CON COFRE', irisBoxShape: 'REDONDO', rotFabric: 'NO', structureColor: 'BLANCO', device: 'MAQUINA', crankHeight: 150, placement: 'FRONTAL', curtainHasWindow: null };
+    const iris = { model: 'IRIS', irisAssumeSquare: true, of: '1', irisFrontTop: 300, irisExitLeft: 250, submodel: 'IRIS 110 CON COFRE', irisBoxShape: 'REDONDO', rotFabric: 'NO', structureColor: 'BLANCO', device: 'MAQUINA', crankHeight: 150, placement: 'FRONTAL', curtainHasWindow: null };
     expect(fields(iris)).toEqual(['curtainHasWindow']);
     // Con el nombre del campo de la tarjeta («Telón»), para que el enlace de FALTA lo encuentre.
     expect(getMissingFields(iris)).toContainEqual({ field: 'curtainHasWindow', label: 'telón' });
@@ -92,13 +101,13 @@ describe('getMissingFields', () => {
   });
 
   it('Iris con telón de cristal no pide tela ni ventana (AR2604748)', () => {
-    const iris = { model: 'IRIS', of: '1', irisFrontTop: 253.5, irisExitLeft: 220, submodel: 'IRIS 110 CON COFRE', irisBoxShape: 'REDONDO', rotFabric: 'NO', structureColor: 'BLANCO', device: 'MAQUINA', crankHeight: 150, placement: 'FRONTAL', curtainHasWindow: null, irisGlassCurtain: true };
+    const iris = { model: 'IRIS', irisAssumeSquare: true, of: '1', irisFrontTop: 253.5, irisExitLeft: 220, submodel: 'IRIS 110 CON COFRE', irisBoxShape: 'REDONDO', rotFabric: 'NO', structureColor: 'BLANCO', device: 'MAQUINA', crankHeight: 150, placement: 'FRONTAL', curtainHasWindow: null, irisGlassCurtain: true };
     expect(getMissingFields(iris, { fabric: '', sameFabric: true })).toEqual([]);
     expect(fields({ ...iris, irisGlassCurtain: false })).toEqual(['curtainHasWindow']);
   });
 
   it('Iris con cofre pide la forma del cofre, salvo el 150 (siempre redondo) y sin cofre', () => {
-    const iris = { model: 'IRIS', of: '1', irisFrontTop: 300, irisExitLeft: 250, submodel: 'IRIS 130 CON COFRE', irisBoxShape: '', rotFabric: 'NO', structureColor: 'BLANCO', device: 'MAQUINA', crankHeight: 150, placement: 'FRONTAL', curtainHasWindow: false };
+    const iris = { model: 'IRIS', irisAssumeSquare: true, of: '1', irisFrontTop: 300, irisExitLeft: 250, submodel: 'IRIS 130 CON COFRE', irisBoxShape: '', rotFabric: 'NO', structureColor: 'BLANCO', device: 'MAQUINA', crankHeight: 150, placement: 'FRONTAL', curtainHasWindow: false };
     expect(getMissingFields(iris)).toEqual([{ field: 'irisBoxShape', label: 'forma del cofre' }]);
     expect(fields({ ...iris, irisBoxShape: 'CUADRADO' })).toEqual([]);
     expect(fields({ ...iris, submodel: 'IRIS 150 CON COFRE', device: 'MOTOR', machineSide: 'M.F.DER' })).toEqual([]);
@@ -188,4 +197,10 @@ describe('la reserva de un toldo incompleto es la real', () => {
     expect(block.calculation.valid).toBe(false);
     expect(block.materials[0].quantity).toBe(18.25);
   });
+});
+
+it('Iris sin escuadrar pide también las cuatro medidas adicionales', () => {
+  expect(getMissingFields({ model: 'IRIS', irisAssumeSquare: false }).map(item => item.field)).toEqual(expect.arrayContaining([
+    'irisFrontTop', 'irisFrontBottom', 'irisExitLeft', 'irisExitRight', 'irisDiagonal1', 'irisDiagonal2'
+  ]));
 });

@@ -1130,6 +1130,7 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
    se ven bien»): se ven todos y su relieve no se recorta. */
 .pdf-carousel-toolbar .pdf-carousel-pages { flex-wrap: nowrap; max-width: none; overflow: visible; }
 .pdf-carousel-toolbar .pdf-carousel-footer strong { min-width: 84px; white-space: nowrap; }
+.pdf-carousel-gap { color: var(--text-muted); min-width: 16px; text-align: center; }
 .pdf-carousel-toolbar .pdf-carousel-zoom-value { min-width: 40px; }
 .pdf-carousel-toolbar .pdf-carousel-actions button { min-height: 30px; }
 .pdf-carousel-stage,
@@ -1147,6 +1148,8 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
 .fabric-drop-adjust .curtain-field-hint { grid-column: auto; padding-bottom: 6px; }
 .fabric-drop-adjust .curtain-field-hint strong { color: var(--text); font-weight: 600; }
 
+.awning-diagnostics .is-info { color: var(--text-muted); font-weight: 400; }
+
 /* Escuadrado del Iris dibujado en la tarjeta (Iván, 08/10/2026): hueco, diagonales, toldo y guías. */
 .iris-squaring { grid-column: 1 / -1; margin: 6px 0 2px; }
 .iris-squaring svg { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); display: block; height: auto; max-height: 360px; width: 100%; }
@@ -1154,12 +1157,15 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
 .iris-sq-diagonal { stroke: var(--text-muted); stroke-dasharray: 5 4; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .iris-sq-toldo { fill: var(--tgm-yellow-soft); stroke: var(--tgm-yellow); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
 .iris-sq-cota line { stroke: var(--text-muted); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
-.iris-sq-texto text { fill: var(--text); font-family: var(--font-sans); font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
-.iris-sq-texto .iris-sq-texto-suave { fill: var(--text-muted); font-weight: 500; }
-.iris-sq-texto .iris-sq-texto-lado { fill: var(--text-muted); font-weight: 500; }
+/* La letra va en píxeles de una caja fija: se lee igual en un hueco estrecho que en uno ancho. */
+.iris-sq-texto text { fill: var(--text); font-family: var(--font-sans); font-weight: 500; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.iris-sq-texto text.is-bold { font-weight: 650; }
+.iris-sq-texto .iris-sq-t-suave { fill: var(--text-muted); }
 .iris-squaring.is-template .iris-sq-texto text { fill: var(--accent-text); }
-.iris-sq-texto .iris-sq-texto-toldo { fill: var(--accent-text); }
-.iris-sq-texto .iris-sq-texto-desfase { fill: var(--aviso-texto); }
+.iris-sq-texto .iris-sq-t-toldo { fill: var(--accent-text); stroke: var(--tgm-yellow-soft); }
+.iris-sq-texto .iris-sq-t-warn { fill: var(--aviso-texto); }
+.iris-sq-texto .iris-sq-t-error { fill: var(--error-texto); }
+.iris-sq-leyenda text { fill: var(--text-muted); font-family: var(--font-sans); }
 .iris-squaring figcaption { display: grid; gap: 4px; margin-top: 6px; }
 .iris-squaring-note, .iris-squaring-empty { color: var(--text-muted); font-size: 11px; line-height: 1.4; margin: 0; }
 .iris-squaring-empty { grid-column: 1 / -1; }
@@ -1223,7 +1229,8 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
   line-height: inherit;
 }
 .awning-form-footnotes .iris-squaring figcaption { margin: 0; }
-.awning-column .awning-cell .iris-squaring svg { max-height: 240px; }
+.awning-column .awning-cell .iris-squaring svg { max-height: 300px; }
+.awning-column:not(.is-readonly) .awning-cell .iris-squaring svg { max-height: 220px; }
 .awning-valance-hems {
   display: grid;
   gap: 8px;

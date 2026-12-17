@@ -278,5 +278,6 @@ body, .app-shell { background: var(--bg); }
 .orders-detail-returned { background: rgb(189 74 46 / 0.1); border-radius: 5px; color: #bd4a2e; font-size: 12.5px; font-weight: 600; margin: 0; padding: 7px 9px; }
 .orders-detail-approved { border-radius: 5px; margin: 0; padding: 7px 9px; }
 
-/* La nota de CoordinaOT puede ocupar dos líneas (qué toldo falta y cómo está). */
-.review-generate-note { max-width: 320px; white-space: normal; }
+/* La nota de CoordinaOT va en su propia línea bajo los botones: al lado, con muchos toldos, los
+   estrechaba y dejaba un hueco enorme (AR2605907). */
+.review-generate-note { flex-basis: 100%; max-width: none; text-align: left; white-space: normal; }

@@ -227,7 +227,10 @@ describe('trabajos solo de tela', () => {
     expect(standard.ofs[0].calculation).toMatchObject({ valid: true, fabricDrop: 315, curtainFabricDeductionCm: 0 });
     expect(standard.diagnostics).toEqual([]);
     expect(deducted.ofs[0].calculation).toMatchObject({ valid: true, fabricDrop: 297, curtainFabricDeductionCm: 18 });
-    expect(deducted.diagnostics[0].level).toBe('warn');
+    // El descuento antiguo se normaliza como ajuste personalizado y ya no depende del candado.
+    const normalized = deducted.ofs[0].calculation;
+    expect(normalized.exception).toEqual({ reasons: [], changes: [] });
+    expect(deducted.diagnostics).toEqual([]);
   });
 
   test('CAMBIO CORTINA guarda cómo va arriba: varilla por defecto o remachado', () => {
@@ -249,6 +252,7 @@ describe('trabajos solo de tela', () => {
       curtainFabricDeductionCm: 0
     });
 
+    expect(result.diagnostics).toEqual([]);
     expect(result.ofs[0].calculation).toMatchObject({
       valid: true,
       fabricDrop: 315,

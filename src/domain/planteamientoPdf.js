@@ -17,7 +17,7 @@ import { resolveFabric } from './fabricCatalog.js';
 import { getFabricPatternDiagram, getAwningDiagram, isFabricOnlyModel, isVerticalAwningModel, normalizeFabricDiagramOverride } from './modelBehavior.js';
 import { normalizeAnticaVariant, resolveAnticaRoundEntry } from './anticaRules.js';
 import { anticaDropParts, anticaHasCounterweight, anticaLoadTubeLabel, anticaSeparateValanceDrop, isLegacyAnticaConfig } from './anticaConfig.js';
-import { irisHasCassette, normalizeIrisGuideType } from './irisParameters.js';
+import { irisHasCassette, normalizeIrisGuideType, normalizeIrisParameters } from './irisParameters.js';
 import { buildIrisSquaringView } from './irisSquaringView.js';
 import { resolverDelanteEnrollable, textoDelanteEnrollable } from './enrollableOpciones.js';
 import { getIrisWindow } from './irisWindow.js';
@@ -67,6 +67,7 @@ const colors = {
   soft: '#f5f7f6',
   green: '#d9f3df',
   greenText: '#0a4a1f',
+  amber: '#b45309',
   red: '#7a1d16'
 };
 
@@ -132,7 +133,7 @@ async function buildWebPlanteamientoPdf({ order, calculation, review = null, onl
   const structureDrawings = structureSheets.map((sheet) => {
     if (!sheet.diagramBox) return Promise.resolve({ drawing: null });
     const { awning, ofBlock } = plan.structureEntries[sheet.structureIndex];
-    return buildStructureDiagramBoxPdf({ awning, calculation: ofBlock?.calculation, box: sheet.diagramBox })
+    return buildStructureDiagramBoxPdf({ awning, calculation: ofBlock?.calculation, box: sheet.diagramBox, parameters: order?.parameters?.iris })
       .then((drawing) => ({ drawing }), (error) => ({ error }));
   });
   const drawings = fabricSheets.map((sheet) => {
@@ -435,7 +436,7 @@ function fabricDiagramGroupKey(diagram, awning) {
   if (diagram === 'IRIS' && getIrisWindow(irisWindowSource(awning)).enabled) {
     const source = irisWindowSource(awning);
     const window = getIrisWindow(source);
-    return [diagram, isCambioIris(awning) ? 'CAMBIO' : '', 'VENTANA', window.reference, window.measure, window.height, window.drop,
+    return [diagram, isCambioIris(awning) ? 'CAMBIO' : '', 'VENTANA', window.toTop, window.reference, window.measure, window.height, window.drop,
       source.irisFrontTop, source.irisFrontBottom, source.irisExitLeft, source.irisExitRight,
       source.irisDiagonal1, source.irisDiagonal2].join('|');
   }
@@ -890,13 +891,13 @@ function drawDiagramStructureSide(doc, { order, awning, ofBlock }) {
     .text(sheet.valid ? 'VÁLIDO' : 'REVISAR', x, 131, { width: w, align: 'center', lineBreak: false });
   drawMiniTable(doc, x, COMPACT_DETAILS_Y, w, 'DETALLES', sheet.detalles, 10, { barH: 11, size: 6.5 });
   drawMiniTable(doc, x, compactFabricY(sheet.detalles.length), w, 'DIMENSIONES TELA', sheet.tela, 10, { barH: 11, size: 6.5 });
-  drawStructureDiagram(doc, sheet.diagramBox, awning, ofBlock?.calculation);
+  drawStructureDiagram(doc, sheet.diagramBox, awning, ofBlock?.calculation, order?.parameters?.iris);
 }
 
-function drawStructureDiagram(doc, box, awning, calculation) {
+function drawStructureDiagram(doc, box, awning, calculation, parameters) {
   if (structureDiagramKind(awning) === 'CORTINA-VENTANA') {
     drawCurtainWindowStructureDiagram(doc, box.x, box.y, box.width, box.height, awning, calculation);
-  } else drawIrisDiagram(doc, box.x, box.y, box.width, box.height, awning, calculation);
+  } else drawIrisDiagram(doc, box.x, box.y, box.width, box.height, awning, calculation, parameters);
 }
 
 // «—» en lo que no aplica (Iván, 03/10/2026): vacío o el «-» de siempre.
@@ -1405,9 +1406,9 @@ export async function buildFabricDiagramBoxPdf({ diagram, awning, calculation })
   });
 }
 
-export async function buildStructureDiagramBoxPdf({ awning, calculation, box = IRIS_STRUCTURE_DIAGRAM_BOX }) {
+export async function buildStructureDiagramBoxPdf({ awning, calculation, box = IRIS_STRUCTURE_DIAGRAM_BOX, parameters }) {
   return buildDiagramBoxPdf(box, (doc, width, height) => {
-    drawStructureDiagram(doc, { x: 0, y: 0, width, height }, awning, calculation);
+    drawStructureDiagram(doc, { x: 0, y: 0, width, height }, awning, calculation, parameters);
   });
 }
 
@@ -1452,7 +1453,39 @@ function drawAwningDiagram(doc, x, y, w, h, diagram = 'GENERAL', awning = {}, ca
   return drawGeneralDiagram(doc, x, y, w, h, awning);
 }
 
-function drawIrisDiagram(doc, x, y, w, h, rawAwning, calculation = {}) {
+function irisSlackColor(value, params) {
+  if (value > params.compensatorMaxCm) return colors.red;
+  if (value > params.compensatorNeededCm) return colors.amber;
+  return colors.grayDark;
+}
+
+// Dibuja 1 o 2 líneas giradas −90° centradas en (centerX, centerY), ajustadas a `maxLen`.
+function drawRotatedGuideLines(doc, lines, centerX, centerY, maxLen, compact) {
+  const usable = Math.max(12, maxLen - 2);
+  let size = compact ? 6.0 : diagramText(6.0);
+  doc.fillColor('#24513b').font(fonts.semibold).fontSize(size);
+  if (compact) {
+    while (size > 4.5 && lines.some((line) => doc.widthOfString(line) > usable)) {
+      size = Math.max(4.5, Math.round((size - 0.2) * 100) / 100);
+      doc.fontSize(size);
+    }
+  }
+  const actualSize = doc._fontSize || (compact ? size : 7.2);
+  const ascender = Number(doc._font?.ascender) || 1000;
+  const capHeight = Number(doc._font?.capHeight) || 700;
+  const capCenterOffset = ((ascender - capHeight / 2) / 1000) * actualSize;
+  const lineStep = lines.length > 1 ? actualSize * 1.25 : 0;
+  const blockW = Math.max(usable, ...lines.map((line) => doc.widthOfString(line))) + 1;
+  doc.save();
+  doc.rotate(-90, { origin: [centerX, centerY] });
+  lines.forEach((line, index) => {
+    const lineMidY = centerY + (index - (lines.length - 1) / 2) * lineStep;
+    doc.text(line, centerX - blockW / 2, lineMidY - capCenterOffset, { width: blockW, align: 'center', lineBreak: false });
+  });
+  doc.restore();
+}
+
+function drawIrisDiagram(doc, x, y, w, h, rawAwning, calculation = {}, parameters = {}) {
   const awning = irisWindowSource(rawAwning);
   if (getIrisWindow(awning).enabled) {
     drawIrisWindowDiagram(doc, x, y, w, h, awning, calculation);
@@ -1461,109 +1494,216 @@ function drawIrisDiagram(doc, x, y, w, h, rawAwning, calculation = {}) {
   // Dibujo del escuadrado (Iván, 08/10/2026): el mismo que la tarjeta (irisSquaringView.js),
   // para que el taller vea cómo queda el toldo en el hueco sin dibujarlo en CAD. El criterio del
   // cofre y la compensadora es el del despiece: si divergieran, el croquis contradiría la lista.
+  const irisParams = normalizeIrisParameters(parameters);
   const hasCompensator = normalizeIrisGuideType(awning.irisGuideType) === 'COMPENSADORA';
   const hasBox = irisHasCassette(awning.submodel, awning.irisGuideType);
   drawDiagramShell(doc, x, y, w, h);
-  const view = buildIrisSquaringView(awning) || buildIrisSquaringView({
+  const view = buildIrisSquaringView(awning, irisParams) || buildIrisSquaringView({
     irisAssumeSquare: true,
     irisFrontTop: calculation.width || 400,
     irisExitLeft: calculation.projection || 250
-  });
+  }, irisParams);
   const { topLeft, topRight, bottomLeft, bottomRight } = view.drawCorners;
   // En estructura se reserva solo el alto de las líneas que lleva el pie, sin dejar huecos vacíos.
   // El hueco y el toldo siguen escalando juntos, con la misma proporción y las mismas cotas.
   const compact = h < 220;
   const exaggerated = view.exaggeration > 1;
   const withSlack = view.slack.left > 0 || view.slack.right > 0;
-  const footerY = compact ? y + h - (exaggerated ? 28 : 19) : y + h * 0.86;
-  const lowerFrontY = footerY - 12;
   const minX = Math.min(0, bottomLeft.x);
   const maxX = Math.max(topRight.x, bottomRight.x);
   const maxY = Math.max(bottomLeft.y, bottomRight.y);
-  const areaX = x + w * 0.16;
-  const areaW = w * 0.68;
-  const areaY = compact ? y + 26 : y + h * 0.17;
-  const areaH = compact ? lowerFrontY - (withSlack ? 10 : 5) - areaY : h * 0.55;
-  const scale = Math.min(areaW / (maxX - minX), areaH / maxY);
-  const offsetX = areaX + (areaW - (maxX - minX) * scale) / 2 - minX * scale;
-  const offsetY = areaY + (areaH - maxY * scale) / 2;
-  const at = (point) => [offsetX + point.x * scale, offsetY + point.y * scale];
-  const [tlx, tly] = at(topLeft);
-  const [trx] = at(topRight);
-  const [blx, bly] = at(bottomLeft);
-  const [brx, bry] = at(bottomRight);
-  const toldo = view.drawToldo;
-  const [toldoLeft] = at({ x: toldo.left, y: 0 });
-  const [toldoRight, toldoBottom] = at({ x: toldo.right, y: toldo.drop });
+  const sideMargin = compact ? Math.max(26, w * 0.16) : w * 0.16;
+  const areaX = x + sideMargin;
+  const areaW = w - sideMargin * 2;
+  const areaY = compact ? y + (hasBox ? 25 : 14) : y + h * 0.15;
 
-  if (hasBox) doc.roundedRect(tlx - 6, tly - 13, trx - tlx + 12, 10, 3).fillAndStroke('#e7eeec', '#466e64');
-  doc.rect(toldoLeft, tly, toldoRight - toldoLeft, toldoBottom - tly).fillAndStroke(colors.yellowSoft, colors.yellow);
+  const measures = formatNumber(view.toldo.width) + ' × ' + formatNumber(view.toldo.drop);
+  const singleTitle = 'TOLDO ' + measures;
+  const titleFontSize = compact ? 6.8 : diagramText(6.8);
+  const diagFontSize = compact ? 6.5 : diagramText(6);
+  const diagonalTexts = ['D2 ' + formatNumber(view.measures.diagonal2), 'D1 ' + formatNumber(view.measures.diagonal1)];
+
+  const computeLayout = (externalDiagonals) => {
+    const exagY = compact ? y + h - 11.5 : y + h - 18;
+    const footerY = compact
+      ? y + h - (exaggerated ? 19.5 : 11.5)
+      : y + h - (exaggerated ? 30 : 20);
+    const extDiagY = externalDiagonals ? footerY - (compact ? 9 : 12) : null;
+    const lowerFrontY = (externalDiagonals ? extDiagY : footerY) - (compact ? 10 : 13);
+    const areaBottom = lowerFrontY - (withSlack ? (compact ? 10.5 : 15) : (compact ? 3.5 : 8));
+    const areaH = Math.max(20, areaBottom - areaY);
+    const scale = Math.min(areaW / (maxX - minX), areaH / maxY);
+    const offsetX = areaX + (areaW - (maxX - minX) * scale) / 2 - minX * scale;
+    const offsetY = areaY + (areaH - maxY * scale) / 2;
+    const at = (point) => [offsetX + point.x * scale, offsetY + point.y * scale];
+    const [tlx, tly] = at(topLeft);
+    const [trx] = at(topRight);
+    const [blx, bly] = at(bottomLeft);
+    const [brx, bry] = at(bottomRight);
+    const toldo = view.drawToldo;
+    const [toldoLeft] = at({ x: toldo.left, y: 0 });
+    const [toldoRight, toldoBottom] = at({ x: toldo.right, y: toldo.drop });
+    const panelW = toldoRight - toldoLeft;
+    const panelH = toldoBottom - tly;
+
+    // Rótulo «TOLDO ancho × caída»: horizontal (1 o 2 líneas) si cabe; si no, girado −90° en una línea.
+    doc.font(fonts.bold).fontSize(titleFontSize);
+    const singleW = doc.widthOfString(singleTitle);
+    const twoLineW = Math.max(doc.widthOfString('TOLDO'), doc.widthOfString(measures));
+    const titleMode = singleW <= panelW - 8
+      ? 'single'
+      : twoLineW <= panelW - 8 ? 'two-line' : 'vertical';
+    const titleLineH = doc.currentLineHeight();
+    const titleH = titleMode === 'two-line' ? titleLineH * 2 : titleLineH;
+    const titleTop = (tly + toldoBottom - titleH) / 2;
+    const titleBottom = titleTop + titleH;
+
+    // Diagonales D1/D2: dentro del paño solo si caben sin pisar bordes ni el rótulo TOLDO.
+    doc.font(fonts.semibold).fontSize(diagFontSize);
+    const diagWidths = diagonalTexts.map((text) => doc.widthOfString(text));
+    const diagH = doc.currentLineHeight();
+    const topSlotH = (titleTop - 2) - (tly + 3.5);
+    const bottomSlotH = (toldoBottom - 3.5) - (titleBottom + 2);
+    let diagMode = 'external';
+    if (titleMode !== 'vertical') {
+      if (diagWidths[0] + diagWidths[1] + 14 <= panelW && topSlotH >= diagH) {
+        diagMode = 'side-by-side';
+      } else if (Math.max(diagWidths[0], diagWidths[1]) + 10 <= panelW && topSlotH >= diagH && bottomSlotH >= diagH) {
+        diagMode = 'stacked';
+      }
+    }
+
+    return {
+      externalDiagonals, exagY, footerY, extDiagY, lowerFrontY,
+      tlx, tly, trx, blx, bly, brx, bry,
+      toldoLeft, toldoRight, toldoBottom, panelW, panelH,
+      titleMode, titleLineH, titleH, titleTop, titleBottom,
+      diagMode, diagWidths, diagH
+    };
+  };
+
+  let layout = computeLayout(false);
+  if (layout.diagMode === 'external') layout = computeLayout(true);
+
+  const {
+    exagY, footerY, extDiagY, lowerFrontY,
+    tlx, tly, trx, blx, bly, brx, bry,
+    toldoLeft, toldoRight, toldoBottom, panelW, panelH,
+    titleMode, titleLineH, titleH, titleTop, titleBottom,
+    diagMode, diagWidths, diagH
+  } = layout;
+
+  if (hasBox) doc.roundedRect(tlx - 6, tly - 11.5, trx - tlx + 12, 8.5, 2.5).fillAndStroke('#e7eeec', '#466e64');
+  doc.rect(toldoLeft, tly, panelW, panelH).fillAndStroke(colors.yellowSoft, colors.yellow);
   doc.polygon([tlx, tly], [trx, tly], [brx, bry], [blx, bly]).lineWidth(1).strokeColor(colors.ink).stroke();
   doc.moveTo(trx, tly).lineTo(blx, bly).moveTo(tlx, tly).lineTo(brx, bry)
     .strokeColor(colors.line).lineWidth(0.5).dash(2, { space: 2 }).stroke().undash();
 
-  // Cota de cada guía por fuera del hueco: su corte y la altura del hueco en ese lado.
-  const dimLeft = Math.min(tlx, blx) - 7;
-  const dimRight = Math.max(trx, brx) + 7;
+  // Cota de cada guía por fuera del hueco: dos líneas cortas ceñidas al alto real del hueco.
+  const dimLeft = Math.min(tlx, blx) - 5.5;
+  const dimRight = Math.max(trx, brx) + 5.5;
   for (const [dx, bottom] of [[dimLeft, bly], [dimRight, bry]]) {
-    doc.moveTo(dx, tly).lineTo(dx, bottom).moveTo(dx - 2.5, tly).lineTo(dx + 2.5, tly).moveTo(dx - 2.5, bottom).lineTo(dx + 2.5, bottom)
+    doc.moveTo(dx, tly).lineTo(dx, bottom).moveTo(dx - 2, tly).lineTo(dx + 2, tly).moveTo(dx - 2, bottom).lineTo(dx + 2, bottom)
       .strokeColor(colors.inkSoft).lineWidth(0.6).stroke();
   }
-  const guideText = (side, cut, height) => (Number(cut) > 0
-    ? side + ': CORTE ' + formatNumber(cut) + ' · HUECO ' + formatNumber(height)
-    : side + ': HUECO ' + formatNumber(height));
-  const guideOptions = compact ? { fit: true, size: 7 } : {};
-  drawRotatedDiagramText(doc, guideText('MFI', calculation.guideLeftLength, view.guides.left), dimLeft - 7, (tly + bly) / 2, bly - tly + 30, guideOptions);
-  drawRotatedDiagramText(doc, guideText('MFD', calculation.guideRightLength, view.guides.right), dimRight + 7, (tly + bry) / 2, bry - tly + 30, guideOptions);
+  const guideLines = (side, cut, height) => (Number(cut) > 0
+    ? [`${side} · CORTE ${formatNumber(cut)}`, `HUECO ${formatNumber(height)}`]
+    : [`${side} · HUECO ${formatNumber(height)}`]);
+  const guideOffset = compact ? 10.5 : 12.5;
+  drawRotatedGuideLines(doc, guideLines('MFI', calculation.guideLeftLength, view.guides.left), dimLeft - guideOffset, (tly + bly) / 2, bly - tly, compact);
+  drawRotatedGuideLines(doc, guideLines('MFD', calculation.guideRightLength, view.guides.right), dimRight + guideOffset, (tly + bry) / 2, bry - tly, compact);
 
-  drawDiagramText(doc, 'FRENTE SUPERIOR ' + formatNumber(view.measures.frontTop), x, tly - (hasBox ? 25 : 14), w);
-  drawDiagramText(doc, 'FRENTE INFERIOR ' + formatNumber(view.measures.frontBottom), x, compact ? lowerFrontY : Math.max(bly, bry) + (withSlack ? 17 : 8), w, compact ? 7 : diagramText(6.5));
-  const along = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const frontSize = compact ? 6.8 : diagramText(6.5);
+  drawDiagramText(doc, 'FRENTE SUPERIOR ' + formatNumber(view.measures.frontTop), x, tly - (hasBox ? 22 : 11), w, frontSize);
+  drawDiagramText(doc, 'FRENTE INFERIOR ' + formatNumber(view.measures.frontBottom), x, lowerFrontY, w, frontSize);
+
   const middle = (toldoLeft + toldoRight) / 2;
-  const panelW = toldoRight - toldoLeft;
-  const panelH = toldoBottom - tly;
-  const diagonalTexts = ['D2 ' + formatNumber(view.measures.diagonal2), 'D1 ' + formatNumber(view.measures.diagonal1)];
-  doc.font(fonts.semibold).fontSize(compact ? 7 : diagramText(6));
-  const widths = diagonalTexts.map(text => doc.widthOfString(text));
-  const sideBySide = widths[0] + widths[1] + 14 <= panelW;
-  diagonalTexts.forEach((text, index) => {
-    // Dentro del paño y con fondo crema: ni el borde ni el trazo de una diagonal tachan la cota.
-    // Si el hueco es estrecho, una va arriba y otra abajo del rótulo TOLDO.
-    const fraction = sideBySide ? 0.27 : index === 0 ? 0.23 : 0.77;
-    const [diagonalX] = index === 0
-      ? along([tlx, tly], [brx, bry], fraction)
-      : along([trx, tly], [blx, bly], fraction);
-    doc.font(fonts.semibold).fontSize(compact ? 7 : diagramText(6));
-    const textW = widths[index];
-    const textH = doc.currentLineHeight();
-    const centerX = sideBySide ? middle + (index === 0 ? -1 : 1) * panelW * 0.25 : diagonalX;
-    const labelX = Math.max(toldoLeft + 5, Math.min(centerX - textW / 2, toldoRight - textW - 5));
-    const labelY = tly + panelH * fraction - textH / 2;
-    doc.roundedRect(labelX - 2, labelY - 1, textW + 4.5, textH + 2, 1).fill(colors.yellowSoft);
-    doc.fillColor(colors.inkSoft).text(text, labelX, labelY, { width: textW + 0.5, lineBreak: false });
-  });
-  const measures = formatNumber(view.toldo.width) + ' × ' + formatNumber(view.toldo.drop);
-  doc.fillColor(colors.ink).font(fonts.bold).fontSize(compact ? 6.8 : diagramText(6.8));
-  const toldoText = compact && doc.widthOfString('TOLDO ' + measures) > panelW - 8
-    ? 'TOLDO\n' + measures : 'TOLDO ' + measures;
-  const titleH = doc.heightOfString(toldoText, { width: panelW, lineGap: 0 });
-  const titleY = (tly + toldoBottom - titleH) / 2;
-  doc.rect(toldoLeft + 3, titleY - 1, panelW - 6, titleH + 2).fill(colors.yellowSoft);
-  doc.fillColor(colors.ink).text(toldoText, toldoLeft, titleY, { width: panelW, align: 'center', lineBreak: false });
-  doc.fillColor(colors.red).font(fonts.semibold).fontSize(diagramText(5.6));
-  if (view.slack.left > 0) doc.text(formatNumber(view.slack.left) + ' CM', blx - 2, bly + 1.5, { width: 34, lineBreak: false });
-  if (view.slack.right > 0) doc.text(formatNumber(view.slack.right) + ' CM', brx - 32, bry + 1.5, { width: 34, align: 'right', lineBreak: false });
+  if (diagMode !== 'external') {
+    const topSlotMidY = (tly + 3.5 + titleTop - 2) / 2;
+    const bottomSlotMidY = (titleBottom + 2 + toldoBottom - 3.5) / 2;
+    diagonalTexts.forEach((text, index) => {
+      doc.font(fonts.semibold).fontSize(diagFontSize);
+      const textW = diagWidths[index];
+      const textH = diagH;
+      const centerX = diagMode === 'side-by-side'
+        ? middle + (index === 0 ? -1 : 1) * panelW * 0.25
+        : middle;
+      const labelX = Math.max(toldoLeft + 4, Math.min(centerX - textW / 2, toldoRight - textW - 4));
+      const labelY = (diagMode === 'side-by-side' || index === 0 ? topSlotMidY : bottomSlotMidY) - textH / 2;
+      doc.roundedRect(labelX - 2, labelY - 1, textW + 4.5, textH + 2, 1).fill(colors.yellowSoft);
+      doc.fillColor(colors.inkSoft).text(text, labelX, labelY, { width: textW + 0.5, lineBreak: false });
+    });
+  } else {
+    const extText = `D1 ${formatNumber(view.measures.diagonal1)} · D2 ${formatNumber(view.measures.diagonal2)}`;
+    doc.fillColor(colors.inkSoft).font(fonts.semibold).fontSize(compact ? 6 : diagramText(5.8))
+      .text(extText, x + 3, extDiagY, { width: w - 6, align: 'center', lineBreak: false });
+  }
 
-  drawDiagramText(doc, hasCompensator ? 'CON GUÍA COMPENSADORA' : 'GUÍAS ZIP', x, footerY, w, compact ? 7 : diagramText(6.5));
-  doc.fillColor(colors.grayDark).font(fonts.italic).fontSize(diagramText(5.6));
+  // Rótulo del toldo en el centro del paño.
+  if (titleMode === 'vertical') {
+    let vSize = compact ? 6.5 : titleFontSize;
+    doc.font(fonts.bold).fontSize(vSize);
+    const usableH = Math.max(16, panelH - 8);
+    if (compact) {
+      while (vSize > 4.8 && doc.widthOfString(singleTitle) > usableH) {
+        vSize = Math.max(4.8, Math.round((vSize - 0.2) * 100) / 100);
+        doc.fontSize(vSize);
+      }
+    }
+    const actualSize = doc._fontSize || (compact ? vSize : 7.2);
+    const textW = doc.widthOfString(singleTitle);
+    const maskW = Math.min(panelW - 4, actualSize + 3);
+    const maskH = Math.min(panelH - 4, textW + 4);
+    const centerY = (tly + toldoBottom) / 2;
+    doc.rect(middle - maskW / 2, centerY - maskH / 2, maskW, maskH).fill(colors.yellowSoft);
+    const ascender = Number(doc._font?.ascender) || 1000;
+    const capHeight = Number(doc._font?.capHeight) || 700;
+    const capCenterOffset = ((ascender - capHeight / 2) / 1000) * actualSize;
+    const boxW = textW + 1;
+    doc.save();
+    doc.rotate(-90, { origin: [middle, centerY] });
+    doc.fillColor(colors.ink).font(fonts.bold).fontSize(vSize)
+      .text(singleTitle, middle - boxW / 2, centerY - capCenterOffset, { width: boxW, align: 'center', lineBreak: false });
+    doc.restore();
+  } else if (titleMode === 'two-line') {
+    doc.rect(toldoLeft + 3, titleTop - 1, panelW - 6, titleH + 2).fill(colors.yellowSoft);
+    doc.fillColor(colors.ink).font(fonts.bold).fontSize(titleFontSize)
+      .text('TOLDO', toldoLeft, titleTop, { width: panelW, align: 'center', lineBreak: false })
+      .text(measures, toldoLeft, titleTop + titleLineH, { width: panelW, align: 'center', lineBreak: false });
+  } else {
+    doc.rect(toldoLeft + 3, titleTop - 1, panelW - 6, titleH + 2).fill(colors.yellowSoft);
+    doc.fillColor(colors.ink).font(fonts.bold).fontSize(titleFontSize)
+      .text(singleTitle, toldoLeft, titleTop, { width: panelW, align: 'center', lineBreak: false });
+  }
+
+  // Desfases abajo: anclados hacia fuera de cada esquina y coloreados por umbral.
+  const slackFontSize = compact ? 5.8 : diagramText(5.6);
+  doc.font(fonts.semibold).fontSize(slackFontSize);
+  if (view.slack.left > 0) {
+    const text = formatNumber(view.slack.left) + ' CM';
+    const textW = doc.widthOfString(text) + 0.5;
+    const leftX = Math.max(x + 3, blx - 1 - textW);
+    doc.fillColor(irisSlackColor(view.slack.left, irisParams))
+      .text(text, leftX, bly + 1.5, { width: textW, lineBreak: false });
+  }
+  if (view.slack.right > 0) {
+    const text = formatNumber(view.slack.right) + ' CM';
+    const textW = doc.widthOfString(text) + 0.5;
+    const rightX = Math.min(x + w - 3 - textW, brx + 1);
+    doc.fillColor(irisSlackColor(view.slack.right, irisParams))
+      .text(text, rightX, bry + 1.5, { width: textW, lineBreak: false });
+  }
+
+  drawDiagramText(doc, hasCompensator ? 'CON GUÍA COMPENSADORA' : 'GUÍAS ZIP', x, footerY, w, compact ? 6.5 : diagramText(6.5));
   if (exaggerated) {
     const text = 'DESFASES EXAGERADOS ×' + view.exaggeration + ' · LAS COTAS SON LAS REALES';
     if (compact) {
-      drawFittedText(doc, text, x + 3, y + h - 18, w - 6, 9, { font: fonts.italic, maxSize: 6, minSize: 5, align: 'center', color: colors.grayDark });
-    } else doc.text(text, x + w * 0.05, y + h * 0.91, { width: w * 0.9, align: 'center' });
+      drawFittedText(doc, text, x + 3, exagY, w - 6, 8, { font: fonts.italic, maxSize: 5.8, minSize: 4.8, align: 'center', color: colors.grayDark });
+    } else {
+      doc.fillColor(colors.grayDark).font(fonts.italic).fontSize(diagramText(5.6))
+        .text(text, x + w * 0.05, exagY, { width: w * 0.9, align: 'center' });
+    }
   }
-  doc.font(fonts.italic).fontSize(compact ? 6.2 : diagramText(5.8))
-    .text('COMPROBAR DIAGONALES · CREMALLERA XL', x + w * (compact ? 0.02 : 0.1), compact ? y + h - 9 : y + h * 0.95, { width: w * (compact ? 0.96 : 0.8), align: 'center' });
 }
 
 /**
@@ -1653,7 +1793,7 @@ function drawIrisWindowDiagram(doc, x, y, w, h, awning, calculation) {
   const frameY = y + h * 0.19;
   const frameW = w * 0.54;
   const frameH = h * 0.55;
-  const top = window.valid ? window.top / window.drop * frameH : frameH * 0.25;
+  const top = window.toTop ? 0 : window.valid ? window.top / window.drop * frameH : frameH * 0.25;
   const height = window.valid ? window.height / window.drop * frameH : frameH * 0.45;
   const windowY = frameY + top;
   const windowBottom = windowY + height;
@@ -1686,7 +1826,7 @@ function drawIrisWindowDiagram(doc, x, y, w, h, awning, calculation) {
   doc.moveTo(frameX - 5, floorY + 3).lineTo(frameX + frameW + 5, floorY + 3)
     .dash(2, { space: 2 }).strokeColor(colors.inkSoft).stroke().undash();
   drawDiagramText(doc, 'TUBO DE CARGA', frameX, floorY + 5, frameW, compact ? 5.5 : diagramText(5.8));
-  drawDiagramText(doc, `ALTO VENTANA ${window.height ? formatNumber(window.height) : 'POR INDICAR'}`, x + 3, y + h * 0.87, w - 6, size);
+  drawDiagramText(doc, `ALTO VENTANA ${window.height ? formatNumber(window.height) : 'POR INDICAR'}${window.toTop ? ' · HASTA ARRIBA' : ''}`, x + 3, y + h * 0.87, w - 6, size);
   drawDiagramText(doc, `${window.reference === 'SUELO' ? 'SUELO' : 'TUBO'}-VENTANA ${window.measure ? formatNumber(window.measure) : 'POR INDICAR'}`, x + 3, y + h * 0.94, w - 6, size);
 }
 

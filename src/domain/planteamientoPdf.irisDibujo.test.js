@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { buildFabricSheetPages, buildOrderPlanteamientoPdf, buildStructureSheetPages } from './planteamientoPdf.js';
+import { getDocument, OPS } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { buildFabricSheetPages, buildOrderPlanteamientoPdf, buildStructureDiagramBoxPdf, buildStructureSheetPages, IRIS_STRUCTURE_DIAGRAM_BOX } from './planteamientoPdf.js';
 import { normalizeOrder } from './validation.js';
 import { calculateOrder } from './rules.js';
 import { fakeSheets, pageTexts } from './pdfTestHelpers.js';
@@ -62,7 +62,8 @@ describe('dibujo del escuadrado del Iris en el planteamiento', () => {
     expect(pages).toHaveLength(2);
     for (const page of pages) {
       expect(page).toContain('TOLDO 300 × 250');
-      expect(page).toContain('COMPROBAR DIAGONALES · CREMALLERA XL');
+      expect(page).toContain('GUÍAS ZIP');
+      expect(page).not.toContain('COMPROBAR DIAGONALES');
     }
     expect(pages[0]).toContain('Toldo A · Estructura');
   });
@@ -158,17 +159,160 @@ describe('dibujo del escuadrado del Iris en el planteamiento', () => {
       irisFrontTop: 355, irisFrontBottom: 350, irisExitLeft: 400, irisExitRight: 405, irisDiagonal1: 533.1, irisDiagonal2: 537
     });
     expect(text).toContain('TOLDO 350,1 × 400');
-    expect(text).toContain(`MFI: CORTE ${String(calculation.guideLeftLength).replace('.', ',')} · HUECO 400`);
-    expect(text).toContain(`MFD: CORTE ${String(calculation.guideRightLength).replace('.', ',')} · HUECO 405`);
+    expect(text).toContain(`MFI · CORTE ${String(calculation.guideLeftLength).replace('.', ',')}`);
+    expect(text).toContain('HUECO 400');
+    expect(text).toContain(`MFD · CORTE ${String(calculation.guideRightLength).replace('.', ',')}`);
+    expect(text).toContain('HUECO 405');
     expect(text).toContain('D1 533,1');
     expect(text).toContain('2,6 CM');
     expect(text).toMatch(/DESFASES EXAGERADOS ×\d+/);
-    expect(text).toContain('COMPROBAR DIAGONALES · CREMALLERA XL');
+    expect(text).not.toContain('COMPROBAR DIAGONALES');
   });
 
   test('escuadrado: el rectángulo, sin desfases ni exagerado', async () => {
     const { text } = await pdfText({ ...base, irisAssumeSquare: true, irisFrontTop: 300, irisExitLeft: 250 });
     expect(text).toContain('TOLDO 300 × 250');
     expect(text).not.toMatch(/DESFASES EXAGERADOS/);
+  });
+
+  // Casos reales de AR2605907: M (75,1 × 208 estrecho), F (145,2 × 153,5 ancho) y Z (desfases altos).
+  const irisEstructura = async (over, parameters) => {
+    const awning = {
+      ...base, submodel: 'IRIS 110 CON COFRE', machineSide: 'M.F.IZQ', placement: 'ENTRE PAREDES',
+      structureColor: 'Rojo vino brillo 3005', irisAssumeSquare: false, ...over
+    };
+    const order = normalizeOrder({
+      orderCode: 'AR2605907', customer: 'PRUEBA', technician: 'IVÁN', sameFabric: true,
+      structureColor: awning.structureColor,
+      fabric: 'PRE602OVAINP267|||267|||LONA SOLTIS 622 OPACO|||PLASTICA (LONA)',
+      awnings: [awning],
+      ...(parameters ? { parameters: { iris: parameters } } : {})
+    });
+    const calc = calculateOrder(order).ofs[0].calculation;
+    const buffer = await buildStructureDiagramBoxPdf({ awning: order.awnings[0], calculation: calc, parameters });
+    const loading = getDocument({ data: new Uint8Array(buffer) });
+    const pdf = await loading.promise;
+    try {
+      const page = await pdf.getPage(1);
+      const items = (await page.getTextContent()).items.filter((item) => item.str?.trim());
+      const boxOf = (item) => {
+        const [a, b, c, d, e, f] = item.transform;
+        const along = Math.hypot(a, b);
+        const across = Math.hypot(c, d);
+        const corners = [0, item.width].flatMap((width) => [0, item.height].map((height) => [
+          e + (a / along) * width + (c / across) * height,
+          page.view[3] - (f + (b / along) * width + (d / across) * height)
+        ]));
+        return {
+          left: Math.min(...corners.map((p) => p[0])),
+          right: Math.max(...corners.map((p) => p[0])),
+          top: Math.min(...corners.map((p) => p[1])),
+          bottom: Math.max(...corners.map((p) => p[1]))
+        };
+      };
+      // Asocia a cada bloque de texto el último color de relleno activo en la lista de operadores.
+      const operators = await page.getOperatorList();
+      const textColors = [];
+      let currentFill = '';
+      for (let i = 0; i < operators.fnArray.length; i += 1) {
+        const op = operators.fnArray[i];
+        if (op === OPS.setFillRGBColor) currentFill = operators.argsArray[i][0];
+        if (op === OPS.showText || op === OPS.showSpacedText) textColors.push(currentFill);
+      }
+      return { items, boxOf, textColors, calc };
+    } finally {
+      await loading.destroy();
+    }
+  };
+
+  const intersects = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+  const toldoM = {
+    irisFrontTop: 76.9, irisFrontBottom: 78, irisExitLeft: 208, irisExitRight: 208.1,
+    irisDiagonal1: 221.5, irisDiagonal2: 221.5
+  };
+  const toldoF = {
+    irisFrontTop: 147.2, irisFrontBottom: 148, irisExitLeft: 153.5, irisExitRight: 153.6,
+    irisDiagonal1: 212, irisDiagonal2: 212
+  };
+  const toldoZ = {
+    irisFrontTop: 78.8, irisFrontBottom: 77, irisExitLeft: 209.3, irisExitRight: 208.9,
+    irisDiagonal1: 222, irisDiagonal2: 222.5
+  };
+
+  test.each([
+    ['M estrecho (75,1 × 208)', toldoM],
+    ['F ancho (145,2 × 153,5)', toldoF],
+    ['Z estrecho con desfases altos (72 × 208,9)', toldoZ]
+  ])('estructura IRIS %s: ningún texto sale de la caja ni se solapa', async (_label, measures) => {
+    const { items, boxOf } = await irisEstructura(measures);
+    const boxes = items.map((item) => ({ str: item.str, box: boxOf(item) }));
+    for (const { str, box } of boxes) {
+      expect(box.left, `${str} margen izq.`).toBeGreaterThanOrEqual(0);
+      expect(box.right, `${str} margen der.`).toBeLessThanOrEqual(IRIS_STRUCTURE_DIAGRAM_BOX.width);
+      expect(box.top, `${str} margen sup.`).toBeGreaterThanOrEqual(0);
+      expect(box.bottom, `${str} margen inf.`).toBeLessThanOrEqual(IRIS_STRUCTURE_DIAGRAM_BOX.height);
+    }
+    for (let i = 0; i < boxes.length; i += 1) {
+      for (let j = i + 1; j < boxes.length; j += 1) {
+        expect(
+          intersects(boxes[i].box, boxes[j].box),
+          `solapamiento entre "${boxes[i].str}" y "${boxes[j].str}"`
+        ).toBe(false);
+      }
+    }
+    expect(items.some((item) => item.str.includes('COMPROBAR DIAGONALES'))).toBe(false);
+  });
+
+  test('toldo M estrecho: rótulo TOLDO girado −90° en una línea, guías en 2 líneas, desfases hacia fuera y diagonales bajo el frente inferior', async () => {
+    const { items, boxOf } = await irisEstructura(toldoM);
+    const title = items.find((item) => item.str === 'TOLDO 75,1 × 208');
+    expect(title).toBeDefined();
+    expect(Math.abs(title.transform[1])).toBeGreaterThan(Math.abs(title.transform[0]));
+
+    const mfi = items.find((item) => item.str === 'MFI · CORTE 195,8');
+    const mfd = items.find((item) => item.str === 'MFD · CORTE 195,9');
+    const frenteInf = items.find((item) => item.str === 'FRENTE INFERIOR 78');
+    const diag = items.find((item) => item.str === 'D1 221,5 · D2 221,5');
+    const slackIzq = items.find((item) => item.str === '0,8 CM');
+    const slackDer = items.find((item) => item.str === '1 CM');
+    expect([mfi, mfd, frenteInf, diag, slackIzq, slackDer].every(Boolean)).toBe(true);
+    expect(items.some((item) => item.str === 'HUECO 208')).toBe(true);
+    expect(items.some((item) => item.str === 'HUECO 208,1')).toBe(true);
+
+    // Las cotas de guía acaban por encima del frente inferior y las diagonales van debajo.
+    expect(boxOf(mfi).bottom).toBeLessThan(boxOf(frenteInf).top);
+    expect(boxOf(mfd).bottom).toBeLessThan(boxOf(frenteInf).top);
+    expect(boxOf(diag).top).toBeGreaterThan(boxOf(frenteInf).bottom);
+    // Desfases anclados hacia fuera, bien separados.
+    expect(boxOf(slackIzq).right).toBeLessThan(boxOf(slackDer).left - 15);
+  });
+
+  test('toldo F ancho: rótulo TOLDO horizontal y diagonales D1/D2 dentro del paño', async () => {
+    const { items, boxOf } = await irisEstructura(toldoF);
+    const toldo = items.find((item) => item.str === 'TOLDO');
+    const medidas = items.find((item) => item.str === '145,2 × 153,5');
+    const d1 = items.find((item) => item.str === 'D1 212');
+    const d2 = items.find((item) => item.str === 'D2 212');
+    expect([toldo, medidas, d1, d2].every(Boolean)).toBe(true);
+    expect(Math.abs(toldo.transform[0])).toBeGreaterThan(Math.abs(toldo.transform[1]));
+    expect(boxOf(d2).right).toBeLessThan(boxOf(d1).left);
+  });
+
+  test('desfases abajo: color por umbral de normalizeIrisParameters (gris, ámbar, rojo)', async () => {
+    const colorOf = async (measures, target, parameters) => {
+      const { items, textColors } = await irisEstructura(measures, parameters);
+      const index = items.findIndex((item) => item.str === target);
+      expect(index, target).toBeGreaterThanOrEqual(0);
+      return textColors[index];
+    };
+    // Umbrales por defecto: 1,5 cm (compensadora) y 2,5 cm (máximo).
+    expect(await colorOf(toldoM, '0,8 CM')).toBe('#56635f');
+    expect(await colorOf(toldoM, '1 CM')).toBe('#56635f');
+    expect(await colorOf(toldoZ, '2,2 CM')).toBe('#b45309');
+    expect(await colorOf(toldoZ, '4,6 CM')).toBe('#7a1d16');
+    // Umbrales personalizados: 0,8 pasa a ámbar y 1,0 a rojo.
+    expect(await colorOf(toldoM, '0,8 CM', { compensatorNeededCm: 0.5, compensatorMaxCm: 0.9 })).toBe('#b45309');
+    expect(await colorOf(toldoM, '1 CM', { compensatorNeededCm: 0.5, compensatorMaxCm: 0.9 })).toBe('#7a1d16');
   });
 });

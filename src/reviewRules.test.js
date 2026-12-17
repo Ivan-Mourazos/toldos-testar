@@ -144,6 +144,17 @@ describe('aprobación leída de CoordinaOT', () => {
       .toBe('Sin aprobar en CoordinaOT: B (0230195) sin revisión en CoordinaOT.');
   });
 
+  it('generationBlock: con muchos toldos agrupa por OF y estado (AR2605907, 32 toldos)', () => {
+    const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', 'AA', 'AB', 'AC', 'AD', 'AE', 'AF'];
+    const many = letters.map((letter, index) => ({ letter, of: index < 5 ? '0234811' : '0234815' }));
+    expect(generationBlock(many, status({ '0234811': { estado: 'en_revision' }, '0234815': { estado: 'devuelta' } })))
+      .toBe('Sin aprobar en CoordinaOT: de A a E (0234811) en revisión, de F a AF (0234815) devuelta.');
+    // Dos toldos seguidos se nombran; los que no van seguidos, separados.
+    const mixed = [{ letter: 'A', of: '0230194' }, { letter: 'B', of: '0230194' }, { letter: 'C', of: '0230195' }, { letter: 'D', of: '0230194' }];
+    expect(generationBlock(mixed, status({ '0230194': { estado: 'devuelta' }, '0230195': ok })))
+      .toBe('Sin aprobar en CoordinaOT: A, B y D (0230194) devuelta.');
+  });
+
   it('normalizeOf recorta y rellena con ceros hasta 7 cifras solo si son todo dígitos', () => {
     expect(normalizeOf('230194')).toBe('0230194');
     expect(normalizeOf(' 230194 ')).toBe('0230194');

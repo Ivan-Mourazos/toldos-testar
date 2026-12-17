@@ -43,6 +43,24 @@ describe('Cambio Iris', () => {
     expect(result.diagnostics.some((d) => d.level === 'warn' && /un mes/.test(d.message))).toBe(true);
   });
 
+  test('hasta arriba calcula el alto, reserva dos cristales y permite girar la lona', () => {
+    const result = calc({ ...ventana, curtainWindowToTop: true, curtainWindowHeight: 240,
+      curtainWindowFloorHeight: 70, curtainWindowReference: 'TUBO DE CARGA' });
+    expect(result.calculation).toMatchObject({
+      valid: true, fabricDrop: 290, irisWindowToTop: true, irisWindowHeight: 180, irisWindowFloorHeight: 70,
+      glassPieces: 2, fabricMl: 3, fabricPanels: 1, fabricRotated: true
+    });
+    expect(code(result, 'CRISESTP140350C').quantity).toBe(2);
+    expect(result.diagnostics.some((d) => d.level === 'warn' && /empate/.test(d.message))).toBe(true);
+    expect(result.diagnostics.filter((d) => d.level === 'error')).toEqual([]);
+  });
+
+  test('con No se conserva el cálculo anterior y se exige lona por encima', () => {
+    expect(calc({ ...ventana, curtainWindowToTop: false })).toEqual(calc(ventana));
+    expect(calc({ ...ventana, curtainWindowToTop: false, curtainWindowHeight: 208 }).diagnostics)
+      .toContainEqual(expect.objectContaining({ level: 'error', message: expect.stringContaining('con lona por encima') }));
+  });
+
   test('ventana de más de 140: dos piezas y aviso de empate', () => {
     const result = calc({ ...ventana, curtainWindowHeight: 150 });
     expect(result.calculation.glassPieces).toBe(2);

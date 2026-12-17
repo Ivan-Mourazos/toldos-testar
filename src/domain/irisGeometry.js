@@ -100,3 +100,17 @@ function failure(error) {
     displacementRight: 0
   };
 }
+
+export function irisGuideCuts(opening, cuts, guideFixing) {
+  const discount = guideFixing === 'ENTRE PAREDES' ? cuts.guideCeiling : cuts.guideWall;
+  return { discount, left: irisPiece(opening.heightLeft, discount), right: irisPiece(opening.heightRight, discount) };
+}
+
+export function irisPiece(base, discount, extra = 0) {
+  if (!(base > 0) || discount === undefined || discount === null) return 0;
+  return round1(base - (Number(discount) + extra));
+}
+
+function round1(value) {
+  return Math.round((Number(value) + Number.EPSILON) * 10) / 10;
+}

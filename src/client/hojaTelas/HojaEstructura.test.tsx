@@ -180,6 +180,15 @@ describe('HojaEstructura', () => {
   it('con una sola página el pie no lleva «1/1»', () => {
     expect(pintar(ejemplo)).toContain('>Toldo A · Estructura<');
   });
+
+  it('las tablas de la derecha dan 70,5 pt a la etiqueta y 93,5 pt al valor para que quepan lacados largos', () => {
+    const html = pintar({
+      ...ejemplo,
+      detalles: [['LACADO', 'ROJO VINO BRILLO 3005'], ...ejemplo.detalles.slice(1)]
+    });
+    expect(html).toMatch(/width:70\.5pt;[^>]*><span[^>]*>LACADO<\/span>/);
+    expect(html).toMatch(/width:93\.5pt;[^>]*><span[^>]*>ROJO VINO BRILLO 3005<\/span>/);
+  });
 });
 
 describe('altoFilaDespiece', () => {

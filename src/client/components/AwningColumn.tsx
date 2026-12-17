@@ -23,7 +23,7 @@ import { FabricCombobox } from './FabricCombobox';
 import { FabricStockLine } from './FabricStockLine';
 import { ObservationLines } from './ObservationLines';
 import { ReadModeContext } from './ReadMode';
-import type { AwningStatus } from '../awningBlocks';
+import { awningStatus, type AwningStatus } from '../awningBlocks';
 import { structureNotes as getStructureNotes } from '../../domain/structureNotes.js';
 import { controlLabel, diagnosticLabel } from './controlLabels';
 import { suggestedGaliciaArmCount } from '../../domain/galiciaParameters.js';
@@ -131,7 +131,7 @@ function ExceptionBlock({ readOnly, exception, message, children }: { readOnly: 
   return (
     <details className="read-exception">
       <summary>
-        {nothing ? 'Excepción técnica activada sin cambios: valores normales.' : `Excepción técnica: ${reasons[0] || `${changes.length} ${changes.length === 1 ? 'valor cambiado' : 'valores cambiados'}`}.`}
+        {nothing ? 'Excepción técnica activada sin cambios: valores normales.' : `Excepción técnica: ${reasons.join('. ') || `${changes.length} ${changes.length === 1 ? 'valor cambiado' : 'valores cambiados'}`}.`}
         {!nothing && <span className="read-exception-toggle">Ver cambios</span>}
       </summary>
       {!nothing && (
@@ -150,7 +150,7 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
   const fields = useVisibleFields(awning);
   // El aviso de la excepción técnica sale en su bloque (motivo y cambios): no se repite abajo.
   const exceptionNotice = awning.reglasModificadas ? diagnostics.find((item) => /^Excepción técnica en OF /.test(item.message || '')) : undefined;
-  const listedDiagnostics = exceptionNotice ? diagnostics.filter((item) => item !== exceptionNotice) : diagnostics;
+  const listedDiagnostics = diagnostics.filter(item => item !== exceptionNotice && !(awning.model === 'IRIS' && item.source === 'irisOpening'));
   const esFaldon = awning.model.startsWith('FALDON ');
   const fabricOnly = esFaldon || awning.workType === 'FABRIC_ONLY';
   const standaloneValance = awning.model === 'BAMBALINA';
@@ -267,6 +267,7 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
   const monoblockRequiredArms = suggestedMonoblockArmCount(awning.width, awning.projection, parameters.monoblock350);
   // Misma regla que el cálculo y la generación de archivos (awningCompleteness.js).
   const missingFields = getMissingFields(awning, { fabric: orderFabric, sameFabric });
+  const headerStatus = readOnly ? readStatus : readStatus ?? awningStatus(missingFields, diagnostics);
   const missingSet = new Set(missingFields.map((item) => item.field));
   const isMissing = (field: string) => missingSet.has(field);
   const status = missingFields.length
@@ -399,9 +400,9 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
             : <strong className="awning-model-title">{controlLabel(awning.model)}</strong>}
           {/* El estado también arriba: con varias tarjetas había que bajar para verlo. Todo
               en mayúsculas, como al editar: «VÁLIDO», «FALTA 1», «1 ERROR», «2 AVISOS». */}
-          {readOnly
-            ? readStatus && <span className={`awning-header-status ${readStatusBadge[readStatus.kind]}`}>{readStatus.kind === 'ok' ? 'VÁLIDO' : readStatus.label.toLocaleUpperCase('es-ES')}</span>
-            : <span className={`awning-header-status ${statusClass}`}>{missingFields.length ? `FALTA ${missingFields.length}` : status}</span>}
+          {headerStatus && <span className={`awning-header-status ${headerStatus.kind === 'ok' && !readOnly ? statusClass : readStatusBadge[headerStatus.kind]}`}>
+            {headerStatus.kind === 'ok' ? (readOnly ? 'VÁLIDO' : status) : headerStatus.label.toLocaleUpperCase('es-ES')}
+          </span>}
         </span>
         {!readOnly && <div className="card-actions">
           {onOpenPanel && <button type="button" className="ghost-button awning-panel-open" onClick={() => onOpenPanel(awning.id)}><Layers3 aria-hidden="true" />Despiece y dibujo</button>}
@@ -563,17 +564,16 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
                 part="diagram"
                 awning={awning}
                 parameters={(parameters as unknown as { iris?: unknown }).iris}
-                guideCuts={{ left: Number((ofCalculation as Record<string, unknown> | undefined)?.guideLeftLength) || 0, right: Number((ofCalculation as Record<string, unknown> | undefined)?.guideRightLength) || 0 }}
               />
               <IrisSquaringDiagram part="legend" awning={awning} parameters={(parameters as unknown as { iris?: unknown }).iris} />
               <NumberField label="Frente superior" missing={isMissing('irisFrontTop')} value={awning.irisFrontTop} min={0} onChange={(irisFrontTop) => update({ irisFrontTop })} />
               <NumberField label="Salida izquierda" missing={isMissing('irisExitLeft')} value={awning.irisExitLeft} min={0} onChange={(irisExitLeft) => update({ irisExitLeft })} />
               {!awning.irisAssumeSquare && (
                 <>
-                  <NumberField label="Frente inferior" value={awning.irisFrontBottom} min={0} onChange={(irisFrontBottom) => update({ irisFrontBottom })} />
-                  <NumberField label="Salida derecha" value={awning.irisExitRight} min={0} onChange={(irisExitRight) => update({ irisExitRight })} />
-                  <NumberField label="Diagonal 1 (a salida izq.)" value={awning.irisDiagonal1} min={0} onChange={(irisDiagonal1) => update({ irisDiagonal1 })} />
-                  <NumberField label="Diagonal 2 (a salida der.)" value={awning.irisDiagonal2} min={0} onChange={(irisDiagonal2) => update({ irisDiagonal2 })} />
+                  <NumberField label="Frente inferior" missing={isMissing('irisFrontBottom')} value={awning.irisFrontBottom} min={0} onChange={(irisFrontBottom) => update({ irisFrontBottom })} />
+                  <NumberField label="Salida derecha" missing={isMissing('irisExitRight')} value={awning.irisExitRight} min={0} onChange={(irisExitRight) => update({ irisExitRight })} />
+                  <NumberField label="Diagonal 1 (a salida izq.)" missing={isMissing('irisDiagonal1')} value={awning.irisDiagonal1} min={0} onChange={(irisDiagonal1) => update({ irisDiagonal1 })} />
+                  <NumberField label="Diagonal 2 (a salida der.)" missing={isMissing('irisDiagonal2')} value={awning.irisDiagonal2} min={0} onChange={(irisDiagonal2) => update({ irisDiagonal2 })} />
                 </>
               )}
 
@@ -775,7 +775,7 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
           {awning.model === 'CAMBIO IRIS' && (
             <div className="awning-wide-field">
               {/* Iván, 17/12/2026: el telón como en el Iris nuevo; la ventana se mide sobre la caída del pedido. */}
-              {irisTelonFields({ awning, windowAwning: cambioIrisOpeningAwning(awning) as Awning, update, isMissing })}
+              {irisTelonFields({ awning, windowAwning: cambioIrisOpeningAwning(awning) as Awning, allowWindowToTop: true, update, isMissing })}
               <SegmentedField label="Cremallera nueva" value={awning.cambioIrisNewZip === false ? 'NO' : 'SÍ'} options={['NO', 'SÍ']} onChange={(value) => update({ cambioIrisNewZip: value === 'SÍ' })} />
               {/* Con todo cristal el color no sale de la lona (Iván, 17/12/2026, Q-CI01). */}
               {awning.irisGlassCurtain && awning.cambioIrisNewZip !== false && (
@@ -1040,7 +1040,9 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
       {/* También en la ficha de lectura: «2 AVISOS» arriba y aquí qué son. */}
       {listedDiagnostics.length > 0 && (
         <ul className="awning-diagnostics" aria-label="Avisos del cálculo">
-          {listedDiagnostics.map((item, index) => (
+          {listedDiagnostics.map((item, index) => item.level === 'info' ? (
+            <li key={index} className="is-info"><span>{diagnosticLabel(withoutAwningPrefix(item.message))}</span></li>
+          ) : (
             <li key={index} className={item.level === 'error' ? 'is-error' : 'is-pending'}>
               {item.level === 'error' ? <CircleAlert aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
               <span>{diagnosticLabel(withoutAwningPrefix(item.message))}</span>

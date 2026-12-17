@@ -89,7 +89,7 @@ test.each([
     const d1 = box(items.find(item => item.str.startsWith('D1 ')));
     const d2 = box(items.find(item => item.str.startsWith('D2 ')));
     expect(d2.right < d1.left || d1.right < d2.left || d2.bottom < d1.top || d1.bottom < d2.top).toBe(true);
-    expect(items.some(item => item.str === 'COMPROBAR DIAGONALES · CREMALLERA XL')).toBe(true);
+    expect(items.some(item => item.str.includes('COMPROBAR DIAGONALES'))).toBe(false);
   }, { structure: true, calculation: { guideLeftLength: 208, guideRightLength: 208 } });
 });
 

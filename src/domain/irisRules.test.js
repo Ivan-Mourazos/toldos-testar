@@ -228,7 +228,7 @@ describe('IRIS · diagnósticos', () => {
   test('avisa a comercial si hay desnivel sin compensadora', () => {
     const result = calculate({
       irisAssumeSquare: false,
-      irisFrontTop: 300, irisFrontBottom: 297,
+      irisFrontTop: 300, irisFrontBottom: 298,
       irisExitLeft: 250, irisExitRight: 250,
       irisDiagonal1: 390.5, irisDiagonal2: 390.5
     });
@@ -403,22 +403,26 @@ describe('IRIS · las seis medidas del hueco', () => {
   const hueco = (medidas, overrides = {}) => calculate({ irisAssumeSquare: false, curtainHasWindow: false, ...medidas, ...overrides });
   const mensajes = (result) => result.diagnostics.map((item) => `${item.level}: ${item.message}`).join(' | ');
 
-  test('diagonales que no cuadran con los frentes: no válido y dice qué frente inferior darían', () => {
+  test('diagonales que no cuadran con los frentes: no se puede confirmar la compensadora', () => {
     const result = hueco({ irisFrontTop: 253.5, irisFrontBottom: 253.5, irisExitLeft: 220, irisExitRight: 220, irisDiagonal1: 400, irisDiagonal2: 300 });
     expect(result.calculation.valid).toBe(false);
-    expect(mensajes(result)).toMatch(/error: .*no cuadran/);
+    expect(mensajes(result)).toMatch(/error: .*Sin cuadrar/);
   });
 
   test('un frente inferior exagerado tampoco cuadra', () => {
     const square = Math.hypot(253.5, 220);
     const result = hueco({ irisFrontTop: 253.5, irisFrontBottom: 300, irisExitLeft: 220, irisExitRight: 220, irisDiagonal1: square, irisDiagonal2: square });
     expect(result.calculation.valid).toBe(false);
-    expect(mensajes(result)).toMatch(/no cuadran/);
+    expect(mensajes(result)).toMatch(/Sin cuadrar/);
   });
 
   // Hueco con la esquina inferior izquierda desplazada `shift` cm hacia dentro.
   const skew = (shift) => ({ irisFrontTop: 300, irisFrontBottom: 300 - shift, irisExitLeft: Math.hypot(250, shift), irisExitRight: 250,
     irisDiagonal1: Math.hypot(300 - shift, 250), irisDiagonal2: Math.hypot(300, 250) });
+
+  test('1,527 cm se compara como 1,5 cm', () => {
+    expect(mensajes(hueco(skew(1.527)))).not.toMatch(/compensadora/);
+  });
 
   test('el CAD de referencia (2,58 cm por guía): ni con compensadora, que absorbe hasta 2,5 (Iván, 08/10/2026)', () => {
     const cad = { irisFrontTop: 355, irisFrontBottom: 350, irisExitLeft: 400, irisExitRight: 405, irisDiagonal1: 533.1, irisDiagonal2: 537 };
@@ -436,7 +440,7 @@ describe('IRIS · las seis medidas del hueco', () => {
     expect(mensajes(hueco(skew(1), { submodel: 'IRIS 130 CON COFRE' }))).not.toMatch(/escuadra/);
     const two = hueco(skew(2), { submodel: 'IRIS 130 CON COFRE' });
     expect(two.calculation.valid).toBe(true);
-    expect(mensajes(two)).toMatch(/warn: .*fuera de escuadra.*compensadora/);
+    expect(mensajes(two)).toMatch(/warn: .*Hace falta guía compensadora/);
   });
 
   test('con compensadora: hasta 2,5 cm vale; más es error', () => {
@@ -456,9 +460,18 @@ describe('IRIS · las seis medidas del hueco', () => {
     expect(hueco(medidas, { submodel: 'IRIS 130 CON COFRE', reglasModificadas: true }).calculation.valid).toBe(true);
   });
 
+  // AR2605907: los 27 Iris salían con «guías de distinta medida» por 0,1 cm; el dibujo ya da las dos.
+  test('guías de distinta medida: solo avisa con 1 cm o más de diferencia', () => {
+    const casi = { irisFrontTop: 147.2, irisFrontBottom: 147.2, irisExitLeft: 153.5, irisExitRight: 153.6,
+      irisDiagonal1: Math.hypot(147.2, 153.5), irisDiagonal2: Math.hypot(147.2, 153.6) };
+    expect(mensajes(hueco(casi, { submodel: 'IRIS 110 CON COFRE' }))).not.toMatch(/distinta medida/);
+    const lejos = { ...casi, irisExitRight: 155, irisDiagonal2: Math.hypot(147.2, 155) };
+    expect(mensajes(hueco(lejos, { submodel: 'IRIS 110 CON COFRE', reglasModificadas: true }))).toMatch(/warn: .*distinta medida/);
+  });
+
   test('escuadrado: sin avisos de escuadra', () => {
     const result = calculate({ curtainHasWindow: false });
-    expect(mensajes(result)).not.toMatch(/escuadra|no cuadran/);
+    expect(mensajes(result)).not.toMatch(/escuadra|Sin cuadrar/);
   });
 });
 
@@ -600,6 +613,8 @@ describe('IRIS · cofre, guías y cremallera según las respuestas de taller (24
     expect(codes).toEqual(expect.arrayContaining(['PECOSSU3BRUT500C', 'PECOCSU3BRUT500C']));
     expect(codes.some((code) => code.startsWith('TAPASCOU3') || code.startsWith('PEMoSU13'))).toBe(false);
     const messages = result.diagnostics.map((item) => item.message).join(' ');
+    expect(result.diagnostics.find(item => item.message.includes('se reserva en bruto'))?.level).toBe('info');
+    expect(result.diagnostics.find(item => item.message.includes('a mano en la reserva'))?.level).toBe('warn');
     expect(messages).toContain('BAT no tiene en NEGRO (R-09011) perfil superior del cofre y perfil inferior del cofre cuadrado; se reserva en bruto');
     expect(messages).toContain('no hay en RPS tapas del cofre cuadrado y perfil de guía solo motor, ni lacado ni en bruto');
   });
@@ -610,10 +625,12 @@ describe('IRIS · cofre, guías y cremallera según las respuestas de taller (24
     const result = real({ submodel: 'IRIS 130 CON COFRE', device: 'MOTOR', structureColor: 'GRIS 7012', irisExitLeft: 560, reglasModificadas: true });
     expect(result.materials.map(({ code }) => code)).toEqual(expect.arrayContaining(['PEMMSU13BRUT600C', 'PECOSSU3BRUT500C']));
     const messages = result.diagnostics.map((item) => item.message).join(' ');
+    expect(result.diagnostics.find(item => item.message.includes('no llegan al largo'))?.level).toBe('info');
     expect(messages).toContain('en GRIS 7012, perfil de guía y perfil tapa de guía no llegan al largo del corte');
     expect(messages).toContain('BAT no tiene en GRIS 7012 perfil superior del cofre, perfil inferior del cofre redondo y tapas del cofre redondo');
     // Sin lacado ni bruto de ese largo: el cuadrado 110 antracita llega solo a 500.
     const long = real({ irisBoxShape: 'CUADRADO', structureColor: 'ANTRACITA (RAL 7016)', irisFrontTop: 520, reglasModificadas: true });
+    expect(long.diagnostics.find(item => item.message.includes('de largo suficiente'))?.level).toBe('warn');
     expect(long.diagnostics.map((item) => item.message).join(' ')).toContain('no hay en RPS perfil inferior del cofre cuadrado de largo suficiente para el corte');
   });
 

@@ -310,7 +310,7 @@ function resumenPedido(order, calculation) {
     awnings: order.awnings.length,
     ofs: [...new Set(order.awnings.map(item => normalizeOf(item.of)).filter(Boolean))],
     models: [...new Set(order.awnings.map(item => item.model).filter(Boolean))],
-    diagnostics: calculation.diagnostics.length
+    diagnostics: calculation.diagnostics.filter(item => item.level !== 'info').length
   };
 }
 

@@ -2,6 +2,8 @@ import React from 'react';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readHiddenDefaults } from './ReadMode';
+import { LiveResults } from './LiveResults';
+import { awningStatus } from '../awningBlocks';
 import { AwningColumn } from './AwningColumn';
 import { controlLabel } from './controlLabels';
 import { SAMPLE_FABRIC, sampleAwnings } from '../../../scripts/lib/model-samples.mjs';
@@ -14,7 +16,7 @@ import { fabricSelectionLabel } from '../../domain/fabricCatalog.js';
 import { readUnitOf } from '../readGroups';
 import type { AwningStatus } from '../awningBlocks';
 import { electraMotors } from '../../domain/electraParameters.js';
-import type { Awning, RuleParameters } from '../types';
+import type { Awning, Calculation, RuleParameters } from '../types';
 
 const parameters = normalizeRuleParameters() as RuleParameters;
 const noop = () => undefined;
@@ -648,12 +650,47 @@ describe('orden común de las tarjetas al editar y leer', () => {
     }
   });
 
+  it('el lacado en bruto se lee como nota sin sumar avisos al toldo ni al pedido', () => {
+    const [awning] = samplesFor('IRIS');
+    const note = { level: 'info' as const, awningId: awning.id, message: 'Se reserva en bruto para lacarlo fuera.' };
+    const warning = { level: 'warn' as const, awningId: awning.id, message: 'Añádelo a mano en la reserva.' };
+    const summary = (diagnostics: Calculation['diagnostics']) => renderToStaticMarkup(React.createElement(LiveResults, {
+      calculation: { orderCode: 'IRIS', ofs: [], diagnostics, totals: { awnings: 1, materials: 0 } }, state: 'ready', awnings: [awning]
+    }));
+    expect(awningStatus([], [note]).kind).toBe('ok');
+    expect(awningStatus([], [note, warning]).label).toBe('1 aviso');
+    expect(summary([note])).not.toContain('planning-summary-warnings');
+    expect(summary([note, warning])).toContain('Toldo A: 1 aviso');
+    for (const readOnly of [true, false]) {
+      const markup = renderToStaticMarkup(React.createElement(AwningColumn, {
+        awning, index: 0, parameters, sameFabric: true, orderFabric: SAMPLE_FABRIC, readOnly,
+        diagnostics: [note, warning], onUpdate: noop, onDuplicate: noop, onRemove: noop
+      }));
+      expect(markup).toContain('<li class="is-info"><span>Se reserva en bruto');
+      expect(markup).toContain('<li class="is-pending">');
+    }
+  });
+
+  it('Iris muestra la advertencia una vez y conserva el estado del índice', () => {
+    const [awning] = samplesFor('IRIS');
+    const markup = renderToStaticMarkup(React.createElement(AwningColumn, {
+      awning, index: 0, parameters, sameFabric: true, orderFabric: SAMPLE_FABRIC,
+      readStatus: { kind: 'warn', label: '1 aviso' }, ofCalculation: { valid: true } as never,
+      diagnostics: [{ level: 'warn', source: 'irisOpening', message: 'Aviso ya dibujado' }],
+      onUpdate: noop, onDuplicate: noop, onRemove: noop
+    }));
+    expect(markup).toContain('1 AVISO');
+    expect(markup).not.toContain('Aviso ya dibujado');
+    expect(render(awning, true)).toContain('Guía MFI: corte');
+  });
+
   it('sitúa el dibujo de Iris después de las medidas y su leyenda junto al dibujo', () => {
     const [base] = samplesFor('IRIS');
     const markup = render({ ...base, irisAssumeSquare: false }, false);
     expect(markup.indexOf('Diagonal 2 (a salida der.)')).toBeLessThan(markup.indexOf('<figure'));
     expect(markup.indexOf('<figure')).toBeLessThan(markup.indexOf('<figcaption'));
-    expect(markup.indexOf('<figcaption')).toBeLessThan(markup.indexOf('Obs. tela'));
+    expect(markup.indexOf('<figcaption')).toBeLessThan(markup.indexOf('data-field="Tipo de guía"'));
+    expect(markup.indexOf('data-field="Tipo de guía"')).toBeLessThan(markup.indexOf('data-field="Ajuste de tela (cm)"'));
   });
 
   it.each(['IRIS', 'CAMBIO ANTICA', 'BAMBALINA', 'GALICIA'])('%s conserva todos los campos al agrupar la edición', model => {

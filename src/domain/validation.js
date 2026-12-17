@@ -198,6 +198,7 @@ function normalizeAwning(awning, _index, legacyOrder = {}) {
     curtainWindowCorner: numberOrDefault(awning?.curtainWindowCorner, 0),
     curtainWindowFloorHeight: numberOrDefault(awning?.curtainWindowFloorHeight, 0),
     curtainWindowHeight: numberOrDefault(awning?.curtainWindowHeight, 0),
+    curtainWindowToTop: model === 'CAMBIO IRIS' && awning?.curtainHasWindow === true && awning?.irisGlassCurtain !== true && awning?.curtainWindowToTop === true,
     curtainFabricDeductionCm: numberOrDefault(awning?.curtainFabricDeductionCm, 0),
     curtainSkipBottomDeduction: model === 'CORTINA' && awning?.curtainSkipBottomDeduction === true,
     curtainTopFinish: model === 'CAMBIO CORTINA'

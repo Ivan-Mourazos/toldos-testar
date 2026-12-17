@@ -48,6 +48,12 @@ describe('hoja de telas del Cambio Iris', () => {
     expect(text).not.toMatch(/HUECO\s+250/);
   });
 
+  test('ventana hasta arriba: se conserva al normalizar y el PDF rotula el alto calculado', async () => {
+    const patch = { curtainWindowToTop: true, curtainWindowFloorHeight: 90, curtainWindowReference: 'TUBO DE CARGA' };
+    expect(orderOf(patch).awnings[0].curtainWindowToTop).toBe(true);
+    expect(await pdfText(patch)).toMatch(/ALTO VENTANA\s+160\s+·\s+HASTA ARRIBA/);
+  });
+
   test('todo cristal: el total son piezas de cristal', () => {
     const [page] = fabricPages({ irisGlassCurtain: true, curtainHasWindow: false, cambioIrisZipColor: 'GRIS' }, '');
     expect(page.datos.material).toBe('CRISTAL ESTABILIZADO');

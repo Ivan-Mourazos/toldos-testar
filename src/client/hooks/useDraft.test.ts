@@ -394,6 +394,24 @@ describe('switchAwningModel', () => {
   });
 });
 
+test('guarda y recupera hasta arriba solamente en Cambio Iris con ventana', () => {
+  const almacen = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (key: string) => almacen.get(key) ?? null, setItem: (key: string, value: string) => almacen.set(key, value) });
+  try {
+    const awning = { ...createAwning(), model: 'CAMBIO IRIS', curtainHasWindow: true, curtainWindowToTop: true };
+    const draft = { ...defaultDraft(), awnings: [awning] };
+    writeStoredDraft(draft);
+    expect(JSON.parse(almacen.get(storageKey)!).awnings[0].curtainWindowToTop).toBe(true);
+    expect(readStoredDraft().awnings[0].curtainWindowToTop).toBe(true);
+    almacen.set(storageKey, JSON.stringify({ ...draft, awnings: [{ ...awning, curtainWindowToTop: undefined }] }));
+    expect(readStoredDraft().awnings[0].curtainWindowToTop).toBe(false);
+    expect(sanitizeAwning({ ...awning, curtainHasWindow: false }).curtainWindowToTop).toBe(false);
+    expect(switchAwningModel(awning, 'IRIS').curtainWindowToTop).toBe(false);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 describe('ventana de cristal en IRIS', () => {
   test('conserva la ventana al reabrir un borrador IRIS', () => {
     const withWindow = sanitizeAwning({ ...createAwning(), model: 'IRIS', curtainHasWindow: true, curtainFinish: 'VELCRO' });

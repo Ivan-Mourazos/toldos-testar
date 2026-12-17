@@ -181,6 +181,7 @@ export type Awning = {
   curtainWindowCorner: number | null;
   curtainWindowFloorHeight: number | null;
   curtainWindowHeight: number | null;
+  curtainWindowToTop: boolean;
   curtainFabricDeductionCm: number | null;
   /** Opción antigua de Cortina; el ajuste actual se guarda en curtainFabricAdjustment. */
   curtainSkipBottomDeduction: boolean;
@@ -703,7 +704,7 @@ export type Calculation = {
       specialTubeRequired?: boolean;
     };
   }[];
-  diagnostics: { level: 'error' | 'pending' | 'warn'; awningId?: string; awningIndex?: number; missingFields?: MissingField[]; message: string }[];
+  diagnostics: { source?: string; level: 'error' | 'pending' | 'warn' | 'info'; awningId?: string; awningIndex?: number; missingFields?: MissingField[]; message: string }[];
   totals: { awnings: number; materials: number };
 };
 

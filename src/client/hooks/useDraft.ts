@@ -141,6 +141,7 @@ export function sanitizeAwning(old: Record<string, unknown>): Awning {
   // El Iris y el Cambio Iris también tienen ventana: sin esto, al reabrir el borrador perdían su alto y su posición.
   base.curtainWindowFloorHeight = hasWindowChoice ? nullableNumber(old.curtainWindowFloorHeight) : null;
   base.curtainWindowHeight = hasWindowChoice ? nullableNumber(old.curtainWindowHeight) : null;
+  base.curtainWindowToTop = base.model === 'CAMBIO IRIS' && base.curtainHasWindow === true && !base.irisGlassCurtain && old.curtainWindowToTop === true;
   base.curtainFabricDeductionCm = Number.isFinite(Number(old.curtainFabricDeductionCm))
     ? Number(old.curtainFabricDeductionCm)
     : null;
@@ -651,6 +652,7 @@ export function switchAwningModel(awning: Awning, model: string, armCount?: numb
     curtainWindowCorner: isCurtain ? awning.curtainWindowCorner : null,
     curtainWindowFloorHeight: hasWindowChoice ? awning.curtainWindowFloorHeight : null,
     curtainWindowHeight: hasWindowChoice ? awning.curtainWindowHeight : null,
+    curtainWindowToTop: model === 'CAMBIO IRIS' && awning.curtainHasWindow === true && !awning.irisGlassCurtain && awning.curtainWindowToTop === true,
     curtainFabricDeductionCm: isCurtainStructure ? awning.curtainFabricDeductionCm : null,
     curtainSkipBottomDeduction: model === 'CORTINA' ? Boolean(awning.curtainSkipBottomDeduction) : false,
     curtainTopFinish: model === 'CAMBIO CORTINA' ? (awning.curtainTopFinish || 'VARILLA') : '',

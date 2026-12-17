@@ -1,5 +1,5 @@
-import { squareIrisOpening } from './irisGeometry.js';
-import { normalizeIrisGuideType, normalizeIrisParameters } from './irisParameters.js';
+import { irisGuideCuts, squareIrisOpening } from './irisGeometry.js';
+import { getIrisDiscounts, irisGuideFixingForPlacement, normalizeIrisGuideType, normalizeIrisParameters } from './irisParameters.js';
 import { formatNumber } from './math.js';
 
 /**
@@ -41,8 +41,8 @@ export function buildIrisSquaringView(awning = {}, parameters = {}) {
   const slackLeft = Math.abs(opening.displacementLeft);
   const slackRight = Math.abs(opening.displacementRight);
   const maxSlack = Math.max(slackLeft, slackRight, Math.abs(opening.heightLeft - opening.heightRight));
-  // Que el mayor desfase ocupe en el dibujo alrededor del 12 % del frente, sin pasar de ×40.
-  const exaggeration = maxSlack > 0.05 ? Math.max(1, Math.min(40, Math.round((front * 0.12) / maxSlack))) : 1;
+  // Que el mayor desfase ocupe en el dibujo alrededor del 12 % del frente, sin pasar de ×8.
+  const exaggeration = maxSlack > 0.05 ? Math.max(1, Math.min(8, Math.round((front * 0.12) / maxSlack))) : 1;
   const baseDrop = Math.min(opening.heightLeft, opening.heightRight);
   const drawPoint = ({ x, y }) => ({
     x: x < front / 2 ? x * exaggeration : front - (front - x) * exaggeration,
@@ -50,7 +50,12 @@ export function buildIrisSquaringView(awning = {}, parameters = {}) {
   });
   const drawCorners = Object.fromEntries(Object.entries(corners).map(([key, point]) => [key, drawPoint(point)]));
 
+  const guideType = normalizeIrisGuideType(awning.irisGuideType);
+  const cuts = getIrisDiscounts(params, { submodel: awning.submodel, guideType, device: awning.device, windBlock: awning.irisWindBlock === true });
+  const evaluation = evaluateIrisOpening(opening, guideType, params);
   const view = {
+    guideCuts: irisGuideCuts(opening, cuts || {}, irisGuideFixingForPlacement(awning.placement)),
+    showDiagonalFront: evaluation.mismatch >= 0.5,
     assumeSquare,
     exaggeration,
     corners,
@@ -70,38 +75,49 @@ export function buildIrisSquaringView(awning = {}, parameters = {}) {
     },
     toldo: { left: round1(left), width: round1(right - left), drop: round1(baseDrop) },
     guides: { left: round1(opening.heightLeft), right: round1(opening.heightRight) },
-    slack: { left: round1(slackLeft), right: round1(slackRight) },
+    slack: evaluation.slack,
     frontBottomFromDiagonals: opening.frontBottomFromDiagonals
   };
-  view.checks = buildChecks(view, awning, params);
+  view.checks = buildChecks(evaluation, assumeSquare);
   return view;
 }
 
-function buildChecks(view, awning, params) {
-  const checks = [];
-  if (view.assumeSquare) {
-    checks.push({ id: 'cuadran', level: 'ok', text: 'Hueco escuadrado: frente inferior, salida derecha y diagonales salen por Pitágoras.' });
-  } else {
-    const mismatch = Math.abs(view.frontBottomFromDiagonals - view.measures.frontBottom);
-    const computed = formatNumber(round1(view.frontBottomFromDiagonals));
-    checks.push(mismatch > params.squaringToleranceCm
-      ? { id: 'cuadran', level: 'error', text: `Las medidas no cuadran: con las salidas y las diagonales, el frente inferior sería de ${computed} cm y has puesto ${formatNumber(view.measures.frontBottom)}.` }
-      : { id: 'cuadran', level: 'ok', text: `Las seis medidas cuadran: el frente inferior calculado es de ${computed} cm (medido ${formatNumber(view.measures.frontBottom)}).` });
+// La diferencia entre frentes puede pedir compensadora. Su capacidad se comprueba por guía.
+export function evaluateIrisOpening(opening, guideType, params) {
+  const slack = { left: round1(opening.slackLeft), right: round1(opening.slackRight) };
+  const mismatch = Math.abs(opening.frontBottomFromDiagonals - opening.frontBottom);
+  const frontDifference = round1(Math.abs(opening.frontTop - opening.frontBottom));
+  const squared = opening.valid && round1(mismatch) <= params.squaringToleranceCm;
+  const base = { slack, frontDifference, squared, mismatch };
+  if (!squared) {
+    return { ...base, state: 'unknown', level: 'error', text: 'Sin cuadrar las medidas no se puede confirmar la guía compensadora.' };
   }
+  const maxSlack = Math.max(slack.left, slack.right);
+  const selected = guideType === 'COMPENSADORA';
+  const detail = `desfase de ${formatNumber(slack.left)} cm a la izquierda y ${formatNumber(slack.right)} cm a la derecha`;
+  if (maxSlack > params.compensatorMaxCm) {
+    return { ...base, state: 'over', level: 'error', text: `Ni la guía compensadora lo absorbe: ${formatNumber(maxSlack)} cm fuera de escuadra. El máximo por guía es ${formatNumber(params.compensatorMaxCm)} cm. Revisa las medidas con comercial.` };
+  }
+  if (selected && maxSlack > params.compensatorWarnCm) {
+    return { ...base, state: 'absorbed', level: 'warn', text: `La guía compensadora lo absorbe: ${detail}. Comprueba el ajuste antes de fabricar.` };
+  }
+  if (Math.max(maxSlack, frontDifference) <= params.compensatorNeededCm) {
+    return { ...base, state: 'unneeded', level: 'ok', text: `No hace falta guía compensadora${selected ? ', aunque está elegida' : ''}: ${detail}.` };
+  }
+  const reason = maxSlack > params.compensatorNeededCm ? detail : `${formatNumber(frontDifference)} cm de diferencia entre frentes`;
+  if (selected) {
+    return { ...base, state: 'absorbed', level: 'ok', text: `La guía compensadora lo absorbe: ${reason}.` };
+  }
+  return { ...base, state: 'needed', level: 'warn', text: `Hace falta guía compensadora: ${reason}. Avisa a comercial y elige «Compensadora» en Tipo de guía.` };
+}
 
-  const slack = Math.max(view.slack.left, view.slack.right);
-  const compensator = normalizeIrisGuideType(awning.irisGuideType) === 'COMPENSADORA';
-  const text = `${formatNumber(view.slack.left)} cm fuera de escuadra a la izquierda y ${formatNumber(view.slack.right)} a la derecha`;
-  if (slack <= params.compensatorNeededCm) {
-    checks.push({ id: 'escuadra', level: 'ok', text: `${text}: no hace falta guía compensadora.` });
-  } else if (slack > params.compensatorMaxCm) {
-    checks.push({ id: 'escuadra', level: 'error', text: `${text}: la guía compensadora solo absorbe ${formatNumber(params.compensatorMaxCm)} cm por guía. Revisa las medidas con comercial.` });
-  } else if (compensator) {
-    checks.push({ id: 'escuadra', level: 'ok', text: `${text}: lo absorbe la guía compensadora (hasta ${formatNumber(params.compensatorMaxCm)} cm).` });
-  } else {
-    checks.push({ id: 'escuadra', level: 'warn', text: `${text}: debería llevar guía compensadora; avisar a comercial.` });
-  }
-  return checks;
+function buildChecks({ squared, slack, level, text }, assumeSquare) {
+  if (!squared) return [{ id: 'cuadran', level, text }];
+  const side = slack.right > slack.left ? 'right' : slack.left > 0 ? 'left' : null;
+  return [
+    { id: 'cuadran', level: 'ok', text: assumeSquare ? 'Hueco declarado escuadrado.' : 'Las seis medidas cuadran.' },
+    { id: 'escuadra', level, text, side }
+  ];
 }
 
 function round1(value) {

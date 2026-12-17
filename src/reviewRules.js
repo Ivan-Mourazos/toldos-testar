@@ -151,10 +151,32 @@ export function generationBlock(awnings, status, nouns = AWNING_NOUNS) {
   if (!status?.disponible) return status?.motivo === COORDINA_NOT_CONFIGURED_MOTIVO ? COORDINA_NOT_CONFIGURED : COORDINA_UNAVAILABLE;
   const notApproved = awnings.filter((awning) => coordinaState(status, awning.of) !== 'aprobada');
   if (notApproved.length === 0) return null;
-  const detail = notApproved
-    .map((awning) => `${awning.letter} (${normalizeOf(awning.of)}) ${coordinaStateLabels[coordinaState(status, awning.of)] || coordinaState(status, awning.of)}`)
+  // Agrupados por OF y estado: con 32 toldos, uno a uno era un párrafo (AR2605907).
+  const groups = new Map();
+  for (const awning of notApproved) {
+    const of = normalizeOf(awning.of);
+    const state = coordinaState(status, awning.of);
+    const key = `${of}|${state}`;
+    if (!groups.has(key)) groups.set(key, { of, state, positions: [] });
+    groups.get(key).positions.push(awnings.indexOf(awning));
+  }
+  const detail = [...groups.values()]
+    .map(({ of, state, positions }) => `${letterList(awnings, positions)} (${of}) ${coordinaStateLabels[state] || state}`)
     .join(', ');
   return `Sin aprobar en CoordinaOT: ${detail}.`;
+}
+
+/** «A», «A y B», «A, B y D» o «de F a AF» si van tres o más seguidos. */
+function letterList(awnings, positions) {
+  const pieces = [];
+  for (let start = 0; start < positions.length;) {
+    let end = start;
+    while (end + 1 < positions.length && positions[end + 1] === positions[end] + 1) end++;
+    if (end - start >= 2) pieces.push(`de ${awnings[positions[start]].letter} a ${awnings[positions[end]].letter}`);
+    else for (let index = start; index <= end; index++) pieces.push(awnings[positions[index]].letter);
+    start = end + 1;
+  }
+  return pieces.length > 1 ? `${pieces.slice(0, -1).join(', ')} y ${pieces.at(-1)}` : pieces[0];
 }
 
 const plain = (value) => String(value ?? '').trim().normalize('NFD').replace(/\p{Diacritic}/gu, '').toUpperCase();

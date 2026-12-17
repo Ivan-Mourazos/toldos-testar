@@ -18,8 +18,8 @@ function anchos(model: string, etiquetas: string[]) {
 describe('anchos de las opciones del formulario', () => {
   it('Iris mantiene tela junto a rotulación y da sitio a las formas del cofre', () => {
     expect(anchos('IRIS', ['Tela', 'Rotulación tela', 'Tipo de guía', 'Fijación de la guía', 'Forma del cofre', 'Secur Wind Block', 'Telón', 'Lacado'])).toEqual({
-      'Tipo de guía': 3, 'Fijación de la guía': 3, 'Forma del cofre': 4, 'Secur Wind Block': 2,
-      Telón: 6, Lacado: 6, Tela: 6, 'Rotulación tela': 6,
+      'Tipo de guía': 6, 'Fijación de la guía': 3, 'Forma del cofre': 6, 'Secur Wind Block': 2,
+      Telón: 7, Lacado: 12, Tela: 6, 'Rotulación tela': 6,
     });
   });
 

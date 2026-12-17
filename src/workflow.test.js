@@ -382,6 +382,14 @@ describe('flujo de revisión y producción', () => {
     expect(isAbsolutePathTemplate('\\\\servidor\\Pedidos\\{YYYY}', 'win32')).toBe(true);
   });
 
+  it('el resumen guardado excluye las notas de lacado en bruto', () => {
+    const review = createReviewPackage({
+      order: { orderCode: 'AR2605907', awnings: [{ model: 'IRIS' }] },
+      calculation: { ofs: [{ of: '0234815' }], diagnostics: [{ level: 'info' }, { level: 'warn' }] }
+    });
+    expect(review.summary.diagnostics).toBe(1);
+  });
+
   it('al actualizar un pedido vuelve a revisión y conserva su fecha de creación', () => {
     const existing = { createdAt: '2026-08-01T10:00:00.000Z', status: 'PRODUCED' };
     const review = createReviewPackage({

@@ -49,8 +49,8 @@ export function calculateCambioIris({ order, awning }) {
   const glassSize = hasGlass || glassCurtain ? resolveIrisGlassSize(fabricWidth) : 0;
   const glassPieces = glassCurtain ? Math.max(1, Math.ceil(fabricDrop / glassRollWidth))
     : hasGlass ? Math.max(1, Math.ceil(window.height / glassRollWidth)) : 0;
-  // Con ventana hay dos franjas de lona. La suma de sus caídas no es una pieza.
-  const calculateUsage = hasGlass
+  // Solo la ventana que deja lona arriba divide la lona en dos franjas.
+  const calculateUsage = hasGlass && !window.toTop
     ? calculateFabricUsage : calculateFabricUsageBothWays;
   const usage = glassCurtain || !fabric ? { panels: 0, ml: 0 } : calculateUsage({
     width: fabricWidth,
@@ -116,6 +116,7 @@ export function calculateCambioIris({ order, awning }) {
     glassSize,
     glassPieces: valid && glassCode ? glassPieces : 0,
     irisGlassCurtain: glassCurtain,
+    irisWindowToTop: window.toTop,
     irisWindowHeight: hasGlass ? window.height : 0,
     irisWindowFloorHeight: hasGlass ? window.floor : 0,
     cambioIrisNewZip: newZip,

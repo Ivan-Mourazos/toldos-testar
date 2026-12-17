@@ -58,7 +58,9 @@ const amplios = new Set([
   'Sujeción del suplemento', 'Indicar sujeción', 'Indicar remate', 'Distancia entre broches (cm)', 'Solape sobre la onda (cm)', 'Remate inferior'
 ]);
 
-function prioridad(label: string, model: string) {
+const TELA_A_LO_ANCHO = new Set(['Tela', 'Tela bamba']);
+
+function prioridad({ label, key }: Item, model: string) {
   if (model === 'EMBUDO') {
     const embudo = ['OF', 'Forma del embudo', 'Alto del embudo (cm)', 'Contorno (cm)', 'Contorno de arriba (cm)',
       'Contorno de abajo (cm)', 'Cierre (cm)', 'Cantidad', 'Tela', 'Remate de arriba', 'Bastilla de arriba (cm)',
@@ -72,12 +74,13 @@ function prioridad(label: string, model: string) {
     return (model === 'CAMBIO ANTICA' ? -1 : orden.indexOf('Configuración Antica')) + anticaCampos.indexOf(label) / 100;
   }
   if (model === 'IRIS') {
-    const iris = ['OF', 'Variante', 'Hueco escuadrado', 'Frente superior', 'Salida izquierda', 'Frente inferior', 'Salida derecha', 'Diagonal 1 (a salida izq.)', 'Diagonal 2 (a salida der.)', 'Ajuste de tela (cm)'];
-    if (iris.includes(label)) return iris.indexOf(label) - 100;
+    const iris = ['OF', 'Variante', 'Hueco escuadrado', 'Frente superior', 'Salida izquierda', 'Frente inferior', 'Salida derecha', 'Diagonal 1 (a salida izq.)', 'Diagonal 2 (a salida der.)', 'Escuadrado del hueco', 'Tipo de guía', 'Forma del cofre'];
+    const campo = key.startsWith('iris:') ? 'Escuadrado del hueco' : label;
+    if (iris.includes(campo)) return iris.indexOf(campo) - 100;
     if (['Medida a ventana desde', 'Suelo-ventana', 'Tubo-ventana', 'Altura ventana'].includes(label)) return orden.indexOf('Telón') + 0.25;
   }
   // Cambio Iris (17/12/2026): las medidas de la ventana van con el telón, como en el Iris.
-  if (model === 'CAMBIO IRIS' && ['Medida a ventana desde', 'Suelo-ventana', 'Tubo-ventana', 'Altura ventana'].includes(label)) return orden.indexOf('Telón') + 0.25;
+  if (model === 'CAMBIO IRIS' && ['Medida a ventana desde', 'Suelo-ventana', 'Tubo-ventana', 'Ventana hasta arriba', 'Altura ventana'].includes(label)) return orden.indexOf('Telón') + 0.25;
   if (model === 'HERA' && label === 'Variante') return -1;
   if (model === 'HERA' && label === 'Arriba') return 0;
   if (model === 'HERA' && label === 'Abajo') return 1;
@@ -136,19 +139,22 @@ export function AwningFormBody({ reading, awning, children }: { reading: boolean
       if (item.label === 'Medida a ventana desde') item.minimum = 6;
       if (['Esquina', 'Suelo-ventana', 'Tubo-ventana', 'Altura ventana'].includes(item.label)) item.minimum = 2;
     }
-    if (item.label === 'Ajuste de tela (cm)' && awning.model !== 'IRIS' && medidas.reduce((sum, field) => sum + field.minimum, 0) >= 12) item.group = 'tela';
+    if (item.label === 'Ajuste de tela (cm)' && medidas.reduce((sum, field) => sum + field.minimum, 0) >= 12) item.group = 'tela';
     // El ajuste depende de Ventana: aparece detrás, sin mover el control pulsado.
     if (['Ajuste de salida de tela', 'Ajuste de salida (cm)'].includes(item.label)) item.group = 'estructura';
     if (item.label === 'Dibujo de confección') item.group = items.some(field => field.group === 'colocacion') ? 'colocacion' : 'tela';
     if ((awning.model === 'CAMBIO TELA' || awning.model === 'CAMBIO IRIS') && item.label === 'Sumar para enrolle y tubo (cm)') { item.group = 'tela'; item.minimum = 3; }
-    if (awning.model === 'CAMBIO IRIS' && ['Cremallera nueva', 'Color cremallera'].includes(item.label)) item.group = 'estructura';
+    if (awning.model === 'CAMBIO IRIS' && ['Ventana hasta arriba', 'Cremallera nueva', 'Color cremallera'].includes(item.label)) item.group = 'estructura';
     if (awning.model === 'CAMBIO ANTICA' && ['Configuración Antica', 'Sumar a la caída (cm)', ...anticaCampos].includes(item.label)) item.group = 'tela';
     if (awning.model === 'HERA' && ['Arriba', 'Abajo'].includes(item.label)) item.minimum = 3;
     // «Cambio de tela» no cabe en un tercio de tarjeta.
     if (awning.model === 'ENROLLABLE') { if (item.label === 'Tipo') item.minimum = 5; if (item.label === 'Delante') item.minimum = 4; }
     if (awning.model === 'IRIS' && item.label.startsWith('Diagonal ')) item.minimum = 4;
     if (awning.model === 'IRIS') {
-      if (item.label === 'Forma del cofre') item.minimum = 4;
+      if (!reading && ['Tipo de guía', 'Forma del cofre'].includes(item.label)) {
+        item.group = 'medidas';
+        item.minimum = 6;
+      }
       if (item.label === 'Secur Wind Block') item.minimum = 2;
     }
     // Variante, soporte y lacado llenan una fila; Ventana y Confección usan
@@ -218,7 +224,7 @@ export function AwningFormBody({ reading, awning, children }: { reading: boolean
     ...READ_GROUPS.filter(group => ['observaciones', 'pie', 'otros'].includes(group.id)),
   ];
   const grupos = gruposPresentacion.map(group => ({ ...group,
-    fields: items.filter(item => item.group === group.id && !item.after).sort((a, b) => prioridad(a.label, awning.model) - prioridad(b.label, awning.model)),
+    fields: items.filter(item => item.group === group.id && !item.after).sort((a, b) => prioridad(a, awning.model) - prioridad(b, awning.model)),
   })).filter(group => group.fields.length);
   // Los detalles de Ventana empiezan en la fila siguiente: los botones no se
   // estrechan bajo el ratón cuando aparece el primer detalle.
@@ -236,8 +242,10 @@ export function AwningFormBody({ reading, awning, children }: { reading: boolean
     // En lectura, cada par etiqueta-valor ocupa media tarjeta: con los anchos de edición la
     // etiqueta y el valor no cabían y las palabras se partían («Moto / r», 16/10/2026). El
     // croquis, los avisos y las notas, a todo lo ancho.
+    // La tela del catálogo lleva su descripción entera: en media tarjeta salía en diez líneas
+    // (AR2605907), así que va a todo lo ancho.
     const spans = reading
-      ? group.fields.map(item => (item.label && group.id !== 'pie' ? 6 : 12))
+      ? group.fields.map(item => (item.label && group.id !== 'pie' && !TELA_A_LO_ANCHO.has(item.label) ? 6 : 12))
       : repartirFilas(
         group.fields.map(item => item.minimum),
         group.fields.map(item => !!item.start),

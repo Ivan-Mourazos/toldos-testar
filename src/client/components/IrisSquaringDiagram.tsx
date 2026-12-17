@@ -1,9 +1,9 @@
+import { normalizeIrisParameters } from '../../domain/irisParameters.js';
 import { buildIrisSquaringView } from '../../domain/irisSquaringView.js';
 import type { Awning } from '../types';
+import { irisSquaringLayout, textWidth, type Corners, type Label, type LayoutInput } from './irisSquaringLayout';
 
-type Point = { x: number; y: number };
-type Corners = { topLeft: Point; topRight: Point; bottomLeft: Point; bottomRight: Point };
-type Check = { id: string; level: 'ok' | 'warn' | 'error'; text: string };
+type Check = { id: string; level: 'ok' | 'warn' | 'error'; text: string; side?: 'left' | 'right' | null };
 type View = {
   assumeSquare: boolean;
   exaggeration: number;
@@ -11,10 +11,14 @@ type View = {
   drawToldo: { left: number; right: number; drop: number };
   measures: { frontTop: number; frontBottom: number; exitLeft: number; exitRight: number; diagonal1: number; diagonal2: number };
   toldo: { width: number; drop: number };
+  frontBottomFromDiagonals: number;
+  showDiagonalFront: boolean;
+  guideCuts: { left: number; right: number };
   guides: { left: number; right: number };
   slack: { left: number; right: number };
   checks: Check[];
 };
+type Limits = { compensatorNeededCm?: number; compensatorMaxCm?: number };
 
 const cm = (value: number) => value.toLocaleString('es-ES', { maximumFractionDigits: 1 });
 const positive = (value: unknown) => (Number(value) > 0 ? Number(value) : 0);
@@ -23,6 +27,103 @@ const named = (name: string, value: number) => (value > 0 ? `${name} ${cm(value)
 // Hueco tipo para la plantilla: un poco fuera de escuadra, para que se vea qué es cada medida.
 const TEMPLATE: Corners = { topLeft: { x: 0, y: 0 }, topRight: { x: 300, y: 0 }, bottomLeft: { x: 16, y: 236 }, bottomRight: { x: 290, y: 250 } };
 const SQUARE_TEMPLATE: Corners = { topLeft: { x: 0, y: 0 }, topRight: { x: 300, y: 0 }, bottomLeft: { x: 0, y: 250 }, bottomRight: { x: 300, y: 250 } };
+
+/** El desfase de cada esquina, en el color de lo que pide: nada, compensadora o ni con ella. */
+function slackTone(value: number, limits: Limits): Label['tone'] {
+  if (value > (limits.compensatorMaxCm ?? 2.5)) return 'error';
+  if (value > (limits.compensatorNeededCm ?? 1.5)) return 'warn';
+  return 'suave';
+}
+
+/** Qué rótulos lleva el dibujo: con el hueco medido o, mientras faltan medidas, la plantilla. */
+export function irisSquaringLayoutInput(awning: Awning, view: View | null, guideCuts?: { left: number; right: number }, limits: Limits = {}): LayoutInput {
+  const square = awning.irisAssumeSquare === true;
+  if (!view) {
+    return {
+      corners: square ? SQUARE_TEMPLATE : TEMPLATE,
+      top: named('Frente superior', positive(awning.irisFrontTop)),
+      bottom: square ? undefined : named('Frente inferior', positive(awning.irisFrontBottom)),
+      left: [named('Salida izquierda', positive(awning.irisExitLeft))],
+      right: square ? undefined : [named('Salida derecha', positive(awning.irisExitRight))],
+      diagonals: square ? undefined : {
+        one: named('Diagonal 1', positive(awning.irisDiagonal1)), two: named('Diagonal 2', positive(awning.irisDiagonal2)),
+        oneShort: named('D1', positive(awning.irisDiagonal1)), twoShort: named('D2', positive(awning.irisDiagonal2))
+      }
+    };
+  }
+  const { measures } = view;
+  const cuts = guideCuts ?? view.guideCuts;
+  // La guía se corta a la altura del hueco menos el descuento del manual: el corte sale del cálculo.
+  const guide = (side: string, cut: number | undefined, exit: number, height: number) => [
+    cut && cut > 0 ? `Guía ${side}: corte ${cm(cut)}` : `Guía ${side}`,
+    cm(exit) === cm(height) ? `hueco ${cm(height)}` : `salida ${cm(exit)} · hueco ${cm(height)}`
+  ];
+  const slack = (value: number) => (value > 0 ? { text: `${cm(value)} cm`, tone: view.checks.length === 1 || view.checks.at(-1)?.level === 'ok' ? 'suave' as const : slackTone(value, limits) } : undefined);
+  return {
+    corners: view.drawCorners,
+    toldo: { ...view.drawToldo, text: `Toldo ${cm(view.toldo.width)} × ${cm(view.toldo.drop)}` },
+    top: named('Frente superior', measures.frontTop),
+    bottom: view.showDiagonalFront
+      ? `Frente inf. ${cm(measures.frontBottom)} · por diagonales ${cm(view.frontBottomFromDiagonals)}`
+      : named('Frente inferior', measures.frontBottom),
+    left: guide('MFI', cuts.left, measures.exitLeft, view.guides.left),
+    right: guide('MFD', cuts.right, measures.exitRight, view.guides.right),
+    diagonals: view.assumeSquare ? undefined : {
+      one: named('Diagonal 1', measures.diagonal1), two: named('Diagonal 2', measures.diagonal2),
+      oneShort: named('D1', measures.diagonal1), twoShort: named('D2', measures.diagonal2)
+    },
+    slack: { left: slack(view.slack.left), right: slack(view.slack.right) }
+  };
+}
+
+function LabelText({ label }: { label: Label }) {
+  const transform = label.rotate ? `translate(${label.x} ${label.y}) rotate(${label.rotate})` : undefined;
+  const x = label.rotate ? 0 : label.x;
+  const y = label.rotate ? 0 : label.y;
+  return (
+    <text className={`iris-sq-t-${label.tone}${label.bold ? ' is-bold' : ''}`} transform={transform} x={x} y={y}
+      fontSize={label.size} textAnchor={label.anchor} dominantBaseline={label.rotate ? 'auto' : undefined}>
+      {label.lines.length === 1 ? label.lines[0] : label.lines.map((line, index) => (
+        <tspan key={line} x={x} dy={index === 0 ? 0 : label.size + 3}>{line}</tspan>
+      ))}
+    </text>
+  );
+}
+
+/**
+ * Leyenda corta dentro del dibujo (Iván, 17/12/2026: el párrafo que explicaba los colores
+ * sobraba). Muestra de cada trazo y, si los hay, cuánto se exageran los desfases.
+ */
+function Legend({ width, y, exaggeration, toldo, byDiagonals }: { byDiagonals: boolean; width: number; y: number; exaggeration: number; toldo: boolean }) {
+  const size = 10;
+  const items: Array<{ key: string; text: string; mark: 'toldo' | 'hueco' | 'diagonal' | null }> = [
+    ...(toldo ? [{ key: 'toldo', text: 'Toldo', mark: 'toldo' as const }] : []),
+    { key: 'hueco', text: byDiagonals ? 'Hueco por diagonales' : 'Hueco medido', mark: 'hueco' },
+    { key: 'diagonal', text: 'Diagonales', mark: 'diagonal' },
+    ...(exaggeration > 1 ? [{ key: 'desfase', text: `Desfases ×${exaggeration}, cotas reales`, mark: null }] : [])
+  ];
+  const markW = 16;
+  const gap = 14;
+  const widths = items.map((item) => (item.mark ? markW + 5 : 0) + textWidth(item.text, size));
+  let x = (width - widths.reduce((sum, value) => sum + value, 0) - gap * (items.length - 1)) / 2;
+  return (
+    <g className="iris-sq-leyenda" aria-hidden="true">
+      {items.map((item, index) => {
+        const start = x;
+        x += widths[index] + gap;
+        const textX = start + (item.mark ? markW + 5 : 0);
+        return (
+          <g key={item.key}>
+            {item.mark === 'toldo' && <rect className="iris-sq-toldo" x={start} y={y - 8} width={markW} height={9} />}
+            {item.mark === 'hueco' && <line className="iris-sq-hueco" x1={start} y1={y - 4} x2={start + markW} y2={y - 4} />}
+            {item.mark === 'diagonal' && <line className="iris-sq-diagonal" x1={start} y1={y - 4} x2={start + markW} y2={y - 4} />}
+            <text x={textX} y={y} fontSize={size}>{item.text}</text>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
 
 /**
  * Dibujo del escuadrado del Iris (Iván, 08/10/2026). Mientras faltan medidas es una plantilla que
@@ -33,80 +134,40 @@ const SQUARE_TEMPLATE: Corners = { topLeft: { x: 0, y: 0 }, topRight: { x: 300, 
 export function IrisSquaringDiagram({ awning, parameters, guideCuts, part = 'all' }: { awning: Awning; parameters?: unknown; guideCuts?: { left: number; right: number }; part?: 'all' | 'diagram' | 'legend' }) {
   const view = buildIrisSquaringView(awning, (parameters ?? {}) as object) as View | null;
   const square = awning.irisAssumeSquare === true;
+  const layout = irisSquaringLayout(irisSquaringLayoutInput(awning, view, guideCuts, normalizeIrisParameters(parameters ?? {}) as Limits));
   const corners = view ? view.drawCorners : square ? SQUARE_TEMPLATE : TEMPLATE;
-  const { topLeft, topRight, bottomLeft, bottomRight } = corners;
-  const measures = view ? view.measures : {
-    frontTop: positive(awning.irisFrontTop),
-    frontBottom: positive(awning.irisFrontBottom),
-    exitLeft: positive(awning.irisExitLeft),
-    exitRight: positive(awning.irisExitRight),
-    diagonal1: positive(awning.irisDiagonal1),
-    diagonal2: positive(awning.irisDiagonal2)
-  };
-  const width = Math.max(topRight.x, bottomRight.x);
-  const height = Math.max(bottomLeft.y, bottomRight.y);
-  const unit = Math.max(width, height) / 34;
-  const pad = unit * 5;
-  const font = unit * 1.15;
-  // Cota de cada guía por fuera del hueco (solo con dibujo real): línea fina con topes.
-  const dimLeft = Math.min(0, bottomLeft.x) - unit * 1.6;
-  const dimRight = Math.max(width, bottomRight.x) + unit * 1.6;
-  const tick = unit * 0.5;
-  // La guía se corta a la altura del hueco menos el descuento del manual: el corte sale del cálculo.
-  const guideText = (side: string, cut: number | undefined, guideHeight: number) => cut && cut > 0
-    ? `Guía ${side}: corte ${cm(cut)} · hueco ${cm(guideHeight)}`
-    : `Guía ${side}: hueco ${cm(guideHeight)}`;
-  const polygon = [topLeft, topRight, bottomRight, bottomLeft].map((p) => `${p.x},${p.y}`).join(' ');
-  // Cada diagonal se rotula cerca de su extremo de arriba, para que no se pisen en el centro.
-  const along = (a: Point, b: Point, t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-  const d1 = along(topRight, bottomLeft, 0.12);
-  const d2 = along(topLeft, bottomRight, 0.12);
-  const midLeft = along(topLeft, bottomLeft, 0.5);
-  const midRight = along(topRight, bottomRight, 0.5);
-  const showBottom = !square || Boolean(view);
-  const diagonals = !square;
+  const [tl, tr, br, bl] = [corners.topLeft, corners.topRight, corners.bottomRight, corners.bottomLeft].map(layout.at);
+  const polygon = [tl, tr, br, bl].map((p) => `${p.x},${p.y}`).join(' ');
+  const toldo = view && { a: layout.at({ x: view.drawToldo.left, y: 0 }), b: layout.at({ x: view.drawToldo.right, y: view.drawToldo.drop }) };
+  const tick = 4;
 
   return (
     <figure className={`iris-squaring${view ? '' : ' is-template'}`} aria-label={part === 'legend' ? 'Notas del escuadrado' : 'Escuadrado del hueco'}>
-      {part !== 'legend' && <svg viewBox={`${-pad} ${-pad} ${width + pad * 2} ${height + pad * 2}`} role="img"
-        aria-label={view ? `Hueco de ${cm(measures.frontTop)} por ${cm(view.guides.left)} y ${cm(view.guides.right)}; toldo de ${cm(view.toldo.width)} por ${cm(view.toldo.drop)}` : 'Plantilla de las medidas del hueco'}>
-        {view && <rect className="iris-sq-toldo" x={view.drawToldo.left} y={0} width={view.drawToldo.right - view.drawToldo.left} height={view.drawToldo.drop} />}
+      {part !== 'legend' && <svg viewBox={`0 0 ${layout.width} ${layout.height}`} role="img"
+        aria-label={view ? `Hueco de ${cm(view.measures.frontTop)} por ${cm(view.guides.left)} y ${cm(view.guides.right)}; toldo de ${cm(view.toldo.width)} por ${cm(view.toldo.drop)}` : 'Plantilla de las medidas del hueco'}>
+        {toldo && <rect className="iris-sq-toldo" x={toldo.a.x} y={toldo.a.y} width={toldo.b.x - toldo.a.x} height={toldo.b.y - toldo.a.y} />}
         <polygon className="iris-sq-hueco" points={polygon} />
-        {diagonals && <line className="iris-sq-diagonal" x1={topRight.x} y1={topRight.y} x2={bottomLeft.x} y2={bottomLeft.y} />}
-        {diagonals && <line className="iris-sq-diagonal" x1={topLeft.x} y1={topLeft.y} x2={bottomRight.x} y2={bottomRight.y} />}
+        {!square && <line className="iris-sq-diagonal" x1={tr.x} y1={tr.y} x2={bl.x} y2={bl.y} />}
+        {!square && <line className="iris-sq-diagonal" x1={tl.x} y1={tl.y} x2={br.x} y2={br.y} />}
         {view && (
           <g className="iris-sq-cota">
-            <line x1={dimLeft} y1={0} x2={dimLeft} y2={bottomLeft.y} />
-            <line x1={dimLeft - tick} y1={0} x2={dimLeft + tick} y2={0} />
-            <line x1={dimLeft - tick} y1={bottomLeft.y} x2={dimLeft + tick} y2={bottomLeft.y} />
-            <line x1={dimRight} y1={0} x2={dimRight} y2={bottomRight.y} />
-            <line x1={dimRight - tick} y1={0} x2={dimRight + tick} y2={0} />
-            <line x1={dimRight - tick} y1={bottomRight.y} x2={dimRight + tick} y2={bottomRight.y} />
+            {layout.dims.map((dim) => (
+              <g key={dim.x}>
+                <line x1={dim.x} y1={dim.y1} x2={dim.x} y2={dim.y2} />
+                <line x1={dim.x - tick} y1={dim.y1} x2={dim.x + tick} y2={dim.y1} />
+                <line x1={dim.x - tick} y1={dim.y2} x2={dim.x + tick} y2={dim.y2} />
+              </g>
+            ))}
           </g>
         )}
-
-        <g className="iris-sq-texto" fontSize={font}>
-          <text x={topRight.x / 2} y={-unit * 1.6} textAnchor="middle">{named('Frente superior', measures.frontTop)}</text>
-          {showBottom && <text x={(bottomLeft.x + bottomRight.x) / 2} y={height + unit * 2.6} textAnchor="middle">{named('Frente inferior', measures.frontBottom)}</text>}
-          <text className="iris-sq-texto-lado" transform={`translate(${midLeft.x + unit * 1.3} ${midLeft.y}) rotate(-90)`} textAnchor="middle">{named('Salida izquierda', measures.exitLeft)}</text>
-          {!square && <text className="iris-sq-texto-lado" transform={`translate(${midRight.x - unit * 1.3} ${midRight.y}) rotate(90)`} textAnchor="middle">{named('Salida derecha', measures.exitRight)}</text>}
-          {diagonals && <text className="iris-sq-texto-suave" x={d1.x} y={d1.y} textAnchor="end">{named('Diagonal 1', measures.diagonal1)}</text>}
-          {diagonals && <text className="iris-sq-texto-suave" x={d2.x} y={d2.y}>{named('Diagonal 2', measures.diagonal2)}</text>}
-          {view && (
-            <>
-              <text transform={`translate(${dimLeft - unit * 0.9} ${bottomLeft.y / 2}) rotate(-90)`} textAnchor="middle">{guideText('MFI', guideCuts?.left, view.guides.left)}</text>
-              <text transform={`translate(${dimRight + unit * 0.9} ${bottomRight.y / 2}) rotate(90)`} textAnchor="middle">{guideText('MFD', guideCuts?.right, view.guides.right)}</text>
-              <text className="iris-sq-texto-toldo" x={(view.drawToldo.left + view.drawToldo.right) / 2} y={view.drawToldo.drop / 2} textAnchor="middle">Toldo {cm(view.toldo.width)} × {cm(view.toldo.drop)} (frente y caída menores)</text>
-              {view.slack.left > 0 && <text className="iris-sq-texto-desfase" x={bottomLeft.x} y={bottomLeft.y + unit * 1.4} textAnchor="start">{cm(view.slack.left)} cm</text>}
-              {view.slack.right > 0 && <text className="iris-sq-texto-desfase" x={bottomRight.x} y={bottomRight.y + unit * 1.4} textAnchor="end">{cm(view.slack.right)} cm</text>}
-            </>
-          )}
+        <g className="iris-sq-texto">
+          {layout.labels.map((label) => <LabelText key={label.key} label={label} />)}
         </g>
+        {view && <Legend byDiagonals={view.showDiagonalFront} width={layout.width} y={layout.height - 6} exaggeration={view.exaggeration} toldo />}
       </svg>}
       {part !== 'diagram' && <figcaption>
         {view ? (
           <>
-            <p className="iris-squaring-note">En amarillo, el toldo. Línea continua, el hueco medido; discontinuas, las diagonales; a los lados, cada guía del toldo (la normal, no la compensadora): la altura del hueco en ese lado y su corte, que es esa altura menos el descuento del manual.{view.exaggeration > 1 ? ` Desfases exagerados ×${view.exaggeration} para que se vean; las cotas son las reales.` : ''}</p>
             <ul className="iris-squaring-checks">
               {view.checks.map((check) => <li key={check.id} className={`is-${check.level}`}>{check.text}</li>)}
             </ul>

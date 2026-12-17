@@ -1439,7 +1439,7 @@ describe('planteamiento IRIS', () => {
     expect(plan.fabricPages.map(({ diagram }) => diagram)).toContain('IRIS');
   });
 
-  test('el croquis IRIS marca la comprobación de diagonales y no el patrón general', async () => {
+  test('el croquis IRIS usa su dibujo de escuadrado y no el patrón general', async () => {
     const order = {
       orderCode: 'AR26-IRIS-PDF',
       customer: 'CLIENTE IRIS',
@@ -1461,9 +1461,10 @@ describe('planteamiento IRIS', () => {
     }
     const fullText = pageTexts.join(' ');
 
-    // Texto exclusivo de drawIrisDiagram: drawGeneralDiagram (el croquis genérico al
-    // que caía IRIS antes de tener croquis propio) nunca lo escribe.
-    expect(fullText).toContain('COMPROBAR DIAGONALES · CREMALLERA XL');
+    // Textos exclusivos de drawIrisDiagram: drawGeneralDiagram nunca los escribe.
+    expect(fullText).toContain('FRENTE SUPERIOR 300');
+    expect(fullText).toContain('GUÍAS ZIP');
+    expect(fullText).not.toContain('COMPROBAR DIAGONALES');
     expect(fullText).not.toContain('PATRÓN GENERAL');
   });
 

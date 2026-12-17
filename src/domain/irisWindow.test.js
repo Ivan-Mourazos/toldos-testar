@@ -56,6 +56,19 @@ describe('medidas de la ventana del Iris', () => {
     expect(result.diagnostics.map(item => item.message).join(' ')).toMatch(/ventana.*hueco/i);
   });
 
+  test('hasta arriba calcula el alto desde suelo sin altura manual', () => {
+    const awning = { ...base, model: 'CAMBIO IRIS', curtainWindowToTop: true, curtainWindowFloorHeight: 60 };
+    expect(getIrisWindow(awning)).toMatchObject({ toTop: true, floor: 42, drop: 250, height: 208, top: 0, valid: true, errors: [] });
+    expect(getIrisWindow({ ...awning, curtainHasWindow: false }).toTop).toBe(false);
+  });
+
+  test.each([0, 250, 251])('hasta arriba rechaza tubo-ventana de %i cm', (curtainWindowFloorHeight) => {
+    const window = getIrisWindow({ ...base, model: 'CAMBIO IRIS', curtainWindowToTop: true,
+      curtainWindowFloorHeight, curtainWindowReference: 'TUBO DE CARGA' });
+    expect(window.valid).toBe(false);
+    expect(window.errors.map(({ field }) => field)).toEqual(['curtainWindowFloorHeight']);
+  });
+
   test('acepta medidas decimales sin exigir esquinas', () => {
     const patch = { curtainWindowHeight: 100.5, curtainWindowFloorHeight: 60.5 };
     expect(missing(patch)).not.toContain('curtainWindowHeight');
