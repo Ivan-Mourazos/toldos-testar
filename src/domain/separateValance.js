@@ -1,5 +1,5 @@
 import { resolveFabric } from './fabricCatalog.js';
-import { calculateFabricUsage } from './fabricMath.js';
+import { calculateFabricUsageBothWays } from './fabricMath.js';
 
 /**
  * Calcula una bambalina confeccionada con una tela distinta a la del paño.
@@ -19,7 +19,7 @@ export function calculateSeparateValance({
   const width = requested ? Math.max(0, Number(awning.width) || 0) : 0;
   const drop = requested ? round1(height + Math.max(0, Number(extraCm) || 0)) : 0;
   const usage = requested && fabric
-    ? calculateFabricUsage({
+    ? calculateFabricUsageBothWays({
       width,
       drop,
       units: awning.units,
@@ -27,7 +27,7 @@ export function calculateSeparateValance({
       seamAllowanceCm,
       seamBaseCm
     })
-    : { panels: 0, ml: 0 };
+    : { panels: 0, ml: 0, rotated: false };
 
   return {
     requested,
@@ -48,6 +48,7 @@ export function separateValanceCalculation(valance) {
     valanceFabricWidth: valance.width,
     valanceFabricMl: valance.usage.ml,
     valanceFabricPanels: valance.usage.panels,
+    valanceFabricRotated: valance.usage.rotated,
     valanceDrop: valance.drop
   };
 }

@@ -3,7 +3,7 @@ import { tipBushing } from './tipBushing.js';
 import { fabricDropAdjustmentCm } from './fabricDropAdjustment.js';
 import { formatNumber } from './math.js';
 import { resolveFabric } from './fabricCatalog.js';
-import { calculateFabricUsage } from './fabricMath.js';
+import { calculateFabricUsageBothWays } from './fabricMath.js';
 import { resolveLacado, crankSuffix, machineCode, plasticCapSuffix, universProfileSuffix } from './lacados.js';
 import behaviorData from './data/modelBehavior.json' with { type: 'json' };
 import { galiciaEstablishedProjections } from './galiciaConstants.js';
@@ -69,7 +69,7 @@ export function calculateGalicia({ order, awning }) {
     ? Math.max(0, parameters.fabricDropAllowanceCm - 5)
     : parameters.fabricDropAllowanceCm;
   const fabricDrop = round1(awning.projection + mainDropAllowance + (separateValance.requested ? 0 : valance) + fabricDropAdjustmentCm(awning));
-  const fabricUsage = calculateFabricUsage({
+  const fabricUsage = calculateFabricUsageBothWays({
     width: fabricWidth,
     drop: fabricDrop,
     units: awning.units,
@@ -190,6 +190,7 @@ export function calculateGalicia({ order, awning }) {
       fabricDrop,
       fabricMl,
       fabricPanels: fabricUsage.panels,
+      fabricRotated: fabricUsage.rotated,
       mainFabricMl: fabricMl,
       mainFabricPanels: fabricUsage.panels,
       fabricCode: fabric?.code || '',

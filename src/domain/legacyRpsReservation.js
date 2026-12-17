@@ -1,6 +1,9 @@
 import { resolveFabric } from './fabricCatalog.js';
 import { calculateLegacyRpsFabricUsage } from './legacyRpsFabricMath.js';
 
+// Los cuerpos con ventana se confeccionan por piezas.
+const curtainModels = new Set(['CORTINA', 'CAMBIO CORTINA', 'SELENA']);
+
 // Modelos cuya lona pasaba por ESTR.01-04!Q28 en el Excel maestro.
 // HERA y ANTICA completo tienen fuentes y reglas propias y quedan fuera.
 const legacyRpsModels = new Set([
@@ -33,6 +36,7 @@ export function applyLegacyRpsFabricReservation({ awning, result }) {
     width: calculation.fabricWidth,
     drop: calculation.fabricUsageDrop ?? calculation.fabricDrop,
     units: awning.units,
+    allowRotation: !(curtainModels.has(model) && awning.curtainHasWindow),
     rollWidth: calculation.fabricRollWidth || resolveFabric(calculation.fabricCode)?.width || 120
   });
   const valanceFabric = calculation.valanceFabricCode

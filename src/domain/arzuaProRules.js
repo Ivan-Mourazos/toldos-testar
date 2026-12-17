@@ -3,7 +3,7 @@ import { tipBushing } from './tipBushing.js';
 import { fabricDropAdjustmentCm } from './fabricDropAdjustment.js';
 import { formatNumber } from './math.js';
 import { resolveFabric } from './fabricCatalog.js';
-import { calculateFabricUsage } from './fabricMath.js';
+import { calculateFabricUsageBothWays } from './fabricMath.js';
 import { resolveLacado, crankSuffix, machineCode, plasticCapSuffix, universProfileSuffix } from './lacados.js';
 import behaviorData from './data/modelBehavior.json' with { type: 'json' };
 import { arzuaProEstablishedProjections } from './arzuaProConstants.js';
@@ -92,7 +92,7 @@ export function calculateArzuaPro({ order, awning }) {
     ? Math.max(0, parameters.fabricDropAllowanceCm - valanceExtraCm)
     : parameters.fabricDropAllowanceCm;
   const fabricDrop = round1(awning.projection + mainDropAllowance + (valanceFabricSelection ? 0 : valance) + fabricDropAdjustmentCm(awning));
-  const fabricUsage = calculateFabricUsage({
+  const fabricUsage = calculateFabricUsageBothWays({
     width: fabricWidth,
     drop: fabricDrop,
     units: awning.units,
@@ -101,7 +101,7 @@ export function calculateArzuaPro({ order, awning }) {
     seamBaseCm: parameters.seamBaseCm
   });
   const fabricMl = fabricUsage.ml;
-  const valanceUsage = valanceFabric && valance > 0 ? calculateFabricUsage({
+  const valanceUsage = valanceFabric && valance > 0 ? calculateFabricUsageBothWays({
     width: Number(awning.width),
     drop: valance + valanceExtraCm,
     units: awning.units,
@@ -229,6 +229,7 @@ export function calculateArzuaPro({ order, awning }) {
       fabricDrop,
       fabricMl,
       fabricPanels: fabricUsage.panels,
+      fabricRotated: fabricUsage.rotated,
       mainFabricMl: fabricMl,
       mainFabricPanels: fabricUsage.panels,
       fabricCode: fabric?.code || '',
@@ -239,6 +240,7 @@ export function calculateArzuaPro({ order, awning }) {
       valanceFabricWidth: valanceUsage ? Number(awning.width) : 0,
       valanceFabricMl: valanceUsage?.ml || 0,
       valanceFabricPanels: valanceUsage?.panels || 0,
+      valanceFabricRotated: valanceUsage?.rotated ?? false,
       valanceDrop: valanceUsage ? valance + valanceExtraCm : 0,
       structureLength: length,
       rollTubeLength,

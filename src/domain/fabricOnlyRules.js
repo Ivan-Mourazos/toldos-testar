@@ -2,7 +2,7 @@ import { noteOverride } from './ruleOverrides.js';
 import { curtainBottomAllowanceCm, curtainConfigurationError, curtainFabricAdjustmentCm } from './curtainConfiguration.js';
 import { formatNumber } from './math.js';
 import { resolveFabric } from './fabricCatalog.js';
-import { calculateFabricUsage } from './fabricMath.js';
+import { calculateFabricUsage, calculateFabricUsageBothWays } from './fabricMath.js';
 import { normalizeCambioCortinaParameters } from './cambioCortinaParameters.js';
 import { cambioTelaExtraError, normalizeFabricJobParameters, resolveCambioTelaExtraCm, resolveFabricJobAllowance } from './fabricJobParameters.js';
 import { normalizeAnticaVariant, resolveAnticaRoundEntry } from './anticaRules.js';
@@ -56,7 +56,10 @@ export function calculateFabricOnly({ order, awning }) {
     model, awning, bodyAllowance, valanceHeight, valanceExtra, separateValance, curtainParameters, curtainDeduction
   });
   const fabricDrop = round1(bodyDrop);
-  const mainUsage = calculateFabricUsage({
+  // El marco de la ventana conserva el consumo de la confección por piezas.
+  const calculateUsage = model === 'CAMBIO CORTINA' && awning.curtainHasWindow
+    ? calculateFabricUsage : calculateFabricUsageBothWays;
+  const mainUsage = calculateUsage({
     width: fabricWidth,
     drop: fabricDrop,
     units: awning.units,
@@ -65,7 +68,7 @@ export function calculateFabricOnly({ order, awning }) {
     seamBaseCm: model === 'CAMBIO CORTINA' ? curtainParameters.seamBaseCm : parameters.seamBaseCm
   });
   const valanceDrop = separateValance ? round1(valanceHeight + valanceExtra) : 0;
-  const valanceUsage = separateValance ? calculateFabricUsage({
+  const valanceUsage = separateValance ? calculateFabricUsageBothWays({
     // La hoja BAMBALINA del libro antiguo usa siempre el frente bruto.
     width: Math.max(0, Number(awning.width) || 0),
     drop: valanceDrop,
@@ -73,7 +76,7 @@ export function calculateFabricOnly({ order, awning }) {
     rollWidth: valanceFabric?.width || 120,
     seamAllowanceCm: parameters.seamAllowanceCm,
     seamBaseCm: parameters.seamBaseCm
-  }) : { panels: 0, ml: 0 };
+  }) : { panels: 0, ml: 0, rotated: false };
 
   const missingWindowDimensions = model === 'CAMBIO CORTINA' && awning.curtainHasWindow
     ? ['curtainWindowCorner', 'curtainWindowFloorHeight', 'curtainWindowHeight'].filter((field) => !Number(awning[field]))
@@ -98,12 +101,14 @@ export function calculateFabricOnly({ order, awning }) {
     width: awning.width, projection: awning.projection,
     fabricWidth, fabricDrop, fabricMl: mainUsage.ml,
     fabricPanels: mainUsage.panels,
+    fabricRotated: mainUsage.rotated ?? false,
     totalFabricMl: totalMl,
     fabricCode: fabric?.code || '', fabricDescription: fabric?.description || '', fabricRollWidth: fabric?.width || 120,
     mainFabricMl: mainUsage.ml, mainFabricPanels: mainUsage.panels,
     valanceFabricCode: valanceFabric?.code || '', valanceFabricDescription: valanceFabric?.description || '',
     valanceFabricWidth: separateValance ? Math.max(0, Number(awning.width) || 0) : 0,
     valanceFabricMl: valanceUsage.ml, valanceFabricPanels: valanceUsage.panels, valanceDrop,
+    valanceFabricRotated: valanceUsage.rotated,
     structureLength: 0, stockLength: 0,
     curtainFabricDeductionCm: model === 'CAMBIO CORTINA' ? curtainDeduction : undefined,
     fabricJobWidthAdjustmentCm: widthAdjustment,

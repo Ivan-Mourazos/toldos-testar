@@ -4,7 +4,7 @@ import { tipBushing } from './tipBushing.js';
 import { formatNumber } from './math.js';
 import { findNegativeCuts, negativeCutMessage } from './cutGuards.js';
 import { resolveFabric } from './fabricCatalog.js';
-import { calculateFabricUsage } from './fabricMath.js';
+import { calculateFabricUsage, calculateFabricUsageBothWays } from './fabricMath.js';
 import { crankSuffix, machineCode, plasticCapSuffix, resolveLacado, universProfileSuffix } from './lacados.js';
 import { resolveMotorRemote } from './motorAccessories.js';
 import { universProfileStockLengths } from './universProfileLengths.js';
@@ -126,7 +126,10 @@ export function calculateElectra({ order, awning }) {
   const boxProfileReference = hasCofre
     ? verticalReference('PERPRLON', lacado.suffix, boxProfileLength, parameters.profileStockLengths)
     : null;
-  const fabricUsage = calculateFabricUsage({
+  // La ventana conserva el consumo de la confección por piezas.
+  const calculateUsage = awning.curtainHasWindow
+    ? calculateFabricUsage : calculateFabricUsageBothWays;
+  const fabricUsage = calculateUsage({
     width: fabricWidth,
     drop: fabricDrop,
     units: awning.units,
@@ -212,6 +215,7 @@ export function calculateElectra({ order, awning }) {
       width: awning.width, projection: awning.projection,
       fabricWidth, fabricDrop, fabricUsageDrop: fabricDrop,
       fabricMl: fabricUsage.ml, fabricPanels: fabricUsage.panels,
+      fabricRotated: fabricUsage.rotated ?? false,
       mainFabricMl: fabricUsage.ml, mainFabricPanels: fabricUsage.panels,
       fabricCode: fabric?.code || '', fabricDescription: fabric?.description || '',
       fabricRollWidth: fabric?.width || 120,

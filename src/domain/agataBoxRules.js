@@ -5,7 +5,7 @@ import { tipBushing } from './tipBushing.js';
 import { P801_TUBE_LENGTHS, PRVMODUL_LENGTHS, barsForCut, profileLengthsOrWhite } from './barLengths.js';
 import { formatNumber } from './math.js';
 import { resolveFabric } from './fabricCatalog.js';
-import { calculateFabricUsage } from './fabricMath.js';
+import { calculateFabricUsageBothWays } from './fabricMath.js';
 import { crankSuffix, machineCode, resolveLacado } from './lacados.js';
 import behaviorData from './data/modelBehavior.json' with { type: 'json' };
 import { resolveMotorRemote } from './motorAccessories.js';
@@ -94,7 +94,7 @@ export function calculateAgataBox({ order, awning }) {
   const minimumTorque = agataMinimumTorque({ submodel, armCount, projection: awning.projection, width: awning.width });
   const automaticMotorPower = agataMotorForTorque(minimumTorque, motorControl);
   const motorPower = resolveMotorPower(awning.motorPower, automaticMotorPower);
-  const fabricUsage = calculateFabricUsage({
+  const fabricUsage = calculateFabricUsageBothWays({
     width: fabricWidth,
     drop: fabricDropRaw,
     units: awning.units,
@@ -154,6 +154,7 @@ export function calculateAgataBox({ order, awning }) {
       model: 'AGATA BOX', valid, minimumLine,
       width: awning.width, projection: awning.projection,
       fabricWidth, fabricDrop, fabricUsageDrop: fabricDropRaw, fabricMl: fabricUsage.ml, fabricPanels: fabricUsage.panels,
+      fabricRotated: fabricUsage.rotated,
       mainFabricMl: fabricUsage.ml, mainFabricPanels: fabricUsage.panels,
       fabricCode: fabric?.code || '', fabricDescription: fabric?.description || '', fabricRollWidth: fabric?.width || 120,
       ...separateValanceCalculation(separateValance),

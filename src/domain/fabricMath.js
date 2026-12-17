@@ -45,6 +45,10 @@ export function calculateFabricUsage({ width, drop, units, rollWidth, seamAllowa
 // de largo es el frente de la tela (Iván). Las unidades que caben a lo ancho van juntas.
 export function calculateFabricUsageBothWays({ width, drop, units, rollWidth, seamAllowanceCm, seamBaseCm }) {
   const straight = calculateFabricUsage({ width, drop, units, rollWidth, seamAllowanceCm, seamBaseCm });
+  return chooseFabricOrientation(straight, { width, drop, units, rollWidth });
+}
+
+export function chooseFabricOrientation(straight, { width, drop, units, rollWidth }) {
   const safeDrop = Math.max(0, Number(drop) || 0);
   const safeRollWidth = Math.max(1, Number(rollWidth) || 120);
   const safeWidth = Math.max(0, Number(width) || 0);

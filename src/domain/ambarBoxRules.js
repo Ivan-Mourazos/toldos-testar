@@ -4,7 +4,7 @@ import { fabricDropAdjustmentCm } from './fabricDropAdjustment.js';
 import { tipBushing } from './tipBushing.js';
 import { formatNumber } from './math.js';
 import { resolveFabric } from './fabricCatalog.js';
-import { calculateFabricUsage } from './fabricMath.js';
+import { calculateFabricUsageBothWays } from './fabricMath.js';
 import { crankSuffix, machineCode, resolveLacado } from './lacados.js';
 import behaviorData from './data/modelBehavior.json' with { type: 'json' };
 import { resolveMotorRemote } from './motorAccessories.js';
@@ -79,7 +79,7 @@ export function calculateAmbarBox({ order, awning }) {
     : null;
   // Tubo P701: el más corto que llegue (Q-A06); antes, siempre el de 600.
   const rollStockLength = shortestBar(P701_TUBE_LENGTHS, rollTubeLength);
-  const fabricUsage = calculateFabricUsage({
+  const fabricUsage = calculateFabricUsageBothWays({
     width: fabricWidth,
     drop: fabricDropRaw,
     units: awning.units,
@@ -141,6 +141,7 @@ export function calculateAmbarBox({ order, awning }) {
       model: 'AMBAR BOX', valid, minimumLine: 0,
       width: awning.width, projection: awning.projection,
       fabricWidth, fabricDrop, fabricUsageDrop: fabricDropRaw, fabricMl: fabricUsage.ml, fabricPanels: fabricUsage.panels,
+      fabricRotated: fabricUsage.rotated,
       mainFabricMl: fabricUsage.ml, mainFabricPanels: fabricUsage.panels,
       fabricCode: fabric?.code || '', fabricDescription: fabric?.description || '',
       fabricRollWidth: fabric?.width || 120,

@@ -4,7 +4,7 @@ import { fabricDropAdjustmentCm } from './fabricDropAdjustment.js';
 import { tipBushing } from './tipBushing.js';
 import { formatNumber } from './math.js';
 import { resolveFabric } from './fabricCatalog.js';
-import { calculateFabricUsage } from './fabricMath.js';
+import { calculateFabricUsageBothWays } from './fabricMath.js';
 import { crankSuffix, machineCode, plasticCapSuffix, resolveLacado, universProfileSuffix } from './lacados.js';
 import { evo80StockLengths, onyxArmExists } from './arzuaAvailability.js';
 import { galiciaSingleArmExists } from './galiciaSupportPieces.js';
@@ -96,7 +96,7 @@ export function calculateMonoblock350({ order, awning }) {
     ? awning.motorPower
     : baseRule?.motorPower || '';
   const curronCount = resolveMonoblockCurronCount(awning.width, parameters);
-  const fabricUsage = calculateFabricUsage({
+  const fabricUsage = calculateFabricUsageBothWays({
     width: fabricWidth,
     drop: rawFabricDrop,
     units: awning.units,
@@ -104,7 +104,7 @@ export function calculateMonoblock350({ order, awning }) {
     seamAllowanceCm: parameters.seamAllowanceCm,
     seamBaseCm: parameters.seamBaseCm
   });
-  const valanceUsage = valanceFabric && valance > 0 ? calculateFabricUsage({
+  const valanceUsage = valanceFabric && valance > 0 ? calculateFabricUsageBothWays({
     width: Number(awning.width),
     drop: valance + parameters.valanceExtraCm,
     units: awning.units,
@@ -152,6 +152,7 @@ export function calculateMonoblock350({ order, awning }) {
       model: 'MONOBLOCK 350', valid, minimumLine, maximumLine,
       width: awning.width, projection: awning.projection,
       fabricWidth, fabricDrop, fabricUsageDrop: rawFabricDrop, fabricMl: fabricUsage.ml, fabricPanels: fabricUsage.panels,
+      fabricRotated: fabricUsage.rotated,
       mainFabricMl: fabricUsage.ml, mainFabricPanels: fabricUsage.panels,
       fabricCode: fabric?.code || '', fabricDescription: fabric?.description || '',
       fabricRollWidth: fabric?.width || 120,
@@ -160,6 +161,7 @@ export function calculateMonoblock350({ order, awning }) {
       valanceFabricWidth: valanceUsage ? Number(awning.width) : 0,
       valanceFabricMl: valanceUsage?.ml || 0,
       valanceFabricPanels: valanceUsage?.panels || 0,
+      valanceFabricRotated: valanceUsage?.rotated ?? false,
       valanceDrop: valanceUsage ? valance + parameters.valanceExtraCm : 0,
       structureLength: loadBarLength, rollTubeLength, squareBarLength, stockLength, tubeLoad,
       rollTubeBars: rollBars, loadBarBars: loadBars, squareBarBars: squareBars,

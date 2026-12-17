@@ -11,8 +11,10 @@ describe('reserva RPS separada del planteamiento visible', () => {
     // Dos piezas de 113 caben juntas en el rollo de 250, así que comparten pasada.
     // Contrastado contra los 947 libros de 2026: el anidado de la reserva corrige
     // AR2602302-2 y no mueve ninguno de los 432 trabajos de Cambio de tela.
-    { width: 113, units: 2, main: FABRIC_250, valance: FABRIC_120, mainReserved: 1.4, valanceReserved: 1.2 },
-    { width: 243, units: 2, main: FABRIC_250, valance: FABRIC_120, mainReserved: 5.6, valanceReserved: 1.8 }
+    // La bamba girada junta dos unidades en una pasada de 1,13 m sin margen.
+    { width: 113, units: 2, main: FABRIC_250, valance: FABRIC_120, mainReserved: 1.4, valanceReserved: 1.13 },
+    // El margen de 7 cm pide dos paños en directo; al girar se mide solo el frente.
+    { width: 243, units: 2, main: FABRIC_250, valance: FABRIC_120, mainReserved: 4.86, valanceReserved: 1.8 }
   ])('usa por separado los rollos del cuerpo y la bamba: $width cm, $units unidad(es)', ({
     width, units, main, valance, mainReserved, valanceReserved
   }) => {

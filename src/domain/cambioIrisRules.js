@@ -1,6 +1,6 @@
 import { formatNumber } from './math.js';
 import { resolveFabric } from './fabricCatalog.js';
-import { calculateFabricUsage } from './fabricMath.js';
+import { calculateFabricUsage, calculateFabricUsageBothWays } from './fabricMath.js';
 import { getIrisWindow } from './irisWindow.js';
 import { resolveIrisGlassSize } from './irisParameters.js';
 import { cambioTelaExtraError, normalizeFabricJobParameters, resolveCambioTelaExtraCm } from './fabricJobParameters.js';
@@ -49,7 +49,10 @@ export function calculateCambioIris({ order, awning }) {
   const glassSize = hasGlass || glassCurtain ? resolveIrisGlassSize(fabricWidth) : 0;
   const glassPieces = glassCurtain ? Math.max(1, Math.ceil(fabricDrop / glassRollWidth))
     : hasGlass ? Math.max(1, Math.ceil(window.height / glassRollWidth)) : 0;
-  const usage = glassCurtain || !fabric ? { panels: 0, ml: 0 } : calculateFabricUsage({
+  // Con ventana hay dos franjas de lona. La suma de sus caídas no es una pieza.
+  const calculateUsage = hasGlass
+    ? calculateFabricUsage : calculateFabricUsageBothWays;
+  const usage = glassCurtain || !fabric ? { panels: 0, ml: 0 } : calculateUsage({
     width: fabricWidth,
     drop: hasGlass ? Math.max(0, fabricDrop - window.height) : fabricDrop,
     units,
@@ -102,6 +105,7 @@ export function calculateCambioIris({ order, awning }) {
     width: awning.width, projection: awning.projection,
     fabricWidth, fabricDrop,
     fabricMl: usage.ml, fabricPanels: usage.panels,
+    fabricRotated: usage.rotated ?? false,
     mainFabricMl: usage.ml, mainFabricPanels: usage.panels, totalFabricMl: usage.ml,
     fabricCode: fabric?.code || '',
     fabricDescription: glassCurtain ? 'CRISTAL ESTABILIZADO' : fabric?.description || '',

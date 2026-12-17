@@ -3,7 +3,7 @@ import { fabricDropAdjustmentCm } from './fabricDropAdjustment.js';
 import { resolveAnticaCrank, anticaPointCode } from './anticaComponents.js';
 import { formatNumber } from './math.js';
 import { resolveFabric } from './fabricCatalog.js';
-import { calculateFabricUsage, calculateFabricUsageBothWays } from './fabricMath.js';
+import { calculateFabricUsageBothWays } from './fabricMath.js';
 import { machineCode, resolveLacado } from './lacados.js';
 import behaviorData from './data/modelBehavior.json' with { type: 'json' };
 import { resolveMotorRemote } from './motorAccessories.js';
@@ -94,14 +94,14 @@ export function calculateAntica({ order, awning }) {
   });
   const valanceDrop = !separateValance ? 0
     : legacy ? round1(valanceHeight + ANTICA_RULES.valanceExtraCm) : round1(anticaSeparateValanceDrop(awning));
-  const valanceUsage = separateValance ? calculateFabricUsage({
+  const valanceUsage = separateValance ? calculateFabricUsageBothWays({
     width: Number(awning.width),
     drop: valanceDrop,
     units,
     rollWidth: valanceFabric?.width || 120,
     seamAllowanceCm: ANTICA_RULES.seamAllowanceCm,
     seamBaseCm: ANTICA_RULES.seamBaseCm
-  }) : { panels: 0, ml: 0 };
+  }) : { panels: 0, ml: 0, rotated: false };
   const missingFields = [];
 
   if (legacy) {
@@ -169,6 +169,7 @@ export function calculateAntica({ order, awning }) {
       valanceFabricCode: valanceFabric?.code || '', valanceFabricDescription: valanceFabric?.description || '',
       valanceFabricWidth: separateValance ? Number(awning.width) : 0,
       valanceFabricMl: valanceUsage.ml, valanceFabricPanels: valanceUsage.panels, valanceDrop,
+      valanceFabricRotated: valanceUsage.rotated,
       structureLength: loadBarLength, rollTubeLength, stockLength, rollSystem,
       armCount, motorPower: device === 'MOTOR' ? motorPower : '', supportHeight
     }

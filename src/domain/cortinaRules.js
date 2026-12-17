@@ -8,7 +8,7 @@ import { tipBushing } from './tipBushing.js';
 import { formatNumber } from './math.js';
 import { findNegativeCuts, negativeCutMessage } from './cutGuards.js';
 import { resolveFabric } from './fabricCatalog.js';
-import { calculateFabricUsage } from './fabricMath.js';
+import { calculateFabricUsage, calculateFabricUsageBothWays } from './fabricMath.js';
 import { crankSuffix, machineCode, plasticCapSuffix, resolveLacado, universProfileSuffix } from './lacados.js';
 import behaviorData from './data/modelBehavior.json' with { type: 'json' };
 import { normalizeCortinaParameters } from './cortinaParameters.js';
@@ -91,7 +91,10 @@ export function calculateCortina({ order, awning }) {
     : Math.max(0, parameters.fabricDropAllowanceCm - 5);
   const fabricDrop = round1(awning.projection + mainDropAllowance + (separateValance.requested ? 0 : valance)
     + (selena ? fabricDropAdjustmentCm(awning) : curtainBottomAllowanceCm(awning)) - deduction);
-  const fabricUsage = calculateFabricUsage({
+  // El marco de la ventana se confecciona por piezas.
+  const calculateUsage = awning.curtainHasWindow
+    ? calculateFabricUsage : calculateFabricUsageBothWays;
+  const fabricUsage = calculateUsage({
     width: fabricWidth,
     drop: fabricDrop,
     units: awning.units,
@@ -161,6 +164,7 @@ export function calculateCortina({ order, awning }) {
       model: 'CORTINA', valid, minimumLine: 0,
       width: awning.width, projection: awning.projection,
       fabricWidth, fabricDrop, fabricMl: fabricUsage.ml, fabricPanels: fabricUsage.panels,
+      fabricRotated: fabricUsage.rotated ?? false,
       mainFabricMl: fabricUsage.ml, mainFabricPanels: fabricUsage.panels,
       fabricCode: fabric?.code || '', fabricDescription: fabric?.description || '',
       fabricRollWidth: fabric?.width || 120,

@@ -43,3 +43,15 @@ describe('anidado en la reserva heredada', () => {
     expect(usage.ml).toBe(1);
   });
 });
+
+describe('reserva con tela girada', () => {
+  test('reúne dos caídas al ancho del rollo y mide el frente sin margen', () => {
+    expect(calculateLegacyRpsFabricUsage({ width: 330, drop: 150, units: 4, rollWidth: 300 }))
+      .toMatchObject({ panels: 1, ml: 6.6 });
+  });
+
+  test('conserva los paños si la caída supera el rollo', () => {
+    expect(calculateLegacyRpsFabricUsage({ width: 330, drop: 150, units: 4, rollWidth: 120 }))
+      .toMatchObject({ panels: 3, ml: 18 });
+  });
+});

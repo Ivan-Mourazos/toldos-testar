@@ -3,7 +3,7 @@ import { fabricDropAdjustmentCm } from './fabricDropAdjustment.js';
 import { tipBushing } from './tipBushing.js';
 import { formatNumber } from './math.js';
 import { resolveFabric } from './fabricCatalog.js';
-import { calculateFabricUsage } from './fabricMath.js';
+import { calculateFabricUsageBothWays } from './fabricMath.js';
 import { crankSuffix, machineCode, resolveLacado } from './lacados.js';
 import behaviorData from './data/modelBehavior.json' with { type: 'json' };
 import { resolveMotorRemote } from './motorAccessories.js';
@@ -63,7 +63,7 @@ export function calculateMaxiscreem({ order, awning }) {
   const loadStockLength = pickVerticalProfileLength('PECARMAX', lacado.suffix, parameters.profileStockLengths, loadBarLength);
   const boxStockLength = variantGroup === 'COFRE' ? pickVerticalProfileLength('PERPRLON', lacado.suffix, parameters.profileStockLengths, boxProfileLength) : null;
   const profileStockLength = variantGroup === 'COFRE' ? (loadStockLength && boxStockLength ? Math.max(loadStockLength, boxStockLength) : null) : loadStockLength;
-  const fabricUsage = calculateFabricUsage({
+  const fabricUsage = calculateFabricUsageBothWays({
     width: fabricWidth,
     drop: rawFabricDrop,
     units: awning.units,
@@ -71,7 +71,7 @@ export function calculateMaxiscreem({ order, awning }) {
     seamAllowanceCm: parameters.seamAllowanceCm,
     seamBaseCm: parameters.seamBaseCm
   });
-  const valanceUsage = valanceFabric && valance > 0 ? calculateFabricUsage({
+  const valanceUsage = valanceFabric && valance > 0 ? calculateFabricUsageBothWays({
     width: Number(awning.width),
     drop: valance + parameters.valanceExtraCm,
     units: awning.units,
@@ -117,6 +117,7 @@ export function calculateMaxiscreem({ order, awning }) {
       model: 'MAXISCREEM', valid, minimumLine: 0,
       width: awning.width, projection: awning.projection,
       fabricWidth, fabricDrop, fabricUsageDrop: rawFabricDrop, fabricMl: fabricUsage.ml, fabricPanels: fabricUsage.panels,
+      fabricRotated: fabricUsage.rotated,
       mainFabricMl: fabricUsage.ml, mainFabricPanels: fabricUsage.panels,
       fabricCode: fabric?.code || '', fabricDescription: fabric?.description || '',
       fabricRollWidth: fabric?.width || 120,
@@ -125,6 +126,7 @@ export function calculateMaxiscreem({ order, awning }) {
       valanceFabricWidth: valanceUsage ? Number(awning.width) : 0,
       valanceFabricMl: valanceUsage?.ml || 0,
       valanceFabricPanels: valanceUsage?.panels || 0,
+      valanceFabricRotated: valanceUsage?.rotated ?? false,
       valanceDrop: valanceUsage ? valance + parameters.valanceExtraCm : 0,
       structureLength: loadBarLength, rollTubeLength, stockLength: profileStockLength,
       submodel: variant, guideType: guide, guideLength, boxProfileLength,

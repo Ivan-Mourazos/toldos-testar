@@ -70,7 +70,7 @@ describe('tela girada', () => {
     expect(usage).toEqual({ ...calculateFabricUsage({ ...base, width: 288, drop: 276, units: 1, rollWidth: 200 }), rotated: false });
   });
 
-  test('si girada gasta igual o más, va derecha', () => {
+  test('si girada gasta igual, va derecha', () => {
     const usage = calculateFabricUsageBothWays({ ...base, width: 100, drop: 100, units: 1, rollWidth: 120 });
     // Derecha 1 ML; girada también 1: empate, va derecha.
     expect(usage).toEqual({ panels: 1, ml: 1, rotated: false });

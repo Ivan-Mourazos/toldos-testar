@@ -160,55 +160,48 @@ describe('contrato de regresión · bambalina en otra tela', () => {
     // corta aparte a alto + 5 cm. Punto Recto y STORBOX 400 son casos especiales.
     const expectedDrop = round1(separatedDrop(awning));
     const expectedValanceDrop = round1(Number(awning.valanceHeight) + 5);
-    const straightMainPanels = legacyPanelCount(calculation.fabricWidth, mainRoll, mainSeams);
-    const straightMainMl = legacyMl(mainMlDrop(awning), straightMainPanels, units);
-    // Antica (Ángel, 17/12/2026): si la caída entra a lo ancho del rollo y gasta menos,
-    // el cuerpo va girado. La bamba aparte sigue igual.
-    const rotatedMainMl = model === 'ANTICA'
-      ? rotatedMl(mainMlDrop(awning), calculation.fabricWidth, mainRoll, units)
-      : null;
-    const mainRotated = rotatedMainMl !== null && rotatedMainMl < straightMainMl;
-    expect(Boolean(calculation.fabricRotated)).toBe(mainRotated);
-    const expectedMainPanels = mainRotated ? 1 : straightMainPanels;
-    // La hoja BAMBALINA toma el FRENTE TOLDO, no el ancho descontado del paño
-    // principal. Esta diferencia importa justo en los cambios de número de paños.
-    const expectedValancePanels = legacyPanelCount(awning.width, valanceRoll, valanceSeams);
-    const expectedMainMl = mainRotated ? rotatedMainMl : straightMainMl;
-    const expectedValanceMl = legacyMl(expectedValanceDrop, expectedValancePanels, units);
+    // Se gira el cuerpo o la bamba si cabe y ahorra ML, midiendo solo el frente cuando se gira.
+    const expectedMain = bestUsage(mainMlDrop(awning), calculation.fabricWidth, mainRoll, units,
+      legacyPanelCount(calculation.fabricWidth, mainRoll, mainSeams));
+    // La bamba usa el frente bruto del toldo, incluso cuando el cuerpo lleva descuentos.
+    const expectedValance = bestUsage(expectedValanceDrop, awning.width, valanceRoll, units,
+      legacyPanelCount(awning.width, valanceRoll, valanceSeams));
     const usesMasterRps = model !== 'ANTICA';
-    const expectedReservedMainPanels = usesMasterRps
-      ? legacyRpsPanelCount(calculation.fabricWidth, mainRoll)
-      : expectedMainPanels;
-    const expectedReservedValancePanels = usesMasterRps
-      ? legacyRpsPanelCount(awning.width, valanceRoll)
-      : expectedValancePanels;
-    const expectedReservedMainMl = mainRotated ? rotatedMainMl : legacyMl(mainMlDrop(awning), expectedReservedMainPanels, units);
-    const expectedReservedValanceMl = legacyMl(expectedValanceDrop, expectedReservedValancePanels, units);
+    const expectedReservedMain = usesMasterRps
+      ? bestUsage(mainMlDrop(awning), calculation.fabricWidth, mainRoll, units,
+        legacyRpsPanelCount(calculation.fabricWidth, mainRoll))
+      : expectedMain;
+    const expectedReservedValance = usesMasterRps
+      ? bestUsage(expectedValanceDrop, awning.width, valanceRoll, units,
+        legacyRpsPanelCount(awning.width, valanceRoll))
+      : expectedValance;
 
     expect(calculation).toMatchObject({
       fabricCode: mainCode,
       fabricRollWidth: mainRoll,
       fabricDrop: expectedDrop,
-      mainFabricPanels: expectedMainPanels,
-      mainFabricMl: expectedMainMl,
+      fabricRotated: expectedMain.rotated,
+      mainFabricPanels: expectedMain.panels,
+      mainFabricMl: expectedMain.ml,
       valanceFabricCode: valanceCode,
       valanceFabricWidth: Number(awning.width),
       valanceDrop: expectedValanceDrop,
-      valanceFabricPanels: expectedValancePanels,
-      valanceFabricMl: expectedValanceMl
+      valanceFabricRotated: expectedValance.rotated,
+      valanceFabricPanels: expectedValance.panels,
+      valanceFabricMl: expectedValance.ml
     });
 
     if (usesMasterRps) {
       expect(calculation).toMatchObject({
-        reservedFabricPanels: expectedReservedMainPanels,
-        reservedFabricMl: expectedReservedMainMl,
-        reservedValanceFabricPanels: expectedReservedValancePanels,
-        reservedValanceFabricMl: expectedReservedValanceMl
+        reservedFabricPanels: expectedReservedMain.panels,
+        reservedFabricMl: expectedReservedMain.ml,
+        reservedValanceFabricPanels: expectedReservedValance.panels,
+        reservedValanceFabricMl: expectedReservedValance.ml
       });
     }
 
-    expect(materialQuantity(ofBlock.materials, mainCode)).toBe(expectedReservedMainMl);
-    expect(materialQuantity(ofBlock.materials, valanceCode)).toBe(expectedReservedValanceMl);
+    expect(materialQuantity(ofBlock.materials, mainCode)).toBe(expectedReservedMain.ml);
+    expect(materialQuantity(ofBlock.materials, valanceCode)).toBe(expectedReservedValance.ml);
   });
 });
 
@@ -236,12 +229,20 @@ function legacyRpsPanelCount(width, rollWidth) {
   return roundUp((preparedWidth + seamCount * 2.2) / rollWidth);
 }
 
-// Tela girada: la caída a lo ancho del rollo (las unidades que caben, juntas); se gasta de
-// largo el frente de la tela.
+// Tela girada: la caída a lo ancho del rollo (las unidades que caben, juntas) y el frente
+// de la tela a lo largo, sin margen.
 function rotatedMl(drop, width, rollWidth, units) {
   if (Number(drop) > rollWidth) return null;
   const rows = roundUp(units / Math.max(1, Math.floor(rollWidth / Number(drop))));
   return Math.round((rows * Number(width) / 100) * 1_000_000) / 1_000_000;
+}
+
+function bestUsage(drop, width, rollWidth, units, panels) {
+  const straight = legacyMl(drop, panels, units);
+  const turned = rotatedMl(drop, width, rollWidth, units);
+  return turned !== null && turned < straight
+    ? { panels: 1, ml: turned, rotated: true }
+    : { panels, ml: straight, rotated: false };
 }
 
 function legacyMl(drop, panels, units) {

@@ -5,7 +5,7 @@ import { tipBushing } from './tipBushing.js';
 import { formatNumber } from './math.js';
 import { findNegativeCuts, negativeCutMessage } from './cutGuards.js';
 import { resolveFabric } from './fabricCatalog.js';
-import { calculateFabricUsage } from './fabricMath.js';
+import { calculateFabricUsageBothWays } from './fabricMath.js';
 import { crankSuffix, machineCode, plasticCapSuffix, resolveLacado, universProfileSuffix } from './lacados.js';
 import { universProfileStockLengths } from './universProfileLengths.js';
 import { puntoRectoArmCode } from './puntoRectoArms.js';
@@ -84,7 +84,7 @@ export function calculatePuntoRecto({ order, awning }) {
   const profileStockLength = profileLengths.find((length) => length >= loadBarLength) || null;
   const armCode = puntoRectoArmCode(lacado.suffix, awning.projection);
   const motorPower = resolvePuntoRectoMotorPower(armCount, parameters);
-  const fabricUsage = calculateFabricUsage({
+  const fabricUsage = calculateFabricUsageBothWays({
     width: fabricWidth,
     drop: rawFabricDrop,
     units: awning.units,
@@ -164,6 +164,7 @@ export function calculatePuntoRecto({ order, awning }) {
       model: 'PUNTO RECTO', valid, minimumLine: 0,
       width: awning.width, projection: awning.projection,
       fabricWidth, fabricDrop, fabricUsageDrop: rawFabricDrop, fabricMl: fabricUsage.ml, fabricPanels: fabricUsage.panels,
+      fabricRotated: fabricUsage.rotated,
       mainFabricMl: fabricUsage.ml, mainFabricPanels: fabricUsage.panels,
       fabricCode: fabric?.code || '', fabricDescription: fabric?.description || '',
       fabricRollWidth: fabric?.width || 120,

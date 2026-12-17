@@ -1,5 +1,5 @@
 import { roundQuantity } from './math.js';
-import { countFabricRows } from './fabricMath.js';
+import { chooseFabricOrientation, countFabricRows } from './fabricMath.js';
 
 /**
  * Fórmula fija que usa ESTR.01-04!Q28 para enviar lona a RPS.
@@ -27,16 +27,20 @@ export function calculateLegacyRpsFabricUsage({
   units,
   rollWidth,
   seamAllowanceCm,
-  seamBaseCm
+  seamBaseCm,
+  allowRotation = true
 }) {
   const panels = countLegacyRpsFabricPanels(width, rollWidth, { seamAllowanceCm, seamBaseCm });
   // El anidado de piezas estrechas también vale aquí: esta es la cantidad que se
   // pide de verdad, no solo la que se muestra en el planteamiento.
   const rows = countFabricRows(width, units, rollWidth);
-  return {
+  const straight = {
     panels,
     ml: roundQuantity(rows * (Number(drop) || 0) * panels / 100)
   };
+  if (!allowRotation) return straight;
+  const usage = chooseFabricOrientation(straight, { width, drop, units, rollWidth });
+  return { panels: usage.panels, ml: usage.ml };
 }
 
 function nonNegative(value, fallback) {
