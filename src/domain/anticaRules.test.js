@@ -184,10 +184,10 @@ describe('ANTICA contra los cuatro libros históricos', () => {
     const ofBlock = calculateOrder(payload({ valanceFabric: 'ACR GRANATE' })).ofs[0];
 
     // La caída (120) entra justa a lo ancho del rollo de 120: la principal va girada,
-    // 178 + 6,5 = 1,845 ML en vez de 2 paños × 1,2 (Ángel, 17/12/2026).
-    expect(ofBlock.calculation).toMatchObject({ fabricDrop: 120, valanceDrop: 25, mainFabricMl: 1.845, valanceFabricMl: 0.5, fabricMl: 1.85, totalFabricMl: 2.34, fabricRotated: true });
+    // el frente de la tela, 1,78 ML, en vez de 2 paños × 1,2 (Ángel, 17/12/2026).
+    expect(ofBlock.calculation).toMatchObject({ fabricDrop: 120, valanceDrop: 25, mainFabricMl: 1.78, valanceFabricMl: 0.5, fabricMl: 1.78, totalFabricMl: 2.28, fabricRotated: true });
     expect(ofBlock.materials).toEqual(expect.arrayContaining([
-      expect.objectContaining({ code: 'ACRILI2170P120', quantity: 1.845 }),
+      expect.objectContaining({ code: 'ACRILI2170P120', quantity: 1.78 }),
       expect.objectContaining({ code: 'ACRILI2101P120', quantity: 0.5 })
     ]));
   });

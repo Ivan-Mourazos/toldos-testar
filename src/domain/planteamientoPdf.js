@@ -687,7 +687,7 @@ function drawStructureSide(doc, x, y, w, { order, awning, calc }) {
   drawMiniTable(doc, x, y + 197, w, 'DIMENSIONES TELA', [
     ['TELA', calc ? formatNumber(calc.fabricWidth) : '-'],
     [isVerticalAwningModel(awning.model) ? 'CAÍDA PAÑO' : 'SALIDA PAÑO', calc ? formatNumber(calc.fabricDrop) : '-'],
-    ['PAÑO', calc ? glassPiecesLabel(calc) || `${formatNumber(calc.fabricMl)} ML` : '-']
+    ['PAÑO', calc ? glassPiecesLabel(calc) || `${formatNumber(calc.fabricMl)} ML${rotatedFabricSuffix(calc)}` : '-']
   ]);
 }
 
@@ -1061,7 +1061,7 @@ export function buildStructureSheetPages({ order: fullOrder, calculation, onlyAw
       tela: [
         ['TELA', calc ? dash(formatNumber(calc.fabricWidth)) : '—'],
         [vertical ? 'CAÍDA PAÑO' : 'SALIDA PAÑO', calc ? dash(formatNumber(calc.fabricDrop)) : '—'],
-        ['PAÑO', calc ? glassPiecesLabel(calc) || `${formatFabricMeasure(calc.fabricMl)} ML` : '—']
+        ['PAÑO', calc ? glassPiecesLabel(calc) || `${calc.fabricRotated ? formatFabricLength(calc.fabricMl) : formatFabricMeasure(calc.fabricMl)} ML${rotatedFabricSuffix(calc)}` : '—']
       ],
       notes: String(structureNotes(awning, calc) ?? '').trim(),
       footer: `Toldo ${letter} · Estructura`
@@ -2864,6 +2864,11 @@ export function buildFabricLineDetail(awning = {}, calculation = {}) {
     );
   }
 
+  // Ángel (17/12/2026): la tela que va girada se dice para que el taller la coloque así.
+  if (calculation.fabricRotated) {
+    instructionParts.push(`TELA GIRADA: LA ${isVerticalAwningModel(model) ? 'CAÍDA' : 'SALIDA'} A LO ANCHO DEL ROLLO`);
+  }
+
   const newAntica = (model === 'ANTICA' || model === 'CAMBIO ANTICA') && !isLegacyAnticaConfig(awning);
   if (height > 0 && !['ENROLLABLE', 'BAMBALINA'].includes(model)) {
     if (separateValance && newAntica) {
@@ -3175,12 +3180,22 @@ function fabricWorkLabel(model) {
   return model || 'TOLDO';
 }
 
+// La tela girada va sin costuras con la caída a lo ancho del rollo (Ángel, 17/12/2026).
+function rotatedFabricSuffix(calculation) {
+  return calculation?.fabricRotated ? ' GIRADA' : '';
+}
+
 // Los metros medidos en el corte salen al centímetro: 4,04 no puede quedarse en 4,0 (01/12/2026).
+// La tela girada gasta de largo el frente justo: también al centímetro (17/12/2026).
 function formatFabricTotal(totals, lines) {
   const total = totals.reduce((sum, { amount }) => sum + (Number(amount) || 0), 0);
-  return lines.some(({ calc }) => calc?.metrosDelCorte)
-    ? (Math.round(total * 100) / 100).toFixed(2).replace('.', ',')
+  return lines.some(({ calc }) => calc?.metrosDelCorte || calc?.fabricRotated)
+    ? formatFabricLength(total)
     : formatFabricMeasure(total);
+}
+
+function formatFabricLength(input) {
+  return (Math.round((Number(input) || 0) * 100) / 100).toFixed(2).replace('.', ',');
 }
 
 function formatFabricMeasure(input) {

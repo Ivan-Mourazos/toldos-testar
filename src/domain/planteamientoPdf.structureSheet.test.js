@@ -64,6 +64,31 @@ describe('buildStructureSheetPages', () => {
     expect(sheet.notes).toBe('');
   });
 
+  // Ángel (17/12/2026): si la tela cabe en el otro sentido y gasta menos, va girada; las dos
+  // hojas lo dicen para que el taller la coloque así.
+  test('con la tela girada, la hoja de estructura y la de tela lo dicen', () => {
+    const antica = {
+      id: 'g', of: '0230001', model: 'ANTICA', units: 1, width: 300, projection: 100, valanceHeight: 0, valanceFabric: '',
+      anticaVariant: '', anticaSupport: '3 AGUJEROS', anticaSupportHeight: 50, anticaLoadTube: '50X30', anticaLowerMore: true,
+      anticaCounterweight: '', structureColor: 'BLANCO', device: 'MAQUINA', crankHeight: 200, machineSide: 'M.F.DER',
+      sensor: 'SIN SENSOR', placement: 'FRONTAL', valanceCurve: 'RECTA', rotFabric: 'NO', rotValance: 'NO'
+    };
+    const ancho = 'ACRILI2018P200|||200|||LONA ACRILICA MASACRIL 300:AZUL 2018 :200 AN|||ACRÍLICAS';
+    const [sheet] = sheets([antica], { fabric: ancho });
+    expect(sheet.tela).toEqual([['TELA', '288'], ['SALIDA PAÑO', '181,8'], ['PAÑO', '2,88 ML GIRADA']]);
+
+    const order = normalizeOrder({ orderCode: 'AR2603332', customer: 'CLIENTE', technician: 'IVÁN', orderDate: '2026-10-02', fabric: ancho, sameFabric: true, awnings: [antica] });
+    const [tela] = buildFabricSheetPages({ order, calculation: calculateOrder(order) });
+    expect(tela.rows[0].line).toContain('TELA GIRADA: LA SALIDA A LO ANCHO DEL ROLLO');
+    // Es un largo exacto: con dos decimales, como los metros del corte.
+    expect(tela.total.amount).toBe('2,88 ML');
+  });
+
+  test('con la tela derecha no se dice nada de girar', () => {
+    const [sheet] = sheets([arzua()]);
+    expect(sheet.tela[2]).toEqual(['PAÑO', '9,0 ML']);
+  });
+
   test('con máquina, la etiqueta es COLOCACIÓN MÁQUINA; un vertical dice CAÍDA', () => {
     const cortina = { id: 'c', of: '0232626', model: 'CORTINA', units: 1, width: 200, projection: 275, valanceHeight: 20, valanceCurve: 'RECTA', remate: 'COMO TELA', structureColor: 'BLANCO', rotFabric: 'NO', rotValance: 'NO', device: 'MAQ. INTERIOR', crankHeight: 170, machineSide: 'M.F.DER', placement: 'TECHO', curtainSupport: 'UNIVERSAL 3 AGUJEROS', curtainHasWindow: false, curtainFinish: 'VELCRO', curtainBottomFinish: 'ET', curtainFabricAdjustment: 'NINGUNO' };
     const [sheet] = sheets([cortina]);

@@ -35,6 +35,12 @@ describe('Bambalinas cortadas a máquina: los metros del corte (Iván, 01/12/202
     expect(suma(metros(order))).toBeCloseTo(largoCorte(order)[0], 2);
   });
 
+  test('con los metros del corte no se dice tela girada: manda cómo la colocó el corte', () => {
+    const calc = calculateOrder(pedido([bamba('a', 200)])).ofs[0].calculation;
+    expect(calc.metrosDelCorte).toBe(true);
+    expect(calc.fabricRotated).toBe(false);
+  });
+
   test('el acrílico sigue con la cuenta de paños', () => {
     expect(calculateOrder(pedido([bamba('a', 400)], ACR)).ofs[0].calculation).not.toHaveProperty('metrosDelCorte');
   });

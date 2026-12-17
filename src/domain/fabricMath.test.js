@@ -60,9 +60,9 @@ describe('piezas estrechas anidadas en el ancho del rollo', () => {
 describe('tela girada', () => {
   const base = { seamAllowanceCm: 2.5, seamBaseCm: 6.5 };
 
-  test('si la caída cabe en el rollo y gasta menos, va girada: ML = frente + margen', () => {
+  test('si la caída cabe en el rollo y gasta menos, va girada: los ML son el frente, lo que se gasta de largo', () => {
     const usage = calculateFabricUsageBothWays({ ...base, width: 288, drop: 181.8, units: 1, rollWidth: 200 });
-    expect(usage).toEqual({ panels: 1, ml: 2.945, rotated: true });
+    expect(usage).toEqual({ panels: 1, ml: 2.88, rotated: true });
   });
 
   test('si la caída no cabe a lo ancho del rollo, va derecha', () => {
@@ -72,13 +72,13 @@ describe('tela girada', () => {
 
   test('si girada gasta igual o más, va derecha', () => {
     const usage = calculateFabricUsageBothWays({ ...base, width: 100, drop: 100, units: 1, rollWidth: 120 });
-    // Derecha 1 ML; girada 1,065.
+    // Derecha 1 ML; girada también 1: empate, va derecha.
     expect(usage).toEqual({ panels: 1, ml: 1, rotated: false });
   });
 
   test('girada, las unidades que caben a lo ancho del rollo van juntas', () => {
     const usage = calculateFabricUsageBothWays({ ...base, width: 288, drop: 60, units: 3, rollWidth: 200 });
-    // Derecha: 2 paños × 0,6 × 3 = 3,6. Girada: las 3 a lo ancho, una pasada de 2,945.
-    expect(usage).toEqual({ panels: 1, ml: 2.945, rotated: true });
+    // Derecha: 2 paños × 0,6 × 3 = 3,6. Girada: las 3 a lo ancho, una pasada de 2,88.
+    expect(usage).toEqual({ panels: 1, ml: 2.88, rotated: true });
   });
 });

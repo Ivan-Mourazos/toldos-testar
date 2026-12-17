@@ -209,14 +209,14 @@ describe('Antica: contrapeso', () => {
 });
 
 describe('Antica: tela girada', () => {
-  test('con un rollo de 200 y la caída dentro, los ML son el frente de la tela + 6,5', () => {
+  test('con un rollo de 200 y la caída dentro, los ML son el frente de la tela', () => {
     const result = run({ projection: 100 }, { fabric: 'ACRILI2018P200' });
     const calc = result.calculation;
     expect(calc.fabricWidth).toBe(288);
     expect(calc.fabricDrop).toBeLessThan(200);
     expect(calc.fabricRotated).toBe(true);
     expect(calc.mainFabricPanels).toBe(1);
-    expect(calc.mainFabricMl).toBeCloseTo(2.945, 6);
+    expect(calc.mainFabricMl).toBe(2.88);
   });
 
   test('con un rollo de 120 la caída no entra a lo ancho y va derecha, por paños', () => {

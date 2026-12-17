@@ -165,7 +165,7 @@ describe('contrato de regresión · bambalina en otra tela', () => {
     // Antica (Ángel, 17/12/2026): si la caída entra a lo ancho del rollo y gasta menos,
     // el cuerpo va girado. La bamba aparte sigue igual.
     const rotatedMainMl = model === 'ANTICA'
-      ? rotatedMl(mainMlDrop(awning), calculation.fabricWidth, mainRoll, units, mainSeams.seamBaseCm)
+      ? rotatedMl(mainMlDrop(awning), calculation.fabricWidth, mainRoll, units)
       : null;
     const mainRotated = rotatedMainMl !== null && rotatedMainMl < straightMainMl;
     expect(Boolean(calculation.fabricRotated)).toBe(mainRotated);
@@ -236,12 +236,12 @@ function legacyRpsPanelCount(width, rollWidth) {
   return roundUp((preparedWidth + seamCount * 2.2) / rollWidth);
 }
 
-// Tela girada: la caída a lo ancho del rollo (las unidades que caben, juntas) y el frente
-// de la tela más el margen a lo largo.
-function rotatedMl(drop, width, rollWidth, units, seamBaseCm) {
+// Tela girada: la caída a lo ancho del rollo (las unidades que caben, juntas); se gasta de
+// largo el frente de la tela.
+function rotatedMl(drop, width, rollWidth, units) {
   if (Number(drop) > rollWidth) return null;
   const rows = roundUp(units / Math.max(1, Math.floor(rollWidth / Number(drop))));
-  return Math.round((rows * (Number(width) + seamBaseCm) / 100) * 1_000_000) / 1_000_000;
+  return Math.round((rows * Number(width) / 100) * 1_000_000) / 1_000_000;
 }
 
 function legacyMl(drop, panels, units) {

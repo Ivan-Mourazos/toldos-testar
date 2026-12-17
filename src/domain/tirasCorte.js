@@ -84,9 +84,10 @@ function conMetros(bloque, suelta, ml) {
       ...c,
       metrosDelCorte: true,
       ...(suelta
-        ? { fabricMl: ml, mainFabricMl: ml, totalFabricMl: ml, fabricPanels: 1, mainFabricPanels: 1,
+        // Con los metros del corte manda cómo la colocó el corte, no la tela girada del cálculo.
+        ? { fabricMl: ml, mainFabricMl: ml, totalFabricMl: ml, fabricPanels: 1, mainFabricPanels: 1, fabricRotated: false,
           reservedFabricMl: ml, reservedFabricPanels: 1, totalReservedFabricMl: ml }
-        : { valanceFabricMl: ml, valanceFabricPanels: 1, reservedValanceFabricMl: ml, reservedValanceFabricPanels: 1,
+        : { valanceFabricMl: ml, valanceFabricPanels: 1, valanceFabricRotated: false, reservedValanceFabricMl: ml, reservedValanceFabricPanels: 1,
           totalFabricMl: suma(c.mainFabricMl ?? c.fabricMl, ml), totalReservedFabricMl: suma(c.reservedFabricMl, ml) })
     }
   };
