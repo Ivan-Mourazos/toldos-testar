@@ -299,3 +299,29 @@ describe('recuadro CORTE de la web como marco', () => {
     expect(preparar(plano('OTRO'), { origen: 'dwg', tabla: {} }).dudas[0]?.motivo).toMatch(/No hay marco.*recuadro CORTE/);
   });
 });
+
+describe('dudas fuera del marco (AR2605410, 17/12/2026)', () => {
+  // MULTILEADER como la de ZWCAD: punto base, texto, origen del plano, una directriz y, tras el contexto, la escala del bloque (10/20 = 1).
+  const directriz = (x: number, y: number) => ['0', 'MULTILEADER', '8', 'Texto', '5', 'ML1', '100', 'AcDbMLeader', '300', 'CONTEXT_DATA{',
+    '40', '1.0', '10', `${x}`, '20', `${y}`, '41', '0.07', '304', 'Paneles', '11', '0.0', '21', '0.0', '12', `${x + 1}`, '22', `${y}`,
+    '110', `${x + 1.2}`, '120', `${y + 0.1}`, '111', '1.0', '121', '0.0', '302', 'LEADER{', '10', `${x + 1}`, '20', `${y}`,
+    '304', 'LEADER_LINE{', '10', `${x + 1.2}`, '20', `${y + 0.4}`, '305', '}', '303', '}', '301', '}', '172', '2', '10', '1.0', '20', '1.0'].join('\n');
+
+  it('una MULTILEADER fuera del marco no bloquea el corte', () => {
+    const r = preparar(dxfPrueba({ entidades: [marco(0, 0, 10, 5), L('DISCO1', 1, 1, 4, 1), directriz(900, 30)] }), { origen: 'dwg', tabla: {} });
+    expect(r.dudas).toEqual([]);
+    expect(r.listo).toBe(true);
+  });
+
+  it('una MULTILEADER dentro del marco sigue bloqueando', () => {
+    const r = preparar(dxfPrueba({ entidades: [marco(0, 0, 10, 5), L('DISCO1', 1, 1, 4, 1), directriz(2, 2)] }), { origen: 'dwg', tabla: {} });
+    expect(r.listo).toBe(false);
+    expect(r.dudas[0]?.tipo).toBe('MULTILEADER');
+  });
+
+  it('un plano DWG en mm con marco grande se corta a escala 1', () => {
+    const r = preparar(dxfPrueba({ entidades: [marco(-500, -500, 140000, 36000), L('DISCO1', 0, 0, 133400, 0)] }), { origen: 'dwg', tabla: {} });
+    expect(r.escala).toBe(1);
+    expect(r.medidasMm).toEqual({ ancho: 133400, alto: 0 });
+  });
+});
