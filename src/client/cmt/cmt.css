@@ -131,7 +131,8 @@
 .corte-maquina-acciones { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin: 16px 0; }
 
 /* Buscador de planos de la carpeta del año (23/11/2026): lista corta y paginada, estilo HeroUI. */
-.cmt-buscador { display: grid; gap: 14px; padding: 20px 24px; border-radius: 14px; }
+/* Columna minmax(0, 1fr): una subcarpeta larga sin espacios no puede ensanchar el panel (17/12/2026). */
+.cmt-buscador { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px 24px; border-radius: 14px; }
 .cmt-buscador-cabecera { display: flex; align-items: center; gap: 12px; }
 .cmt-buscador-cabecera > div { flex: 1; min-width: 0; }
 .cmt-buscador-cabecera strong { font-size: 16px; }
@@ -154,6 +155,7 @@ html:root #root .cmt-buscador .cmt-buscador-cabecera .cmt-buscador-campo > input
 .cmt-buscador-nombre { display: flex; align-items: baseline; gap: 10px; flex: 1; min-width: 0; }
 .cmt-buscador-nombre strong { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .cmt-buscador-nombre small, .cmt-buscador-fecha { color: var(--hero-texto-suave, var(--text-muted)); font-size: 13px; }
+.cmt-buscador-nombre small { min-width: 0; overflow-wrap: anywhere; }
 .cmt-buscador-fecha { flex-shrink: 0; min-width: 96px; text-align: right; font-variant-numeric: tabular-nums; }
 .cmt-buscador-vacio { margin: 0; padding: 12px; color: var(--hero-texto-suave, var(--text-muted)); font-size: 14px; }
 .cmt-buscador-paginas { display: flex; align-items: center; justify-content: center; gap: 10px; }
