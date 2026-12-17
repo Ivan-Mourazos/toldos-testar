@@ -54,19 +54,20 @@ describe('Antica nueva: caída de tela', () => {
     expect(calc.fabricDrop).toBe(r1(expected));
     expect(calc.fabricWidth).toBe(c.device === 'MOTOR' ? 289 : 288);
     expect(calc.rollTubeLength).toBe(c.device === 'MOTOR' ? 290 : 289);
-    expect(calc.structureLength).toBe(300);
+    // El tubo de carga mide el frente de la tela (17/12/2026).
+    expect(calc.structureLength).toBe(calc.fabricWidth);
     expect(calc.valanceDrop).toBe(c.bamba === 'OTRA' ? 20 + 5 + (counter ? 6 : 0) : 0);
     const sum = calc.anticaDropParts.reduce((total, part) => total + part.cm, 0);
     expect(r1(sum)).toBe(calc.fabricDrop);
 
     const rows = result.despiece.rows;
     const load = rows.find((row) => /^(TUBO|PLETINA) CARGA/.test(row.name));
-    expect(load.length).toBe(300);
+    expect(load.length).toBe(calc.fabricWidth);
     if (c.tubo === '50X30') expect(load).toMatchObject({ name: 'TUBO CARGA 50 X 30', reference: 'TUBGA50MM30MM2MM' });
     if (c.tubo === '30X10') expect(load).toMatchObject({ name: 'PLETINA CARGA 30 X 10', reference: 'PLEAC30MM10' });
     if (c.tubo === 'REDONDO') expect(load).toMatchObject({ name: `TUBO CARGA Ø${c.d}`, reference: null });
     const counterRow = rows.find((row) => row.name.startsWith('PLETINA CONTRAPESO'));
-    if (counter) expect(counterRow).toMatchObject({ name: 'PLETINA CONTRAPESO 25 X 4', reference: 'PLA4BLAN25MM635C', length: 300 });
+    if (counter) expect(counterRow).toMatchObject({ name: 'PLETINA CONTRAPESO 25 X 4', reference: 'PLA4BLAN25MM635C', length: calc.fabricWidth });
     else expect(counterRow).toBeUndefined();
   });
 
@@ -189,14 +190,16 @@ describe('Antica: lo que se guarda', () => {
 });
 
 describe('Antica: contrapeso', () => {
-  test('es la pletina de aluminio 25×4, blanca o negra según el lacado, del largo del frente', () => {
+  test('es la pletina de aluminio 25×4, blanca o negra según el lacado, del largo del frente de la tela', () => {
     const white = run({ valanceHeight: 20, anticaCounterweight: 'SI' });
     const black = run({ valanceHeight: 20, anticaCounterweight: 'SI' }, { structureColor: 'NEGRO' });
     const row = (result) => result.despiece.rows.find((item) => item.name === 'PLETINA CONTRAPESO 25 X 4');
-    expect(row(white)).toMatchObject({ reference: 'PLA4BLAN25MM635C', length: 300, units: 1 });
-    expect(row(black)).toMatchObject({ reference: 'PLA4NEGR25MM635C', length: 300 });
+    const width = white.calculation.fabricWidth;
+    expect(width).toBe(288);
+    expect(row(white)).toMatchObject({ reference: 'PLA4BLAN25MM635C', length: width, units: 1 });
+    expect(row(black)).toMatchObject({ reference: 'PLA4NEGR25MM635C', length: width });
     const material = white.materials.find((item) => item.code === 'PLA4BLAN25MM635C');
-    expect(material.quantity).toBeCloseTo(300 / 635, 5);
+    expect(material.quantity).toBeCloseTo(width / 635, 5);
   });
 
   test('la pletina 30×10 es solo una opción de tubo de carga', () => {

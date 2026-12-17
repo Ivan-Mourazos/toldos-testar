@@ -68,11 +68,12 @@ export function calculateAntica({ order, awning }) {
   const rollSystem = Number(awning.width) > ANTICA_RULES.armSwitchWidth ? 'P801' : 'P701';
   const stockLengths = ANTICA_RULES.stockLengths;
   const roundEntry = resolveAnticaRoundEntry(variant);
-  // Antica nueva: anchos como el Punto Recto y el tubo de carga mide el frente.
+  // Antica nueva: anchos como el Punto Recto; el tubo de carga y el contrapeso miden el
+  // frente de la tela (17/12/2026).
   const newDiscounts = ANTICA_RULES.discounts[device === 'MOTOR' ? 'MOTOR' : 'MAQUINA'];
   const { fabric: fabricDiscount, roll: rollDiscount, load: loadDiscount } = legacy
     ? getAnticaDiscounts(variant, device)
-    : { fabric: newDiscounts.fabric, roll: newDiscounts.roll, load: 0 };
+    : { fabric: newDiscounts.fabric, roll: newDiscounts.roll, load: newDiscounts.fabric };
   const fabricWidth = round1(Number(awning.width) - fabricDiscount);
   const rollTubeLength = round1(Number(awning.width) - rollDiscount);
   const loadBarLength = round1(Number(awning.width) - loadDiscount);
