@@ -13,7 +13,7 @@ export function isConfiguredCurtain(awning = {}) {
 export function normalizeCurtainConfiguration(awning = {}) {
   if (!isConfiguredCurtain(awning)) return {
     curtainBottomFinish: '',
-    curtainWindowReference: awning.model === 'IRIS' ? awning.curtainWindowReference === 'TUBO DE CARGA' ? 'TUBO DE CARGA' : 'SUELO' : '',
+    curtainWindowReference: awning.model === 'IRIS' || awning.model === 'CAMBIO IRIS' ? awning.curtainWindowReference === 'TUBO DE CARGA' ? 'TUBO DE CARGA' : 'SUELO' : '',
     curtainFabricAdjustment: '', curtainFabricAdjustmentCm: null,
     curtainVelcroType: '', curtainVelcroSide: '', curtainVelcroColor: '',
     curtainVelcroWidth: null, curtainVelcroHeight: null

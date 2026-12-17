@@ -134,6 +134,8 @@ export function createAwning(workType: Awning['workType'] = 'FULL_AWNING'): Awni
     irisBoxShape: '',
     irisWindBlock: false,
     irisGlassCurtain: false,
+    cambioIrisNewZip: true,
+    cambioIrisZipColor: '',
     irisAssumeSquare: true,
     irisFrontTop: null,
     irisFrontBottom: null,

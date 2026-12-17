@@ -808,3 +808,30 @@ describe('autorrelleno del Iris', () => {
     expect(result.pending.join(' ')).toMatch(/salida izquierda/);
   });
 });
+
+describe('autorrelleno del Cambio Iris (17/12/2026)', () => {
+  const line = (comment, extra = {}) => ({ lineId: 'ci', articleCode: 'CAMTELTOL', description: '', comment, manufacturingOrder: '0234837', quantity: 1, ...extra });
+
+  test('AR.26.06018: cambio de tela de Iris con ventana', () => {
+    const text = 'CONFECCION E INSTALACION DE CAMBIOS DE TELA PARA TOLDOS IRIS, EN TELA PVC 580 GR/M² COLOR VERDE 6026, CON VENTANA. SE INCLUYE TRAER TOLDOS A NAVE Y VOLVER A COLOCAR.';
+    expect(inferOrderModel(line(text))).toBe('CAMBIO IRIS');
+    const [awning] = buildOrderAutofill({ header: { orderCode: 'AR.26.06018' }, lines: [line(text)] }).order.awnings;
+    expect(awning).toMatchObject({ model: 'CAMBIO IRIS', workType: 'FABRIC_ONLY', curtainHasWindow: true, irisGlassCurtain: false, cambioIrisNewZip: true });
+  });
+
+  test('AR.24.05102: Iris 110 con ventana, 416 × 246', () => {
+    const text = 'CONFECCION DE CAMBIO DE TELA PARA TOLDO MODELO IRIS 110, DE MEDIDAS 416 X 246 CM , FABRICADO EN LONA POLIESTER RECUBIERTA DE PVC 580 G/M², COLOR MARFIL. INCLUYE VENTANA DE PVC TRANSPERENTE..';
+    const [awning] = buildOrderAutofill({ header: { orderCode: 'AR.24.05102' }, lines: [line(text)] }).order.awnings;
+    expect(awning).toMatchObject({ model: 'CAMBIO IRIS', width: 416, projection: 246 });
+  });
+
+  test('cambio de Iris todo de cristal', () => {
+    const [awning] = buildOrderAutofill({ header: { orderCode: 'X' }, lines: [line('CAMBIO DE TELA PARA TOLDO IRIS DE 300 X 250 CM CONFECCIONADO EN CRISTAL TRANSPARENTE ESTABILIZADO.')] }).order.awnings;
+    expect(awning).toMatchObject({ model: 'CAMBIO IRIS', irisGlassCurtain: true, curtainHasWindow: false });
+  });
+
+  test('un cambio de tela sin Iris sigue siendo Cambio de tela', () => {
+    expect(inferOrderModel(line('CAMBIO DE TELA A TOLDO DE 300 X 250 CM EN ACRILICO.'))).toBe('CAMBIO TELA');
+    expect(inferOrderModel(line('CAMBIO DE TELA A TOLDO CORTINA DE 160 X 325 CM CON VENTANA.'))).toBe('CAMBIO CORTINA');
+  });
+});

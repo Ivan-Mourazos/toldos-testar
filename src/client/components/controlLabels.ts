@@ -36,6 +36,7 @@ const preferredLabels: Record<string, string> = {
   'FALDON LATERAL': 'Faldón lateral',
   'FALDON FRONTAL': 'Faldón frontal',
   'CAMBIO TELA': 'Cambio de tela',
+  'CAMBIO IRIS': 'Cambio Iris',
   'CAMBIO ANTICA': 'Cambio Antica',
   'HERA': 'Hera',
   'HERA 43 MAQUINA': 'Hera 43 máquina',
@@ -104,6 +105,7 @@ const legacyModelNames: Record<string, string> = {
   CORTINA: 'CORTINA UNIVERSAL',
   'CAMBIO CORTINA': 'CAMBIO DE TELA A TOLDO CORTINA',
   'CAMBIO TELA': 'CAMBIO DE TELA A TOLDO DE FACHADA',
+  'CAMBIO IRIS': 'CAMBIO DE TELA A TOLDO DE FACHADA',
   ENROLLABLE: 'LONA PARA PUERTA ENROLLABLE',
   BAMBALINA: 'BAMBALINA NUEVA',
   SOLAPAS: 'SOLAPA CON VELCRO PARA TOLDOS CORTINA',
@@ -149,7 +151,7 @@ export function diagnosticLabel(message: string) {
 // ("MODELO GALICIA") o la descripción del artículo ("CORTINA UNIVERSAL").
 // Se revisa en cada modelo al darlo por terminado (Iván, 22/09/2026).
 const redundantLegacyNames = new Set([
-  'CORTINA', 'CAMBIO CORTINA', 'SOLAPAS', 'CAMBIO TELA', 'CAMBIO ANTICA', 'ENROLLABLE', 'BAMBALINA', 'GALICIA', 'PUNTO RECTO', 'ANTICA'
+  'CORTINA', 'CAMBIO CORTINA', 'SOLAPAS', 'CAMBIO TELA', 'CAMBIO IRIS', 'CAMBIO ANTICA', 'ENROLLABLE', 'BAMBALINA', 'GALICIA', 'PUNTO RECTO', 'ANTICA'
 ]);
 
 export function rpsModelName(value: string) {

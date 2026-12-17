@@ -5,7 +5,7 @@ import { normalizeElectraMotor } from './electraParameters.js';
 import { irisAsksBoxShape, irisSubmodels } from './irisParameters.js';
 import { irisMotorPowers, motorPowerFromCode } from './screenMotors.js';
 
-const fabricOnlyModels = new Set(['CAMBIO TELA', 'CAMBIO CORTINA', 'CAMBIO ANTICA', 'BAMBALINA', 'ENROLLABLE', 'SOLAPAS', 'EMBUDO']);
+const fabricOnlyModels = new Set(['CAMBIO TELA', 'CAMBIO IRIS', 'CAMBIO CORTINA', 'CAMBIO ANTICA', 'BAMBALINA', 'ENROLLABLE', 'SOLAPAS', 'EMBUDO']);
 const electraArticleCodes = new Set(['ELECTR', 'ELECTRCCCG', 'ELECTRCCSG', 'ELECTRSCCG', 'ELECTRSCSG', 'ELITV']);
 const blockedElectraArticleCodes = new Set(['ELECTRA', 'ELECTRAZIP', 'ELECTRS/COS/GU']);
 
@@ -125,6 +125,7 @@ const summaryModelNames = {
   CORTINA: ['cortina', 'cortinas'],
   'CAMBIO CORTINA': ['cambio de cortina', 'cambios de cortina'],
   'CAMBIO TELA': ['cambio de tela', 'cambios de tela'],
+  'CAMBIO IRIS': ['cambio de Iris', 'cambios de Iris'],
   'CAMBIO ANTICA': ['cambio de antica', 'cambios de antica'],
   BAMBALINA: ['bambalina', 'bambalinas'],
   ENROLLABLE: ['lona de puerta enrollable', 'lonas de puerta enrollable'],
@@ -288,6 +289,7 @@ export function inferOrderModel(line = {}) {
   const text = `${code} ${description} ${comment}`;
 
   if (code.includes('CAMTEL') || code === 'CAMBIOTELA' || text.includes('CAMBIO DE TELA')) {
+    if (/\bIRIS\b/.test(text)) return 'CAMBIO IRIS';
     if (text.includes('CORTINA')) return 'CAMBIO CORTINA';
     if (text.includes('ANTICA')) return 'CAMBIO ANTICA';
     return 'CAMBIO TELA';
@@ -328,7 +330,8 @@ export function extractOrderTextData(value, model = '') {
   const hasWindow = /\bCON\s+(?:UNA\s+)?VENTANA(?:S)?\b/.test(text) || /VENTANA(?:S)?\s+(?:EN|DE)\s+PVC/.test(text) || /\bINCLUYEN?\s+VENTANA/.test(text);
   const withoutWindow = /\bSIN\s+VENTANA(?:S)?\b/.test(text);
   const curtainLike = model.includes('CORTINA') || model === 'ELECTRA';
-  const irisGlassCurtain = model === 'IRIS' && /CONFECCIONAD[OA]S?\s+EN\s+CRISTAL|TODO\s+(?:EN\s+)?CRISTAL|TEL[OÓ]N\s+DE\s+CRISTAL/.test(text);
+  const irisLike = model === 'IRIS' || model === 'CAMBIO IRIS';
+  const irisGlassCurtain = irisLike && /CONFECCIONAD[OA]S?\s+EN\s+CRISTAL|TODO\s+(?:EN\s+)?CRISTAL|TEL[OÓ]N\s+DE\s+CRISTAL/.test(text);
   const withoutValance = /\bSIN\s+BAMBALINA\b/.test(text);
   const configuredCurtain = model.includes('CORTINA');
   const oldCurtainFinish = inferCurtainFinish(text);
@@ -349,7 +352,7 @@ export function extractOrderTextData(value, model = '') {
     placement: /ENTRE\s+PAREDES/.test(text) ? 'ENTRE PAREDES' : /COLOCACI[OÓ]N\s+(?:A\s+)?TECHO|INSTALACI[OÓ]N\s+(?:A\s+)?TECHO/.test(text) ? 'TECHO' : '',
     armCount: matchNumber(text, /(?:CON|DE)\s+([234])\s+BRAZOS?\b/),
     tubeLoad: /EVO\s*80/.test(text) ? 'TUBO DE CARGA EVO 80' : /UNIVERS\s*280/.test(text) ? 'TUBO DE CARGA UNIVERS 280' : '',
-    curtainHasWindow: irisGlassCurtain ? false : curtainLike || model === 'IRIS' ? (hasWindow ? true : withoutWindow ? false : null) : null,
+    curtainHasWindow: irisGlassCurtain ? false : curtainLike || irisLike ? (hasWindow ? true : withoutWindow ? false : null) : null,
     irisGlassCurtain,
     curtainFinish: configuredCurtain ? lateralVelcro ? 'VELCRO' : oldCurtainFinish === 'TUBO' ? 'NORMAL' : oldCurtainFinish : curtainLike ? oldCurtainFinish : '',
     curtainBottomFinish: configuredCurtain ? /ENTRADA\s+(?:DE\s+)?TUBO|\bE[.\s]*T\.?(?=\s|[,;:]|$)/.test(text) || oldCurtainFinish === 'TUBO' ? 'ET' : 'TUBO DE CARGA' : '',
@@ -414,6 +417,7 @@ function buildAwningSuggestion(line, model, index) {
     tubeLoad: extracted.tubeLoad,
     submodel,
     curtainHasWindow: extracted.curtainHasWindow,
+    ...(model === 'CAMBIO IRIS' ? { irisGlassCurtain: extracted.irisGlassCurtain, cambioIrisNewZip: true } : {}),
     curtainFinish: extracted.curtainFinish,
     curtainBottomFinish: extracted.curtainBottomFinish,
     curtainWindowReference: extracted.curtainWindowReference,

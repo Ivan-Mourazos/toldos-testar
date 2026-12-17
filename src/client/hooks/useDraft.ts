@@ -1,4 +1,5 @@
 import { normalizeFabricImage } from '../../domain/fabricImage.js';
+import { normalizeCambioIrisZipColor } from '../../domain/cambioIrisRules.js';
 import { apuntarFormularioGuardado, leerFormularioGuardado } from '../formularioGuardado';
 import { supportsFabricDropAdjustment } from '../../domain/fabricDropAdjustment.js';
 import { isConfiguredCurtain, normalizeCurtainConfiguration } from '../../domain/curtainConfiguration.js';
@@ -60,7 +61,7 @@ export function sanitizeAwning(old: Record<string, unknown>): Awning {
   base.model = normalizeModelName(rawModel);
   const isCurtainLike = base.model.includes('CORTINA') || base.model === 'ELECTRA';
   // IRIS también decide si lleva ventana (de cristal), aunque no tenga confección de cortina.
-  const hasWindowChoice = isCurtainLike || base.model === 'IRIS';
+  const hasWindowChoice = isCurtainLike || base.model === 'IRIS' || base.model === 'CAMBIO IRIS';
   base.workType = old.workType === 'FABRIC_ONLY' || old.workType === 'FULL_AWNING'
     ? old.workType
     : getModelWorkType(base.model);
@@ -117,7 +118,9 @@ export function sanitizeAwning(old: Record<string, unknown>): Awning {
   base.rotFabric = typeof old.rotFabric === 'string' ? old.rotFabric : '';
   base.rotValance = typeof old.rotValance === 'string' ? old.rotValance : '';
   base.curtainHasWindow = hasWindowChoice && typeof old.curtainHasWindow === 'boolean' ? old.curtainHasWindow : null;
-  base.irisGlassCurtain = base.model === 'IRIS' && old.irisGlassCurtain === true;
+  base.irisGlassCurtain = (base.model === 'IRIS' || base.model === 'CAMBIO IRIS') && old.irisGlassCurtain === true;
+  base.cambioIrisNewZip = old.cambioIrisNewZip !== false;
+  base.cambioIrisZipColor = base.model === 'CAMBIO IRIS' ? normalizeCambioIrisZipColor(old.cambioIrisZipColor) as Awning['cambioIrisZipColor'] : '';
   base.curtainFinish = isCurtainLike && ['NORMAL', 'VELCRO', 'TUBO'].includes(String(old.curtainFinish).toUpperCase())
     ? old.curtainFinish as Awning['curtainFinish']
     : '';
@@ -135,8 +138,9 @@ export function sanitizeAwning(old: Record<string, unknown>): Awning {
     : typeof old.motorPower === 'string' ? old.motorPower : '';
   base.curtainWindowExit = isCurtainLike ? nullableNumber(old.curtainWindowExit) : null;
   base.curtainWindowCorner = isCurtainLike ? nullableNumber(old.curtainWindowCorner) : null;
-  base.curtainWindowFloorHeight = isCurtainLike ? nullableNumber(old.curtainWindowFloorHeight) : null;
-  base.curtainWindowHeight = isCurtainLike ? nullableNumber(old.curtainWindowHeight) : null;
+  // El Iris y el Cambio Iris también tienen ventana: sin esto, al reabrir el borrador perdían su alto y su posición.
+  base.curtainWindowFloorHeight = hasWindowChoice ? nullableNumber(old.curtainWindowFloorHeight) : null;
+  base.curtainWindowHeight = hasWindowChoice ? nullableNumber(old.curtainWindowHeight) : null;
   base.curtainFabricDeductionCm = Number.isFinite(Number(old.curtainFabricDeductionCm))
     ? Number(old.curtainFabricDeductionCm)
     : null;
@@ -214,7 +218,7 @@ export function sanitizeAwning(old: Record<string, unknown>): Awning {
   base.anticaCounterweight = Number(old.valanceHeight) > 0 && (old.anticaCounterweight === 'SI' || old.anticaCounterweight === 'NO') ? old.anticaCounterweight : '';
   base.cambioAnticaExtraCm = nullableNumber(old.cambioAnticaExtraCm);
   base.fabricDropAdjustmentCm = supportsFabricDropAdjustment(base.model) ? nullableNumber(old.fabricDropAdjustmentCm) ?? 0 : 0;
-  base.cambioTelaExtraCm = base.model === 'CAMBIO TELA' ? resolveCambioTelaExtraCm(old) : null;
+  base.cambioTelaExtraCm = base.model === 'CAMBIO TELA' || base.model === 'CAMBIO IRIS' ? resolveCambioTelaExtraCm(old) : null;
   base.looseSide = old.looseSide === 'IZQUIERDO' || old.looseSide === 'DERECHO' ? old.looseSide : '';
   base.structureEdit = normalizeStructureEdit(old.structureEdit) as Awning['structureEdit'];
   base.structureArmCount = nullableNumber(old.structureArmCount);
@@ -588,7 +592,7 @@ export function switchAwningModel(awning: Awning, model: string, armCount?: numb
   const fresh = createAwning(getModelWorkType(model));
   const isElectra = model === 'ELECTRA';
   const isCurtain = model.includes('CORTINA') || isElectra;
-  const hasWindowChoice = isCurtain || model === 'IRIS';
+  const hasWindowChoice = isCurtain || model === 'IRIS' || model === 'CAMBIO IRIS';
   const isCurtainStructure = model.includes('CORTINA') || model === 'SELENA';
   const isBox = model === 'PERLA BOX' || model === 'CORAL BOX' || model === 'CUARZO BOX';
   const isXacobeo = model === 'XACOBEO';
@@ -645,8 +649,8 @@ export function switchAwningModel(awning: Awning, model: string, armCount?: numb
     electraSupport: '',
     curtainWindowExit: isCurtain ? awning.curtainWindowExit : null,
     curtainWindowCorner: isCurtain ? awning.curtainWindowCorner : null,
-    curtainWindowFloorHeight: isCurtain ? awning.curtainWindowFloorHeight : null,
-    curtainWindowHeight: isCurtain ? awning.curtainWindowHeight : null,
+    curtainWindowFloorHeight: hasWindowChoice ? awning.curtainWindowFloorHeight : null,
+    curtainWindowHeight: hasWindowChoice ? awning.curtainWindowHeight : null,
     curtainFabricDeductionCm: isCurtainStructure ? awning.curtainFabricDeductionCm : null,
     curtainSkipBottomDeduction: model === 'CORTINA' ? Boolean(awning.curtainSkipBottomDeduction) : false,
     curtainTopFinish: model === 'CAMBIO CORTINA' ? (awning.curtainTopFinish || 'VARILLA') : '',
@@ -709,7 +713,9 @@ export function switchAwningModel(awning: Awning, model: string, armCount?: numb
     anticaCounterweight: isAntica ? awning.anticaCounterweight ?? '' : '',
     cambioAnticaExtraCm: model === 'CAMBIO ANTICA' ? awning.cambioAnticaExtraCm : null,
     fabricDropAdjustmentCm: supportsFabricDropAdjustment(model) ? awning.fabricDropAdjustmentCm || 0 : 0,
-    cambioTelaExtraCm: model === 'CAMBIO TELA' ? awning.model === model ? awning.cambioTelaExtraCm : defaultCambioTelaExtraCm : null,
+    cambioTelaExtraCm: model === 'CAMBIO TELA' || model === 'CAMBIO IRIS' ? awning.model === model ? awning.cambioTelaExtraCm : defaultCambioTelaExtraCm : null,
+    cambioIrisNewZip: model === 'CAMBIO IRIS' ? awning.cambioIrisNewZip !== false : true,
+    cambioIrisZipColor: model === 'CAMBIO IRIS' ? awning.cambioIrisZipColor ?? '' : '',
     looseSide: ['GALICIA', 'MONOBLOCK 350', 'AGATA BOX'].includes(model) ? awning.looseSide : '',
     structureNotesEdited: false,
     structureNotes: model === 'SELENA' ? 'BRAZOS STOR · PIEZAS STOR BARANDILLA' : '',

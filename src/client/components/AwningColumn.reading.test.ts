@@ -34,6 +34,7 @@ const extraSamples: Record<string, Partial<Awning>> = {
       remateArriba: 'REFUERZO 10', remateAbajo: 'BASTILLA', bastillaArriba: 10, bastillaAbajo: 9,
       sujecion: 'MORDAZA', anchoCinta: 25, largoCinta: 100 } },
   'CAMBIO CORTINA': { of: '0000001', model: 'CAMBIO CORTINA', workType: 'FABRIC_ONLY', units: 1, width: 300, projection: 250, device: '', curtainHasWindow: false, curtainFinish: 'NORMAL' },
+  'CAMBIO IRIS': { of: '0000008', model: 'CAMBIO IRIS', workType: 'FABRIC_ONLY', units: 1, width: 300, projection: 250, device: '', valanceFabric: '', curtainHasWindow: false, irisGlassCurtain: false, cambioIrisNewZip: true, cambioTelaExtraCm: 40 },
   'CAMBIO ANTICA': { of: '0000002', model: 'CAMBIO ANTICA', workType: 'FABRIC_ONLY', units: 1, width: 380, projection: 70, device: '', anticaVariant: 'TUBO 50X30 SIN BAMBA' },
   BAMBALINA: { of: '0000003', model: 'BAMBALINA', workType: 'FABRIC_ONLY', units: 1, width: 300, valanceHeight: 30, valanceCurve: 'RECTA', device: '', valanceFabric: '', remate: 'COMO TELA' },
   SOLAPAS: {
@@ -450,8 +451,8 @@ function expectFabricsShown(model: string, awning: Awning, sameFabric: boolean) 
 describe('tarjeta de lectura: salen todos los datos (rediseño §5)', () => {
   const models = [...fullAwningModelNames, ...fabricOnlyModelNames];
 
-  it('cubre los 26 modelos', () => {
-    expect(models).toHaveLength(26);
+  it('cubre los 27 modelos', () => {
+    expect(models).toHaveLength(27);
     for (const model of models) expect(samplesFor(model).length, model).toBeGreaterThan(0);
   }, 20000);
 

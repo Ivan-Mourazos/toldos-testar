@@ -1,4 +1,5 @@
 import { normalizeDrawingParameters } from './drawingParameters.js';
+import { normalizeCambioIrisZipColor } from './cambioIrisRules.js';
 import { fabricDropAdjustmentCm } from './fabricDropAdjustment.js';
 import { normalizeFabricImage } from './fabricImage.js';
 import { normalizeStructureEdit } from './structureEdits.js';
@@ -252,7 +253,7 @@ function normalizeAwning(awning, _index, legacyOrder = {}) {
     irisGuideFixing: model === 'IRIS' ? irisGuideFixingForPlacement(awning?.placement) : '',
     irisBoxShape: model === 'IRIS' ? normalizeIrisBoxShape(awning?.irisBoxShape) : '',
     irisWindBlock: model === 'IRIS' && awning?.irisWindBlock === true,
-    irisGlassCurtain: model === 'IRIS' && awning?.irisGlassCurtain === true,
+    irisGlassCurtain: (model === 'IRIS' || model === 'CAMBIO IRIS') && awning?.irisGlassCurtain === true,
     irisAssumeSquare: model === 'IRIS' && awning?.irisAssumeSquare === true,
     irisFrontTop: numberOrDefault(awning?.irisFrontTop, 0),
     irisFrontBottom: numberOrDefault(awning?.irisFrontBottom, 0),
@@ -281,7 +282,9 @@ function normalizeAwning(awning, _index, legacyOrder = {}) {
     anticaSupportHeight: numberOrDefault(awning?.anticaSupportHeight, 0),
     ...normalizeAnticaConfig(model, awning),
     cambioAnticaExtraCm: nullableNumber(awning?.cambioAnticaExtraCm),
-    cambioTelaExtraCm: model === 'CAMBIO TELA' ? resolveCambioTelaExtraCm(awning) : null,
+    cambioTelaExtraCm: model === 'CAMBIO TELA' || model === 'CAMBIO IRIS' ? resolveCambioTelaExtraCm(awning) : null,
+    cambioIrisNewZip: awning?.cambioIrisNewZip !== false,
+    cambioIrisZipColor: model === 'CAMBIO IRIS' ? normalizeCambioIrisZipColor(awning?.cambioIrisZipColor) : '',
     looseSide: ['IZQUIERDO', 'DERECHO'].includes(String(awning?.looseSide || '').toUpperCase()) ? String(awning.looseSide).toUpperCase() : '',
     valanceHeight,
     valanceCurve: cleanText(awning?.valanceCurve || legacyOrder.curvaBamba).toUpperCase(),

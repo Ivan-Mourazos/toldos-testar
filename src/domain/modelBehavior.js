@@ -193,6 +193,8 @@ export function getEstablishedProjections(modelCode) {
 export function getFabricPatternDiagram(awning = {}, cadDiagram = getAwningDiagram(awning)) {
   const model = String(awning.model || '').trim().toUpperCase();
   if (model === 'EMBUDO') return 'EMBUDO';
+  // Cambio Iris (17/12/2026): con ventana, el dibujo del telón del Iris; si no, el de un cambio de tela.
+  if (model === 'CAMBIO IRIS') return awning.curtainHasWindow === true && awning.irisGlassCurtain !== true ? 'IRIS' : 'GENERAL';
   // El tipo (nuevo o cambio de tela) manda sobre el dibujo elegido a mano.
   if (model === 'ENROLLABLE') return resolverTipoEnrollable(awning) === 'CAMBIO TELA' ? 'CAMBIO ENROLLABLE' : 'ENROLLABLE';
   const override = normalizeFabricDiagramOverride(model, awning.fabricDiagramOverride);

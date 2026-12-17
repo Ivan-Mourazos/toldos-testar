@@ -38,7 +38,8 @@ import { BastillasBambalinaFields } from './BastillasBambalinaFields';
 import { monoblockLoadBarDiscount, resolveMonoblockRule, resolveMonoblockSupportCount, suggestedMonoblockArmCount } from '../../domain/monoblock350Parameters.js';
 import { maxiscreemVariantGroup } from '../../domain/maxiscreemParameters.js';
 import { IrisSquaringDiagram } from './IrisSquaringDiagram';
-import { IrisWindowDiagram } from './IrisWindowDiagram';
+import { irisTelonFields } from './IrisTelonFields';
+import { cambioIrisOpeningAwning } from '../../domain/cambioIrisRules.js';
 import { fabricDropSummary, supportsFabricDropAdjustment } from '../../domain/fabricDropAdjustment.js';
 import { isOfOutsideOrder } from '../../domain/orderOfCheck.js';
 import { electraHasCofre, electraHasGuide, electraMotors, getElectraDiscounts } from '../../domain/electraParameters.js';
@@ -46,7 +47,6 @@ import { irisAsksBoxShape, irisBoxShapes, irisGuideTypes, irisSeriesOf } from '.
 import { chosenMotor, heraDefaultMotor, heraMotorPowers, irisDefaultMotor, irisMotorPowers, screenMotorLabel } from '../../domain/screenMotors.js';
 
 const sunilusLabel = (power: string) => `Sunilus IO ${power}`;
-const irisCurtainOptions = ['LONA', 'LONA CON VENTANA', 'TODO CRISTAL'];
 import { normalizeAnticaVariant, resolveAnticaRoundEntry } from '../../domain/anticaRules.js';
 import { isLegacyAnticaConfig } from '../../domain/anticaConfig.js';
 import {
@@ -154,7 +154,7 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
   const esFaldon = awning.model.startsWith('FALDON ');
   const fabricOnly = esFaldon || awning.workType === 'FABRIC_ONLY';
   const standaloneValance = awning.model === 'BAMBALINA';
-  const simpleFabricJob = ['CAMBIO TELA', 'ENROLLABLE', 'BAMBALINA', 'CAMBIO ANTICA'].includes(awning.model);
+  const simpleFabricJob = ['CAMBIO TELA', 'CAMBIO IRIS', 'ENROLLABLE', 'BAMBALINA', 'CAMBIO ANTICA'].includes(awning.model);
   const fabricDiagramOptions = getFabricDiagramOptions(awning.model);
   const [showGaliciaPrompt, setShowGaliciaPrompt] = useState(false);
   const update = (patch: Partial<Awning>) => onUpdate(awning.id, patch);
@@ -527,7 +527,7 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
           {/* En su propia línea: dentro del campo alargaba la fila y bajaba Frente y Salida. */}
           {!readOnly && isOfOutsideOrder(awning.of, knownOfs) && <p className="field-hint-warn awning-row-warn" role="status">La OF {awning.of} no pertenece al pedido en RPS.</p>}
           <TextField label="OF" missing={isMissing('of')} value={awning.of} onChange={(of) => update({ of: of.trim() })} />
-          {awning.model !== 'EMBUDO' && !esFaldon && getFabricPatternDiagram(awning) === 'GENERAL' && <SelectField label="Laterales" value={awning.sideFinish ?? 'BASTILLA'}
+          {awning.model !== 'EMBUDO' && awning.model !== 'CAMBIO IRIS' && !esFaldon && getFabricPatternDiagram(awning) === 'GENERAL' && <SelectField label="Laterales" value={awning.sideFinish ?? 'BASTILLA'}
             options={['BASTILLA', 'AL CORTE']} optionLabel={value => value === 'AL CORTE' ? 'Al corte' : 'Bastilla'}
             allowEmpty={false} onChange={value => update({ sideFinish: value as Awning['sideFinish'] })} />}
           {awning.model === 'SOLAPAS' && solapasConfigurationFields({ awning, update, missing: isMissing, reading: readOnly })}
@@ -599,25 +599,7 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
                 onChange={(value) => update({ irisWindBlock: value === 'SÍ' })}
               />
               {/* Iván, 07/10/2026 (AR2604748): el telón también puede ser todo de cristal. */}
-              <SegmentedField
-                label="Telón" missing={isMissing('curtainHasWindow')}
-                value={awning.irisGlassCurtain ? irisCurtainOptions[2] : awning.curtainHasWindow === null ? '' : awning.curtainHasWindow ? irisCurtainOptions[1] : irisCurtainOptions[0]}
-                options={irisCurtainOptions}
-                onChange={(value) => update(value === irisCurtainOptions[2]
-                  ? { irisGlassCurtain: true, curtainHasWindow: false }
-                  : { irisGlassCurtain: false, curtainHasWindow: value === irisCurtainOptions[1],
-                    ...(value === irisCurtainOptions[1] ? { curtainWindowHeight: Number(awning.curtainWindowHeight) > 0 ? awning.curtainWindowHeight : 140 } : {}) })}
-              />
-              {awning.curtainHasWindow === true && !awning.irisGlassCurtain && <>
-                <div className="curtain-window-measures" role="region" aria-label="Medidas de ventana">
-                  <SegmentedField label="Medida a ventana desde" value={awning.curtainWindowReference === 'TUBO DE CARGA' ? 'TUBO DE CARGA' : 'SUELO'} options={['SUELO', 'TUBO DE CARGA']} onChange={(curtainWindowReference) => update({ curtainWindowReference: curtainWindowReference as Awning['curtainWindowReference'] })} />
-                  <NumberField label={awning.curtainWindowReference === 'TUBO DE CARGA' ? 'Tubo-ventana' : 'Suelo-ventana'} missing={isMissing('curtainWindowFloorHeight')} value={awning.curtainWindowFloorHeight} min={awning.curtainWindowReference === 'TUBO DE CARGA' ? 0.5 : 18.5} step={0.5} onChange={(curtainWindowFloorHeight) => update({ curtainWindowFloorHeight })} />
-                  <NumberField label="Altura ventana" missing={isMissing('curtainWindowHeight')} value={awning.curtainWindowHeight} min={0.5} step={0.5} onChange={(curtainWindowHeight) => update({ curtainWindowHeight })} />
-                </div>
-                <div data-form-group="estructura">
-                  <IrisWindowDiagram awning={awning} />
-                </div>
-              </>}
+              {irisTelonFields({ awning, update, isMissing })}
             </div>
           )}
           {isDropArmModel && (
@@ -784,10 +766,21 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
           {fields.tubeLoad && !fields.arzua && !fields.galicia && (
             <div className="awning-wide-field"><SegmentedField label="Tubo de carga" missing={isMissing('tubeLoad')} value={awning.tubeLoad} options={fields.tubeOptions} onChange={(tubeLoad) => update({ tubeLoad })} /></div>
           )}
-          {awning.model === 'CAMBIO TELA' && (
+          {(awning.model === 'CAMBIO TELA' || awning.model === 'CAMBIO IRIS') && (
             <div className="awning-wide-field">
               <NumberField label="Sumar para enrolle y tubo (cm)" value={awning.cambioTelaExtraCm} min={0} step={0.5} missing={isMissing('cambioTelaExtraCm')} onChange={(cambioTelaExtraCm) => update({ cambioTelaExtraCm })} />
               {cambioTelaExtraError(awning) && <p className="awning-note" role="alert">{cambioTelaExtraError(awning)}</p>}
+            </div>
+          )}
+          {awning.model === 'CAMBIO IRIS' && (
+            <div className="awning-wide-field">
+              {/* Iván, 17/12/2026: el telón como en el Iris nuevo; la ventana se mide sobre la caída del pedido. */}
+              {irisTelonFields({ awning, windowAwning: cambioIrisOpeningAwning(awning) as Awning, update, isMissing })}
+              <SegmentedField label="Cremallera nueva" value={awning.cambioIrisNewZip === false ? 'NO' : 'SÍ'} options={['NO', 'SÍ']} onChange={(value) => update({ cambioIrisNewZip: value === 'SÍ' })} />
+              {/* Con todo cristal el color no sale de la lona (Iván, 17/12/2026, Q-CI01). */}
+              {awning.irisGlassCurtain && awning.cambioIrisNewZip !== false && (
+                <SegmentedField label="Color cremallera" missing={isMissing('cambioIrisZipColor')} value={awning.cambioIrisZipColor ?? ''} options={['BLANCA', 'GRIS']} onChange={(value) => update({ cambioIrisZipColor: value as Awning['cambioIrisZipColor'] })} />
+              )}
             </div>
           )}
           {legacyAnticaVariant && (

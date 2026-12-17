@@ -17,6 +17,7 @@ import { calculateIris } from './irisRules.js';
 import { calculateSelena } from './selenaRules.js';
 import { calculateHera } from './heraRules.js';
 import { calculateCambioTela } from './cambioTelaRules.js';
+import { calculateCambioIris } from './cambioIrisRules.js';
 import { calculateBambalina, calculateCambioAntica, calculateCambioCortina, calculateEnrollable } from './fabricOnlyRules.js';
 import { calculateSolapas } from './solapasRules.js';
 import { calculateEmbudo } from './embudoRules.js';
@@ -52,6 +53,7 @@ const implementedRules = new Map([
   ['SELENA', calculateSelena],
   ['HERA', calculateHera],
   ['CAMBIO TELA', calculateCambioTela],
+  ['CAMBIO IRIS', calculateCambioIris],
   ['CAMBIO CORTINA', calculateCambioCortina],
   ['CAMBIO ANTICA', calculateCambioAntica],
   ['BAMBALINA', calculateBambalina],

@@ -150,6 +150,33 @@ AR2604748: con medidas exageradas la web seguía dando válido, porque solo comp
 - Con «Hueco escuadrado: sí» no se comprueba nada de esto, porque las medidas se derivan por Pitágoras.
 - Fuentes buscadas el 08/10/2026 en Oficina Técnica (`Y:`): `guía toldos iris.odt`, el protocolo de medición `I-1 06 02 R4` (el apartado de toldos está vacío) y los manuales de montaje Screeny de BAT. Ninguno da una tolerancia en cifras.
 
+### Cambio Iris (17/12/2026)
+
+Decidido por Iván el 17/12/2026. Hasta ahora un cambio de tela de Iris entraba como Cambio de
+tela y solo reservaba lona. Ahora es un trabajo de tela propio, **Cambio Iris**
+(`cambioIrisRules.js`, [diseño](../superpowers/specs/2026-12-17-cambio-iris-design.md)).
+
+- **Medidas como el Cambio de tela:** frente × caída del pedido, más «Sumar para enrolle y
+  tubo» (40 cm por defecto).
+- **Telón como el Iris nuevo:** lona, lona con ventana (alto y posición) o todo cristal. La
+  ventana se valida contra la caída del pedido.
+- **Reserva:**
+  - Lona: como Cambio de tela; con ventana, cada paño descuenta su alto.
+  - Cristal `CRISESTP140xxxC`: del primer largo que cubre el frente; techo(alto / 140) piezas,
+    o techo(caída de tela / 140) con todo cristal.
+  - Cremallera XL: 2 × caída de tela, solo con «Cremallera nueva: Sí». Blanca con lona clara,
+    gris con el resto. Con todo cristal se elige en la tarjeta («Color cremallera»), y sin
+    elegirlo no se reserva (Q-CI01, Iván 17/12/2026).
+  - Varilla vaina: 2 × frente. Sin macarrón.
+- **Autorrelleno:** un cambio de tela cuyo texto dice IRIS crea un Cambio Iris; la ventana y el
+  todo cristal salen del texto.
+- **Corte:** a mano por ahora.
+
+Evidencia (RPS, 14 cambios de Iris desde 2022): las 7 OF con ventana gastaron cristal
+estabilizado; 9 de 14, cremallera; 11 de 14, varilla. Con medidas, la varilla fue 2 × frente
+(0231969, 0231406, 0208983, 0208891) y la cremallera, 2 × caída (0231406, 0208983).
+Ninguna gastó macarrón.
+
 ### `validate:reserva IRIS`
 
 | | Antes (23/09) | Después (24/09) |

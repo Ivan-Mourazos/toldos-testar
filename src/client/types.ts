@@ -237,6 +237,10 @@ export type Awning = {
   irisBoxShape: '' | 'REDONDO' | 'CUADRADO';
   irisWindBlock: boolean;
   irisGlassCurtain: boolean;
+  /** Cambio Iris: se reserva cremallera XL nueva (Iván, 17/12/2026). */
+  cambioIrisNewZip: boolean;
+  /** Cambio Iris todo de cristal: color de la cremallera, que no sale de la lona (Q-CI01). */
+  cambioIrisZipColor: '' | 'BLANCA' | 'GRIS';
   irisAssumeSquare: boolean;
   irisFrontTop: number | null;
   irisFrontBottom: number | null;

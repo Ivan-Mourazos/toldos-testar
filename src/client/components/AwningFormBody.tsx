@@ -39,7 +39,7 @@ const orden = [
   'Empate indicado por cliente', 'Cara hacia el interior (ventana)', 'Tipo', 'Delante',
   'Variante', 'Configuración Antica', 'Altura soporte-brazo (cm)', 'Posición de trabajo', 'Configuración de brazos',
   'Terminales · confirmar con taller', 'Nº de brazos', 'Nº brazos', 'Lado del brazo suelto', 'Tubo de carga', 'Soporte', 'Tipo de soporte', 'Para capota',
-  'Tipo de guía', 'Fijación de la guía', 'Forma del cofre', 'Secur Wind Block', 'Telón', 'Lacado',
+  'Tipo de guía', 'Fijación de la guía', 'Forma del cofre', 'Secur Wind Block', 'Telón', 'Cremallera nueva', 'Color cremallera', 'Lacado',
   'Ventana', 'Confección', 'Laterales', 'Abajo', 'Cara del velcro', 'Lado del velcro', 'Color del velcro', 'Ancho velcro (cm)', 'Alto velcro (cm)', 'Arriba', 'Confección solapas',
   'Dispositivo', 'Color cadena', 'Altura instalación', 'Color mecanismos', 'Motor', 'Motor Electra', 'Accionamiento', 'Sensor', 'Posición motor', 'Lado máquina', 'Color manivela', 'Altura manivela',
   'Colocación', 'Tipo de pared', 'Dibujo de confección',
@@ -76,6 +76,8 @@ function prioridad(label: string, model: string) {
     if (iris.includes(label)) return iris.indexOf(label) - 100;
     if (['Medida a ventana desde', 'Suelo-ventana', 'Tubo-ventana', 'Altura ventana'].includes(label)) return orden.indexOf('Telón') + 0.25;
   }
+  // Cambio Iris (17/12/2026): las medidas de la ventana van con el telón, como en el Iris.
+  if (model === 'CAMBIO IRIS' && ['Medida a ventana desde', 'Suelo-ventana', 'Tubo-ventana', 'Altura ventana'].includes(label)) return orden.indexOf('Telón') + 0.25;
   if (model === 'HERA' && label === 'Variante') return -1;
   if (model === 'HERA' && label === 'Arriba') return 0;
   if (model === 'HERA' && label === 'Abajo') return 1;
@@ -138,7 +140,8 @@ export function AwningFormBody({ reading, awning, children }: { reading: boolean
     // El ajuste depende de Ventana: aparece detrás, sin mover el control pulsado.
     if (['Ajuste de salida de tela', 'Ajuste de salida (cm)'].includes(item.label)) item.group = 'estructura';
     if (item.label === 'Dibujo de confección') item.group = items.some(field => field.group === 'colocacion') ? 'colocacion' : 'tela';
-    if (awning.model === 'CAMBIO TELA' && item.label === 'Sumar para enrolle y tubo (cm)') { item.group = 'tela'; item.minimum = 3; }
+    if ((awning.model === 'CAMBIO TELA' || awning.model === 'CAMBIO IRIS') && item.label === 'Sumar para enrolle y tubo (cm)') { item.group = 'tela'; item.minimum = 3; }
+    if (awning.model === 'CAMBIO IRIS' && ['Cremallera nueva', 'Color cremallera'].includes(item.label)) item.group = 'estructura';
     if (awning.model === 'CAMBIO ANTICA' && ['Configuración Antica', 'Sumar a la caída (cm)', ...anticaCampos].includes(item.label)) item.group = 'tela';
     if (awning.model === 'HERA' && ['Arriba', 'Abajo'].includes(item.label)) item.minimum = 3;
     // «Cambio de tela» no cabe en un tercio de tarjeta.

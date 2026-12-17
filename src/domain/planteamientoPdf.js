@@ -26,6 +26,11 @@ import { formaBambalina, normalizarBastillasBamba } from './corteLona/bambalina.
 import { resolveConfiguredDrawing } from './drawingParameters.js';
 import { shortFabricName } from './fabricShortName.js';
 import { crearLienzoSvg, superficiePlanoTecnico } from './dibujoSvg.js';
+import { cambioIrisOpeningAwning } from './cambioIrisRules.js';
+
+// El Cambio Iris dibuja su ventana como el Iris, sobre un hueco de frente × caída del pedido.
+const isCambioIris = (awning) => String(awning?.model || '').trim().toUpperCase() === 'CAMBIO IRIS';
+const irisWindowSource = (awning) => (isCambioIris(awning) ? cambioIrisOpeningAwning(awning) : awning);
 
 const { PDFDocument: PDFLibDocument } = pdfLib;
 
@@ -427,11 +432,12 @@ function measuredDiagramKey(diagram, calculation) {
 }
 
 function fabricDiagramGroupKey(diagram, awning) {
-  if (diagram === 'IRIS' && getIrisWindow(awning).enabled) {
-    const window = getIrisWindow(awning);
-    return [diagram, 'VENTANA', window.reference, window.measure, window.height, window.drop,
-      awning.irisFrontTop, awning.irisFrontBottom, awning.irisExitLeft, awning.irisExitRight,
-      awning.irisDiagonal1, awning.irisDiagonal2].join('|');
+  if (diagram === 'IRIS' && getIrisWindow(irisWindowSource(awning)).enabled) {
+    const source = irisWindowSource(awning);
+    const window = getIrisWindow(source);
+    return [diagram, isCambioIris(awning) ? 'CAMBIO' : '', 'VENTANA', window.reference, window.measure, window.height, window.drop,
+      source.irisFrontTop, source.irisFrontBottom, source.irisExitLeft, source.irisExitRight,
+      source.irisDiagonal1, source.irisDiagonal2].join('|');
   }
   // El dibujo del HERA es el de su cara interior y el título, su variante: solo comparten
   // hoja los que coinciden en las dos.
@@ -1446,7 +1452,8 @@ function drawAwningDiagram(doc, x, y, w, h, diagram = 'GENERAL', awning = {}, ca
   return drawGeneralDiagram(doc, x, y, w, h, awning);
 }
 
-function drawIrisDiagram(doc, x, y, w, h, awning, calculation = {}) {
+function drawIrisDiagram(doc, x, y, w, h, rawAwning, calculation = {}) {
+  const awning = irisWindowSource(rawAwning);
   if (getIrisWindow(awning).enabled) {
     drawIrisWindowDiagram(doc, x, y, w, h, awning, calculation);
     return;
@@ -1653,7 +1660,8 @@ function drawIrisWindowDiagram(doc, x, y, w, h, awning, calculation) {
   const floorY = frameY + frameH;
   const size = compact ? 6.3 : diagramText(6.5);
   drawDiagramText(doc, 'VENTANA DE BORDE A BORDE', x + 3, y + h * 0.04, w - 6, size);
-  drawDiagramText(doc, `TELÓN ${formatNumber(calculation.fabricWidth || calculation.width)} · HUECO ${formatNumber(window.drop)}`, x + 3, y + h * 0.11, w - 6, compact ? 6 : diagramText(6));
+  // En el Cambio Iris la medida es la caída del pedido, no un hueco medido.
+  drawDiagramText(doc, `TELÓN ${formatNumber(calculation.fabricWidth || calculation.width)} · ${isCambioIris(awning) ? 'CAÍDA' : 'HUECO'} ${formatNumber(window.drop)}`, x + 3, y + h * 0.11, w - 6, compact ? 6 : diagramText(6));
   doc.rect(frameX, frameY, frameW, frameH).fillAndStroke(colors.yellowSoft, colors.inkSoft);
   // Sin bandas laterales: el cristal alcanza ambos bordes del telón.
   doc.rect(frameX, windowY, frameW, height).fillAndStroke('#e7f1f6', colors.inkSoft);
@@ -1944,6 +1952,7 @@ const generalHeadingNames = {
   'AGATA BOX': 'ÁGATA BOX',
   MAXISCREEM: 'DIANA VERTICAL',
   'CAMBIO TELA': 'CAMBIO DE TELA',
+  'CAMBIO IRIS': 'CAMBIO IRIS',
   'CAMBIO ANTICA': 'CAMBIO ANTICA'
 };
 
@@ -1953,7 +1962,7 @@ export function fabricDiagramHeading(diagram, awnings = []) {
   if (diagram.startsWith('CORTINA')) return buildCurtainDiagramSpec(diagram, first).title;
   if (diagram === 'BAMBALINA') return `BAMBALINA · ${buildValanceDiagramSpec(first).curve}`;
   if (diagram === 'ANTICA') return String(first.model || '').toUpperCase() === 'ANTICA' ? 'ANTICA' : 'CAMBIO ANTICA';
-  if (diagram === 'IRIS') return String(first.submodel || 'IRIS').toUpperCase();
+  if (diagram === 'IRIS') return isCambioIris(first) ? 'CAMBIO IRIS' : String(first.submodel || 'IRIS').toUpperCase();
   if (diagram === 'HERA') return heraHeading(first);
   if (diagram === 'SOLAPAS') return 'SOLAPA CON VELCRO';
   if (diagram === 'TOLDO-VELCRO') return 'TOLDO · VELCRO';
@@ -3157,6 +3166,7 @@ function fabricWorkLabel(model) {
   if (model === 'ELECTRA') return 'ELECTRA';
   if (model === 'SELENA') return 'SELENA';
   if (model === 'CAMBIO TELA') return 'CAMB. TELA';
+  if (model === 'CAMBIO IRIS') return 'CAMB. IRIS';
   if (model === 'ENROLLABLE') return 'ENROLLABLE';
   if (model === 'BAMBALINA') return 'CAMB. BAMBA';
   if (model === 'SOLAPAS') return 'SOLAPAS';

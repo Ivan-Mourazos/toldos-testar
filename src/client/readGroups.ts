@@ -87,7 +87,7 @@ const byLabel: Record<string, ReadGroupId> = {
   Colocación: 'colocacion', 'Tipo de pared': 'colocacion', Tela: 'colocacion', 'Tela bamba': 'colocacion',
   'Curva bamba': 'colocacion', Remate: 'colocacion', 'Color remate': 'colocacion',
   'Rotulación tela': 'colocacion', 'Rotulación bamba': 'colocacion', Ventana: 'colocacion',
-  'Ventana de cristal': 'colocacion', Telón: 'colocacion', Confección: 'colocacion'
+  'Ventana de cristal': 'colocacion', Telón: 'colocacion', 'Cremallera nueva': 'colocacion', 'Color cremallera': 'colocacion', Confección: 'colocacion'
 };
 
 // Etiquetas con un número dentro: «Nº brazos · mínimo 3», «Restar 10 cm abajo».
@@ -123,7 +123,7 @@ export function readGroupOf(label: string): ReadGroupId {
   if (['Sujeción del suplemento', 'Indicar sujeción', 'Distancia entre broches (cm)', 'Solape sobre la onda (cm)', 'Remate inferior', 'Indicar remate', 'Bastilla de unión (cm)', 'Bastilla lateral (cm)', 'Bastilla inferior (cm)'].includes(clean)) return 'tela';
   if (clean.startsWith('Obs. ')) return 'observaciones';
   if (['Altura instalación', 'Color cadena', 'Color mecanismos'].includes(clean)) return 'accionamiento';
-  if (['Altura soporte-brazo (cm)', 'Salida ventana', 'Esquina', 'Suelo-ventana', 'Tubo-ventana', 'Altura ventana', 'Medida a ventana desde', 'Ventana', 'Ventana de cristal', 'Telón', 'Confección'].includes(clean)) return 'estructura';
+  if (['Altura soporte-brazo (cm)', 'Salida ventana', 'Esquina', 'Suelo-ventana', 'Tubo-ventana', 'Altura ventana', 'Medida a ventana desde', 'Ventana', 'Ventana de cristal', 'Telón', 'Cremallera nueva', 'Color cremallera', 'Confección'].includes(clean)) return 'estructura';
   return byLabel[clean] || byPattern.find(([pattern]) => pattern.test(clean))?.[1] || 'otros';
 }
 

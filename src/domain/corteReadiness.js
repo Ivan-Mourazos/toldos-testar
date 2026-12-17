@@ -38,6 +38,7 @@ export function motivoCorteManual(toldo) {
     if (!formaBambalina(toldo.valanceCurve)) return 'bamba con una onda que no está en la plantilla: el corte se hace a mano.';
     if (modelo === 'CORTINA' || modelo === 'CAMBIO CORTINA') return 'bamba con onda en una cortina: el corte se hace a mano por ahora.';
   }
+  if (modelo === 'CAMBIO IRIS') return 'cambio de Iris: el corte se hace a mano por ahora.';
   if (toldo.curtainHasWindow === true && modelo !== 'CORTINA' && modelo !== 'CAMBIO CORTINA') return 'ventana: el corte se hace a mano por ahora.';
   if (modelo === 'SOLAPAS' && (toldo.bastilla || (Array.isArray(toldo.solapas) && toldo.solapas.some((s) => s?.bastilla)))) return 'pendiente de Oficina Técnica: solapa con bastilla.';
   return null;

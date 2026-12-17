@@ -14,6 +14,7 @@ import { resolveFabric } from './fabricCatalog.js';
 import { cambioTelaExtraError } from './fabricJobParameters.js';
 import { curtainWindowDrawingHeight, isConfiguredCurtain } from './curtainConfiguration.js';
 import { getIrisWindow } from './irisWindow.js';
+import { cambioIrisOpeningAwning, normalizeCambioIrisZipColor } from './cambioIrisRules.js';
 import { solapaCompletenessIssues } from './solapasRules.js';
 import { embudoIssues } from './embudoConfiguration.js';
 import { faldonIssues } from './faldonConfiguration.js';
@@ -70,7 +71,7 @@ const fabricOwnCheck = new Set(['HERA', 'SELENA']);
 export function getMissingFabricWidths(awning, order) {
   if (!order) return [];
   const missing = [];
-  const irisGlass = awning.model === 'IRIS' && awning.irisGlassCurtain === true;
+  const irisGlass = (awning.model === 'IRIS' || awning.model === 'CAMBIO IRIS') && awning.irisGlassCurtain === true;
   const fabric = resolveFabric(order.sameFabric !== false ? order.fabric : awning.fabric);
   if (!irisGlass && fabric && !(Number.isFinite(fabric.width) && fabric.width > 0)) missing.push({ field: 'fabricRollWidth', label: 'ancho de rollo' });
   const hasValance = awning.model === 'BAMBALINA' || Number(awning.valanceHeight) > 0;
@@ -104,11 +105,11 @@ export function getMissingFields(awning, order = null) {
   const hasValance = standaloneValance || Number(awning.valanceHeight) > 0;
 
   if (!awning.of) add('of', 'OF');
-  if (model === 'CAMBIO TELA' && cambioTelaExtraError(awning)) add('cambioTelaExtraCm', 'suma para enrolle y tubo válida');
+  if ((model === 'CAMBIO TELA' || model === 'CAMBIO IRIS') && cambioTelaExtraError(awning)) add('cambioTelaExtraCm', 'suma para enrolle y tubo válida');
   // Lo mismo que exigía cada modelo en su cálculo y la tarjeta no decía: la tarjeta
   // ponía "FALTA · rotulación" y el cálculo "falta tela y dispositivo" (pedido 4611).
   // Un Iris de cristal no lleva lona (Iván, 07/10/2026, AR2604748).
-  const irisGlass = model === 'IRIS' && awning.irisGlassCurtain === true;
+  const irisGlass = (model === 'IRIS' || model === 'CAMBIO IRIS') && awning.irisGlassCurtain === true;
   for (const { field, label } of getMissingFabricWidths(awning, order)) add(field, label);
   if (order && fields.workType === 'FULL_AWNING' && !fabricOwnCheck.has(model) && !irisGlass) {
     const fabric = order.sameFabric !== false ? order.fabric : awning.fabric;
@@ -163,6 +164,13 @@ export function getMissingFields(awning, order = null) {
   if (model === 'IRIS' && irisAsksBoxShape(awning) && !normalizeIrisBoxShape(awning.irisBoxShape)) add('irisBoxShape', 'forma del cofre');
   if (model === 'IRIS') {
     for (const { field, label } of getIrisWindow(awning).errors) add(field, label);
+  }
+  if (model === 'CAMBIO IRIS' && irisGlass && awning.cambioIrisNewZip !== false && !normalizeCambioIrisZipColor(awning.cambioIrisZipColor)) add('cambioIrisZipColor', 'color de la cremallera');
+  if (model === 'CAMBIO IRIS' && !irisGlass) {
+    if (typeof awning.curtainHasWindow !== 'boolean') add('curtainHasWindow', 'telón');
+    if (awning.curtainHasWindow === true) {
+      for (const { field, label } of getIrisWindow(cambioIrisOpeningAwning(awning)).errors) add(field, label);
+    }
   }
   if (curtain && !awning.curtainFinish) add('curtainFinish', isConfiguredCurtain(awning) ? 'laterales' : 'confección');
   if (isConfiguredCurtain(awning) && awning.curtainFabricAdjustment === 'PERSONALIZADO' && awning.curtainFabricAdjustmentCm == null) add('curtainFabricAdjustmentCm', 'ajuste de salida');

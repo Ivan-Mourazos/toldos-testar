@@ -458,6 +458,16 @@ Del pedido AR2604748: el primer Iris con motor solar (Somfy RS100 Solar IO 15/12
 | Q-I10 (contestada el 03/11) | ¿Cuánto se admite entre el frente inferior medido y el que dan las salidas y las diagonales? Ninguna guía de Oficina Técnica lo dice en cifras | Más de 2 cm es error («las seis medidas no cuadran»). Se cambia en los parámetros del Iris (`squaringToleranceCm`) |
 | Q-I11 (contestada el 03/11) | Ventana del Iris: ¿se mide desde suelo o desde tubo de carga, y se descuentan también 18 cm desde suelo? Iván, 22/10/2026: hay que preguntarlo a taller; de inicio igual que la cortina | Se elige suelo o tubo. Desde suelo descuenta 18 cm para dibujar; desde tubo conserva la medida. La ventana va de borde a borde, con alto inicial 140 cm editable. La lona descuenta ese alto y el cristal reserva tantas piezas de 140 cm como hagan falta, con aviso de empate si supera 140 |
 
+## Cambio Iris (17/12/2026)
+
+Cambio de tela de un Iris con ventana de cristal estabilizado o todo cristal. Diseño en
+`docs/superpowers/specs/2026-12-17-cambio-iris-design.md`; reglas en `docs/modelos/iris.md`.
+
+| Código | Pregunta | Qué hace la web mientras tanto |
+| --- | --- | --- |
+| Q-CI01 (contestada el 17/12) | Con el telón todo de cristal no hay lona de la que sacar el color: ¿la cremallera XL va blanca o gris? | Iván, 17/12/2026: se pregunta en la tarjeta. Con todo cristal y cremallera nueva sale «Color cremallera» (Blanca · Gris); sin elegirlo falta un dato y no se reserva |
+| Q-CI02 (contestada el 17/12) | Hay 10 cambios de tela que no son Iris y también gastaron cremallera o cristal (cortina con guías ZIP, Electra con ZIP, toldos con ventana de cristal). ¿Se tratan como el Cambio Iris? | Iván, 17/12/2026: de principio solo el Iris. Siguen como Cambio de tela o Cambio de cortina; la cremallera y el cristal se añaden a mano |
+
 ## Clásicos
 
 ### Antica
