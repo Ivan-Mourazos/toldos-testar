@@ -4,6 +4,7 @@
 // sabe cortar (TIPO 03/04, puentes, más ancho detrás) se deja entera para hacerla a mano.
 import { escribirDxf2004 } from '../../domain/corteLona/dxfCorte.js';
 import { estirarAlBorde } from '../../domain/corteLona/estirarAlBorde.js';
+import { rayaAbajoDeResto } from '../../domain/corteLona/rayaRestos.js';
 import { ofElemento, OF_PROVISIONAL } from './of.js';
 import { cabeEnRollo, cortarBaquetones, piezasBaqueton } from './baqueton.js';
 import { descripcionGanado, piezasGanado, soportadaGanado } from './ganado.js';
@@ -31,13 +32,19 @@ export function resumirMaterial(material) {
 // los que van por el orillo (y = 0 o y = 2500): la sierra no pasa dos veces ni corta el orillo.
 // `enteras`: tramos [desde, hasta] en x de piezas que se cortan de restos con todos sus bordes (la tapa de la ventana
 // aparte; Iván, 29/10/2026: «la ventana déjala con la raya de abajo»).
-function fusionar(segs, enteras = []) {
+// `apartes`: tramos de todas las piezas que van aparte para cortar de restos. Su raya de abajo va suelta, medio
+// centímetro dentro de cada lado, para poder borrarla en la máquina sin llevarse otras (Iván, 17/12/2026).
+function fusionar(segs, enteras = [], apartes = enteras) {
   const r = (v) => Math.round(v * 10) / 10;
   const grupos = new Map(), resto = [];
-  const deResto = (a, b) => enteras.some(([d, h]) => Math.min(a, b) >= d - 0.05 && Math.max(a, b) <= h + 0.05);
+  const dentro = (tramos) => (a, b) => tramos.find(([d, h]) => Math.min(a, b) >= d - 0.05 && Math.max(a, b) <= h + 0.05);
+  const deResto = dentro(enteras), deAparte = dentro(apartes);
+  const abajo = new Map();
   for (const [x1, y1, x2, y2] of segs) {
     if (Math.abs(x1 - x2) < 0.05 && Math.abs(y1 - y2) < 0.05) continue;
     if (Math.abs(y1 - y2) < 0.05) {
+      const aparte = Math.abs(y1) < 0.05 && deAparte(x1, x2);
+      if (aparte) { const t = abajo.get(aparte) ?? []; abajo.set(aparte, [...t, Math.min(x1, x2), Math.max(x1, x2)]); continue; }
       if ((Math.abs(y1) < 0.05 || Math.abs(y1 - ROLLO) < 0.05) && !deResto(x1, x2)) continue;
       const k = `h${r(y1)}`; (grupos.get(k) ?? grupos.set(k, []).get(k)).push([Math.min(x1, x2), Math.max(x1, x2)]);
     } else if (Math.abs(x1 - x2) < 0.05) {
@@ -45,6 +52,10 @@ function fusionar(segs, enteras = []) {
     } else resto.push({ capa: 'DISCO1', x1, y1, x2, y2 });
   }
   const out = [...resto];
+  for (const xs of abajo.values()) {
+    const raya = rayaAbajoDeResto(Math.min(...xs), Math.max(...xs), 0);
+    if (raya) out.push(raya);
+  }
   for (const [k, tramos] of grupos) {
     tramos.sort((a, b) => a[0] - b[0]);
     const unidos = [];
@@ -155,7 +166,7 @@ export function generarCorteRemolques(pedido, { ofStockSacos, largoMinimoRefuerz
         ? refuerzosDeStock([...ocupadas, ...stock.sacos], la.largo + cb.largo, ROLLO, largoMinimoRefuerzoMm)
         : { tiras: [], lineas: [], textos: [] };
       const lineas = fusionar([...la.lineas, ...cb.lineas.map((l) => [l.x1 + dx, l.y1, l.x2 + dx, l.y2]), ...stock.lineas, ...refStock.lineas],
-        la.apartes.filter((a) => a.tapa).map((a) => [a.x, a.x + a.w]));
+        la.apartes.filter((a) => a.tapa).map((a) => [a.x, a.x + a.w]), la.apartes.map((a) => [a.x, a.x + a.w]));
       const textos = [...la.textos, ...cb.textos.map((t) => ({ ...t, x: t.x + dx })), ...stock.textos, ...refStock.textos];
       const largo = la.largo + cb.largo;
       // Encima del corte: el material resumido y, debajo, «DERECHO» (por dónde se corta), una sola vez; con dos

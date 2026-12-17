@@ -22,9 +22,10 @@ describe('estirar al borde del rollo (Iván, 02/12/2026)', () => {
     expect(e.lineas).toEqual([raya(100, 0, 100, 800)]);
   });
 
-  it('si el borde ya se corta (sacos con el orillo cortado), la raya estirada se queda', () => {
-    const e = { lineas: [raya(0, 0, 500, 0), raya(0, 3000, 500, 3000), raya(600, 2996, 900, 2996)] };
+  it('la raya estirada nunca se queda en el orillo, aunque una pieza de restos lleve raya en y = 0 (Iván, 17/12/2026)', () => {
+    // La raya de abajo de una pieza de restos, separada medio centímetro de sus lados, no cuenta como orillo cortado.
+    const e = { lineas: [raya(5005, 0, 5995, 0), raya(600, 4, 900, 4), raya(600, 4, 600, 800)] };
     estirarAlBorde(e, 3000);
-    expect(e.lineas).toContainEqual(raya(600, 3000, 900, 3000));
+    expect(e.lineas).toEqual([raya(5005, 0, 5995, 0), raya(600, 0, 600, 800)]);
   });
 });

@@ -2,6 +2,7 @@ import { AJUSTES_POR_DEFECTO } from './despiece.js';
 import { anchoArial } from './texto.js';
 import { bordeOndulado, HOLGURA_ONDA_MM } from './bambalina.js';
 import { dibujoPiezaEmbudo } from './embudo.js';
+import { rayaAbajoDeResto } from './rayaRestos.js';
 
 // La tira lleva B.N(2) en cada punta (tiraExtraLargoCm): las ondas, enteras, entre los dos. Si las bastillas de las
 // puntas se han cambiado, la pieza trae las suyas en `margenOnda` (despiece.js).
@@ -17,21 +18,34 @@ export function dibujo(colocadas, anchoRolloMm, { of, tela }) {
       // Tampoco las piezas con contorno propio (cristal, embudos) llevan raya recta sobre el orillo (Iván, 16/12/2026).
       const enOrillo = (l) => !p.aparte && Math.abs(l.y1 - l.y2) < 0.01
         && (Math.abs(l.y1) < 0.01 || Math.abs(l.y1 - anchoRolloMm) < 0.01);
-      oblicuas.push(...d.lineas.filter((l) => !enOrillo(l))); arcos.push(...d.arcos); propios.push(...d.textos);
+      // De restos, la de abajo va suelta, medio centímetro dentro de cada lado (rayaRestos.js).
+      const abajo = (l) => p.aparte && p.y < 0.01 && Math.abs(l.y1) < 0.01 && Math.abs(l.y2) < 0.01;
+      for (const l of d.lineas.filter((l) => !enOrillo(l))) {
+        if (!abajo(l)) oblicuas.push(l);
+        else { const r = rayaAbajoDeResto(l.x1, l.x2, 0, l.capa); if (r) oblicuas.push(r); }
+      }
+      arcos.push(...d.arcos); propios.push(...d.textos);
       continue;
     }
     const [x0, y0, x1, y1] = [p.x, p.y, p.x + p.ancho, p.y + p.hueco];
+    // La raya de abajo de una pieza de restos apoyada en el borde del resto: suelta, sin tocar las de los lados ni
+    // unirse con la de la pieza de al lado (Iván, 17/12/2026). Las demás horizontales se unen como siempre.
+    const abajo = (y, a, b) => {
+      if (!(p.aparte && y < 0.01)) { horizontales.push([y, a, b]); return; }
+      const r = rayaAbajoDeResto(a, b, y);
+      if (r) oblicuas.push(r);
+    };
     if (p.oblicua) {
       const { altoIzq, altoDer } = p.oblicua;
       if (p.girada) {
         // Girada 90° de verdad, como las marcas (unionesPropias): el lado recto a la derecha. Transpuesta saldría en
         // espejo, con la cara cambiada (Iván, 27/10/2026, la D de AR2604205).
         verticales.push([x1, y0, y1]);
-        if (y0 > 0 || p.aparte) horizontales.push([y0, x1 - altoIzq, x1]);
+        if (y0 > 0 || p.aparte) abajo(y0, x1 - altoIzq, x1);
         if (y1 < anchoRolloMm || p.aparte) horizontales.push([y1, x1 - altoDer, x1]);
         oblicuas.push({ capa: 'DISCO1', x1: x1 - altoIzq, y1: y0, x2: x1 - altoDer, y2: y1 });
       } else {
-        if (y0 > 0 || p.aparte) horizontales.push([y0, x0, x1]);
+        if (y0 > 0 || p.aparte) abajo(y0, x0, x1);
         verticales.push([x0, y0, y0 + altoIzq], [x1, y0, y0 + altoDer]);
         oblicuas.push({ capa: 'DISCO1', x1: x0, y1: y0 + altoIzq, x2: x1, y2: y0 + altoDer });
       }
@@ -49,7 +63,7 @@ export function dibujo(colocadas, anchoRolloMm, { of, tela }) {
       // Los lados, del arranque de la onda en las puntas hasta arriba; y arriba.
       const nivel = onda[0][1];
       if (p.girada) {
-        if (y0 > 0 || p.aparte) horizontales.push([y0, x0, x1 - nivel]);
+        if (y0 > 0 || p.aparte) abajo(y0, x0, x1 - nivel);
         if (y1 < anchoRolloMm || p.aparte) horizontales.push([y1, x0, x1 - nivel]);
         verticales.push([x0, y0, y1]);
       } else {
@@ -59,8 +73,8 @@ export function dibujo(colocadas, anchoRolloMm, { of, tela }) {
       continue;
     }
     // Los orillos del rollo no se cortan; las piezas «aparte» (para cortar de un resto) sí, por los
-    // cuatro lados, porque no se apoyan en el orillo.
-    if (y0 > 0 || p.aparte) horizontales.push([y0, x0, x1]);
+    // cuatro lados, porque no se apoyan en el orillo (la de abajo, suelta: `abajo`).
+    if (y0 > 0 || p.aparte) abajo(y0, x0, x1);
     if (y1 < anchoRolloMm || p.aparte) horizontales.push([y1, x0, x1]);
     verticales.push([x0, y0, y1], [x1, y0, y1]);
   }

@@ -163,8 +163,8 @@ describe('Planos de apilables y autorreparables, según capas de oficina', () =>
       .filter(r => valor(r, 67) !== '1' && r.tipo !== 'DIMENSION' && !(r.tipo === 'LINE' && valor(r, 8) === 'cotas')).map(r => ({ tipo: r.tipo,
         pares: (r.pares as Array<[number, string]>).filter(([k]) => ![5, 330].includes(k)) }));
     expect(createHash('sha256').update(JSON.stringify(entidades)).digest('hex'))
-      .toBe('585c4a14921c9ec4dc4d0f2e90be0cb29bfac07cb3aef65ff227ee3fddcadf85');
+      .toBe('0f71b80f50afb35e9e0b8a40ee5d8bbc47a6cde26f31aa59c501b7cd2acc1ddd');
     expect(createHash('sha256').update(escribirPlanoPuertas({ pedido, calculado, cabecera })).digest('hex'))
-      .toBe('05620496865bb3d213a22cccb2281d7081f0c7bb939c118bff7d4c779aaec664');
+      .toBe('7bb6376932c7c9902b2b9c0d3e2a2c3890e8fd0e7972221ca1e71edd6d395add');
   });
 });

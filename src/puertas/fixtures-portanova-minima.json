@@ -1869,7 +1869,7 @@
     {
       "familia": "Puertas / Portanova Apilable",
       "ejemplo": "AR2604906",
-      "extraccion": {"huella":"7118b35f666170f58b1fe58b0d89bc239cce9b935160a2b35d30eec7b80dcdad","bot":"f95f064867d6a7fc1cba73851ff3270ef0944185176c74e66225121f4adecc9e"},
+      "extraccion": {"huella":"d45873aae8e34e17f51fe6432e708b50c42530e03e3a4f9ce79875716b7c4bae","bot":"9cad7426507db1fa4f079b102913b73ca87248cf597c56e25f25d113d771dff0"},
       "ventanas": [
         [
           {
@@ -2913,7 +2913,7 @@
     {
       "familia": "Puertas / Portanova Autorreparable",
       "ejemplo": "AR2604904",
-      "extraccion": {"huella":"dbe7def22198f42346d64148e2e036a17ec688086e4c22a8d1c28a60c38196de","bot":"dff4248ee115d47fd3e5b9186099da39e02f9d3799da5510d60524a3dd2ce5df"},
+      "extraccion": {"huella":"ae9d6011e6fea59ccda9c562c15ec7754f9df99178b71a50905754a1a5415c39","bot":"928f1004bb2a6c3e8b87d44a617d12facde6db5f200264c667bd52781f5db891"},
       "ventanas": [
         [
           {
@@ -3897,7 +3897,7 @@
     {
       "familia": "Puertas / Portanova compatibilidad",
       "ejemplo": "AR2605246",
-      "extraccion": {"huella":"404a06c7ef0083f819c5537c90729e732735519d47d5083424eb5c7723b3186c","bot":"6e2d7eccd0c2964b5121ffd563caa3e847548d5249d3ec41e859d61f43261f3c"},
+      "extraccion": {"huella":"0851dc596794f4765db91a00d7789973c4b39538ebe4a975903c6255110faa48","bot":"984786d85ce41492379b42f5527b12b6e0887d616a8323ee675ff2cc85a7e77b"},
       "ventanas": [
         [
           {
@@ -5707,7 +5707,7 @@
     {
       "familia": "Puertas / Portanova compatibilidad",
       "ejemplo": "AR2605220",
-      "extraccion": {"huella":"be1883ac68093a1fc9c0beb39b725048466b7c4c5ceac56a143d48b26fbc5889","bot":"f3e35206c8355ee9e65589cf15042be60d695ced20affca89684ded5ad023f3b"},
+      "extraccion": {"huella":"fee2230b752362cdd76d11f4c28d31a7517890e76a36810ac06889036e04216c","bot":"4f02fc64117e126755312d59b16b0c20ef4f8687ab4d266b69039d97b11423f2"},
       "ventanas": [
         [
           {
@@ -10795,7 +10795,7 @@
     {
       "familia": "Toldos / BAMBALINAS",
       "ejemplo": "Bamba separada por material / material 1",
-      "sha": "4dea6a12a83d124929c664db16172d14d0b780f3a8ae4a7a4a0ddc8a21cdd6f7"
+      "sha": "b655bd573580a0b9c6c0eaf53b478fc06ec5c5208aaad9c69d9930a735bddd4f"
     },
     {
       "familia": "Toldos / BAMBALINAS",
@@ -10835,7 +10835,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605023",
-      "sha": "9488715e16aa87694737c08be93fa54579598e4ab7c52e13a5d06e2710b55c71"
+      "sha": "42e701c0e31e760b77ac7e73bd90faf15b508213668853d64b18d845d4e64127"
     },
     {
       "familia": "Remolques / rectos y aguas",
@@ -10850,17 +10850,17 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605079",
-      "sha": "f334fed08a4e460dfc767b8ea9e0e8dd1507e6c49140178e5ba44f844555d266"
+      "sha": "92652d78243102dd3a7f7695e31088b3f1501914616205575dc8bbb1eb416c0f"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605088",
-      "sha": "0c0968fe91cab0ee942a51f33c7116ad1482a10f7ebe9b9d378c110487d6d847"
+      "sha": "deeb8559a572082d39868d2f458f3a0bbc44680a9df8f40876a271623035fa0c"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605120",
-      "sha": "d31ed34c794fac33601bd8e15af8d2423f11ab1e8092672e12306bbd64287980"
+      "sha": "a8b0c243f414690f4799aefd3394cb7f6a1e19732732fa7f11dbdbe1c4104f46"
     },
     {
       "familia": "Remolques / rectos y aguas",
@@ -10870,7 +10870,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605132",
-      "sha": "96ed33e96d9f51dbc12727dd2634dfee0338eb7cfed19a1796706861acec25ea"
+      "sha": "6689a10547f5c92c6b7187774ae896731ad11e7515d1007e2ee97a72e5b550f3"
     },
     {
       "familia": "Remolques / rectos y aguas",
@@ -10935,12 +10935,12 @@
     {
       "familia": "Puertas / Santa Pau",
       "ejemplo": "AR2604815",
-      "sha": "3fbf565fd2cf71957dccffc7e750f0e47f99bcccc74ae64a5041ad2e7e18053c"
+      "sha": "094fc60984cb46b0c39bc3d07db3c21a25b66a09a60884df383dd572b8274939"
     },
     {
       "familia": "Puertas / Santa Pau",
       "ejemplo": "AR2605363",
-      "sha": "c54474d6ba451c020167a2df1f0f84965883368387f771f7b5fc260e43395923"
+      "sha": "8a0cbe6f72ed913ba52bc9757330823ccfd8bc5ebeffb58a6023bb12e69be786"
     },
     {
       "familia": "Puertas / System Dock",

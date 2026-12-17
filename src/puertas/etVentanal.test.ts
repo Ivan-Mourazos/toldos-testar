@@ -78,7 +78,10 @@ describe('E.T. enteras de restos en el mismo corte', () => {
     const pila = [...aparte].sort((a,b)=>a.y-b.y);
     expect(pila[0].y).toBe(0);
     pila.slice(1).forEach((t,i)=>expect(t.y).toBe(pila[i].y+10*pila[i].pieza.alto));
-    expect(bordes.some(l=>l.y1===0 && l.y2===0)).toBe(false);
+    // Desde el 17/12/2026 la de abajo sí va, pero separada medio centímetro de cada lado: la máquina la ve suelta y
+    // se puede borrar sin llevarse otras rayas; si se deja, ese medio centímetro se termina a mano (Iván).
+    expect(bordes.filter(l=>l.y1===0 && l.y2===0).map(l=>[Math.min(l.x1,l.x2),Math.max(l.x1,l.x2)]))
+      .toEqual([[pila[0].x+5, pila[0].x+10*pila[0].pieza.ancho-5]]);
     for (const t of aparte) {
       for (const y of [t.y, t.y+10*t.pieza.alto].filter(y=>y>0)) {
         const rayas = bordes.filter(l=>l.y1===y && l.y2===y && Math.min(l.x1,l.x2)<t.x+10*t.pieza.ancho && Math.max(l.x1,l.x2)>t.x);

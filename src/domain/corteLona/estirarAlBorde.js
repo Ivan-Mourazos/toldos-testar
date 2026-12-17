@@ -1,6 +1,6 @@
 // Iván, 02/12/2026 (AR2605639: los sacos de stock llegaban a 299,25 de un rollo de 300): la máquina corta mal a menos
-// de 1 cm del borde del rollo. La pieza que queda a menos de 1 cm de un borde se estira hasta él y, si ese borde no se
-// corta (no lleva raya), la raya que queda encima se quita, como la de abajo.
+// de 1 cm del borde del rollo. La pieza que queda a menos de 1 cm de un borde se estira hasta él y, como el borde no se
+// corta, la raya que queda encima se quita, como la de abajo.
 // Solo rayas rectas (horizontales y verticales): las curvas que tocan el orillo (ganado, embudos) van hechas de
 // tramos inclinados y no se aplastan contra el borde.
 export const BORDE_MINIMO_MM = 10;
@@ -18,8 +18,8 @@ export function estirarAlBorde(entidades, anchoRollo, { minimo = BORDE_MINIMO_MM
   const deCorte = (l) => capas.has(l.capa);
   const horizontal = (l) => Math.abs(l.y1 - l.y2) < EPS;
   const vertical = (l) => Math.abs(l.x1 - l.x2) < EPS;
-  // Un borde que ya lleva raya la conserva. Desde el 16/12/2026 ningún corte deja raya en el orillo (Iván).
-  const cortados = bordes.filter((b) => entidades.lineas.some((l) => deCorte(l) && horizontal(l) && Math.abs(l.y1 - b) < EPS));
+  // Desde el 16/12/2026 ningún corte deja raya en el orillo (Iván): la que se estira hasta él se quita siempre. La raya
+  // de abajo de las piezas de restos (rayaRestos.js) ya está en y = 0 y no se mueve.
   const borde = (y) => bordes.find((b) => Math.abs(y - b) > EPS && Math.abs(y - b) < minimo - EPS);
   // Puntos donde empieza una curva o una raya inclinada: ahí no se mueve nada, o la pieza quedaría abierta.
   const fijos = [
@@ -42,7 +42,7 @@ export function estirarAlBorde(entidades, anchoRollo, { minimo = BORDE_MINIMO_MM
     if (nueva === l) { lineas.push(l); continue; }
     movidas++;
     if (Math.abs(nueva.y1 - nueva.y2) < EPS && Math.abs(nueva.x1 - nueva.x2) < EPS) continue;
-    if (horizontal(nueva) && bordes.some((b) => Math.abs(nueva.y1 - b) < EPS) && !cortados.some((b) => Math.abs(nueva.y1 - b) < EPS)) continue;
+    if (horizontal(nueva) && bordes.some((b) => Math.abs(nueva.y1 - b) < EPS)) continue;
     lineas.push(nueva);
   }
   entidades.lineas = lineas;

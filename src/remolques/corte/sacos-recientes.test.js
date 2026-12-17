@@ -13,7 +13,7 @@ const sha = dxf => createHash('sha256').update(dxf, 'latin1').digest('hex');
 describe('lona libre real de los tres pedidos recientes', () => {
   it.each([
     [a, 5015, '59306122172b96800451e15e1b67872bef500532e596a13a7a61caf909b46997'],
-    [b, 5516, 'a2c53b2018783588fe328108244c0b36b1e554928f4bc1c2e021c510f084874e'],
+    [b, 5516, '141c76ae007c03d2892920cecbb8aa51580af574c714e42523569edc81cc18b7'],
     [c, 3818, '4829e58de4496f9d88cef4aa6f7d85e7d736db893452e9c887a14a55f635bda8'],
   ].map(([p, l, sha]) => [p.orderCode, p, l, sha]))('%s: no fuerza sacos fuera de tolerancia ni aumenta el consumo', (_codigo, pedido, largo, esperado) => {
     const copia = structuredClone(pedido);

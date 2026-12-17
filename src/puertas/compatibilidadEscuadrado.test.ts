@@ -16,7 +16,7 @@ const hash = (x: unknown) => createHash('sha256').update(typeof x === 'string' ?
 // ARAUJO: actualizadas con la colocación legible del 04/11; el cálculo y las rayas del bot se conservan.
 const casos = [
   ['5036', () => puertaPlanoReal('AR2605036'), 'f5284e9985e23d1265cdbe4dcd4b6e0faef448109b2b45dac4d0ac8886c2284b', '56e5b6013ad8b6e1809479a7d38117d2bb8d91eea74a0d498df83a4c3a5a9e30'],
-  ['apilable300', apilable, 'efb9e8541c80b72eae42d95419d014bf5175f49d897b27b16220cc73d286b987', '340dfb3589170202d5081dbe43c51b87619b91f370b406d8391a2ba15057d7e9'],
+  ['apilable300', apilable, '9fd323a53b72232df738349e05039d524926c765053bd7cfcdaf376987f638b2', '8daa3add249116408f51ce96f11837883f1f4849652a651c74e1352deda59a38'],
   ['apilable600', () => ({ ...apilable(), frente: 600 }), '2762b9db3435bdf988d99ca2ec89b20756a1489097334837e5d720eeb25aafce', '6db721bcce4995501e3ae0d613903f33c4620242cbd5c27f127188582f35e4aa'],
   // 19/11/2026: el cálculo de la enrollable de ejemplo lleva el aviso ET_FALTA (una sola E.T.); bot y plano, iguales.
   ['enrollable', puerta4638, 'f09c84a0e14bc5733071929d29b480afe699a178e687d975121f2e897e0e909a', 'e15e5d5d89f142f35e44998c5fae8b28ffadd2e5308c768227b8a9ccbfabe15f'],

@@ -64,6 +64,9 @@ describe('generarCorteRemolques', () => {
     for (const a of c.apartes) {
       expect(a.nombre).toMatch(/^TAPA DE VENTANA /);
       expect(c.entidades.lineas.filter((l) => l.capa === 'DISCO1' && Math.min(l.x1, l.x2) >= a.x - 0.01)).toHaveLength(4);
+      // La de abajo, separada medio centímetro de los lados (Iván, 17/12/2026).
+      expect(c.entidades.lineas.filter((l) => l.capa === 'DISCO1' && l.y1 === 0 && l.y2 === 0 && Math.min(l.x1, l.x2) >= a.x - 0.01)
+        .map((l) => [Math.min(l.x1, l.x2), Math.max(l.x1, l.x2)])).toEqual([[a.x + 5, a.x + a.w - 5]]);
     }
     // Piezas A1…A3 y B1…B3 en la esquina, y la tapa de la ventana de cada una (A4, B4, la pieza siguiente) si cabe,
     // con «VENTANA» (o «VENT» si no cabe) debajo de su nombre.

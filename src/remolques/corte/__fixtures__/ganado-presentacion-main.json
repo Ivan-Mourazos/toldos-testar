@@ -94,7 +94,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605023",
-      "dxf": "9488715e16aa87694737c08be93fa54579598e4ab7c52e13a5d06e2710b55c71"
+      "dxf": "42e701c0e31e760b77ac7e73bd90faf15b508213668853d64b18d845d4e64127"
     },
     {
       "familia": "Remolques / rectos y aguas",
@@ -109,17 +109,17 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605079",
-      "dxf": "f334fed08a4e460dfc767b8ea9e0e8dd1507e6c49140178e5ba44f844555d266"
+      "dxf": "92652d78243102dd3a7f7695e31088b3f1501914616205575dc8bbb1eb416c0f"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605088",
-      "dxf": "0c0968fe91cab0ee942a51f33c7116ad1482a10f7ebe9b9d378c110487d6d847"
+      "dxf": "deeb8559a572082d39868d2f458f3a0bbc44680a9df8f40876a271623035fa0c"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605120",
-      "dxf": "d31ed34c794fac33601bd8e15af8d2423f11ab1e8092672e12306bbd64287980"
+      "dxf": "a8b0c243f414690f4799aefd3394cb7f6a1e19732732fa7f11dbdbe1c4104f46"
     },
     {
       "familia": "Remolques / rectos y aguas",
@@ -129,7 +129,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605132",
-      "dxf": "96ed33e96d9f51dbc12727dd2634dfee0338eb7cfed19a1796706861acec25ea"
+      "dxf": "6689a10547f5c92c6b7187774ae896731ad11e7515d1007e2ee97a72e5b550f3"
     },
     {
       "familia": "Remolques / rectos y aguas",
@@ -294,8 +294,8 @@
     },
     {
       "pedido": "AR2605023",
-      "bot": "06a2911f87f05b9f072d2ea4c3de0be778fe6fca85d025220ad324084b85e185",
-      "colocacion": "8de31eabb7d9e771b211b9cf1e10e885f210213869c8c10f8891281dd64d3628"
+      "bot": "a80aebb8cb22b71ec50703d89ee6e2e64cef7b5067a8932359e15b1e6f8b73d0",
+      "colocacion": "c4831fd1dda6c6b12f306ee70da08af761f036fab7e013420c07647a0d51dc1c"
     },
     {
       "pedido": "AR2605071",
@@ -309,18 +309,18 @@
     },
     {
       "pedido": "AR2605079",
-      "bot": "71f94a5e8a2d8bbc88afca6cfeb287c8d9727a7f8a8cc781f9850aae9a3ae744",
-      "colocacion": "8b85bb4edee1ad5688ebd2b3cb60b1f10bff1d674dc2728477aea3fc7f3b2503"
+      "bot": "29e36af57c338ea7cbf52e726e5d3282c8635964ba30fdca1caca0c0441280b8",
+      "colocacion": "eab5aceaee54f42c00fb837eee056158517c50053dd97dad556df349182ba712"
     },
     {
       "pedido": "AR2605088",
-      "bot": "f70bbab79019b2e55703b663635a4d9430f001ff078e97b7a4b96739aa773a76",
-      "colocacion": "4aa3a288fb8d08f7a666a5f30df8d022d533405ca6298fb2b3083b12e019824c"
+      "bot": "b18b997a994d94779e8b1c660a112e34cd9f2f5ed9d3050a86b375814667521c",
+      "colocacion": "10e2772e931b30f040baf55046539f87b59583a3a7602fee3b8a7e48489eab65"
     },
     {
       "pedido": "AR2605120",
-      "bot": "a9171feb8f71a01b6319e5f012e515df5fa2b57b855d1cb2edd8f41664afe1ce",
-      "colocacion": "224f36c5ec93ff51707aa058dc197952dc1fedad1af1d8347b963aa3459bf4de"
+      "bot": "4f08d32ffeb722fa4b8646b208959127174985f41ed23acd94a26cb568e25367",
+      "colocacion": "1ec41bc4a4b85916db3a55def85b9bafa7e75f5811ec184ffb288768162b814b"
     },
     {
       "pedido": "AR2605129",
@@ -329,8 +329,8 @@
     },
     {
       "pedido": "AR2605132",
-      "bot": "ce193efb4d8accececddb214bef975c842edfef87c5fe06613dba4018236f771",
-      "colocacion": "385d9d76e75e3db93b2699a0731c82521c2140178ae51ff8324fc32a1e33b9ef"
+      "bot": "03b3415a34bcfff7fbea5729e228ac4c0dc15d1283ff26b3654f35d17042c694",
+      "colocacion": "1303b3b73d7fb391385d24f1e732f83843b2187e75cb942f90fd9ac9e11ec94b"
     },
     {
       "pedido": "AR2605158",
@@ -344,8 +344,8 @@
     },
     {
       "pedido": "AR2605809",
-      "bot": "6ef8381ba0c8c190177357b684060a8122177f792ebc6d9c1309475adf108972",
-      "colocacion": "f7fadc067cec5fd401edfa8c2887a02d79dc51d0802ead5b73a4f941cec9982f"
+      "bot": "d4e8d65f09701e87a5e0b6e16e648b29495a69748e69121816651d58d4b45d88",
+      "colocacion": "5bd9cac225eae0302806d2f0cd7e12011c7ef707e6227b5010f26d4b0083fe55"
     },
     {
       "pedido": "AR2600752",

@@ -2,6 +2,7 @@ import { colorOpcionesDxf, rotularOpciones, tieneOpciones } from './opcionesRest
 import { metrosLonaPuertas } from './metrosPorOf.ts';
 import { columnasPanos } from './columnasPanos.ts';
 import { escribirDxf2004 } from '../domain/corteLona/dxfCorte.js';
+import { rayaAbajoDeResto } from '../domain/corteLona/rayaRestos.js';
 import { estirarAlBorde } from '../domain/corteLona/estirarAlBorde.js';
 import { anchoArial } from '../domain/corteLona/texto.js';
 import { sacosEnRectangulos, valorarSacos } from '../domain/corteLona/colocacion.js';
@@ -543,8 +544,8 @@ function repartirRestos(grupo: PiezaPuerta[], completo: CortePuertas, anidar: (p
   // Nunca la raya del borde del rollo, tampoco en sacos, cristales ni abrigos (Iván, 16/12/2026).
   if (metidas) fusionarCortesPuertas(principal.entidades, rollo, grupo[0].abrigo?.capa);
   if (!aparte.length) return principal;
-  // El bloque de restos, por filas: las E.T. apiladas sin hueco, con la raya común cortada una vez y sin la de abajo
-  // del todo, que es el borde del resto (Iván, 23/11/2026, AR2605694); encima, lo demás tumbado (el lado largo a lo
+  // El bloque de restos, por filas: las E.T. apiladas sin hueco, con la raya común cortada una vez y la de abajo del
+  // todo, que es el borde del resto, suelta (Iván, 23/11/2026, AR2605694, y 17/12/2026); encima, lo demás tumbado (el lado largo a lo
   // largo del rollo, para que ocupe menos) y en fila (Iván, 26/11/2026, AR2605742: los cachos de los ventanales).
   const formas = aparte.map(pieza => {
     const tumbar = pieza.clase !== 'entrada' && !pieza.sinGiro && pieza.alto > pieza.ancho;
@@ -568,9 +569,20 @@ function repartirRestos(grupo: PiezaPuerta[], completo: CortePuertas, anidar: (p
     principal.colocadas.push({ pieza: f.pieza, x: x + f.x, y: fila.y, girada: f.girada, aparte: true });
   }
   const capa = grupo[0].abrigo?.capa ?? 'DISCO1';
-  principal.entidades.lineas = principal.entidades.lineas.filter(l => !(l.capa === capa && Math.abs(l.y1) < .001
-    && Math.abs(l.y2) < .001 && Math.min(l.x1, l.x2) >= x - .001));
+  const deAbajo = (l: EntidadesPuertas['lineas'][number]) => l.capa === capa && Math.abs(l.y1) < .001
+    && Math.abs(l.y2) < .001 && Math.min(l.x1, l.x2) >= x - .001;
+  const abajo = principal.entidades.lineas.filter(deAbajo);
+  principal.entidades.lineas = principal.entidades.lineas.filter(l => !deAbajo(l));
   fusionarCortesPuertas(principal.entidades, undefined, capa);
+  // La de abajo del todo, que es el borde del resto, va en cada pieza separada medio centímetro de sus lados (Iván,
+  // 17/12/2026): suelta, se puede borrar en la máquina sin llevarse otras rayas.
+  for (const f of filas[0].piezas) {
+    const [x0, x1] = [x + f.x, x + f.x + f.w];
+    const suyas = abajo.filter(l => Math.min(l.x1, l.x2) >= x0 - .001 && Math.max(l.x1, l.x2) <= x1 + .001);
+    if (!suyas.length) continue;
+    const raya = rayaAbajoDeResto(Math.min(...suyas.map(l => Math.min(l.x1, l.x2))), Math.max(...suyas.map(l => Math.max(l.x1, l.x2))), 0, capa);
+    if (raya) principal.entidades.lineas.push(raya);
+  }
   principal.extensionDibujo = x + ancho;
   principal.largoRestos = ancho;
   principal.entidades.textos.push({ capa: 'texto', valor: 'CORTAR DE RESTOS', centrado: true,

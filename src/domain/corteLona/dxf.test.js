@@ -48,6 +48,11 @@ describe('DXF del bot', () => {
     expect(corte.colocadas.filter(p => !p.aparte).every(p => p.x + p.ancho <= corte.largo)).toBe(true);
     expect(corte.textosExtra.some(t => t.valor === 'CORTAR DE RESTOS')).toBe(true);
     const d = dibujo(corte.colocadas, 2500, { of: toldos[0].of, tela: 'PVC' });
+    // La raya de abajo de cada pieza de restos, separada medio centímetro de sus lados (Iván, 17/12/2026).
+    const xRestos = Math.min(...aparte.map(p => p.x));
+    const abajo = d.lineas.filter(l => l.capa === 'DISCO1' && l.y1 === 0 && l.y2 === 0 && Math.min(l.x1, l.x2) >= xRestos - 1)
+      .map(l => [Math.min(l.x1, l.x2), Math.max(l.x1, l.x2)]).sort((a, b) => a[0] - b[0]);
+    expect(abajo).toEqual(aparte.filter(p => p.y === 0).map(p => [p.x + 5, p.x + p.ancho - 5]).sort((a, b) => a[0] - b[0]));
     d.textos.push(...corte.textosExtra);
     const cmt = dxfACmt(escribirDxf2004(d), { sinLeyenda: true });
     expect(cmt.dudas).toEqual([]);
@@ -104,7 +109,7 @@ describe('DXF del bot', () => {
     expect(corte.filter((l) => l.capa === 'DISCO1')).toHaveLength(3);
     expect(corte.some((l) => l.y1 === l.y2 && [0, 2000].includes(l.y1))).toBe(false);
   });
-  it('separa el paño pequeño, lo cierra por los cuatro lados y rotula las dos partes', () => {
+  it('separa el paño pequeño, lo cierra por los cuatro lados (abajo, suelto) y rotula las dos partes', () => {
     const t = fixtures.find((f) => f.pedido === 'AR2502093').toldos;
     // Iván, 26/11/2026: es el único corte, sin la opción con sacos (antes 7,96 m de rollo).
     const { conSacos: resto, trozoSeparado } = opcionesCorte(t, '0230811');
@@ -115,7 +120,9 @@ describe('DXF del bot', () => {
     expect(resto.colocadas.filter((p) => p.aparte).map((p) => p.nombre).sort()).toEqual(['A BAMBA', 'A2']);
     const d = dibujo(resto.colocadas, 2500, { of: t[0].of, tela: 'PVC' });
     const aparte = resto.colocadas.find((p) => p.aparte && p.y === 0);
-    expect(d.lineas.some((l) => l.capa === 'DISCO1' && l.y1 === 0 && l.y2 === 0 && l.x1 === aparte.x && l.x2 >= aparte.x + aparte.ancho)).toBe(true);
+    // Abajo, separada medio centímetro de cada lado (Iván, 17/12/2026).
+    expect(d.lineas).toContainEqual({ capa: 'DISCO1', x1: aparte.x + 5, y1: 0, x2: aparte.x + aparte.ancho - 5, y2: 0 });
+    expect(d.lineas.some((l) => l.capa === 'DISCO1' && l.y1 === 0 && l.y2 === 0 && Math.min(l.x1, l.x2) <= aparte.x)).toBe(false);
     const dxf = escribirDxf2004({ ...d, textos: [...d.textos, ...resto.textosExtra] });
     expect(dxf).toContain('CORTE PRINCIPAL');
     expect(dxf).toContain('CORTAR DE RESTOS');
