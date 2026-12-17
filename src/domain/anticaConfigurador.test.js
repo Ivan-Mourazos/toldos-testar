@@ -209,6 +209,19 @@ describe('Antica: contrapeso', () => {
 });
 
 describe('Antica: tela girada', () => {
+  test('AR2605851: salida 80 y soporte 80 en rollo de 200, la caída de 200 entra y gasta el frente', () => {
+    const result = run({
+      width: 152, projection: 80, anticaSupportHeight: 80, anticaLoadTube: 'REDONDO', anticaTubeDiameterMm: 30,
+      // Ángel resta 3,1 para que la caída quede en 200 y entre girada en el rollo de 200.
+      valanceHeight: 20, anticaCounterweight: 'NO', device: 'MOTOR', fabricDropAdjustmentCm: -3.1
+    }, { fabric: 'ACRILI2018P200' });
+    const calc = result.calculation;
+    expect(calc.fabricDrop).toBe(200);
+    expect(calc.fabricWidth).toBe(141);
+    expect(calc.fabricRotated).toBe(true);
+    expect(calc.mainFabricMl).toBe(1.41);
+  });
+
   test('con un rollo de 200 y la caída dentro, los ML son el frente de la tela', () => {
     const result = run({ projection: 100 }, { fabric: 'ACRILI2018P200' });
     const calc = result.calculation;

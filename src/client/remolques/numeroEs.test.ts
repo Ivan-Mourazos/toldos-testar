@@ -28,6 +28,28 @@ describe('leerNumeroEs', () => {
   });
 });
 
+// El ajuste de tela de los toldos va en negativo para quitar tela (Iván, 17/12/2026).
+describe('números negativos, solo si se piden', () => {
+  it('admite el signo menos y lo que se escribe a medias', () => {
+    expect(escrituraNumeroValida('-', { negativo: true })).toBe(true);
+    expect(escrituraNumeroValida('-3,', { negativo: true })).toBe(true);
+    expect(escrituraNumeroValida('3-', { negativo: true })).toBe(false);
+    expect(leerNumeroEs('-3,1', { negativo: true })).toBe(-3.1);
+    expect(leerNumeroEs('-', { negativo: true })).toBeNull();
+    expect(leerNumeroEs('-,', { negativo: true })).toBeNull();
+  });
+  it('acepta el punto igual que la coma', () => {
+    expect(escrituraNumeroValida('-3.', { negativo: true })).toBe(true);
+    expect(leerNumeroEs('-3.1', { negativo: true })).toBe(-3.1);
+    expect(leerNumeroEs('3.1', { negativo: true })).toBe(3.1);
+    expect(leerNumeroEs('-.', { negativo: true })).toBeNull();
+  });
+  it('sin pedirlo, el menos sigue sin valer', () => {
+    expect(escrituraNumeroValida('-')).toBe(false);
+    expect(leerNumeroEs('-5')).toBeNaN();
+  });
+});
+
 describe('formatearNumeroEs', () => {
   it('escribe la coma decimal y ningún separador de miles', () => {
     expect(formatearNumeroEs(2.5)).toBe('2,5');

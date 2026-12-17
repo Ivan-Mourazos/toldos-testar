@@ -5,17 +5,21 @@
 
 /** Lo que se puede ir escribiendo: cifras y, como mucho, un separador decimal (coma o punto). */
 const ESCRITURA_VALIDA = /^\d*(?:[.,]\d*)?$/;
+/** Igual, con un menos delante: solo donde se pide (el ajuste de tela de los toldos). */
+const ESCRITURA_VALIDA_NEGATIVO = /^-?\d*(?:[.,]\d*)?$/;
+
+type OpcionesNumero = { negativo?: boolean };
 
 /** ¿Es una escritura parcial admitida? Vacío, «12», «12,», «,5» y «12.5» sí; «12,5,» y «1a» no. */
-export function escrituraNumeroValida(texto: string): boolean {
-  return ESCRITURA_VALIDA.test(texto);
+export function escrituraNumeroValida(texto: string, { negativo = false }: OpcionesNumero = {}): boolean {
+  return (negativo ? ESCRITURA_VALIDA_NEGATIVO : ESCRITURA_VALIDA).test(texto);
 }
 
-/** Lee lo escrito. Devuelve `null` si está vacío (o solo lleva el separador) y `NaN` si no es un número. */
-export function leerNumeroEs(texto: string): number | null {
+/** Lee lo escrito. Devuelve `null` si está vacío (o solo lleva el separador o el menos) y `NaN` si no es un número. */
+export function leerNumeroEs(texto: string, opciones: OpcionesNumero = {}): number | null {
   const limpio = texto.trim();
-  if (limpio === '' || limpio === ',' || limpio === '.') return null;
-  if (!escrituraNumeroValida(limpio)) return Number.NaN;
+  if (['', ',', '.', '-', '-,', '-.'].includes(limpio)) return null;
+  if (!escrituraNumeroValida(limpio, opciones)) return Number.NaN;
   return Number(limpio.replace(',', '.'));
 }
 

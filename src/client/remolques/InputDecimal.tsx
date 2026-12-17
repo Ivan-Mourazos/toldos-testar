@@ -14,9 +14,11 @@ type PropsInput = Omit<React.ComponentPropsWithRef<'input'>, 'value' | 'onChange
  * `value` sin valor (`undefined` o `null`) se ve vacío; `onValor(null)` avisa de que se ha vaciado.
  * Lo que no es una escritura de número (letras, signos) se ignora.
  */
-export function InputDecimal({ value, onValor, onBlur, ...resto }: PropsInput & {
+export function InputDecimal({ value, onValor, onBlur, negativo = false, ...resto }: PropsInput & {
   value: number | null | undefined;
   onValor: (valor: number | null) => void;
+  /** Admite un menos delante (por defecto, no). */
+  negativo?: boolean;
 }) {
   const [texto, setTexto] = useState(() => (value == null ? '' : formatearNumeroEs(value)));
 
@@ -26,7 +28,7 @@ export function InputDecimal({ value, onValor, onBlur, ...resto }: PropsInput & 
   const [valorVisto, setValorVisto] = useState(value);
   if (valorVisto !== value) {
     setValorVisto(value);
-    if ((leerNumeroEs(texto) ?? 0) !== (value ?? 0)) setTexto(value == null ? '' : formatearNumeroEs(value));
+    if ((leerNumeroEs(texto, { negativo }) ?? 0) !== (value ?? 0)) setTexto(value == null ? '' : formatearNumeroEs(value));
   }
 
   return (
@@ -38,9 +40,9 @@ export function InputDecimal({ value, onValor, onBlur, ...resto }: PropsInput & 
       value={texto}
       onChange={(evento) => {
         const nuevo = evento.target.value;
-        if (!escrituraNumeroValida(nuevo)) return;
+        if (!escrituraNumeroValida(nuevo, { negativo })) return;
         setTexto(nuevo);
-        onValor(leerNumeroEs(nuevo));
+        onValor(leerNumeroEs(nuevo, { negativo }));
       }}
       onBlur={(evento) => {
         setTexto(value == null ? '' : formatearNumeroEs(value));

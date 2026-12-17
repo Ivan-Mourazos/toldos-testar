@@ -690,7 +690,7 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
           )}
           {fields.implemented && supportsFabricDropAdjustment(awning.model) && (
             <div className="fabric-drop-adjust awning-wide-field">
-              <NumberField label="Ajuste de tela (cm)" value={awning.fabricDropAdjustmentCm ?? 0} step={0.5} onChange={(value) => update({ fabricDropAdjustmentCm: value ?? 0 })} />
+              <NumberField label="Ajuste de tela (cm)" value={awning.fabricDropAdjustmentCm ?? 0} escrito negativo onChange={(value) => update({ fabricDropAdjustmentCm: value ?? 0 })} />
               {!readOnly && <p className="curtain-field-hint" role="note">
                 {fabricSummary ? <><strong>{fabricSummary.text}.</strong> </> : null}El ajuste suma tela a la caída; en negativo, la quita.
               </p>}

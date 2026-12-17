@@ -60,6 +60,14 @@ describe('piezas estrechas anidadas en el ancho del rollo', () => {
 describe('tela girada', () => {
   const base = { seamAllowanceCm: 2.5, seamBaseCm: 6.5 };
 
+  // AR2605851 (Ángel): la caída suma 200,04 y en la hoja pone 200; se corta a la décima,
+  // así que cabe en el rollo de 200 y se gasta el frente.
+  test('la caída se compara con el rollo a la décima, como se corta', () => {
+    const usage = calculateFabricUsageBothWays({ ...base, width: 141, drop: 200.0371, units: 1, rollWidth: 200 });
+    expect(usage).toEqual({ panels: 1, ml: 1.41, rotated: true });
+    expect(calculateFabricUsageBothWays({ ...base, width: 141, drop: 200.1, units: 1, rollWidth: 200 }).rotated).toBe(false);
+  });
+
   test('si la caída cabe en el rollo y gasta menos, va girada: los ML son el frente, lo que se gasta de largo', () => {
     const usage = calculateFabricUsageBothWays({ ...base, width: 288, drop: 181.8, units: 1, rollWidth: 200 });
     expect(usage).toEqual({ panels: 1, ml: 2.88, rotated: true });

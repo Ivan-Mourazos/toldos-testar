@@ -49,7 +49,9 @@ export function calculateFabricUsageBothWays({ width, drop, units, rollWidth, se
 }
 
 export function chooseFabricOrientation(straight, { width, drop, units, rollWidth }) {
-  const safeDrop = Math.max(0, Number(drop) || 0);
+  // La caída se corta a la décima y así sale en la hoja: con ella se mira si cabe en el rollo
+  // (AR2605851: suma 200,04, en la hoja 200, y entra en el rollo de 200).
+  const safeDrop = Math.round(Math.max(0, Number(drop) || 0) * 10) / 10;
   const safeRollWidth = Math.max(1, Number(rollWidth) || 120);
   const safeWidth = Math.max(0, Number(width) || 0);
   if (!safeDrop || !safeWidth || safeDrop > safeRollWidth) return { ...straight, rotated: false };

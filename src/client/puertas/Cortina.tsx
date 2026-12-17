@@ -200,7 +200,7 @@ function PosicionesRuedas({ valores, ancho, cambiar }: { valores: number[]; anch
       onChange={e => { setTexto(e.target.value); setError(false); }}
       onBlur={() => {
         if (texto === inicial) return;
-        const posiciones = texto.trim() ? texto.split(';').map(leerNumeroEs) : [];
+        const posiciones = texto.trim() ? texto.split(';').map((parte) => leerNumeroEs(parte)) : [];
         if (!posiciones.every((v): v is number => v !== null && Number.isFinite(v) && v >= 0 && v <= ancho)
           || new Set(posiciones).size !== posiciones.length) {
           setError(true);
