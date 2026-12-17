@@ -40,6 +40,21 @@ export function calculateFabricUsage({ width, drop, units, rollWidth, seamAllowa
   };
 }
 
+// Ángel (17/12/2026): se comprueba también la tela girada, con la caída a lo ancho del
+// rollo y el frente a lo largo. Es la misma pieza (frente + margen × caída), sin costuras,
+// y se coge si cabe y gasta menos. Las unidades que caben a lo ancho van juntas.
+export function calculateFabricUsageBothWays({ width, drop, units, rollWidth, seamAllowanceCm, seamBaseCm }) {
+  const straight = calculateFabricUsage({ width, drop, units, rollWidth, seamAllowanceCm, seamBaseCm });
+  const safeDrop = Math.max(0, Number(drop) || 0);
+  const safeRollWidth = Math.max(1, Number(rollWidth) || 120);
+  const safeWidth = Math.max(0, Number(width) || 0);
+  if (!safeDrop || !safeWidth || safeDrop > safeRollWidth) return { ...straight, rotated: false };
+  const margin = nonNegative(seamBaseCm, defaultFabricMathParameters.seamBaseCm);
+  const rows = countFabricRows(safeDrop, units, safeRollWidth);
+  const ml = roundQuantity(rows * (safeWidth + margin) / 100);
+  return ml < straight.ml ? { panels: 1, ml, rotated: true } : { ...straight, rotated: false };
+}
+
 function roundUp(value) {
   return Math.ceil(value - 1e-9);
 }

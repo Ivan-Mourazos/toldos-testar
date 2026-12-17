@@ -104,6 +104,7 @@ F02 también ofrece tejadillo, faldón lateral, LED y automatismos. La web tiene
 | R04 | Stock600/700, primer largo que admite corte | Reserva actual 1 barra por toldo; no optimiza cortes conjuntos ni retales |
 | R05 | Motor15/17 para2 brazos,35/17 para3–4 | Regla de código; dimensionamiento físico pendiente |
 | R06 | Costura2,5; margen6,5; corte a0,1 cm; bamba aparte B+5 | Maestros utilizan también fórmula histórica margen7/costura2,2; puede variar número de paños cerca del umbral |
+| R06b | Tela girada (Ángel, 17/12/2026): si la caída cabe a lo ancho del rollo se prueba con la caída a lo ancho y el frente de la tela + 6,5 a lo largo, sin costuras; las unidades que caben a lo ancho van juntas. Se coge la que gasta menos | Solo cuerpo principal del Antica (nuevo y antiguo); la bamba aparte va como antes. Duda Q09 |
 | R07 | Color manivela automático según lacado o BLANCA/NEGRA independiente | F08/F10, máquina conserva color propio |
 
 La ficha es de consulta. No guarda parámetros Antica globales ni ofrece valores distintos por puesto. No se ha cambiado ninguna fórmula de caída/descuento en esta revisión. La confección/consumo de tela y la reserva consolidada son etapas distintas; no se equipara cantidad histórica imputada con fórmula universal de fabricación.
@@ -188,6 +189,7 @@ La prueba sintética usa cuatro brazos de fabricación propia y comprueba advert
 | Q06 | Materiales propios/kitstapones/tacos/tornillos sin consumo unitario por pieza | UsarExcel eimputaciones, conservar candidatos separados hasta reconstruir cada fabricación |
 | Q07 | Casquillos máquina50y63 consumidos | Mantener63porExcel; determinar si depende de montaje/frontal/exterior |
 | Q08 | 4488tieneP801para2 toldos; ancho381,4seleccionaP701enweb. Stockreal500/700,web600/700 | Falta selector/técnica de tubo y optimización de barras; no deducir diámetro del cambio de brazos |
+| Q09 | Tela girada: margen a lo ancho, telas con rayas y otros modelos | CERRADA 17/12 (Iván): basta caída ≤ ancho del rollo, sin margen; se gira cualquier tela, también con rayas; debe valer para todos los modelos (primero el Antica, el resto después) |
 
 Decisiones cerradas: TGM propio, soportehabitual3agujeros y brazoscaseros(F01); empezarporExcel yconsumosRPS(F11); manivelas independientes con referencias exactas(F08/F10); reemplazo de punta genérica por70/78(F08). No se ha solicitado homologación ni certificado de seguridad.
 

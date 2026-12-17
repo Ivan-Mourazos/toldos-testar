@@ -3,7 +3,7 @@ import { fabricDropAdjustmentCm } from './fabricDropAdjustment.js';
 import { resolveAnticaCrank, anticaPointCode } from './anticaComponents.js';
 import { formatNumber } from './math.js';
 import { resolveFabric } from './fabricCatalog.js';
-import { calculateFabricUsage } from './fabricMath.js';
+import { calculateFabricUsage, calculateFabricUsageBothWays } from './fabricMath.js';
 import { machineCode, resolveLacado } from './lacados.js';
 import behaviorData from './data/modelBehavior.json' with { type: 'json' };
 import { resolveMotorRemote } from './motorAccessories.js';
@@ -83,7 +83,8 @@ export function calculateAntica({ order, awning }) {
     ? dropParts.reduce((total, part) => total + part.cm, 0)
     : calculateAnticaBodyDrop({ awning, variant, supportHeight, valanceHeight, separateValance })) + fabricDropAdjustmentCm(awning);
   const fabricDrop = round1(bodyDrop);
-  const mainUsage = calculateFabricUsage({
+  // Ángel (17/12/2026): si la caída entra a lo ancho del rollo se prueba la tela girada.
+  const mainUsage = calculateFabricUsageBothWays({
     width: fabricWidth,
     drop: bodyDrop,
     units,
@@ -164,7 +165,7 @@ export function calculateAntica({ order, awning }) {
       fabricPanels: mainUsage.panels,
       totalFabricMl: totalMl,
       fabricCode: fabric?.code || '', fabricDescription: fabric?.description || '', fabricRollWidth: fabric?.width || 120,
-      mainFabricMl: mainUsage.ml, mainFabricPanels: mainUsage.panels,
+      mainFabricMl: mainUsage.ml, mainFabricPanels: mainUsage.panels, fabricRotated: mainUsage.rotated,
       valanceFabricCode: valanceFabric?.code || '', valanceFabricDescription: valanceFabric?.description || '',
       valanceFabricWidth: separateValance ? Number(awning.width) : 0,
       valanceFabricMl: valanceUsage.ml, valanceFabricPanels: valanceUsage.panels, valanceDrop,

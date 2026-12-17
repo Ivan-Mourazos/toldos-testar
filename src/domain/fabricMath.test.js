@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { calculateFabricMl, calculateFabricUsage, countFabricPanels } from './fabricMath.js';
+import { calculateFabricMl, calculateFabricUsage, calculateFabricUsageBothWays, countFabricPanels } from './fabricMath.js';
 
 describe('cálculo común de paños de tela', () => {
   test.each([
@@ -52,5 +52,33 @@ describe('piezas estrechas anidadas en el ancho del rollo', () => {
 
   test('el anidado no altera las piezas que necesitan varios paños', () => {
     expect(calculateFabricUsage({ width: 585, drop: 295, units: 2, rollWidth: 120 }).ml).toBe(35.4);
+  });
+});
+
+// Ángel (17/12/2026): se comprueba si la tela entra en el otro sentido, con la caída a lo
+// ancho del rollo y el frente a lo largo, y se coge la que gasta menos.
+describe('tela girada', () => {
+  const base = { seamAllowanceCm: 2.5, seamBaseCm: 6.5 };
+
+  test('si la caída cabe en el rollo y gasta menos, va girada: ML = frente + margen', () => {
+    const usage = calculateFabricUsageBothWays({ ...base, width: 288, drop: 181.8, units: 1, rollWidth: 200 });
+    expect(usage).toEqual({ panels: 1, ml: 2.945, rotated: true });
+  });
+
+  test('si la caída no cabe a lo ancho del rollo, va derecha', () => {
+    const usage = calculateFabricUsageBothWays({ ...base, width: 288, drop: 276, units: 1, rollWidth: 200 });
+    expect(usage).toEqual({ ...calculateFabricUsage({ ...base, width: 288, drop: 276, units: 1, rollWidth: 200 }), rotated: false });
+  });
+
+  test('si girada gasta igual o más, va derecha', () => {
+    const usage = calculateFabricUsageBothWays({ ...base, width: 100, drop: 100, units: 1, rollWidth: 120 });
+    // Derecha 1 ML; girada 1,065.
+    expect(usage).toEqual({ panels: 1, ml: 1, rotated: false });
+  });
+
+  test('girada, las unidades que caben a lo ancho del rollo van juntas', () => {
+    const usage = calculateFabricUsageBothWays({ ...base, width: 288, drop: 60, units: 3, rollWidth: 200 });
+    // Derecha: 2 paños × 0,6 × 3 = 3,6. Girada: las 3 a lo ancho, una pasada de 2,945.
+    expect(usage).toEqual({ panels: 1, ml: 2.945, rotated: true });
   });
 });
