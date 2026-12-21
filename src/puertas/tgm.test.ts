@@ -290,13 +290,17 @@ describe('cálculo de la puerta TGM', () => {
   });
 
   // Iván, 11/12/2026: con 5 tubos pesa demasiado y el tubo de enrolle coge forma.
-  it('admite hasta 4 tubos y con 5 pide bajar el número', () => {
+  // Iván, 21/12/2026: es un aviso, no un bloqueo; se puede seguir con más de 4.
+  it('con más de 4 tubos avisa del máximo pero deja seguir', () => {
     const cuatro = puertaTgm({ nTubos: 4 });
     expect(enrolleTgm(cuatro)).not.toBeNull();
     expect(calcularPuerta(cuatro).avisos).not.toContainEqual(expect.objectContaining({ codigo: 'TGM_MAX_TUBOS' }));
     const cinco = puertaTgm({ nTubos: 5 });
-    expect(enrolleTgm(cinco)).toBeNull();
-    expect(calcularPuerta(cinco).avisos).toEqual([expect.objectContaining({ codigo: 'TGM_MAX_TUBOS', nivel: 'error' })]);
+    expect(enrolleTgm(cinco)).not.toBeNull();
+    const r = calcularPuerta(cinco);
+    expect(r.piezas.length).toBeGreaterThan(0);
+    expect(r.avisos.filter(a => a.nivel === 'error')).toEqual([]);
+    expect(r.avisos).toContainEqual(expect.objectContaining({ codigo: 'TGM_MAX_TUBOS', nivel: 'aviso' }));
   });
 
   it.each([{ altoHueco: 0 }, { altoTotal: 10 }])('pide las medidas cuando la lona no se puede enrollar con %j', cambios => {
