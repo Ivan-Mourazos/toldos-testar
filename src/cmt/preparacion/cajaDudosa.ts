@@ -114,6 +114,10 @@ export function cajaDudosa(e: EntidadDxf): Caja | null {
       // Sus vértices ya están en coordenadas del dibujo: en planta basta con x e y.
       ps = centro;
       if (ps.length < 2) return null;
+    } else if (e.type === 'OLE2FRAME') {
+      // Objeto OLE (tabla o imagen pegada): sus dos esquinas opuestas van en 10/20 y 11/21 (AR2604875).
+      ps = [...centro, ...puntos(e, 11, 21)];
+      if (centro.length !== 1 || ps.length !== 2) return null;
     } else if (e.type === 'LINE') {
       ps = [...centro, ...puntos(e, 11, 21)];
       if (centro.length !== 1 || ps.length !== 2) return null;
