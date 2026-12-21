@@ -395,6 +395,24 @@ describe('dudas fuera del marco (AR2605410, 17/12/2026)', () => {
     expect(r.dudas[0]?.tipo).toBe('MULTILEADER');
   });
 
+  // AR2604875 (21/12/2026): un objeto OLE (tabla pegada) en la capa «corte», a 30 m del marco, bloqueaba el corte.
+  const ole = (x0: number, y0: number, x1: number, y1: number) => ['0', 'OLE2FRAME', '5', '1B647', '8', 'corte', '100', 'AcDbOle2Frame',
+    '70', '2', '10', `${x0}`, '20', `${y0}`, '30', '0.0', '11', `${x1}`, '21', `${y1}`, '31', '0.0', '72', '0', '73', '1', '90', '0'].join('\n');
+
+  it('un OLE fuera del marco no bloquea el corte', () => {
+    const r = preparar(dxfPrueba({ entidades: [marco(0, 0, 10, 5), L('DISCO1', 1, 1, 4, 1), ole(28.6, 19.2, 31.4, 12.2)] }),
+      { origen: 'dwg', tabla: { corte: 'DISCO1' } });
+    expect(r.dudas).toEqual([]);
+    expect(r.listo).toBe(true);
+  });
+
+  it('un OLE dentro del marco sigue bloqueando', () => {
+    const r = preparar(dxfPrueba({ entidades: [marco(0, 0, 10, 5), L('DISCO1', 1, 1, 4, 1), ole(2, 4, 3, 2)] }),
+      { origen: 'dwg', tabla: { corte: 'DISCO1' } });
+    expect(r.listo).toBe(false);
+    expect(r.dudas[0]?.tipo).toBe('OLE2FRAME');
+  });
+
   it('un plano DWG en mm con marco grande se corta a escala 1', () => {
     const r = preparar(dxfPrueba({ entidades: [marco(-500, -500, 140000, 36000), L('DISCO1', 0, 0, 133400, 0)] }), { origen: 'dwg', tabla: {} });
     expect(r.escala).toBe(1);
