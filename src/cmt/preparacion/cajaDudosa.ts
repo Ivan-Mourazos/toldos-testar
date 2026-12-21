@@ -1,4 +1,4 @@
-import { value, values } from '../dxf.ts';
+import { number, value, values } from '../dxf.ts';
 import type { EntidadDxf } from '../tipos.ts';
 import { anclaTexto, aplicar, tramoPolilinea, vertices } from './hornear.ts';
 import { cajaDe } from './marco.ts';
@@ -14,20 +14,105 @@ function puntos(e: EntidadDxf, x: number, y: number): P[] {
   });
 }
 
+function punto(e: EntidadDxf, codigo: number): P | undefined {
+  const ps = puntos(e, codigo, codigo + 10);
+  if (ps.length > 1) throw new Error('Punto repetido');
+  return ps[0];
+}
+
+function rectangulo(p: P, dx: number, dy = dx): P[] {
+  return [
+    { x: p.x - dx, y: p.y - dy }, { x: p.x - dx, y: p.y + dy },
+    { x: p.x + dx, y: p.y - dy }, { x: p.x + dx, y: p.y + dy },
+  ];
+}
+
+function esquinas({ x0, x1, y0, y1 }: Caja): P[] {
+  return [{ x: x0, y: y0 }, { x: x0, y: y1 }, { x: x1, y: y0 }, { x: x1, y: y1 }];
+}
+
+function cajaPuntos(ps: P[], m?: EntidadDxf['transformacion']): Caja | null {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of ps) {
+    const q = m ? aplicar(m, p) : p;
+    x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x);
+    y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y);
+  }
+  return [x0, y0, x1, y1].every(Number.isFinite) ? { x0, y0, x1, y1 } : null;
+}
+
+function normal(e: EntidadDxf): number[] {
+  const n = [number(e, 210), number(e, 220), number(e, 230, 1)];
+  const largo = Math.hypot(...n);
+  if (!(largo > 0) || !Number.isFinite(largo)) throw new Error('Normal inválida');
+  return n.map(v => v / largo);
+}
+
+function puntosElipse(e: EntidadDxf): P[] {
+  const c = punto(e, 10), a = punto(e, 11);
+  const ratio = number(e, 40);
+  if (!c || !a || !(ratio > 0 && ratio <= 1)) return [];
+  const z = number(e, 31);
+  const [nx, ny, nz] = normal(e);
+  // El semieje menor es la normal cruzada con el mayor, por la razón de ejes.
+  const bx = ratio * (ny * z - nz * a.y), by = ratio * (nz * a.x - nx * z);
+  return rectangulo(c, Math.hypot(a.x, bx), Math.hypot(a.y, by));
+}
+
+function puntosImagen(e: EntidadDxf): P[] {
+  const p = punto(e, 10), u = punto(e, 11), v = punto(e, 12);
+  const ancho = number(e, 13), alto = number(e, 23);
+  if (!p || !u || !v || ancho <= 0 || alto <= 0) return [];
+  const transformar = (i: number, j: number): P =>
+    ({ x: p.x + i * u.x + j * v.x, y: p.y + i * u.y + j * v.y });
+  const completa = [0, ancho].flatMap(i => [0, alto].map(j => transformar(i, j)));
+  const contorno = puntos(e, 14, 24);
+  if (number(e, 91, contorno.length) !== contorno.length) return [];
+  if (!contorno.length) return completa;
+  const caja = cajaPuntos(contorno);
+  if (!caja) return [];
+  // El contorno de píxeles se mide desde el centro del píxel superior izquierdo.
+  return [...completa, ...esquinas(caja).map(q => transformar(q.x + 0.5, alto - q.y - 0.5))];
+}
+
+function puntosSpline(e: EntidadDxf): P[] {
+  const controles = puntos(e, 10, 20), pesos = values(e, 41).map(Number);
+  const n = number(e, 73, controles.length);
+  if (controles.length < 2 || n !== controles.length
+    || (pesos.length && pesos.length !== n) || pesos.some(v => !(v > 0) || !Number.isFinite(v))) return [];
+  // Una B-spline con pesos positivos está dentro de la envolvente de sus controles.
+  return [...controles, ...puntos(e, 11, 21)];
+}
+
+function puntosHelice(e: EntidadDxf): P[] {
+  const inicio = e.pairs.findIndex(([c, v]) => c === 100 && v === 'AcDbSpline');
+  const fin = e.pairs.findIndex(([c, v]) => c === 100 && v === 'AcDbHelix');
+  if (inicio < 0 || fin <= inicio) return [];
+  const spline = { ...e, pairs: e.pairs.slice(inicio + 1, fin) };
+  const grado = number(spline, 71), n = number(spline, 73);
+  const nudos = values(spline, 40).map(Number);
+  if (!Number.isInteger(grado) || grado < 1 || n <= grado || nudos.length !== n + grado + 1
+    || number(spline, 72) !== nudos.length || nudos.some((v, i) => !Number.isFinite(v) || (i > 0 && v < nudos[i - 1]))
+    || !(nudos[n] > nudos[grado])) return [];
+  return puntosSpline(spline);
+}
+
 function cajaPolilinea(e: EntidadDxf): Caja | null {
   const vs = vertices(e);
   if (vs.length < 2 || Number(value(e, 90)) !== vs.length || vs.some(p => ![p.x, p.y, p.bulge].every(Number.isFinite))) return null;
   const tramos: Pieza[] = [];
+  let margen = 0;
   const n = (Number(value(e, 70)) & 1) ? vs.length : vs.length - 1;
   for (let i = 0; i < n; i++) {
     const a = vs[i], b = vs[(i + 1) % vs.length], base = { capa: '', id: '' };
     if (a.x === b.x && a.y === b.y) continue;
     const tramo = tramoPolilinea(a, b, a.bulge);
+    if (tramo.tipo === 'linea') margen = Math.max(margen, Math.hypot(b.x - a.x, b.y - a.y) * Math.abs(a.bulge) / 2);
     tramos.push(tramo.tipo === 'arco' ? { ...tramo, ...base, circulo: false } : { ...tramo, ...base });
   }
   const caja = cajaDe(tramos);
   if (!caja) return null;
-  const ancho = e.pairs.reduce((max, [c, v]) => [40, 41, 43].includes(c) ? Math.max(max, Math.abs(Number(v))) : max, 0);
+  const ancho = margen + e.pairs.reduce((max, [c, v]) => [40, 41, 43].includes(c) ? Math.max(max, Math.abs(Number(v))) : max, 0);
   return { x0: caja.x0 - ancho, x1: caja.x1 + ancho, y0: caja.y0 - ancho, y1: caja.y1 + ancho };
 }
 
@@ -38,26 +123,36 @@ function cajaPolilinea(e: EntidadDxf): Caja | null {
  */
 function puntosFlecha(e: EntidadDxf): P[] {
   const ps: P[] = [];
-  let dentro = false, nivel = 0, altura = 0, texto = '';
+  let dentro = false, nivel = 0, altura = 0, texto = '', margenFlecha = 0, ancho = 0, alto = 0;
   const pendientes = new Map<number, string>();
   for (const [c, v] of e.pairs) {
     if (!dentro) { if (c === 300 && v.trim() === 'CONTEXT_DATA{') dentro = true; continue; }
     if ([302, 304].includes(c) && v.trim().endsWith('{')) { nivel++; continue; }
     if ([301, 303, 305].includes(c) && v.trim() === '}') { if (nivel-- === 0) break; continue; }
+    if (nivel === 0 && [173, 296, 341].includes(c) && v !== '0') return [];
     if (c === 41 && nivel === 0) altura = Math.abs(Number(v));
-    else if (c === 304) texto = v;
+    else if (nivel === 0 && c === 43) ancho = Math.abs(Number(v));
+    else if (nivel === 0 && c === 44) alto = Math.abs(Number(v));
+    else if ((nivel === 0 && [140, 145].includes(c)) || (nivel === 1 && c === 40)) {
+      margenFlecha += Math.abs(Number(v));
+    } else if (c === 304 && nivel === 0) {
+      if (/[{}\\%]/.test(v) && (!ancho || !alto)) return [];
+      texto = v;
+    }
     else if ([10, 12, 110].includes(c)) pendientes.set(c, v);
     else if ([20, 22, 120].includes(c) && pendientes.has(c - 10)) {
       const p = { x: Number(pendientes.get(c - 10)), y: Number(v) };
       pendientes.delete(c - 10);
       if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) throw new Error('Coordenadas inválidas');
-      const margen = c === 22 ? texto.length * altura : 0;
+      const margen = c === 22 && nivel === 0 ? Math.hypot(ancho, alto) + 3 * texto.length * altura : 0;
       if (!Number.isFinite(margen)) throw new Error('Altura inválida');
-      ps.push({ x: p.x - margen, y: p.y - margen }, { x: p.x + margen, y: p.y + margen });
+      ps.push(...rectangulo(p, margen));
     }
   }
-  if (!dentro || nivel >= 0) throw new Error('Flecha sin datos completos');
-  return ps;
+  if (!dentro || nivel >= 0 || pendientes.size || !Number.isFinite(margenFlecha)) throw new Error('Flecha sin datos completos');
+  const caja = cajaPuntos(ps);
+  return caja ? esquinas({ x0: caja.x0 - margenFlecha, x1: caja.x1 + margenFlecha,
+    y0: caja.y0 - margenFlecha, y1: caja.y1 + margenFlecha }) : [];
 }
 
 /**
@@ -66,10 +161,8 @@ function puntosFlecha(e: EntidadDxf): P[] {
  * da dónde cae su canto en planta.
  */
 function aPlanta(e: EntidadDxf, z: number): (p: P) => P {
-  const n = [Number(value(e, 210, '0')), Number(value(e, 220, '0')), Number(value(e, 230, '1'))];
-  const largo = Math.hypot(n[0], n[1], n[2]);
-  if (!(largo > 0) || !n.every(Number.isFinite) || !Number.isFinite(z)) throw new Error('Normal inválida');
-  const [nx, ny, nz] = n.map(v => v / largo);
+  if (!Number.isFinite(z)) throw new Error('Elevación inválida');
+  const [nx, ny, nz] = normal(e);
   const casiZ = Math.abs(nx) < 1 / 64 && Math.abs(ny) < 1 / 64;
   let ax = casiZ ? [nz, 0, -nx] : [-ny, nx, 0];
   const la = Math.hypot(ax[0], ax[1], ax[2]);
@@ -78,72 +171,169 @@ function aPlanta(e: EntidadDxf, z: number): (p: P) => P {
   return p => ({ x: p.x * ax[0] + p.y * ay[0] + z * nx, y: p.x * ax[1] + p.y * ay[1] + z * ny });
 }
 
+function plantaConEspesor(e: EntidadDxf, ps: P[], z: number): P[] {
+  const espesor = number(e, 39);
+  return espesor ? [...ps.map(aPlanta(e, z)), ...ps.map(aPlanta(e, z + espesor))] : ps.map(aPlanta(e, z));
+}
+
+function extremosConEspesor(e: EntidadDxf, ps: P[]): P[] {
+  const espesor = number(e, 39);
+  if (!espesor) return ps;
+  const [nx, ny] = normal(e);
+  return [...ps, ...ps.map(p => ({ x: p.x + nx * espesor, y: p.y + ny * espesor }))];
+}
+
+function puntosCara(e: EntidadDxf): P[] {
+  const ps: P[] = [];
+  for (const c of [10, 11, 12, 13]) {
+    const p = punto(e, c);
+    if (!p) return [];
+    ps.push(...(e.type === '3DFACE' ? [p] : plantaConEspesor(e, [p], number(e, c + 20))));
+  }
+  return ps;
+}
+
+function puntosHatch(e: EntidadDxf): P[] {
+  const inicio = e.pairs.findIndex(([c]) => c === 91);
+  const fin = e.pairs.findIndex(([c], i) => i > inicio && c === 75);
+  if (inicio < 0 || fin < 0) return [];
+  const datos = e.pairs.slice(inicio + 1, fin);
+  const bucles = datos.flatMap(([c], i) => c === 92 ? [i] : []);
+  if (bucles[0] !== 0 || bucles.length !== number(e, 91)) return [];
+  const ps: P[] = [];
+  for (const [i, desde] of bucles.entries()) {
+    const pares = datos.slice(desde, bucles[i + 1]);
+    const bucle = { ...e, pairs: pares };
+    if (!(number(bucle, 92) & 2) || number(bucle, 73) !== 1) return [];
+    const nv = number(bucle, 93);
+    if (puntos(bucle, 10, 20).length !== nv || nv < 2) return [];
+    const caja = cajaPolilinea({ ...e, pairs: [[70, '1'], [90, String(nv)], ...pares.filter(([c]) => [10, 20, 42].includes(c))] });
+    if (!caja) return [];
+    ps.push(...esquinas(caja));
+  }
+  return ps.map(aPlanta(e, number(e, 30)));
+}
+
+function estiloTexto(e: EntidadDxf, estilos: Record<string, Record<number, string>>) {
+  const buscado = value(e, 7, 'Standard').toUpperCase();
+  return estilos[buscado] ?? Object.entries(estilos).find(([nombre]) => nombre.toUpperCase() === buscado)?.[1];
+}
+
+function puntosTexto(e: EntidadDxf, estilos: Record<string, Record<number, string>>): P[] {
+  const altura = number(e, 40);
+  const estilo = estiloTexto(e, estilos);
+  // Los atributos multilínea y las fuentes personalizadas pueden exceder esta estimación de Arial.
+  const fuente = estilo?.[3];
+  if (!(altura > 0) || !e.pairs.some(([c]) => c === 1) || values(e, 100).includes('AcDbMText')
+    || (fuente && !/^arial(?:bd|bi|i)?\.ttf$/i.test(fuente)) || estilo?.[4]) return [];
+  const texto = value(e, 1);
+  if (/[\\%]/.test(texto)) return [];
+  const ancho = Math.max(1, Math.abs(number(e, 41, 1))) * Math.max(1, Math.abs(Number(estilo?.[41] ?? 1)), e.trackingCad ?? 1);
+  const oblicua = Math.max(Math.abs(number(e, 51)), Math.abs(Number(estilo?.[50] ?? 0)));
+  if (!(oblicua < 85)) return [];
+  const margen = 3 * altura * (1 + [...texto].length * ancho + Math.tan(oblicua * Math.PI / 180));
+  // El texto ajustado puede ocupar el vano entre ambos puntos; cualquier modo de anclaje cabe en la unión.
+  const ancla = anclaTexto(e.pairs);
+  const alineado = ancla === 11 || (e.type !== 'TEXT' && number(e, 74) !== 0);
+  const p = punto(e, 10), q = punto(e, 11);
+  if (!p || (alineado && !q)) return [];
+  return (alineado && q ? [[p, 30], [q, 31]] as const : [[p, 30]] as const)
+    .flatMap(([a, c]) => plantaConEspesor(e, rectangulo(a, margen), number(e, c)));
+}
+
+function puntosMtext(e: EntidadDxf, estilos: Record<string, Record<number, string>>): P[] {
+  const p = punto(e, 10), altura = number(e, 40);
+  if (!p || altura <= 0 || number(e, 75) || number(e, 76)) return [];
+  let ancho = number(e, 42), alto = number(e, 43);
+  const anchoRef = number(e, 41);
+  if (ancho <= 0 || alto <= 0) {
+    // Los bloques de cotas pueden guardar Arial sin tamaño calculado. Solo se estima texto simple.
+    const estilo = estiloTexto(e, estilos);
+    const texto = value(e, 1);
+    if (!/^arial\.ttf$/i.test(estilo?.[3] ?? '') || estilo?.[4] || values(e, 3).length
+      || !/^[ -~]+$/.test(texto) || /[{}\\%]/.test(texto) || number(e, 72, 1) !== 1) return [];
+    ancho = 3 * altura * texto.length * Math.max(1, Math.abs(Number(estilo?.[41] ?? 1)));
+    alto = anchoRef > 0 ? 3 * altura * texto.length * Math.max(1, number(e, 44, 1)) : 3 * altura;
+  }
+  // La diagonal cubre cualquier giro y anclaje. Añade margen para los trazos y el fondo.
+  const fondo = Math.max(1, number(e, 45, 1.5));
+  const radio = Math.hypot(Math.max(ancho, anchoRef), alto) + 2 * fondo * altura;
+  return rectangulo(p, radio);
+}
+
+function puntosCota(e: EntidadDxf, bloques: EntidadDxf[], estilos: Record<string, Record<number, string>>): P[] {
+  const nombre = value(e, 2);
+  if (!nombre || number(e, 210) || number(e, 220) || number(e, 230, 1) !== 1) return [];
+  const inicio = bloques.findIndex(b => b.type === 'BLOCK' && value(b, 2) === nombre);
+  if (inicio < 0 || [10, 20, 30].some(c => number(bloques[inicio], c))) return [];
+  const ps: P[] = [];
+  // El bloque de una cota contiene lo que se dibuja, incluido el rótulo y las flechas.
+  for (let i = inicio + 1; i < bloques.length; i++) {
+    const b = bloques[i];
+    if (b.type === 'ENDBLK') return ps;
+    if (b.type === 'BLOCK') break;
+    const caja = cajaDudosa(b, [], estilos);
+    if (!caja) return [];
+    ps.push(...esquinas(caja));
+  }
+  return [];
+}
+
 /** Envolvente conservadora. Si no se puede comprobar, la entidad sigue siendo una duda. */
-export function cajaDudosa(e: EntidadDxf): Caja | null {
+export function cajaDudosa(e: EntidadDxf, bloques: EntidadDxf[] = [], estilos: Record<string, Record<number, string>> = {}): Caja | null {
   try {
-    const plana = !Number(value(e, 210, '0')) && !Number(value(e, 220, '0'));
-    const centro = puntos(e, 10, 20);
-    const m = e.transformacion;
-    // Caja en el plano propio de la entidad (OCS) y su altura, que luego se lleva a planta.
-    let ocs: { ps: P[]; z: number } | null = null;
     let ps: P[];
     if (e.type === 'SPLINE') {
-      if (values(e, 41).some(v => !(Number(v) > 0)) || centro.length < 2) return null;
-      ps = [...centro, ...puntos(e, 11, 21)];
-    } else if (e.type === 'ELLIPSE' && plana) {
-      const [a] = centro, [b] = puntos(e, 11, 21);
-      const ratio = Number(value(e, 40));
-      if (!a || !b || !(ratio > 0 && ratio <= 1)) return null;
-      const dx = Math.hypot(b.x, b.y * ratio), dy = Math.hypot(b.y, b.x * ratio);
-      ps = [{ x: a.x - dx, y: a.y - dy }, { x: a.x + dx, y: a.y + dy }];
+      ps = puntosSpline(e);
+    } else if (e.type === 'HELIX') {
+      ps = puntosHelice(e);
+    } else if (e.type === 'ELLIPSE') {
+      ps = puntosElipse(e);
+    } else if (e.type === 'IMAGE' || e.type === 'WIPEOUT'
+      || (['PDFREFERENCE', 'PDFUNDERLAY', 'DGNUNDERLAY', 'DWFUNDERLAY', 'UNDERLAY'].includes(e.type)
+        && values(e, 100).includes('AcDbRasterImage'))) {
+      ps = puntosImagen(e);
+    } else if (['SOLID', 'TRACE', '3DFACE'].includes(e.type)) {
+      ps = puntosCara(e);
+    } else if (e.type === 'HATCH') {
+      ps = puntosHatch(e);
+    } else if (e.type === 'VIEWPORT') {
+      const p = punto(e, 10), ancho = number(e, 40), alto = number(e, 41);
+      if (!p || ancho <= 0 || alto <= 0 || value(e, 340) || (number(e, 90) & 65536)) return null;
+      ps = rectangulo(p, ancho / 2, alto / 2);
     } else if (e.type === 'LWPOLYLINE') {
       const c = cajaPolilinea(e);
       if (!c) return null;
-      ocs = { ps: [{ x: c.x0, y: c.y0 }, { x: c.x1, y: c.y1 }], z: Number(value(e, 38, '0')) };
-      ps = [];
-    } else if (e.type === 'TEXT') {
-      const ancla = anclaTexto(e.pairs);
-      const [p] = puntos(e, ancla, ancla + 10);
-      if (!p) return null;
-      ocs = { ps: [p], z: Number(value(e, ancla + 20, '0')) };
-      ps = [];
-    } else if (e.type === 'MULTILEADER' && plana) {
+      ps = plantaConEspesor(e, esquinas(c), number(e, 38));
+    } else if (e.type === 'TEXT' || e.type === 'ATTDEF' || e.type === 'ATTRIB') {
+      ps = puntosTexto(e, estilos);
+    } else if (e.type === 'MTEXT') {
+      ps = puntosMtext(e, estilos);
+    } else if (e.type === 'DIMENSION' || e.type === 'ARC_DIMENSION') {
+      ps = puntosCota(e, bloques, estilos);
+    } else if (e.type === 'MULTILEADER' && !number(e, 210) && !number(e, 220)) {
       ps = puntosFlecha(e);
-      if (!ps.length) return null;
     } else if (e.type === 'POLYLINE3D') {
       // Sus vértices ya están en coordenadas del dibujo: en planta basta con x e y.
-      ps = centro;
-      if (ps.length < 2) return null;
+      ps = puntos(e, 10, 20);
+      if (ps.length < 2 || number(e, 90, ps.length) !== ps.length) return null;
     } else if (e.type === 'OLE2FRAME') {
       // Objeto OLE (tabla o imagen pegada): sus dos esquinas opuestas van en 10/20 y 11/21 (AR2604875).
-      ps = [...centro, ...puntos(e, 11, 21)];
-      if (centro.length !== 1 || ps.length !== 2) return null;
-    } else if (e.type === 'LINE') {
-      ps = [...centro, ...puntos(e, 11, 21)];
-      if (centro.length !== 1 || ps.length !== 2) return null;
+      const a = punto(e, 10), b = punto(e, 11);
+      if (!a || !b) return null;
+      ps = [a, b, { x: a.x, y: b.y }, { x: b.x, y: a.y }];
+    } else if (e.type === 'LINE' || e.type === 'POINT') {
+      const a = punto(e, 10), b = e.type === 'POINT' ? a : punto(e, 11);
+      if (!a || !b) return null;
+      ps = extremosConEspesor(e, [a, b]);
     } else if (['CIRCLE', 'ARC'].includes(e.type)) {
-      const [c] = centro, r = Number(value(e, 40));
+      const c = punto(e, 10), r = number(e, 40);
       if (!c || !(r > 0)) return null;
-      ocs = { ps: [{ x: c.x - r, y: c.y - r }, { x: c.x + r, y: c.y + r }], z: Number(value(e, 30, '0')) };
-      ps = [];
+      ps = plantaConEspesor(e, rectangulo(c, r), number(e, 30));
     } else {
       return null;
     }
-    // Las esquinas cruzadas conservan la caja cuando el bloque lleva giro o la entidad no está en planta.
-    const esquinas = (lista: P[]) => {
-      if (lista.length !== 2) return lista;
-      const [a, b] = lista;
-      return [a, b, { x: a.x, y: b.y }, { x: b.x, y: a.y }];
-    };
-    if (ocs) ps = esquinas(ocs.ps).map(aPlanta(e, ocs.z));
-    else if (e.type !== 'LINE' && e.type !== 'SPLINE') ps = esquinas(ps);
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const p of ps) {
-      const q = m ? aplicar(m, p) : p;
-      x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x);
-      y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y);
-    }
-    return [x0, y0, x1, y1].every(Number.isFinite) ? { x0, y0, x1, y1 } : null;
+    return cajaPuntos(ps, e.transformacion);
   } catch {
     return null;
   }
