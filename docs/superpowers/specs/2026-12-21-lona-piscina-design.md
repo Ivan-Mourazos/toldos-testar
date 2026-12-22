@@ -113,7 +113,7 @@ casos que cuadran / no cuadran.
 | Refuerzo | Línea a 35 o 40 cm hacia dentro de la lona hecha. |
 | Mordazas | Por lado: ⌈lado hecho ÷ distancia⌉ − 1 intermedias repartidas por igual + 1 en cada esquina (carraca o mordaza en diagonal). Es la propuesta; el número de cada lado se puede cambiar y manda. Marcadas a 2 cm del borde hecho. |
 | Paños | Paralelos al lado corto (110/2). Nº = ⌈(corte − 2) ÷ (rollo − 2)⌉ con **solape de 2 cm** (112/0; solape 184/3). Largo de cada paño = lado de corte, **sin margen** (89/0). El último paño se corta al ancho que falta. |
-| Opción 2 | Paños girados si ahorran lona (AR.26.05434: 38,91 frente a 44,10 ML). Se enseñan las dos y se elige. |
+| Opción 2 | Se propone siempre el reparto que menos lona gasta, aunque salgan tiras estrechas o más soldaduras (Iván, 22/12/2026). Si no es el habitual (lado corto, o alineado con un lado en polígonos), el habitual queda como opción 2. AR.26.05434: 38,91 girado frente a 44,10 ML. |
 | Polígono | El contorno de corte se reparte en bandas paralelas a la orientación elegida con el mismo solape; cada paño se recorta al contorno y se coloca en el rollo con la colocación optimizada de siempre. |
 | ML de lona | Desarrollo en el rollo de los paños colocados. |
 
@@ -156,6 +156,8 @@ DWG con cajetín TGM, en cm, con las capas habituales de la oficina:
 
 ## Corte
 
+- Vista de empates como la de Jaime en el AR.26.05710 (Iván, 22/12/2026): los rollos en amarillo encima de la piscina,
+  con el nombre de cada paño y el número de cada empate; los mismos que llevan los paños en el rollo.
 - Paños A1, A2… dentro del contorno de corte, con el solape de 2 cm, numerados.
 - En polígonos, cada paño recortado al contorno y colocado en el rollo.
 - Rejilla aparte.

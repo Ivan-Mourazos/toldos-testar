@@ -1,0 +1,22 @@
+import { desplazar, largosLados } from './geometria.ts';
+import type { AmarreMordaza, Punto } from './tipos.ts';
+
+/** Las mordazas se marcan a 2 cm del borde hecho (dibujos de la oficina, 2024-2026). */
+export const DISTANCIA_AL_BORDE = 2;
+
+export const intermediasPorLado = (lado: number, distancia: number) =>
+  lado > 0 && distancia > 0 ? Math.max(0, Math.ceil(lado / distancia - 1e-9) - 1) : 0;
+
+/** Un punto en cada esquina y las intermedias a partes iguales entre ellas. El número escrito a mano manda. */
+export function puntosAmarre(hecha: Punto[], amarre: Pick<AmarreMordaza, 'distancia' | 'porLado'>) {
+  const esquinas = desplazar(hecha, -DISTANCIA_AL_BORDE);
+  const intermedias = largosLados(hecha).map((lado, i) => {
+    const n = amarre.porLado[i] ?? intermediasPorLado(lado, amarre.distancia);
+    const [x1, y1] = esquinas[i], [x2, y2] = esquinas[(i + 1) % esquinas.length];
+    return Array.from({ length: n }, (_, k): Punto => {
+      const t = (k + 1) / (n + 1);
+      return [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t];
+    });
+  });
+  return { esquinas, intermedias };
+}
