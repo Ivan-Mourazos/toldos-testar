@@ -471,7 +471,13 @@ export function dibujarAlzadoTaller(p: Puerta, letra: string, identificar = fals
       const dosCaras = tubosCompartidos.has(i + 1);
       const rotulo = rotuloEntradaApilable(e.diametro, dosCaras);
       const h = dosCaras ? Math.min(8, a * .65, F * .9 / anchoArial(rotulo, 1)) : Math.min(8, a * .65);
-      texto(l, rotulo, F / 2, i === 0 && subirEt1 ? y + a / 2 + 5 : y, h);
+      // Entre dos filas de ventanas no hay lona libre en el centro: a la izquierda, encima de su E.T. (Iván, 22/12/2026).
+      const enCentro = p.ventanas.filter(v => v.x < F / 2 + anchoArial(rotulo, h) / 2 && v.x + v.ancho > F / 2 - anchoArial(rotulo, h) / 2);
+      const pegada = (hueco: number) => hueco > -a && hueco < h * 2;
+      const entreVentanas = enCentro.some(v => pegada(-H + v.y - (y + a / 2))) && enCentro.some(v => pegada(y - a / 2 - (-H + v.y + v.alto)));
+      const libre = Math.min(...p.ventanas.map(v => v.x)) - 3, hLado = Math.min(h, (libre - 5) / anchoArial(rotulo.toUpperCase(), 1));
+      if (entreVentanas && hLado > 4) texto(l, rotulo, libre / 2, y + a / 2 + hLado * .5 + 1.6, hLado);
+      else texto(l, rotulo, F / 2, i === 0 && subirEt1 ? y + a / 2 + 5 : y, h);
       cota(l, 0, y - a / 2, 0, y + a / 2, -14);
       for (const h of escuadrado ? huecosSinEscuadrado(e, F) : huecosEnPuerta(e, F)) huecoEntrada(l, h, y, a, F);
       obstaculos.push([y - a / 2, y + a / 2]);

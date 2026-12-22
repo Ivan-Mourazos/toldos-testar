@@ -1,3 +1,4 @@
+import { sinEstiloImpresion } from '../domain/corteLona/dxfTestHelpers.js';
 import { createHash } from 'node:crypto';
 import { it, expect } from 'vitest';
 import { pedidoDe } from './__fixtures__/ejemplos.ts';
@@ -14,6 +15,6 @@ it.each(Object.entries(huellas))('%s conserva el bot de main 919c2a0 y el plano 
   const calculado=corteHistorico(generarCortePuertas(pedido));
   const plano=escribirPlanoPuertas({pedido,calculado,cabecera:{cliente:'PORTANOVA',tecnico:'IVÁN',revisor:'',fecha:'10/11/2026'}});
   expect(plano).toContain('MEDIDAS EN CM');
-  expect(sha(plano)).toBe(esperado.plano);
+  expect(sha(sinEstiloImpresion(plano))).toBe(esperado.plano);
   expect(sha(calculado.archivo!.dxf)).toBe(esperado.bot);
 });

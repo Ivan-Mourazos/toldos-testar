@@ -1,3 +1,4 @@
+import { sinEstiloImpresion } from '../domain/corteLona/dxfTestHelpers.js';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { calcularPuerta } from './calcular.ts';
@@ -15,7 +16,7 @@ const hash = (x: unknown) => createHash('sha256').update(typeof x === 'string' ?
 // 06/11/2026: el corte de las puertas sin «· CORTE» y con «CORTAR POR EL REVÉS» (Iván, AR2605429).
 // ARAUJO: actualizadas con la colocación legible del 04/11; el cálculo y las rayas del bot se conservan.
 const casos = [
-  ['5036', () => puertaPlanoReal('AR2605036'), 'b4adb829e3bd98e8b708c3999391df28e088039929ab1f05578574a0b7a23fb8', '56e5b6013ad8b6e1809479a7d38117d2bb8d91eea74a0d498df83a4c3a5a9e30'],
+  ['5036', () => puertaPlanoReal('AR2605036'), '895a4a2be8ccd58176d342350a55aa24ab41a2b216a7dd4bf9da4db875489286', '56e5b6013ad8b6e1809479a7d38117d2bb8d91eea74a0d498df83a4c3a5a9e30'],
   ['apilable300', apilable, 'dee39a2c3e1ca430c4f70b2a7e455dfe58f306437303707454bedd01dba9b00f', '8daa3add249116408f51ce96f11837883f1f4849652a651c74e1352deda59a38'],
   ['apilable600', () => ({ ...apilable(), frente: 600 }), 'b2b09a7a7e76d54192422ec95ebba372d57859889e73a4a448711128667294ab', '6db721bcce4995501e3ae0d613903f33c4620242cbd5c27f127188582f35e4aa'],
   // 19/11/2026: el cálculo de la enrollable de ejemplo lleva el aviso ET_FALTA (una sola E.T.); bot y plano, iguales.
@@ -30,7 +31,7 @@ describe('el escuadrado del 5391 conserva las demás confecciones', () => {
     const p = crear(), pedido = pedidoDe(id, p), r = calcularPuerta(p);
     const calculado = corteHistorico(generarCortePuertas(pedido));
     const huellas = [hash(r), hash(geometriaAlzado(p, r)), hash(calculado),
-      hash(escribirPlanoPuertas({ pedido, calculado, cabecera: { cliente: 'PRUEBA', tecnico: 'IVÁN', revisor: '', fecha: '04/11/2026' } }))];
+      hash(sinEstiloImpresion(escribirPlanoPuertas({ pedido, calculado, cabecera: { cliente: 'PRUEBA', tecnico: 'IVÁN', revisor: '', fecha: '04/11/2026' } })))];
     expect(hash(huellas.slice(0, 3).join(':'))).toBe(core);
     expect(hash(huellas.join(':'))).toBe(huella);
   });

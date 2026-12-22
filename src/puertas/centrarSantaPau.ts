@@ -39,7 +39,10 @@ export function centrarSantaPau(l: LienzoEnrollable, p: Puerta, r: ResultadoPuer
     const nota = notas[i];
     if (nota) situar(nota, F / 2, y(e.altura + (juntoMirilla ? -12 : 13)), F * .32, 9, 6);
     const fila = refuerzos.filter(t => Math.abs(t.y - y(e.altura - 6.0625)) < .01).sort((a, b) => a.x - b.x);
-    fila.forEach((t, j) => situar(t, F * (j ? .82 : .18), y(e.altura - (v && e.altura > v.y + v.alto ? 9 : 12)), F * .32 - 8, 9, 6));
+    // Encima de la mirilla, en medio del hueco entre la E.T. y el cristal cuando no caben los 12 cm.
+    const techo = v && e.altura > v.y + v.alto ? v.y + v.alto + 2 : -Infinity, hueco = e.altura - 4.5 - techo;
+    const centro = Math.max(e.altura - 12, e.altura - 4.5 - hueco / 2);
+    fila.forEach((t, j) => situar(t, F * (j ? .82 : .18), y(centro), F * .32 - 8, Math.min(9, (hueco - 3) * 1.4), 6));
   }
   const suave = l.textos.find(t => /suave soldado/i.test(t.valor))!;
   situar(suave, F / 2, y(32), F - 16, 20, 9);
@@ -59,7 +62,12 @@ export function centrarSantaPau(l: LienzoEnrollable, p: Puerta, r: ResultadoPuer
   situar(bravo, F / 2, y(fondo - 12), F - 12, 14, 8);
   for (const c of l.cotas) {
     if (c.valor === 8) {
-      const eje = c.y1 + H - 4.5;
+      const eje = c.y1 + H - 4.5, hueco = v ? v.y - 2 - (eje + 4.5) : 0;
+      // Debajo del cristal, la cota va en el hueco que queda y su número al lado, no dentro del cristal (Iván, 22/12/2026).
+      if (hueco >= 7 && hueco < 23) {
+        c.d = y(eje + 4.5 + hueco / 2); c.posicionTexto = [c.x1 < F / 2 ? c.x2 + 4 : c.x1 - 4, c.d]; c.estilo = 'XERAL 5';
+        continue;
+      }
       c.d = y(eje + 12); c.posicionTexto = [(c.x1 + c.x2) / 2, y(eje + 22)]; c.estilo = 'XERAL';
     } else if (c.giro === 90 && c.x1 === F && c.valor === H) { c.d = F + 65; delete c.posicionTexto; c.estilo = 'XERAL 14'; }
     else if (c.giro === 90 && c.x1 === F) { c.d = F + (v && c.valor === v.y ? 18 : 40); c.estilo = 'XERAL'; }

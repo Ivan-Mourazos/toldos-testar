@@ -1,3 +1,4 @@
+import { sinEstiloImpresion } from '../domain/corteLona/dxfTestHelpers.js';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { numero, registrosDxf, valor } from '../domain/corteLona/dxfTestHelpers.js';
@@ -5,6 +6,7 @@ import { anchoArial } from '../domain/corteLona/texto.js';
 import { base, pedidoDe } from './__fixtures__/ejemplos.ts';
 import { puertaPlanoReal } from './__fixtures__/planosReales.ts';
 import { escribirPlanoPuertas } from './plano.ts';
+import { dibujarAlzadoTaller } from './planoTaller.ts';
 import { corteHistorico } from './__fixtures__/corteHistorico.ts';
 import { generarCortePuertas } from './corte.ts';
 
@@ -58,6 +60,21 @@ describe('Planos de apilables y autorreparables, según capas de oficina', () =>
       && Math.abs(numero(r, 10) - x) < 1e-6 && Math.abs(numero(r, 11) - x) < 1e-6)).toBe(true);
   });
 
+  // Iván, 22/12/2026: entre dos filas de ventanas, «E.T Ø30 MM» caía encima del cristal.
+  it.each(['AR2605036', 'AR2604906'])('%s: el rótulo de la E.T. entre dos filas de ventanas va a su izquierda, fuera del cristal', id => {
+    const p = puertaPlanoReal(id), l = dibujarAlzadoTaller(p, 'A').lienzo;
+    const izquierda = Math.min(...p.ventanas.map(v => v.x));
+    const rotulos = l.textos.filter(t => /^E\.T Ø\d+ mm$/i.test(t.valor) && t.y < 0), movidos = rotulos.filter(t => t.x < p.frente / 2);
+    expect(rotulos).toHaveLength(p.entradas.length);
+    expect(movidos).toHaveLength(1);
+    const [t] = movidos, ancho = anchoArial(t.valor, t.h);
+    expect(t.h).toBeGreaterThan(4);
+    expect(t.x - ancho / 2).toBeGreaterThan(1.5);
+    expect(t.x + ancho / 2).toBeLessThan(izquierda - 1.5);
+    // Justo encima de su E.T., no de otra.
+    const encima = p.ventanas.filter(v => -p.alto + v.y < t.y && -p.alto + v.y + v.alto > t.y);
+    expect(encima.length).toBeGreaterThan(0);
+  });
   it.each(['AR2605036', 'AR2604904'])('%s: cantidad, REVÉS y OF una vez en A1; el corte conserva todos los mininúmeros', id => {
     const p = { ...puertaPlanoReal(id), cantidad: 3 }, pedido = pedidoDe(id, p);
     const rs = registrosDxf(escribirPlanoPuertas({ pedido, cabecera }));
@@ -164,7 +181,7 @@ describe('Planos de apilables y autorreparables, según capas de oficina', () =>
         pares: (r.pares as Array<[number, string]>).filter(([k]) => ![5, 330].includes(k)) }));
     expect(createHash('sha256').update(JSON.stringify(entidades)).digest('hex'))
       .toBe('036a03b0a8a3576ea361259848636afff99e607ea89b03476c9deee7e8b18d91');
-    expect(createHash('sha256').update(escribirPlanoPuertas({ pedido, calculado, cabecera })).digest('hex'))
+    expect(createHash('sha256').update(sinEstiloImpresion(escribirPlanoPuertas({ pedido, calculado, cabecera }))).digest('hex'))
       .toBe('04106158f1ad4ccf54c1d01cf3a0e26959fb058ceac5bb85374cba96417dda4e');
   });
 });

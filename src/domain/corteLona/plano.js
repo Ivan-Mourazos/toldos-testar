@@ -758,10 +758,11 @@ function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado
 
   const anchoAlzado = esLateral ? detalleAlzadoLateral(f, g, x, punta, { linea, texto, cota, contorno }) : ancho;
   if (!esLateral) {
-    cota('cotas', x + g.referenciaIzq, pi[1], x + g.referenciaDer, pd[1], frente, -12);
+    // Entre el borde y su cota va el nombre del remate: la cota, a 24 cm para que no lo pise (Iván, 22/12/2026).
+    cota('cotas', x + g.referenciaIzq, pi[1], x + g.referenciaDer, pd[1], frente, -24 - pi[1]);
     cota('cotas', x + pi[0], pi[1], x + si[0], pi[1] + izq, izq, -27);
     cota('cotas', x + pd[0], pd[1], x + sd[0], pd[1] + der, der, 27);
-    cota('cotas', x, alto, xDer, alto, ancho, 21);
+    cota('cotas', x, alto, xDer, alto, ancho, 24);
     cota('cotas', x, 0, x, alto, alto, -49);
     const lados = ['abajo', 'derecha', 'arriba', 'izquierda'];
     for (const [i, lado] of lados.entries()) {
@@ -769,9 +770,11 @@ function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado
       const horizontal = i % 2 === 0;
       const extremo = horizontal ? i === 0 ? -1 : 1 : i === 1 ? 1 : -1;
       const cx = x + (a[0] + b[0]) / 2 + (horizontal ? 0 : extremo * 12);
-      const cy = (a[1] + b[1]) / 2 + (horizontal ? extremo * 10 : 0);
+      const cy = horizontal ? (i === 0 ? 0 : alto) + extremo * 10 : (a[1] + b[1]) / 2;
+      // En un renglón mientras quepa en su lado: partido, el segundo renglón se iba encima de la cota.
+      const largoLado = Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.9;
       texto(etiquetaRemate(f.remates[bordeDeLado(f, lado)]), cx, cy, 7, horizontal ? 0 : 90,
-        'texto', Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.9);
+        'texto', largoLado, false, { anchoPieza: largoLado });
     }
     if (g.ventana) {
       contorno('referencias', g.ventana);
@@ -797,7 +800,7 @@ function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado
     if (f.cara === 'REVÉS' || repeticion) texto(`${f.cara}${repeticion}`, centro, alto + 32, 8, 0, 'texto', ancho);
   } else {
     texto(`FALDÓN ${t.letra} · FRONTAL`, centro, alto + 65, 12, 0, 'texto', ancho);
-    texto(`${f.cara} · ${t.tela} · OF ${t.of}${repeticion}`, centro, alto + 44, 8, 0, 'texto', ancho);
+    texto(`${f.cara} · ${t.tela} · OF ${t.of}${repeticion}`, centro, alto + 44, 8, 0, 'texto', ancho, false, { anchoPieza: ancho });
   }
   let extremo = ancho;
   const piezaAparte = (nombre, largo, h) => {

@@ -2,6 +2,7 @@
 // y el PDF de las presentaciones (flujo del DWG, fase 4). No convierte ni escribe DWG.
 import { registrosDxf, valor } from '../domain/corteLona/dxfTestHelpers.js';
 import { anchoArial } from '../domain/corteLona/texto.js';
+import { GROSOR, grosorCapa } from '../domain/corteLona/estiloImpresion.js';
 const n = (r, c, defecto = 0) => valor(r, c) === undefined ? defecto : Number(valor(r, c));
 const todos = (r, c) => r.pares.filter(([k]) => k === c).map(([, v]) => v);
 export const limpiarTextoDxf = s => String(s ?? '').replace(/\\U\+([0-9A-F]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
@@ -70,7 +71,7 @@ export function sinDibujarEnPdf(src, { entidades = registrosDxf(src), registrosB
   }
   return cuenta;
 }
-const colores = { 1:'#ed1313', 2: '#c4bd00', 3: '#00a900', 4: '#009c9c', 5: '#0000e8', 6: '#d000d0', 7: '#111', 8: '#777', 9: '#bbb', 11: '#e57e7e', 23: '#a55252', 40: '#d38d00', 51: '#c9c97a', 106: '#58a858', 112: '#429d80' };
+const colores = { 1:'#ed1313', 2: '#c4bd00', 3: '#00a900', 4: '#009c9c', 5: '#0000e8', 6: '#d000d0', 7: '#111', 8: '#777', 9: '#bbb', 11: '#e57e7e', 23: '#a55252', 30: '#e67200', 40: '#d38d00', 51: '#c9c97a', 106: '#58a858', 112: '#429d80' };
 /** El DXF en bytes, como texto: UTF-8 si lo es, si no Windows-1252 (los DXF 2004 del bot). */
 export function textoDxf(bytes) {
   try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); }
@@ -206,11 +207,12 @@ export function conRevisor(dxf, revisor) {
 }
 
 /**
- * Las presentaciones en una página HTML, una A4 apaisada por hoja, para que Chromium la pase a PDF. Avisa con
+ * Las presentaciones en una página HTML, una A4 apaisada por hoja, para que Chromium la pase a PDF: es lo que se imprime
+ * para producción, en negro y con el contorno más grueso (Iván, 22/12/2026). Avisa con
  * `window.hojaLista` cuando está pintada, como la hoja de taller de remolques.
  */
 export function htmlPresentaciones(src, titulo = 'Presentaciones', nombres = null) {
-  const paginas = presentacionesDxf(src).filter(p => !nombres || nombres.includes(p.nombre)).map(p => `<section class="hoja" aria-label="${esc(p.nombre)}">${svgPrimitivas(p.primitivas, { ancho: '297mm', alto: '210mm', trazo: .2 })}</section>`);
+  const paginas = presentacionesDxf(src).filter(p => !nombres || nombres.includes(p.nombre)).map(p => `<section class="hoja" aria-label="${esc(p.nombre)}">${svgPrimitivas(p.primitivas, { ancho: '297mm', alto: '210mm', trazo: GROSOR.fino, papel: true })}</section>`);
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>@page{size:A4 landscape;margin:0}html,body{margin:0;background:#fff}.hoja{width:297mm;height:210mm;overflow:hidden;break-after:page}.hoja:last-child{break-after:auto}svg{display:block}</style></head><body>${paginas.join('')}<script>window.hojaLista=true</script></body></html>`;
 }
 export function cajaPrimitiva(p) {
@@ -242,15 +244,19 @@ export function proyectarPagina(dxf) {
   return pagina;
 }
 const esc = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
-export function svgPrimitivas(primitivas, { zona = { x0: 0, y0: 0, x1: 297, y1: 210 }, ancho = 1754, alto = 1240, trazo = .15 } = {}) {
+/** `papel`: en negro y con el grosor de cada capa, para imprimir. Sin él, en color, como en el CAD. */
+export function svgPrimitivas(primitivas, { zona = { x0: 0, y0: 0, x1: 297, y1: 210 }, ancho = 1754, alto = 1240, trazo = .15, papel = false } = {}) {
   const defs = [], partes = [];
   for (const [i, p] of primitivas.entries()) {
-    const c = colores[p.color] ?? '#666'; let cuerpo = '';
+    // En papel, los fondos (franjas del saco, velcro) en gris: en negro taparían lo que llevan encima.
+    const fondo = p.tipo === 'sombreado' && p.solido && (p.capa === 'referencia-1' || p.color === 2);
+    const c = papel ? fondo ? '#999' : '#000' : colores[p.color] ?? '#666'; let cuerpo = '';
+    const grosor = papel ? grosorCapa(p.capa, p.deCota) : trazo, linea = `stroke="${c}"${grosor === trazo ? '' : ` stroke-width="${grosor}"`}`;
     if (p.tipo === 'raya') {
       if (p.curva) {
         const largo = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]), r = largo * (1 + p.curva ** 2) / (4 * Math.abs(p.curva));
-        cuerpo = `<path d="M ${p.a[0]} ${-p.a[1]} A ${r} ${r} 0 ${Math.abs(p.curva) > 1 ? 1 : 0} ${p.curva > 0 ? 0 : 1} ${p.b[0]} ${-p.b[1]}" fill="none" stroke="${c}"/>`;
-      } else cuerpo = `<line x1="${p.a[0]}" y1="${-p.a[1]}" x2="${p.b[0]}" y2="${-p.b[1]}" stroke="${c}"/>`;
+        cuerpo = `<path d="M ${p.a[0]} ${-p.a[1]} A ${r} ${r} 0 ${Math.abs(p.curva) > 1 ? 1 : 0} ${p.curva > 0 ? 0 : 1} ${p.b[0]} ${-p.b[1]}" fill="none" ${linea}/>`;
+      } else cuerpo = `<line x1="${p.a[0]}" y1="${-p.a[1]}" x2="${p.b[0]}" y2="${-p.b[1]}" ${linea}/>`;
     } else if (p.tipo === 'texto') {
       // CAD mide la mayúscula, SVG el cuerpo de Arial. Se respeta el ancho y el anclaje MTEXT.
       const lineas = [];
@@ -278,8 +284,8 @@ export function svgPrimitivas(primitivas, { zona = { x0: 0, y0: 0, x1: 297, y1: 
       } else cuerpo = `<polygon points="${puntos}" fill="${c}"/>`;
     } else if (p.tipo === 'arco') {
       const [x, y] = p.punto;
-      if (p.hasta - p.desde >= 359.999) cuerpo = `<circle cx="${x}" cy="${-y}" r="${p.r}" fill="none" stroke="${c}"/>`;
-      else { const a = p.desde * Math.PI / 180, b = p.hasta * Math.PI / 180; cuerpo = `<path d="M ${x + p.r * Math.cos(a)} ${-y - p.r * Math.sin(a)} A ${p.r} ${p.r} 0 ${(p.hasta - p.desde + 360) % 360 > 180 ? 1 : 0} 0 ${x + p.r * Math.cos(b)} ${-y - p.r * Math.sin(b)}" fill="none" stroke="${c}"/>`; }
+      if (p.hasta - p.desde >= 359.999) cuerpo = `<circle cx="${x}" cy="${-y}" r="${p.r}" fill="none" ${linea}/>`;
+      else { const a = p.desde * Math.PI / 180, b = p.hasta * Math.PI / 180; cuerpo = `<path d="M ${x + p.r * Math.cos(a)} ${-y - p.r * Math.sin(a)} A ${p.r} ${p.r} 0 ${(p.hasta - p.desde + 360) % 360 > 180 ? 1 : 0} 0 ${x + p.r * Math.cos(b)} ${-y - p.r * Math.sin(b)}" fill="none" ${linea}/>`; }
     }
     let recorte = '';
     if (p.recorte) { const v = p.recorte; recorte = `v${v.id}`; if (!defs.some(s => s.includes(`id="${recorte}"`))) defs.push(`<clipPath id="${recorte}"><rect x="${v.centro[0] - v.ancho / 2}" y="${-v.centro[1] - v.alto / 2}" width="${v.ancho}" height="${v.alto}"/></clipPath>`); }

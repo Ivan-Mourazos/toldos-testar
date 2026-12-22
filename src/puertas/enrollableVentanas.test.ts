@@ -1,3 +1,4 @@
+import { sinEstiloImpresion } from '../domain/corteLona/dxfTestHelpers.js';
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { calcularPuerta, yEnTramo } from './calcular.ts';
@@ -108,7 +109,7 @@ describe('Portanova conserva el bot de main 1734a4d y fija el plano de corte ent
     const pedido = pedidoDe(codigo, puertaPlanoReal(codigo));
     const sha = (s: string) => createHash('sha256').update(s).digest('hex');
     const calculado = corteHistorico(generarCortePuertas(pedido));
-    expect(sha(escribirPlanoPuertas({ pedido, calculado, cabecera: { cliente: 'PORTANOVA', tecnico: 'IVÁN', revisor: '', fecha: '10/11/2026' } }))).toBe(esperado.plano);
+    expect(sha(sinEstiloImpresion(escribirPlanoPuertas({ pedido, calculado, cabecera: { cliente: 'PORTANOVA', tecnico: 'IVÁN', revisor: '', fecha: '10/11/2026' } })))).toBe(esperado.plano);
     expect(sha(calculado.archivo!.dxf)).toBe(esperado.bot);
   });
 });

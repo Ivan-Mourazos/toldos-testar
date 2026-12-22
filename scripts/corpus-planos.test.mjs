@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { sinEstiloImpresion } from '../src/domain/corteLona/dxfTestHelpers.js';
 import { auditarDxf } from '../src/domain/corteLona/auditoriaPlano.js';
 import { crucesRotulosLineas } from '../src/domain/corteLona/auditoriaRotulos.ts';
 import referencia from '../src/domain/corteLona/fixtures/pt-main-e74ba8f.json' with { type: 'json' };
@@ -18,7 +19,7 @@ const sinHandle = p => Object.fromEntries(Object.entries(p).filter(([k]) => k !=
 
 // Las huellas anteriores a la doble opción corresponden al corte con restos.
 const anterioresPuertas = new Map();
-const paraHuella = dxf => anterioresPuertas.get(dxf) ?? dxf;
+const paraHuella = dxf => sinEstiloImpresion(anterioresPuertas.get(dxf) ?? dxf);
 let corpus;
 beforeAll(async () => {
   corpus = await generarMuestras({ referenciaPuertas(calculado, dxf, plano) {
@@ -171,7 +172,7 @@ describe('Impresión de toldos', () => {
       expect(h.recortes, h.nombre).toEqual([]);
       expect(h.encimaCajetin, h.nombre).toEqual([]);
     }
-    const ps = leerPlanoTexto(m.dxf).modelo.map(sinHandle);
+    const ps = leerPlanoTexto(paraHuella(m.dxf)).modelo.map(sinHandle);
     const ts = leerPlanoTexto(m.dxf).modelo.filter(p => p.tipo === 'texto' && !p.deCota);
     expect(hash(ts.map(({ capa, valor }) => ({ capa, valor })))).toBe(p.ordenTextos);
     const visibles = new Set(a.hojas.flatMap(h => h.textos.filter(t => t.ventana).map(t => t.handle)));
@@ -182,7 +183,7 @@ describe('Impresión de toldos', () => {
     expect(hash(ps.filter(p => p.tipo === 'cota').map(({ a, b, capa, valor, estilo, medida }) => ({ a, b, capa, valor, estilo, medida })))).toBe(p.cotas);
   }, 30000);
   it.each(referencia.planos.filter(p => /^(Remolques|ASSA)/.test(p.familia)))('$familia $ejemplo: conserva su DXF completo de main', p => {
-    expect(hash(corpus.muestras.find(m => m.familia === p.familia && m.ejemplo === p.ejemplo).dxf)).toBe(p.dxf);
+    expect(hash(paraHuella(corpus.muestras.find(m => m.familia === p.familia && m.ejemplo === p.ejemplo).dxf))).toBe(p.dxf);
   });
   it('conserva todos los cortes, colocaciones y DXF del bot', () => {
     for (const k of ['integridadToldos', 'integridadPuertas', 'integridadRemolques']) expect(corpus[k], k).toEqual(referencia[k]);
@@ -213,7 +214,7 @@ describe('Presentación de ganado', () => {
   });
 
   it.each(referenciaGanado.otras.filter(p => p.familia.startsWith('Remolques') || p.familia.startsWith('ASSA')))('$familia $ejemplo: DXF idéntico a main eba659e', p => {
-    expect(hash(corpus.muestras.find(m => m.familia === p.familia && m.ejemplo === p.ejemplo).dxf)).toBe(p.dxf);
+    expect(hash(paraHuella(corpus.muestras.find(m => m.familia === p.familia && m.ejemplo === p.ejemplo).dxf))).toBe(p.dxf);
   });
 
   it('conserva los 21 DXF del bot y su colocación, incluido el ganado', () => {

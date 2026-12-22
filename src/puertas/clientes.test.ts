@@ -1,3 +1,4 @@
+import { sinEstiloImpresion } from '../domain/corteLona/dxfTestHelpers.js';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { pedidosCompatibilidadClientes } from './__fixtures__/compatibilidadClientes.ts';
@@ -82,6 +83,6 @@ describe('fichas de clientes de Puertas',()=>{
   const calculado=corteHistorico(generarCortePuertas(p,{ofStockSacos:'0230811'}));
   expect(fichaDePuerta(p.elementos[0].input).id).toBe('portanova');
   expect([hash(JSON.stringify(p)),hash(JSON.stringify(p.elementos.map(e=>calcularPuerta(e.input)))),
-   hash(calculado.archivo!.dxf),hash(escribirPlanoPuertas({pedido:p,calculado,ofStockSacos:'0230811',cabecera:{cliente:'PORTANOVA',tecnico:'IVÁN',revisor:'DAVID',fecha:'2026-10-23'}}))]).toEqual(huellas[p.orderCode]);
+   hash(calculado.archivo!.dxf),hash(sinEstiloImpresion(escribirPlanoPuertas({pedido:p,calculado,ofStockSacos:'0230811',cabecera:{cliente:'PORTANOVA',tecnico:'IVÁN',revisor:'DAVID',fecha:'2026-10-23'}})))]).toEqual(huellas[p.orderCode]);
  });
 });

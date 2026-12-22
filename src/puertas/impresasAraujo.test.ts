@@ -1,3 +1,4 @@
+import { sinEstiloImpresion } from '../domain/corteLona/dxfTestHelpers.js';
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { geometriaAlzado } from './alzado.ts';
@@ -107,7 +108,7 @@ describe('Correcciones de Iván: marcas y piezas independientes de Araujo',()=>{
     ['4373',araujo4373,'f2881553c5cfdf3d1a27ccb2dbc5e0aa04b815dd30ff508765e3c040fb664729'],
   ] as const)('%s: el corte, el alzado y el plano no impresos conservan la huella previa a esta revisión',(codigo,crear,huella)=>{
     const p=crear(),doc={...pedido([p]),orderCode:'AR260'+codigo};
-    const datos=[generarCortePuertas(doc),[geometriaAlzado(p,calcularPuerta(p))],escribirPlanoPuertas({pedido:doc,cabecera:{cliente:'ARAUJO',tecnico:'IVÁN',revisor:'',fecha:'2026-11-05'}})];
+    const datos=[generarCortePuertas(doc),[geometriaAlzado(p,calcularPuerta(p))],sinEstiloImpresion(escribirPlanoPuertas({pedido:doc,cabecera:{cliente:'ARAUJO',tecnico:'IVÁN',revisor:'',fecha:'2026-11-05'}}))];
     expect(createHash('sha256').update(JSON.stringify(datos)).digest('hex')).toBe(huella);
   });
   it('la presentación impresa conserva juntos los sacos de stock de los retales, sin dispersarlos entre muestras',()=>{

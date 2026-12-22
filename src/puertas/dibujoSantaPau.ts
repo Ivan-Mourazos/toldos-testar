@@ -78,7 +78,7 @@ export function dibujoSantaPau(p:Puerta,r:ResultadoPuerta,letra:string):LienzoEn
    linea('texto',espejo(4.901),e.altura-5.909,espejo(7.22),e.altura-6.434);
   }
  }
- const suave=actual?'velcro(5) suave soldado reves':'VELCRO(5) SUAVE SOLDADO REVÉS',bravo=actual?'velcro(5) bravo reves al corte':'VELCRO(5) BRAVO REVÉS AL CORTE';
+ const suave='VELCRO(5) SUAVE SOLDADO REVÉS',bravo='VELCRO(5) BRAVO REVÉS AL CORTE';
  texto(suave,F/2+(actual?68.392:0),actual?26.947:26.95,Math.min(7,(F-16)/anchoArial(suave,1)),actual?3:5);
  texto('ET SOLDADA 2 CM (5.5 CM HUECOS)',F/2+65.11,-4.93,4.64,3);
  l.textos.push({capa:'texto',valor:'SOLDAR POR EL DERECHO A LA MISMA ALTURA QUE LA PARTE DE ARRIBA EL VELCRO',x:F/2-150.99,y:y(-32.16),h:7,ancla:1,ancho:310});
@@ -108,6 +108,11 @@ export function detalleSantaPau(altoFaldon=35):LienzoEnrollable{
  for(const bajo of [135.8644,4.5344])l.polilineas.push({capa:'referencias',cerrada:true,puntos:[[35.1692,bajo],[36.2305,bajo],[36.2305,bajo+25],[35.1692,bajo+25]]});
  l.arcos.push({capa:'corte',x:38.1692,y:112.2837,r:3,desde:180,hasta:22.2158});
  for(const [y1,y2,rotulo,d]of [[160.8644,135.8644,'5',26.3677],[135.8644,109.2819,'5',26.3677],[109.2819,82.6994,'5',26.3677],[160.8644,4.5344,altoFaldon.toLocaleString('es-ES'),14.7167]] as const)l.cotas.push({capa:'cotas',estilo:'XERAL',x1:36.2305,x2:36.2305,y1,y2,giro:90,d,valor:Math.abs(y2-y1),rotulo});
- for(const [valor,y]of [['VELCRO SUAVE',147.6019],['SOLDADURA 2CM',133.1725],['ET',117.7538],['VELCRO BRAVO',16.2719]] as const)l.textos.push({capa:'texto',valor,x:85,y,h:Math.min(7,90/anchoArial(valor,1)),ancla:5});
+ // Cada nota señala lo suyo con una flecha, de la letra a la pieza (Iván, 22/12/2026).
+ for(const [valor,y,punta]of [['VELCRO SUAVE',147.6019,36.8],['SOLDADURA 2CM',133.1725,36.4],['ET',117.7538,39.8],['VELCRO BRAVO',16.2719,36.8]] as const){
+  l.textos.push({capa:'texto',valor,x:50,y,h:Math.min(6.5,78/anchoArial(valor,1)),ancla:4});
+  l.lineas.push({capa:'texto',x1:48.5,y1:y,x2:punta+4,y2:y});
+  l.sombreados.push({capa:'texto',solido:true,puntos:[[punta,y],[punta+4,y-1],[punta+4,y+1]]});
+ }
  return l;
 }

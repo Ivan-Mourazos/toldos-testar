@@ -65,11 +65,12 @@ describe('Santa Pau: entidades de confección del 4815 de Iván',()=>{
   expect(mirilla.ancla).toBe(5);
   expect(mirilla.x).toBe(p.frente/2);
   const formas=geometriaAlzado(p,calcularPuerta(p),letra).formas;
-  expect(formas).toContainEqual(expect.objectContaining({tipo:'texto',lineas:['velcro(5) bravo reves al corte'],alineacionVertical:'middle'}));
+  expect(formas).toContainEqual(expect.objectContaining({tipo:'texto',lineas:['VELCRO(5) BRAVO REVÉS AL CORTE'],alineacionVertical:'middle'}));
   expect(formas).toContainEqual(expect.objectContaining({tipo:'cota',valor:135,tamanoTexto:10}));
   const centrales=l.cotas.filter(c=>c.valor===8&&Math.abs(c.y1-y(125.5))<.001);
   expect(centrales).toHaveLength(2);
-  expect(centrales.every(c=>Math.abs(c.d-y(133))<.001)).toBe(true);
+  // En medio del hueco entre la E.T. (125,5) y el cristal (133); encima de la raya del cristal no se leía.
+  expect(centrales.every(c=>Math.abs(c.d-y(129.25))<.001)).toBe(true);
  });
  it('el DXF separa las cotas135/195 y permite ampliar los ejes a14 cm',()=>{
   const pedido=pedidosSantaPau()[1];

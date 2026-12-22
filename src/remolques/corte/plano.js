@@ -915,7 +915,7 @@ function confeccionBaqueton(L, el, params, X, Y, letras, refuerzos) {
 // Dibujo de confección de un remolque de ganado (cm): el de su plantilla tal cual (piezas, notas y cotas), con
 // los ollaos de su modelo (ganado/dibujo.ts).
 function confeccionGanado(L, el, X, Y) {
-  const i = el.input, d = dibujoGanado(i.ganado, i.medidasCal);
+  const i = el.input, d = dibujoGanado(i.ganado, i.medidasCal, false, true);
   const cantidad = Math.max(1, Math.round(i.cantidad || 1));
   const nombre = MODELOS_GANADO[i.ganado]?.nombre ?? 'REMOLQUE DE GANADO';
   L.texto(`REMOLQUE DE GANADO · ${nombre}${cantidad > 1 ? ` · X${cantidad}` : ''} · OF ${el.of}`, X + d.ancho / 2, Y + d.alto + 30, 9);
@@ -950,7 +950,7 @@ export function escribirPlanoRemolques({ pedido, lonas, baquetones = [], ganados
   for (const el of ganados) {
     const desde = capturar(L.g);
     const d = confeccionGanado(L, el, 0, y);
-    gruposGanado.push({ desde, hasta: capturar(L.g), nombre: `GANADO · OF ${el.of}` });
+    gruposGanado.push({ cal: el.input.ganado === 'CAL_MEDIDAS' && !el.input.medidasCal?.recogidas, desde, hasta: capturar(L.g), nombre: `GANADO · OF ${el.of}` });
     ancho = Math.max(ancho, d.ancho);
     y += d.alto + 120;
   }

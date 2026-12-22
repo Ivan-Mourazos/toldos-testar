@@ -1421,7 +1421,7 @@
     {
       "familia": "Remolques / ganado CAL_MEDIDAS",
       "ejemplo": "AR2506052",
-      "dxf": "d0b0079a2396536084947c512c3df102a41d78e9dca4bf43b9a80396c219698f",
+      "dxf": "4c50942519c366acb20f75230a7158175c803c00f490dcaf2119733fa7a7c07c",
       "geometria": "e85c37593ca3e9dd81e35874fb74d0011ea5fdde5216bd39526ad0c02531e577",
       "textosFijos": "05b15052a30c66b50d12ad908b93847fd62f1985ae66942b73e4a4c583966a18",
       "textos": "46f4d76f527611ba25f2af293e095ccea644dc59a0f845b7c6836f4245b88f14",
@@ -1448,7 +1448,7 @@
     {
       "familia": "Remolques / ganado CAL_MEDIDAS",
       "ejemplo": "AR2605319",
-      "dxf": "7e620b846098ab72ef600c6068fb6889b886d2a697d7c017832a9abf57433daa",
+      "dxf": "9df5f3479219440561da8acca68dc56a57e22cd8ab75a1cea9f54c162ff246eb",
       "geometria": "f55e25646ec6baf9c9bbf2b1b62482bcce1150347c366a0bf6da8cc9505fe700",
       "textosFijos": "2032922fc620e05d772789548ab51be844adc2394c854646d8e1f6ef63986a97",
       "textos": "e928f55d49342c6eb69c4630f9a39c2ba32301e3cadaf6f3d19bcbf88bc25f63",
@@ -2623,8 +2623,8 @@
     {
       "familia": "Puertas / Santa Pau",
       "ejemplo": "AR2604815",
-      "dxf": "094fc60984cb46b0c39bc3d07db3c21a25b66a09a60884df383dd572b8274939",
-      "geometria": "514d4f7152a570ad1f2093c32f5e5ed88371180ad05b86ca02d58f22308a3ed3",
+      "dxf": "b588860e8d22c825d4ce5eb3cb2a167fc5c6d8c821580894eb6e4868b3f3f8c1",
+      "geometria": "69e5d8acd8637fc872062d98833c3499087b2c07094574b80be2af3dd518a3c3",
       "textosFijos": "05ac021516a5c86a0512288adccd7286b232e955c1f29558f2c02bc955021125",
       "textos": "676f08c35ae5654ee9a9abd8e2f82d33fbd322a349524249a6bbc89904abc790",
       "cotas": "7cd63478884d8b9e1adb91151b3aaeb06ed8fa0d3a3c1966b1c46375d25bbc3d",
@@ -2704,13 +2704,13 @@
     {
       "familia": "Puertas / Santa Pau",
       "ejemplo": "AR2605363",
-      "dxf": "8a0cbe6f72ed913ba52bc9757330823ccfd8bc5ebeffb58a6023bb12e69be786",
-      "geometria": "a6216adab9cb8b6c028d8694d733c54e8462528b15b9d4b5c47a54801a9a8bd6",
+      "dxf": "c84e8abf9bb2ad3b5397802c03ed0f4ea6ea39cd9332912ee379e2b3efdebb02",
+      "geometria": "23d997383fb9a729199b0fb58693f06dbbca69624a6e20dc289eb2e97931d9d0",
       "textosFijos": "6cb7c8583b99282f0bad4b622de6ddc3421e457e48e5937d4420b99d53e85440",
-      "textos": "48b758ea274bd69f97584e07b9dc0436bf3cbdc871e691c7441dbd7cb2833b43",
-      "cotas": "52f3f22779ca202ece7bc1fa7d89bdfaf729d10bf2b401f0382df387b4794d65",
+      "textos": "4c5730dc7e765e6c5cc9aebcdd2b8635a286b708854d3e4c0cb03d8ca0d4ef46",
+      "cotas": "0dc2930e3234a515d8c87b566caf149dcf61309fac9be2e100f8483af0104ca1",
       "cotasPosicionHash": "0386177cfc932f0041c711ad5d4c4f089ec4cfd9a03dd35f3faa83cf07493e87",
-      "ordenTextos": "5d46c2ef120741231b7b61a8dc82a4bbec179d4d23383fe6ddb29e68650d3b72",
+      "ordenTextos": "0882234abfa4bcbd6a8517950cb25a8b926605a713e07df53d4a58eb2a75e57e",
       "textosEnHoja": [
         0,
         1,

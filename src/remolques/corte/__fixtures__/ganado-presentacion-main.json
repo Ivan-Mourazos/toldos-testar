@@ -247,18 +247,18 @@
     {
       "familia": "Remolques / ganado CAL_MEDIDAS",
       "ejemplo": "AR2506052",
-      "geometria": "e85c37593ca3e9dd81e35874fb74d0011ea5fdde5216bd39526ad0c02531e577",
+      "geometria": "8673f7e0df18ab97b53f2c338671987f41cd87c6d64b10bade82308d65311b65",
       "textosFijos": "05b15052a30c66b50d12ad908b93847fd62f1985ae66942b73e4a4c583966a18",
       "textos": "46f4d76f527611ba25f2af293e095ccea644dc59a0f845b7c6836f4245b88f14",
-      "cotas": "64f8a5d3c97fdbbda346c3d3421ba6a600f7b9866db4ab0b889ae26095bc8482"
+      "cotas": "52146ece515b7685d4f34af59426a2b09e6ed62f2ebf3ad9b39dfa3d71902c6c"
     },
     {
       "familia": "Remolques / ganado CAL_MEDIDAS",
       "ejemplo": "AR2605319",
-      "geometria": "f55e25646ec6baf9c9bbf2b1b62482bcce1150347c366a0bf6da8cc9505fe700",
+      "geometria": "f98ead94f1e7b59f7f3b6ad17ddb7b079c4de65c75be1674f7723694bf334be2",
       "textosFijos": "2032922fc620e05d772789548ab51be844adc2394c854646d8e1f6ef63986a97",
       "textos": "e928f55d49342c6eb69c4630f9a39c2ba32301e3cadaf6f3d19bcbf88bc25f63",
-      "cotas": "f5b27fdf642b6ba1891efa305b445d965af92e40deff7b3a83fdb03aee928712"
+      "cotas": "f9c7a2545159918a9403cbfb9bdeab4cc40b4af312bcedd8df28295d70c58511"
     }
   ],
   "integridadRemolques": [

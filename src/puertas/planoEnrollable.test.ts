@@ -1,3 +1,4 @@
+import { sinEstiloImpresion } from '../domain/corteLona/dxfTestHelpers.js';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -193,7 +194,7 @@ describe('Regresión: planos de oficina y presentación compartida', () => {
     ['autorreparable', autorreparable, '53e90aebd5aa84ceeb24f9e7435ec17737bfa20ec77847c2fc55b7b4df7c90c3'],
   ] as const)('%s conserva el DXF byte por byte', (_, crear, hash) => {
     const pedido = { ...pedidoDe('AR2600001', crear()), cabecera: { clienteRps: { codigo: '009999' } } };
-    expect(createHash('sha256').update(escribirPlanoPuertas({ pedido, cabecera, calculado: corteHistorico(generarCortePuertas(pedido)) })).digest('hex')).toBe(hash);
+    expect(createHash('sha256').update(sinEstiloImpresion(escribirPlanoPuertas({ pedido, cabecera, calculado: corteHistorico(generarCortePuertas(pedido)) }))).digest('hex')).toBe(hash);
   });
   it('el margen del cristal, con una o dos cifras, no pisa el borde de la puerta ni otras cotas (AR2604725)', () => {
     for (const codigo of ['AR2604638', 'AR2604725']) {
@@ -229,7 +230,7 @@ describe('Regresión: planos de oficina y presentación compartida', () => {
       corte: { ...vacio, lineas: [{ capa: 'DISCO1', x1: 20, y1: 20, x2: 23, y2: 22 }] },
       zonas: { toldos: { x0: 9, y0: 9, x1: 15, y1: 13 }, corte: { x0: 19, y0: 19, x1: 24, y1: 23 } } };
     const dxf = escribirDxfPlano(toldo, { pedido: 'AR2600001', of: '0232309', ...cabecera, fecha: '22/10/26', pagina: '1/1', material: 'LAC900 BLANCO' }).dxf;
-    expect(createHash('sha256').update(dxf).digest('hex')).toBe('f3f47daad9ff0eefd454199ec7caa37b360dfd8183e9878485bc7a2a8ae9492d');
+    expect(createHash('sha256').update(sinEstiloImpresion(dxf)).digest('hex')).toBe('f3f47daad9ff0eefd454199ec7caa37b360dfd8183e9878485bc7a2a8ae9492d');
   });
 });
 
