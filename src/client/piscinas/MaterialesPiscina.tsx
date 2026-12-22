@@ -33,7 +33,7 @@ export function MaterialesPiscina({ materiales, codigoLona, aMano, onChange }: {
           <td>{m.codigo}</td>
           <td>{m.codigo
             ? <InputDecimal aria-label={`Cantidad de ${m.nombre}`} value={escrita ?? null} placeholder={num(m.cantidad)} onValor={v => onChange(corregirCantidad(aMano, m.codigo, v))} />
-            : <span>{num(m.cantidad)}</span>} {m.unidad}</td>
+            : <span>{num(m.cantidad)}</span>} <span className="piscina-materiales-unidad">{m.unidad}</span></td>
         </tr>;
       })}</tbody>
     </table>

@@ -438,6 +438,12 @@ fieldset.piscina-ficha {
   width: 5.5rem;
 }
 
+.piscina-materiales-unidad {
+  display: inline-block;
+  min-width: 1.4rem;
+  text-align: left;
+}
+
 .piscina-materiales [data-corregido] input {
   font-weight: 700;
 }

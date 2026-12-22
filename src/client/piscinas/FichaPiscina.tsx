@@ -183,11 +183,16 @@ export function FichaPiscina({ ficha, lonas, vista, memoria, onChange, soloLectu
     : lonas;
 
   const errorLona = avisos.find(a => a.codigo === 'lona' && a.nivel === 'error');
-  const errorMedidasRect = ficha.forma.tipo === 'rectangulo'
+  // En una ficha recién abierta no se marca nada: el rojo sale cuando ya se ha empezado a rellenar.
+  const empezada = Boolean(ficha.of.trim() || ficha.lona.codigo || (ficha.forma.tipo === 'rectangulo' && (ficha.forma.largo || ficha.forma.ancho)));
+  const errorMedidasRect = ficha.forma.tipo === 'rectangulo' && empezada
     ? avisos.find(a => a.codigo === 'medidas' && a.nivel === 'error')
     : undefined;
   const errorRefuerzo = avisos.find(a => a.codigo === 'refuerzo' && a.nivel === 'error');
   const errorRejilla = avisos.find(a => (a.codigo === 'rejilla-medidas' || a.codigo === 'rejilla-fuera') && a.nivel === 'error');
+
+  // Si falta una medida, se marca solo esa; si la rejilla se sale de la lona, puede ser por cualquiera.
+  const rejillaMal = (medida: number) => errorRejilla?.codigo === 'rejilla-fuera' || (Boolean(errorRejilla) && !(medida > 0));
 
   const repartos = vista?.repartos ?? [];
   const opcionesReparto = repartos.length > 1
@@ -270,14 +275,14 @@ export function FichaPiscina({ ficha, lonas, vista, memoria, onChange, soloLectu
                 label="Largo (cm)"
                 value={ficha.forma.largo || null}
                 escrito
-                missing={Boolean(errorMedidasRect)}
+                missing={Boolean(errorMedidasRect && !(ficha.forma.largo > 0))}
                 onChange={v => actualizar({ forma: { tipo: 'rectangulo', largo: v ?? 0, ancho: ficha.forma.tipo === 'rectangulo' ? ficha.forma.ancho : 0 } })}
               />
               <NumberField
                 label="Ancho (cm)"
                 value={ficha.forma.ancho || null}
                 escrito
-                missing={Boolean(errorMedidasRect)}
+                missing={Boolean(errorMedidasRect && !(ficha.forma.ancho > 0))}
                 onChange={v => actualizar({ forma: { tipo: 'rectangulo', largo: ficha.forma.tipo === 'rectangulo' ? ficha.forma.largo : 0, ancho: v ?? 0 } })}
               />
               <SelectField
@@ -386,21 +391,32 @@ export function FichaPiscina({ ficha, lonas, vista, memoria, onChange, soloLectu
                 escrito
                 onChange={v => actualizarMordaza({ distancia: v ?? 0 })}
               />
-              <SegmentedField
-                label="Esquinas"
-                value={ficha.amarre.esquinas === 'carraca' ? 'Carraca de 25' : 'Mordaza en diagonal'}
-                options={['Carraca de 25', 'Mordaza en diagonal']}
-                onChange={v => actualizarMordaza({ esquinas: v === 'Carraca de 25' ? 'carraca' : 'mordaza' })}
-              />
-            </div>
-
-            <div className="form-rejilla piscina-rejilla-4">
               <NumberField
                 label="Cintas de tensado"
                 value={ficha.amarre.cintasTensado}
                 escrito
                 onChange={v => actualizarMordaza({ cintasTensado: v == null ? 0 : Math.max(0, Math.round(v)) })}
               />
+            </div>
+
+            <div className="form-rejilla piscina-rejilla-3">
+              <div className="piscina-span-2">
+                <SegmentedField
+                  label="Esquinas"
+                  value={ficha.amarre.esquinas === 'carraca' ? 'Carraca de 25' : 'Mordaza en diagonal'}
+                  options={['Carraca de 25', 'Mordaza en diagonal']}
+                  onChange={v => actualizarMordaza({ esquinas: v === 'Carraca de 25' ? 'carraca' : 'mordaza' })}
+                />
+              </div>
+              <SegmentedField
+                label="Reutiliza anclajes"
+                value={ficha.amarre.reutilizaAnclajes ? 'Sí' : 'No'}
+                options={['No', 'Sí']}
+                onChange={v => actualizarMordaza({ reutilizaAnclajes: v === 'Sí' })}
+              />
+            </div>
+
+            <div className="form-rejilla piscina-rejilla-3">
               <NumberField
                 label="Carracas de 35"
                 value={ficha.amarre.carracas35.cantidad}
@@ -422,12 +438,6 @@ export function FichaPiscina({ ficha, lonas, vista, memoria, onChange, soloLectu
                     largo: v ?? 0,
                   },
                 })}
-              />
-              <SegmentedField
-                label="Reutiliza anclajes"
-                value={ficha.amarre.reutilizaAnclajes ? 'Sí' : 'No'}
-                options={['No', 'Sí']}
-                onChange={v => actualizarMordaza({ reutilizaAnclajes: v === 'Sí' })}
               />
             </div>
 
@@ -520,14 +530,14 @@ export function FichaPiscina({ ficha, lonas, vista, memoria, onChange, soloLectu
                 label="Ancho rejilla (cm)"
                 value={ficha.rejilla.ancho || null}
                 escrito
-                missing={Boolean(errorRejilla)}
+                missing={rejillaMal(ficha.rejilla.ancho)}
                 onChange={v => actualizarRejilla({ ancho: v ?? 0 })}
               />
               <NumberField
                 label="Largo rejilla (cm)"
                 value={ficha.rejilla.largo || null}
                 escrito
-                missing={Boolean(errorRejilla)}
+                missing={rejillaMal(ficha.rejilla.largo)}
                 onChange={v => actualizarRejilla({ largo: v ?? 0 })}
               />
               <SelectField
@@ -535,14 +545,14 @@ export function FichaPiscina({ ficha, lonas, vista, memoria, onChange, soloLectu
                 value={String(ficha.rejilla.lado)}
                 options={opcionesLados}
                 optionLabel={etiquetaLado}
-                missing={Boolean(errorRejilla)}
+                missing={errorRejilla?.codigo === 'rejilla-fuera'}
                 onChange={v => actualizarRejilla({ lado: Number(v) })}
               />
               <NumberField
                 label="Distancia al lado (cm)"
                 value={ficha.rejilla.distancia}
                 escrito
-                missing={Boolean(errorRejilla)}
+                missing={errorRejilla?.codigo === 'rejilla-fuera'}
                 onChange={v => actualizarRejilla({ distancia: v ?? 0 })}
               />
             </div>

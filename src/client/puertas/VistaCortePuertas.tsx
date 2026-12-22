@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { colorAci, legible } from '../../cmt/colorAci.ts';
-import { AVISO_OPCIONES, COLOR_OPCIONES, esAvisoOpcion, tieneOpciones } from '../../puertas/opcionesRestos.ts';
+import { AVISO_OPCIONES, COLOR_OPCIONES, CON_RESTOS, esAvisoOpcion, tieneOpciones, TODO_EN_ROLLO } from '../../puertas/opcionesRestos.ts';
 import { RefreshCw } from 'lucide-react';
 import type { CortePuertas, EntidadesPuertas, PedidoPuertas, VistaPuertas } from '../../puertas/tipos.ts';
 import { anchoArial } from '../../domain/corteLona/texto.js';
@@ -186,21 +186,34 @@ export function DibujoCortePuertas({ corte, zoom = 1, ajustado = false, largoRef
   );
 }
 
-const avisoOpciones = <p className="corte-aviso"><strong>Cortar solo una de las dos opciones del mismo corte.</strong>{' '}
-  Opción 1 · Todo en el rollo. Opción 2 · Con restos, si hay un resto suficiente.</p>;
+const EXPLICACION_RESTOS = 'Opción 1 · Todo en el rollo. Opción 2 · Con restos, si hay un resto suficiente.';
+const avisoDeOpciones = (explicacion: string) => <p className="corte-aviso"><strong>Cortar solo una de las dos opciones del mismo corte.</strong>{' '}
+  {explicacion}</p>;
+const avisoOpciones = avisoDeOpciones(EXPLICACION_RESTOS);
+
+/** Lo que dice el plano de cada opción: en Puertas, rollo o restos; en Lona Piscina, cómo van los paños. */
+export function explicacionOpciones(titulos: string[]): string {
+  const distintos = [...new Set(titulos)].sort();
+  if (!distintos.length || distintos.every(t => t === TODO_EN_ROLLO || t === CON_RESTOS)) return EXPLICACION_RESTOS;
+  // Con varias lonas, cada una puede llevar repartos distintos: lo dice el dibujo.
+  if (distintos.length > 2) return 'El dibujo dice cuáles son en cada lona.';
+  return distintos.map(t => `${t.replace(/^OPCIÓN (\d) · (.)(.*)$/u, (_, n: string, a: string, b: string) => `Opción ${n} · ${a}${b.toLocaleLowerCase('es-ES')}`)}.`).join(' ');
+}
 
 // La conversión de MTEXT a las líneas de la vista conserva la capa, pero pierde el color propio.
 export function CortesConOpciones({ cortes, atenuado }: React.ComponentProps<typeof CortesDelPlano>) {
   let alternativas = false;
+  const titulos: string[] = [];
   const planos = cortes.map(c => ({ ...c, vista: c.vista.map(p => {
     if (p.tipo !== 'texto' || p.capa !== 'texto') return p;
     const texto = p.pares.find(([codigo]) => codigo === 1)?.[1] ?? '';
     if (!esAvisoOpcion(texto)) return p;
     if (texto === AVISO_OPCIONES) alternativas = true;
+    else if (/^OPCIÓN \d · /u.test(texto)) titulos.push(texto);
     return { ...p, color: colorOpcion };
   }) }));
   return <>
-    {alternativas && <div>{avisoOpciones}</div>}
+    {alternativas && <div>{avisoDeOpciones(explicacionOpciones(titulos))}</div>}
     <CortesDelPlano cortes={alternativas ? planos : cortes} atenuado={atenuado} />
   </>;
 }

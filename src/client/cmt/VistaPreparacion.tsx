@@ -151,11 +151,57 @@ function colocarCotas(cotas: CotaVista[], vista: PiezaVista[], letra: number): {
   return { geometrias, fallos };
 }
 
+/** La raya de la cota (sin las de los extremos), como caja fina. */
+function cajaRaya(g: GeometriaCota): Caja {
+  const { a, b } = g.lineas[0];
+  return { x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), y0: Math.min(a.y, b.y) - 1, y1: Math.max(a.y, b.y) + 1 };
+}
+
+/**
+ * Además de los números, que ninguna raya de cota cruce un rótulo ni el número de otra (Lona Piscina, 22/12/2026:
+ * con dos opciones, la cota del total tachaba los paños y el título de la opción de abajo). Se colocan de dentro
+ * afuera. Devuelve null si a este tamaño no cabe todo.
+ */
+function colocarSinTachar(cotas: CotaVista[], vista: PiezaVista[], letra: number): GeometriaCota[] | null {
+  const textos = vista.flatMap(p => p.tipo === 'texto' ? [cajaTexto(p)].filter((c): c is Caja => c !== null) : []);
+  const rotulos = [...textos];
+  const piezas = vista.filter(p => p.tipo !== 'texto').map(cajaPieza);
+  // Una cota no puede saltar al otro lado de un rótulo: parecería la del corte de abajo.
+  const saltaRotulo = (c: CotaVista, g: GeometriaCota) => {
+    const raya = cajaRaya(g);
+    const recorrido = c.eje === 'x'
+      ? { ...raya, y0: Math.min(raya.y0, c.linea.y), y1: Math.max(raya.y1, c.linea.y) }
+      : { ...raya, x0: Math.min(raya.x0, c.linea.x), x1: Math.max(raya.x1, c.linea.x) };
+    return rotulos.some(t => chocan(t, recorrido));
+  };
+  const rayas: Caja[] = [];
+  const separacion = (c: CotaVista) => c.eje === 'x' ? Math.abs(c.linea.y - (c.a.y + c.b.y) / 2) : Math.abs(c.linea.x - (c.a.x + c.b.x) / 2);
+  const orden = cotas.map((c, i) => ({ c, i })).sort((p, q) => separacion(p.c) - separacion(q.c));
+  const puestas = new Array<GeometriaCota>(cotas.length);
+  for (const { c, i } of orden) {
+    let elegida: GeometriaCota | null = null;
+    for (let paso = 0; !elegida && paso <= 20; paso++) {
+      const g = geometriaCota(c, letra, paso * letra * 0.25), raya = cajaRaya(g);
+      if (![...textos, ...piezas, ...rayas].some(o => chocan(o, g.cajaNumero)) && !textos.some(t => chocan(t, raya)) && !saltaRotulo(c, g)) elegida = g;
+    }
+    if (!elegida) return null;
+    puestas[i] = elegida;
+    textos.push(elegida.cajaNumero);
+    rayas.push(cajaRaya(elegida));
+  }
+  return puestas;
+}
+
 /**
  * Si algún número no cabe sin pisar algo, la letra de todas las cotas baja por igual hasta que quepan (Iván,
  * 02/12/2026, AR2605639: con el corte largo, los números de sacos y cristales pisaban el título de la fila de abajo).
  */
-function colocarCotasSinSolapes(cotas: CotaVista[], vista: PiezaVista[], letra: number) {
+export function colocarCotasSinSolapes(cotas: CotaVista[], vista: PiezaVista[], letra: number) {
+  // Lo mejor es que tampoco se tache nada con las rayas; si no cabe, solo se cuida de los números.
+  for (let tamano = letra; tamano >= letra * 0.6; tamano *= 0.85) {
+    const limpias = colocarSinTachar(cotas, vista, tamano);
+    if (limpias) return limpias;
+  }
   // Todas bajan, como mucho un 30 %, solo si así caben más números; la que aun así no quepa baja sola.
   let r = colocarCotas(cotas, vista, letra);
   for (let tamano = letra * 0.85; r.fallos && tamano >= letra * 0.7; tamano *= 0.85) {
