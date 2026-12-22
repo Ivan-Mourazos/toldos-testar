@@ -76,9 +76,19 @@ export function pedidoDeMensaje(datos: unknown): PedidoDeCoordina | null {
  * aquí, y entonces se cargaba en Nuevo pedido al revisar y se quedaba allí. Si ya está en Pedidos (toldos,
  * remolques o puertas), se abre allí; si no, se plantea como siempre.
  */
-export async function destinoDeEnlace(numero: string, pedir: (url: string) => Promise<Response> = (url) => fetch(url)): Promise<'revisar' | 'plantear'> {
+export async function destinoDeEnlace(
+  numero: string,
+  pedir: (url: string) => Promise<Response> = (url) => fetch(url),
+  { piscinas = false }: { piscinas?: boolean } = {},
+): Promise<'revisar' | 'plantear'> {
   const codigo = encodeURIComponent(numero);
-  for (const url of [`/api/reviews/${codigo}`, `/api/remolques/pedidos/${codigo}`, `/api/puertas/pedidos/${codigo}`]) {
+  const urls = [
+    `/api/reviews/${codigo}`,
+    `/api/remolques/pedidos/${codigo}`,
+    `/api/puertas/pedidos/${codigo}`,
+    ...(piscinas ? [`/api/piscinas/pedidos/${codigo}`] : []),
+  ];
+  for (const url of urls) {
     try {
       if ((await pedir(url)).ok) return 'revisar';
     } catch { /* Sin respuesta: se sigue como hasta ahora. */ }

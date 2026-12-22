@@ -115,20 +115,31 @@ export async function abrirCortePuertas({
   }
 }
 
-export function useFlujoCorte({ pedido, usuario, notify, askForConfirmation, activo }: {
-  pedido: PedidoPuertas;
+export function useFlujoCorte<P extends { orderCode: string; elementos: unknown[] } = PedidoPuertas>({
+  pedido,
+  usuario,
+  notify,
+  askForConfirmation,
+  activo,
+  ruta = '/api/puertas/borrador-corte',
+  falta,
+}: {
+  pedido: P;
   usuario: string;
   notify: Notify;
   askForConfirmation: AskForConfirmation;
   activo: boolean;
+  ruta?: string;
+  falta?: string | null;
 }): FlujoCorteDwg {
   const [abriendo, setAbriendo] = useState(false);
+  const faltaActual = falta !== undefined ? falta : faltaParaAbrir(pedido as unknown as PedidoPuertas);
   const base = useFlujoCorteDwg({
-    base: '/api/puertas/borrador-corte',
+    base: ruta,
     codigo: pedido.orderCode,
     entrada: JSON.stringify(pedido.elementos),
     cuerpo: () => ({ pedido, avisarCorteDesactualizado: true }),
-    falta: faltaParaAbrir(pedido),
+    falta: faltaActual,
     usuario,
     notify,
     askForConfirmation,
@@ -140,7 +151,7 @@ export function useFlujoCorte({ pedido, usuario, notify, askForConfirmation, act
     setAbriendo(true);
     try {
       await abrirCortePuertas({
-        ruta: '/api/puertas/borrador-corte',
+        ruta,
         orderCode: pedido.orderCode,
         cuerpo: { pedido, avisarCorteDesactualizado: true },
         usuario,

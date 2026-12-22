@@ -1,5 +1,6 @@
 import type { ResumenPedidoRemolques } from '../remolques/flujo/tipos.ts';
 import type { ResumenPedidoPuertas } from '../puertas/flujo/tipos.ts';
+import type { ResumenPedidoPiscinas } from '../piscinas/flujo/tipos.ts';
 
 export type Model = {
   code: string;
@@ -17,7 +18,7 @@ export type Catalog = {
   models: Model[];
   fabricStats: { total: number; widths: number[]; materials: string[] };
   referenceStats: { total: number; groups: string[] };
-  features: { heraEnabled: boolean; puertasEnabled?: boolean };
+  features: { heraEnabled: boolean; puertasEnabled?: boolean; piscinasEnabled?: boolean };
 };
 
 export type SolapaItem = {
@@ -848,8 +849,8 @@ export type ReviewSummary = {
   };
 };
 
-/** Una fila de Pedidos: un pedido de toldos o uno de remolques (fase 5). */
-export type PedidoBandeja = ReviewSummary | ResumenPedidoRemolques | ResumenPedidoPuertas;
+/** Una fila de Pedidos: toldos, remolques, puertas o piscinas. */
+export type PedidoBandeja = ReviewSummary | ResumenPedidoRemolques | ResumenPedidoPuertas | ResumenPedidoPiscinas;
 
 export type ReviewPackage = ReviewSummary & {
   order: DraftState & { parameters?: RuleParameters; parametersVersion?: number | null };

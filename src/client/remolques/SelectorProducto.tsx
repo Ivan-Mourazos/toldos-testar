@@ -1,14 +1,19 @@
 import React from 'react';
-import { Boxes, Caravan, DoorOpen, Store } from 'lucide-react';
+import { Boxes, Caravan, DoorOpen, Store, Waves } from 'lucide-react';
 import type { CategoriaConModelos } from '../modelosInicio';
 
-export type Producto = 'toldos' | 'remolques' | 'puertas' | 'systemdock';
+export type Producto = 'toldos' | 'remolques' | 'puertas' | 'systemdock' | 'piscinas';
 
 // Lo último que se eligió se recuerda en este navegador (como el modo oscuro).
 export const PRODUCTO_KEY = 'planteamientos-producto';
 
 export function leerProducto(storage: Storage | null = window.localStorage): Producto {
-  try { const valor=storage?.getItem(PRODUCTO_KEY); return valor==='remolques'||valor==='puertas'||valor==='systemdock'?valor:'toldos'; } catch { return 'toldos'; }
+  try {
+    const valor = storage?.getItem(PRODUCTO_KEY);
+    return valor === 'remolques' || valor === 'puertas' || valor === 'systemdock' || valor === 'piscinas' ? valor : 'toldos';
+  } catch {
+    return 'toldos';
+  }
 }
 
 export function guardarProducto(producto: Producto, storage: Storage | null = window.localStorage) {
@@ -17,12 +22,12 @@ export function guardarProducto(producto: Producto, storage: Storage | null = wi
 
 
 export type ResumenPedido = { numero: string; elementos: number };
-const nombres = {toldos:'Toldos',remolques:'Remolques',puertas:'Puertas',systemdock:'System Dock'};
+const nombres = { toldos: 'Toldos', remolques: 'Remolques', puertas: 'Puertas', systemdock: 'System Dock', piscinas: 'Piscinas' };
 
 /** La categoría se elige en el inicio; dentro del pedido solo se indica el trabajo actual. */
-export function SelectorProducto({ producto, pedidos, inicio = false, disabled = false, puertas = true, transicion, onCategoria, embudos = false }: {
+export function SelectorProducto({ producto, pedidos, inicio = false, disabled = false, puertas = true, piscinas = false, transicion, onCategoria, embudos = false }: {
   producto: Producto; onChange: (producto: Producto) => void; pedidos?: Partial<Record<Producto, ResumenPedido>>;
-  inicio?: boolean; disabled?: boolean; puertas?: boolean; transicion?: CategoriaConModelos | null;
+  inicio?: boolean; disabled?: boolean; puertas?: boolean; piscinas?: boolean; transicion?: CategoriaConModelos | null;
   onCategoria?: (categoria: CategoriaConModelos) => void; embudos?: boolean;
 }) {
   if (!inicio) return <h2>{embudos?'Embudos':nombres[producto]}{pedidos?.[producto]?.numero.trim() ? ' · '+pedidos[producto]!.numero.trim() : ''}</h2>;
@@ -30,6 +35,7 @@ export function SelectorProducto({ producto, pedidos, inicio = false, disabled =
     ['toldos','Toldos','Brazos, cortinas, cofres y trabajos de tela',<Store key="i" aria-hidden="true"/>],
     ['remolques','Remolques','Lonas y baquetones, con el corte',<Caravan key="i" aria-hidden="true"/>],
     ...(puertas ? [['puertas','Puertas','Enrollables, apilables y autorreparables',<DoorOpen key="i" aria-hidden="true"/>] as [CategoriaConModelos,string,string,React.ReactNode]] : []),
+    ...(piscinas ? [['piscinas','Piscinas','Lona piscina a medida',<Waves key="i" aria-hidden="true"/>] as [CategoriaConModelos,string,string,React.ReactNode]] : []),
     ['estandar','Estándar','Combursa, Embudos y System Dock',<Boxes key="i" aria-hidden="true"/>],
   ];
   return <div className="producto-contexto inicio-productos">

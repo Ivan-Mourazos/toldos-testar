@@ -64,6 +64,11 @@ it('recorta solo los cuatro lados de la rejilla y deja libres los nombres', () =
   }
 });
 
+it('si el reparto elegido ya no existe con estas medidas, corta los propuestos en vez de nada', () => {
+  const { lonas: [{ calculo, cortes }] } = generarCortePiscinas(pedido({ ...AR2605434, reparto: 'lado' }));
+  expect(cortes).toHaveLength(calculo.repartos.length);
+});
+
 it('AR2605434 ofrece los dos repartos salvo que se elija uno', () => {
   const { cortes } = generarCortePiscinas(pedido(AR2605434));
   expect(cortes.map(c => [c.opcion, c.largo])).toEqual([['principal', 38910], ['con-restos', 44100]]);

@@ -37,6 +37,6 @@ export function MaterialesPiscina({ materiales, codigoLona, aMano, onChange }: {
         </tr>;
       })}</tbody>
     </table>
-    {corregidos > 0 && <button type="button" onClick={() => onChange(undefined)}>Volver a lo calculado</button>}
+    {corregidos > 0 && <button type="button" className="ghost-button" onClick={() => onChange(undefined)}>Volver a lo calculado</button>}
   </div>;
 }

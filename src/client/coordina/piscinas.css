@@ -1,0 +1,629 @@
+/* Editor de lona de piscina: ficha a la izquierda en el orden de la hoja y plano DWG pegajoso a la derecha.
+   Solo tokens de coordina/tokens.css y piezas de coordina/piezas.css, en claro y oscuro. */
+
+.piscina-editor {
+  color: var(--text);
+  display: grid;
+  gap: 12px;
+  min-width: 960px;
+}
+
+/* ── Barra de pestañas LONA A, LONA B… ── */
+.piscina-barra-lonas {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.piscina-barra-lonas .tira-3d {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.piscina-acciones-lonas {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.piscina-acciones-lonas .ghost-button {
+  font-size: 12px;
+  min-height: var(--control-height);
+  padding-inline: 10px;
+}
+
+.piscina-confirmar-quitar {
+  align-items: center;
+  background: var(--error-fondo);
+  border: 1px solid var(--error-borde);
+  border-radius: var(--radius-sm);
+  color: var(--error-texto);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 8px;
+  padding: 6px 10px;
+}
+
+.piscina-confirmar-quitar :is(.danger-button, .ghost-button) {
+  font-size: 12px;
+  min-height: 28px;
+  padding: 2px 10px;
+}
+
+/* ── Dos columnas: ficha a la izquierda, hoja del DWG a la derecha ── */
+.piscina-espacio {
+  align-items: start;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(460px, 1fr) minmax(0, 1.15fr);
+}
+
+.piscina-izquierda,
+.piscina-derecha {
+  min-width: 0;
+}
+
+.piscina-derecha {
+  position: sticky;
+  top: calc(var(--topnav-height) + 12px);
+}
+
+/* ── Ficha (4 bloques) ── */
+fieldset.piscina-ficha {
+  border-radius: var(--radius);
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  min-inline-size: 0;
+  padding: 14px 16px;
+}
+
+.piscina-bloque {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.piscina-bloque + .piscina-bloque {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+
+.piscina-rejilla-3 {
+  column-gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.piscina-rejilla-4 {
+  column-gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.piscina-span-2 {
+  grid-column: span 2;
+  min-width: 0;
+}
+
+.piscina-ficha .form-rejilla > label {
+  display: grid;
+  gap: 3px;
+  min-inline-size: 0;
+}
+
+.piscina-campo-envoltura {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+@supports (grid-template-rows: subgrid) {
+  .piscina-ficha .form-rejilla > label {
+    align-items: start;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    min-width: 0;
+    row-gap: 3px;
+  }
+
+  .piscina-ficha .form-rejilla > label > span:first-child {
+    align-self: end;
+    overflow-wrap: anywhere;
+  }
+
+  .piscina-ficha .form-rejilla > :not(:is(.field, .form-campo, .dato-calculado, label)) {
+    align-self: start;
+    grid-row: span 3;
+  }
+}
+
+.piscina-ficha .segmented-control {
+  flex-wrap: wrap;
+}
+
+.piscina-ficha .segmented-option {
+  white-space: nowrap;
+}
+
+.piscina-reparto {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+
+.piscina-subtitulo {
+  color: var(--text-muted);
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.piscina-mordazas-lado {
+  background: var(--zone);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+}
+
+.piscina-mordazas-rejilla {
+  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+}
+
+.piscina-mordazas-rejilla input {
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  width: 100%;
+}
+
+.piscina-rejilla-campos {
+  background: var(--zone);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+}
+
+.piscina-notas textarea {
+  font-family: inherit;
+  min-height: 72px;
+  resize: vertical;
+  width: 100%;
+}
+
+/* ── Polígono: tabla compacta + croquis SVG ── */
+.piscina-poligono {
+  background: var(--zone);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+}
+
+.piscina-poligono-cabecera {
+  max-width: 12rem;
+}
+
+.piscina-poligono-cuerpo {
+  align-items: start;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(210px, 1fr) minmax(190px, 1fr);
+}
+
+.piscina-poligono-tablas {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.piscina-tabla-medidas {
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+}
+
+.piscina-tabla-medidas th,
+.piscina-tabla-medidas td {
+  border-bottom: 1px solid var(--border);
+  padding: 4px 6px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.piscina-tabla-medidas thead th {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.piscina-tabla-medidas tbody th {
+  color: var(--text);
+  font-weight: 600;
+  padding-top: 9px;
+  white-space: nowrap;
+  width: 6.5rem;
+}
+
+.piscina-tabla-medidas td input {
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+}
+
+.piscina-comprobaciones {
+  display: grid;
+  gap: 8px;
+}
+
+.piscina-comprobaciones h4 {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.piscina-comprobacion-fila {
+  align-items: end;
+  display: grid;
+  gap: 6px;
+  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+}
+
+.piscina-comprobacion-fila > .ghost-button {
+  font-size: 12px;
+  min-height: var(--control-height);
+  padding-inline: 8px;
+}
+
+.piscina-comprobacion-aviso {
+  grid-column: 1 / -1;
+}
+
+.piscina-croquis {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  display: grid;
+  min-height: 220px;
+  padding: 8px;
+  place-items: center;
+}
+
+.piscina-croquis-svg {
+  display: block;
+  height: auto;
+  max-height: 300px;
+  width: 100%;
+}
+
+.piscina-croquis-contorno {
+  fill: color-mix(in srgb, var(--color-brand-400) 10%, var(--surface));
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.piscina-croquis-diagonal {
+  stroke: var(--text-muted);
+  stroke-dasharray: 4 3;
+  stroke-width: 1;
+}
+
+.piscina-croquis-comprobacion {
+  stroke: var(--accent-text);
+  stroke-dasharray: 6 3;
+  stroke-width: 1.25;
+}
+
+.piscina-croquis-casa {
+  stroke: var(--color-brand-500);
+  stroke-width: 3;
+}
+
+.piscina-croquis-vertice {
+  fill: var(--text);
+}
+
+.piscina-croquis-letra {
+  fill: var(--text);
+  font-family: var(--font);
+  font-weight: 700;
+}
+
+.piscina-croquis-vacio {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+  max-width: 32ch;
+  padding: 12px;
+  text-align: center;
+}
+
+.piscina-croquis-vacio p {
+  margin: 0;
+}
+
+/* ── Errores y avisos unidos al campo o encima de la hoja ── */
+.piscina-campo-error,
+.piscina-campo-aviso {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 2px 0 0;
+  max-width: 78ch;
+}
+
+.piscina-campo-error {
+  color: var(--error-texto);
+}
+
+.piscina-campo-aviso {
+  color: var(--aviso-texto);
+}
+
+.piscina-aviso {
+  background: var(--aviso-fondo);
+  border: 1px solid var(--aviso-borde);
+  border-radius: var(--radius-sm);
+  color: var(--aviso-texto);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+  margin: 0;
+  max-width: 78ch;
+  padding: 6px 10px;
+}
+
+.piscina-aviso.es-error {
+  background: var(--error-fondo);
+  border-color: var(--error-borde);
+  color: var(--error-texto);
+}
+
+/* ── Materiales ── */
+.piscina-ayuda {
+  color: var(--text-muted);
+  font-size: 12px;
+  margin: 0;
+}
+
+.piscina-materiales table {
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+}
+
+.piscina-materiales :is(th, td) {
+  border-bottom: 1px solid var(--border);
+  padding: 4px 6px;
+  text-align: left;
+}
+
+.piscina-materiales thead th {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.piscina-materiales tbody th {
+  font-weight: 500;
+}
+
+.piscina-materiales small {
+  color: var(--text-muted);
+  display: block;
+  font-weight: 400;
+}
+
+.piscina-materiales td:nth-child(2) {
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.piscina-materiales :is(th, td):last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.piscina-materiales td input {
+  text-align: right;
+  width: 5.5rem;
+}
+
+.piscina-materiales [data-corregido] input {
+  font-weight: 700;
+}
+
+.piscina-materiales > .ghost-button {
+  font-size: 12px;
+  margin-top: 8px;
+  min-height: var(--control-height);
+  padding-inline: 10px;
+}
+
+/* ── Vista previa de la hoja DWG (columna derecha) ── */
+.piscina-vista {
+  display: grid;
+  gap: 10px;
+  max-height: calc(100dvh - var(--topnav-height) - 24px);
+  overflow: auto;
+  padding: 12px;
+}
+
+.piscina-vista-avisos {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.piscina-vista-error {
+  align-items: center;
+  background: var(--error-fondo);
+  border: 1px solid var(--error-borde);
+  border-radius: var(--radius-sm);
+  color: var(--error-texto);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 8px 12px;
+  justify-content: space-between;
+  padding: 8px 10px;
+}
+
+.piscina-vista-error p {
+  margin: 0;
+  max-width: 78ch;
+}
+
+.piscina-vista-hoja {
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  transition: opacity 150ms ease;
+}
+
+.piscina-vista-hoja.is-cargando {
+  opacity: 0.55;
+}
+
+.piscina-vista-hoja img {
+  display: block;
+  height: auto;
+  width: 100%;
+}
+
+.piscina-vista-vacia {
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
+  min-height: 220px;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piscina-vista-hoja {
+    transition: none;
+  }
+}
+
+/* ── Pantalla de pedido nuevo/en edición y texto de consulta de RPS ── */
+.piscina-pantalla {
+  color: var(--text);
+  display: grid;
+  gap: 12px;
+  min-width: 960px;
+}
+
+.piscina-pantalla .puerta-cabecera .order-header-grid {
+  grid-template-columns: 19rem minmax(0, 1fr) 9.5rem;
+  max-width: none;
+}
+
+.piscina-izquierda {
+  display: grid;
+  gap: 10px;
+}
+
+.piscina-texto-rps {
+  display: grid;
+  gap: 4px;
+  padding: 10px 14px;
+}
+
+.piscina-texto-rps strong {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+
+.piscina-texto-rps p {
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.45;
+  margin: 0;
+  max-width: 76ch;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* ── Detalle de pedido guardado en solo lectura ── */
+.piscina-planteamiento {
+  display: grid;
+  gap: 12px;
+}
+
+.piscina-lectura {
+  display: grid;
+  gap: 14px;
+}
+
+.piscina-lectura-bloque {
+  display: grid;
+  gap: 8px;
+}
+
+.piscina-lectura-bloque + .piscina-lectura-bloque {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.piscina-lectura-bloque h4 {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+  margin: 0;
+}
+
+.piscina-lectura-pares {
+  display: grid;
+  gap: 8px 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+
+.piscina-lectura-pares > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.piscina-lectura-pares dt {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.piscina-lectura-pares dd {
+  color: var(--text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.piscina-lectura-ancho {
+  grid-column: 1 / -1;
+}
+
+.piscina-lectura-notas {
+  max-width: 76ch;
+  white-space: pre-wrap;
+}

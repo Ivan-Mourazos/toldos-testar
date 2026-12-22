@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { ArrowLeft, Caravan, DoorOpen, Search, Store, Boxes } from 'lucide-react';
+import { ArrowLeft, Caravan, DoorOpen, Search, Store, Boxes, Waves } from 'lucide-react';
 import { SelectorProducto, type Producto, type ResumenPedido } from '../remolques/SelectorProducto';
 import { modelosInicio, type CategoriaConModelos, type ModeloInicio } from '../modelosInicio';
 import '../coordina/modelos-inicio.css';
@@ -9,13 +9,13 @@ import { clientesInicioPuertas } from './clientesInicioPuertas';
 
 const LoteSabado = lazy(() => import('../combursa/LoteSabado'));
 
-const nombres = { toldos:'Toldos', puertas:'Puertas', remolques:'Remolques', estandar:'Estándar' };
-const iconos = { toldos:Store, puertas:DoorOpen, remolques:Caravan, estandar:Boxes };
+const nombres = { toldos:'Toldos', puertas:'Puertas', remolques:'Remolques', piscinas:'Piscinas', estandar:'Estándar' };
+const iconos = { toldos:Store, puertas:DoorOpen, remolques:Caravan, piscinas:Waves, estandar:Boxes };
 
 /** La tarjeta y el panel representan la misma categoría; la transición conserva esa relación. */
-export function InicioProductos({ producto, onChange, onModelo, pedidos, puertas, disabled, disponibles, embudos = false }: {
+export function InicioProductos({ producto, onChange, onModelo, pedidos, puertas, piscinas = false, disabled, disponibles, embudos = false }: {
   producto: Producto; onChange:(producto:Producto)=>void; onModelo:(modelo:ModeloInicio)=>void;
-  pedidos:Partial<Record<Producto,ResumenPedido>>; puertas:boolean; disabled:boolean; disponibles:string[]; embudos?:boolean;
+  pedidos:Partial<Record<Producto,ResumenPedido>>; puertas:boolean; piscinas?:boolean; disabled:boolean; disponibles:string[]; embudos?:boolean;
 }) {
   const [combursaAbierta,setCombursaAbierta] = useState(false);
   const [categoria,setCategoria] = useState<CategoriaConModelos|null>(null);
@@ -71,7 +71,7 @@ export function InicioProductos({ producto, onChange, onModelo, pedidos, puertas
         </button>)}</div>
       </section>):<p className="cat-vacio" role="status">No hay modelos con ese nombre.</p>}
       </>}
-    </section>:<SelectorProducto inicio transicion={anterior} puertas={puertas} disabled={disabled} producto={producto} pedidos={pedidos} onChange={onChange} onCategoria={cambiar}/>}
+    </section>:<SelectorProducto inicio transicion={anterior} puertas={puertas} piscinas={piscinas} disabled={disabled} producto={producto} pedidos={pedidos} onChange={onChange} onCategoria={cambiar}/>}
     {combursaAbierta && <Suspense fallback={<p role="status">Abriendo el lote…</p>}><LoteSabado onCerrar={()=>setCombursaAbierta(false)}/></Suspense>}
   </div>;
 }
