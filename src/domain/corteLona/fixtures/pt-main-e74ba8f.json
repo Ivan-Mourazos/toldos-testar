@@ -151,7 +151,7 @@
       "modelos": [
         "CORTINA"
       ],
-      "corte": "315f4d0a2fd0ba6c03c646bee45ec7b8e0d65548eb8f8e8b65f0fa724269c6cd"
+      "corte": "2909c9de3d269085bd8983740dabf1b31e2624300d6fbd45179ca47116dc327d"
     },
     {
       "pedido": "AR2601829",
@@ -552,7 +552,7 @@
       "ejemplo": "AR2601829 varilla",
       "dxf": "8d25810651542a4a2db0556b07c8a9b6fb7e66365b6ea36664503aaff9479522",
       "geometria": "30ae3f5ace9d1fb0f51fdf97369101fc39b3c7749a850067fead051e720fe61a",
-      "textosFijos": "7f5c9ab312cfa81de79c7393b72768add32245c6f2500fdf481345b01fdf5435",
+      "textosFijos": "9c0319591b595ea9cef2c54c232cdc08ba1b05ff202a51c6a75c0b867afd9cfd",
       "textos": "97af7f056d050daadf77ba1ee927339491d77e1475b7745f0aa1ea25f0bc8480",
       "cotas": "7118729064ec8eabecd992c7abffe3e863990f9ad2de44f814abd27904f90da8",
       "cotasPosicionHash": "f05076014ad56a34f27002340b9af41190cb305384608d90ab361631050e0632",

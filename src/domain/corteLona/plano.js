@@ -28,6 +28,8 @@ const VARILLA_ABAJO = 'VARILLA BLANCA (5,5)';
 const ENTRE_TOLDOS = 150;   // cm
 const ORIGEN_M = 100;       // el dibujo empieza a 100 m del origen en X y en Y
 const HUECO_TIRA = 45;      // cm entre el cuerpo y la tira: caben las dos «VARILLA BLANCA»
+const RADIO_GLOBO = 6.5;     // cm de los globos numerados: impresos, unos 4 mm de diámetro
+const HUECO_TIRA_ET = 77;   // en la cortina con E.T.: caben «E.TØ40» y los dos pasos de la soldadura
 const HUECO_CRISTAL = 165;  // cm entre el rollo de la lona de una cortina y el de su cristal, en el recuadro CORTE
 const TAMANO_HOJA = 585;    // tamaño de dibujo a partir del cual los textos ya no crecen: más, en otra presentación
 const ENTRE_HOJAS = 300;    // cm entre toldos de presentaciones distintas, para que no asome uno en la del otro
@@ -52,8 +54,9 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
   }
   let escalaTexto = 1;
   const ajustar = (valor, h, max) => (max ? Math.min(h * escalaTexto, max / anchoArial(valor, 1)) : h * escalaTexto);
-  const texto = (valor, x, y, h = 10, giro = 0, capa = 'texto', max = 0, posicionFija = false) =>
-    T.push({ capa, x, y, h: ajustar(valor, h, max), valor, giro, centrado: true, ...(posicionFija ? { posicionFija } : {}) });
+  // `extra.anchoPieza` (cm): la nota se pliega al ancho de su pieza, no al de una nota suelta.
+  const texto = (valor, x, y, h = 10, giro = 0, capa = 'texto', max = 0, posicionFija = false, extra = {}) =>
+    T.push({ capa, x, y, h: ajustar(valor, h, max), valor, giro, centrado: true, ...(posicionFija ? { posicionFija } : {}), ...extra });
   // Cota de verdad, que se selecciona y se modifica en el CAD (Iván, 20/10/2026), con los estilos de cota
   // de la oficina: XERAL 15 en los toldos grandes y XERAL en el resto. `lado` separa la línea de cota de la
   // pieza; con 0 va sobre los puntos.
@@ -110,7 +113,7 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
       continue;
     }
     if (t.cortina) {
-      x += alzadoCortina(t, corteRollo.piezas[i].piezas, x, { linea, rect, texto, cota, mini, S }) + ENTRE_TOLDOS;
+      x += alzadoCortina(t, corteRollo.piezas[i].piezas, x, { linea, rect, texto, cota, mini, S, circulosAlzado }) + ENTRE_TOLDOS;
       continue;
     }
     const A = { ...AJUSTES_POR_DEFECTO, ...t.ajustes };
@@ -273,6 +276,7 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
   // El cristal de las cortinas, en su rollo, debajo del corte de la lona (como AR2605080).
   const rollos = [corteRollo, trozoSeparado].filter(Boolean).map((opcion) => ({ opcion, anchoRollo }));
   rollos.push(...cristales.map((c) => ({ opcion: c.corte, anchoRollo: c.anchoRollo / 10, titulo: `CRISTAL · ${c.material}` })));
+  const conCortina = datos.toldos.some((t) => t.cortina);
   const tramosRollo = [];   // lo de cada rollo en L, T y Q: cada uno va en su ventana de la hoja
   for (const [i, { opcion, anchoRollo, titulo: tituloCristal }] of rollos.entries()) {
     tramosRollo.push({ L: L.length, T: T.length, Q: Q.length, A: A.length });
@@ -297,12 +301,14 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
     for (const a of corte.arcos ?? []) A.push({ ...a, x: a.x / 10, y: yRollo + a.y / 10, r: a.r / 10 });
     for (const c of corte.circulos ?? []) circulosRollo.push({ ...c, x: c.x / 10, y: yRollo + c.y / 10, r: c.r / 10 });
     const piezasEnteras = opcion.sinAnidar && !opcion.manual;
+    // Cortinas (Iván, 22/12/2026): lo de encima del corte (tela y OF), en una línea a lo ancho del corte.
+    const cabecera = (t) => (conCortina && !t.giro && t.y >= anchoRollo * 10 ? { anchoPieza: largoTotal } : {});
     for (const t of textosCorte) {
       // En faldones, el rótulo común va arriba y dentro de cada pieza queda su letra.
       if (piezasEnteras && [opcion.material, NOMBRE_CRISTAL_FALDON].includes(t.valor)) continue;
       // Los números de unión van en ROTULADOR y de 1 cm, como en el DXF del bot. Los rótulos, del tamaño del bot,
       // que ya los ajusta a su pieza (Iván, 24/10/2026: más grandes).
-      T.push({ ...t, capa: t.capa === 'ROTULADOR' ? 'ROTULADOR' : 'texto', x: t.x / 10, y: yRollo + t.y / 10, h: t.h / 10 });
+      T.push({ ...t, capa: t.capa === 'ROTULADOR' ? 'ROTULADOR' : 'texto', x: t.x / 10, y: yRollo + t.y / 10, h: t.h / 10, ...cabecera(t) });
     }
     // Solo se habla de opciones cuando hay dos; "con sacos" solo si de verdad lleva sacos.
     const conSacos = sacosStock.length ? ' · CON SACOS' : '';
@@ -369,7 +375,8 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
   const convertir = (ls, ps, ts, qs, ox = 0, oy = 0) => ({
     lineas: ls.map((l) => ({ ...l, x1: px(l.x1 + ox), y1: py(l.y1 + oy), x2: px(l.x2 + ox), y2: py(l.y2 + oy) })),
     polilineas: ps.map((p) => ({ ...p, puntos: p.puntos.map(([a, b]) => [px(a + ox), py(b + oy)]) })),
-    textos: ts.map((t) => ({ ...t, valor: t.literal ? String(t.valor) : String(t.valor).toUpperCase(), x: px(t.x + ox), y: py(t.y + oy), h: m(t.h) })),
+    textos: ts.map((t) => ({ ...t, valor: t.literal ? String(t.valor) : String(t.valor).toUpperCase(), x: px(t.x + ox), y: py(t.y + oy), h: m(t.h),
+      ...(t.anchoPieza ? { anchoPieza: m(t.anchoPieza) } : {}) })),
     cotas: qs.map((q) => ({ ...q, x1: px(q.x1 + ox), y1: py(q.y1 + oy), x2: px(q.x2 + ox), y2: py(q.y2 + oy), d: q.giro ? px(q.d + ox) : py(q.d + oy),
       ...(q.posicionTexto ? { posicionTexto: [px(q.posicionTexto[0] + ox), py(q.posicionTexto[1] + oy)] } : {}),
       ...(q.alineada ? { desvio: m(q.desvio) } : {}) }))
@@ -405,12 +412,22 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
  * rotulador y sus textos; con ventana, las bandas, los laterales y el cristal despiezados; la bamba debajo.
  * Las cotas impresas son las terminadas; las de corte van en la capa que no se imprime. Devuelve su ancho.
  */
-function alzadoCortina(t, piezas, x0, { linea, rect, texto, cota, mini, S }) {
+function alzadoCortina(t, piezas, x0, { linea, rect, texto, cota, mini, S, circulosAlzado }) {
   const R = REGLAS_CORTINA, c = t.cortina, F = t.frenteTela;
   const W = F + 2 * R.bastillaLado, et = c.abajo === 'ET';
   const [cx0, cx1] = [x0, x0 + W], [fx0, fx1] = [x0 + R.bastillaLado, x0 + W - R.bastillaLado], cx = x0 + W / 2;
   const [xDer, xIzq] = [cx1 + 35, cx0 - 35];
   const n = (v) => Math.round(v * 10) / 10;
+  // Globo numerado de plano técnico; con `punta`, su línea de referencia acaba en una flecha rellena.
+  const globo = (numero, x, y, punta) => {
+    circulosAlzado.push({ capa: 'cotas', x, y, r: RADIO_GLOBO });
+    texto(numero, x, y, 7.5, 0, 'texto', 0, true);
+    if (!punta) return;
+    const d = Math.hypot(punta[0] - x, punta[1] - y), [ux, uy] = [(punta[0] - x) / d, (punta[1] - y) / d];
+    const [bx, by] = [punta[0] - ux * 5, punta[1] - uy * 5];
+    linea('cotas', x + ux * RADIO_GLOBO, y + uy * RADIO_GLOBO, bx, by);
+    S.push({ capa: 'cotas', solido: true, puntos: [[bx - uy * 1.2, by + ux * 1.2], [bx + uy * 1.2, by - ux * 1.2], punta] });
+  };
   const bamba = piezas.find((p) => p.nombre.includes('BAMBA'));
   const altoBamba = bamba ? bamba.alto / 10 : 0;
   if (bamba) {
@@ -418,11 +435,14 @@ function alzadoCortina(t, piezas, x0, { linea, rect, texto, cota, mini, S }) {
     const terminada = altoBamba - union - R.bambaBastilla;
     rect('DISCO1', cx0, 0, cx1, altoBamba);
     rect('referencias', fx0, R.bambaBastilla, fx1, R.bambaBastilla + terminada);
-    linea('ROTULADOR', fx0, altoBamba - union - R.marcaVarilla, fx1, altoBamba - union - R.marcaVarilla);
-    texto(t.letra, cx, R.bambaBastilla + (terminada - R.marcaVarilla) / 2, 15);
+    // Con E.T. la bamba va soldada, sin varilla ni raya (Iván, 22/12/2026).
+    if (!et) linea('ROTULADOR', fx0, altoBamba - union - R.marcaVarilla, fx1, altoBamba - union - R.marcaVarilla);
+    texto(t.letra, cx, R.bambaBastilla + (terminada - (et ? 0 : R.marcaVarilla)) / 2, 15);
     texto('B.N(3)', cx, -12, 10, 0, 'texto', F * 0.9);
-    for (const xl of [cx0 - 10, cx1 + 10]) texto('B.N(4)', xl, altoBamba / 2, 10, 90);
-    cota('cotas', fx1, R.bambaBastilla, fx1, R.bambaBastilla + terminada, n(terminada), xDer - fx1);
+    // Tumbado, entre las dos líneas de la cota: de pie no cabe en lo alto de la bamba y saltaba fuera con un enlace.
+    const centroTerminado = R.bambaBastilla + terminada / 2;
+    for (const xl of [cx0 - 22, cx1 + 22]) texto('B.N(4)', xl, centroTerminado, 10);
+    cota('cotas', fx1, R.bambaBastilla, fx1, R.bambaBastilla + terminada, n(terminada), xDer + 12 - fx1);
     cota('vent-pre-noimpr', cx0, 0, cx0, altoBamba, n(altoBamba), xIzq - cx0);
     if (t.soloBamba) {
       texto(t.of, cx, altoBamba + 35, 20, 0, 'texto', F * 0.8);
@@ -436,7 +456,7 @@ function alzadoCortina(t, piezas, x0, { linea, rect, texto, cota, mini, S }) {
   const remachado = c.arriba === 'REMACHADO';
   const arriba = remachado ? R.bastillaRemachado : R.varillaArriba;
   const abajo = et ? R.et : R.varillaAbajo;
-  const yc0 = altoBamba ? altoBamba + HUECO_TIRA : 0;
+  const yc0 = altoBamba ? altoBamba + (et ? HUECO_TIRA_ET : HUECO_TIRA) : 0;
   const yc1 = yc0 + t.caidaTela - (t.bamba > 0 ? t.bamba + 5 : 0);
   const [yf0, yf1] = [yc0 + abajo, yc1 - arriba];
   rect('DISCO1', cx0, yc0, cx1, yc1);
@@ -446,8 +466,18 @@ function alzadoCortina(t, piezas, x0, { linea, rect, texto, cota, mini, S }) {
   texto(remachado ? 'REMACHADO · B.N.(4,5)' : c.cambio ? VARILLA_ABAJO : VARILLA_TOLDO, cx, yc1 + 10, 10, 0, 'texto', F * 0.9);
   if (et) {
     linea('ejes', cx0, yc0 + R.referenciaEt, cx1, yc0 + R.referenciaEt);
-    texto('E.T%%C40', cx, yc0 - 10, 10, 0, 'texto', F * 0.9);
-    texto(`MARCAR ${R.referenciaEt} CM POR EL DERECHO (MEDIDA LONA CORTADA) Y SOLDAR`, cx, yc0 - 24, 7.5, 0, 'texto', W);
+    texto('E.T%%C40', cx, yc0 - 9, 10, 0, 'texto', F * 0.9);
+    // Con bamba, en el orden del taller (Iván, 22/12/2026): primero ella por el derecho, en la raya de 17, y después la
+    // E.T. por el revés, en la de rotulador. Un globo numerado señala cada raya con su flecha y encabeza su paso.
+    if (bamba || t.bambaAparte) {
+      const paso = { anchoPieza: W + 25, centrado: false, ancla: 4 };
+      texto(`DERECHO: MARCAR A ${R.referenciaEt} CM DEL CORTE Y SOLDAR LA BAMBA`, cx0 + 17, yc0 - 31, 7.5, 0, 'texto', W, false, paso);
+      texto('REVÉS: SOLDAR LA E.T. %%C40 EN LA MARCA DE ROTULADOR', cx0 + 17, yc0 - 56, 7.5, 0, 'texto', W, false, paso);
+      globo('1', cx0 + RADIO_GLOBO, yc0 - 31);
+      globo('2', cx0 + RADIO_GLOBO, yc0 - 56);
+      globo('1', cx0 - 22, yc0 + R.referenciaEt + 18, [cx0, yc0 + R.referenciaEt]);
+      globo('2', cx1 + 22, yc0 + R.et + R.marcaEt + 18, [fx1, yc0 + R.et + R.marcaEt]);
+    } else texto(`MARCAR ${R.referenciaEt} CM POR EL DERECHO (MEDIDA LONA CORTADA) Y SOLDAR`, cx, yc0 - 26, 7.5, 0, 'texto', W, false, { anchoPieza: W });
   } else texto(VARILLA_ABAJO, cx, yc0 - 10, 10, 0, 'texto', F * 0.9);
 
   const cuerpos = piezas.filter((p) => !p.nombre.includes('BAMBA'));

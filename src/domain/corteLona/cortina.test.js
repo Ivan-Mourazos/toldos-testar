@@ -29,6 +29,8 @@ describe('Piezas de la cortina de PVC', () => {
       ['A1', 308, 64], ['A2', 308, 128.5], ['A3', 19, 141], ['A4', 19, 141], ['A BAMBA', 308, 28],
     ]);
     expect(pvc[0].marcas).toEqual([{ lado: 'abajo', mm: 210, retiroMm: 40 }]);
+    // Con E.T. la bamba va soldada, sin varilla: no lleva raya de rotulador (Iván, 22/12/2026).
+    expect(pvc.at(-1).marcas).toEqual([]);
   });
 
   it('los mininúmeros, del 1 al 4, son las esquinas de la ventana, en las dos piezas que se sueldan en cada una; el cristal, nada (Iván, 27/10/2026, como AR2601829)', () => {

@@ -153,17 +153,20 @@ function prepararGrupo(g, area) {
   const giro = g.giroFijo ?? (g.corte && conGiro > sinGiro ? 90 : 0);
   const escalaDe = z => .94 * Math.min(area.ancho / (giro ? z.y1 - z.y0 : z.x1 - z.x0), area.alto / (giro ? z.x1 - z.x0 : z.y1 - z.y0));
   let escala = escalaDe(z0), zona;
+  const alturas = new Map(g.entidades.textos.map(t => [t, t.h]));
   const origenes = new Map(g.entidades.textos.map(t => [t, { x: t.x, y: t.y, giro: t.giro ?? 0 }]));
   for (let vuelta = 0; vuelta < 6; vuelta++) {
     if (!g.cotasFijas) for (const { c, d } of originales) { c.d = d; delete c.enlaceTexto; c.huecoTexto = true; }
     for (const t of g.entidades.textos) {
+      // El título del corte de una cortina, como mucho de 2,5 mm: con poca lona salía enorme.
+      if (g.aireFueraDePiezas && g.corte && t.capa === 'cotas') t.h = Math.min(alturas.get(t), 2.5 / escala);
       if (t.capa !== 'texto') continue;
       t.h = (t.alturaPapel ?? (t === titulo ? 2.5 : LETRA)) / escala;
       t.giro = origenes.get(t).giro;
       if (giro && ((t.giro + giro) % 360 + 360) % 360 > 90 && ((t.giro + giro) % 360 + 360) % 360 <= 270) t.giro += 180;
       t.ancla = t.ancla ?? (t.centrado ? 5 : 7);
       const central = Math.abs(t.x - (pieza.x0 + pieza.x1) / 2) < (pieza.x1 - pieza.x0) * .18;
-      t.ancho = t.sinPlegar ? 0 : (t === titulo ? Math.min(area.ancho - 8, Math.max(35, (pieza.x1 - pieza.x0) * escala * .9)) : !g.corte && g.anchoRotulosDibujo && central ? g.anchoRotulosDibujo : g.corte && g.anchoRotulosCorte ? g.anchoRotulosCorte : (g.corte || t.valor.length > 45) && !t.valor.startsWith('Bajos ') ? 22 : /\s/.test(t.valor) ? 45 : 30) / escala;
+      t.ancho = t.sinPlegar ? 0 : t.anchoPieza ? t.anchoPieza : (t === titulo ? Math.min(area.ancho - 8, Math.max(35, (pieza.x1 - pieza.x0) * escala * .9)) : !g.corte && g.anchoRotulosDibujo && central ? g.anchoRotulosDibujo : g.corte && g.anchoRotulosCorte ? g.anchoRotulosCorte : (g.corte || t.valor.length > 45) && !t.valor.startsWith('Bajos ') ? 22 : /\s/.test(t.valor) ? 45 : 30) / escala;
       if (t.encimaDe != null) t.y = t.encimaDe + (t.desplazamientoH ?? 2) * t.h;
       if (t.anclaBorde) t[t.anclaBorde.eje] = t.anclaBorde.base + t.anclaBorde.desplazamientoPapel / escala;
     }
@@ -249,13 +252,15 @@ function colocar(v, lineas, plano) {
   if (v.cotasRecolocables?.length) colocarCotas(v.cotasRecolocables, true);
   if (v.corte && !v.cotasFijas) colocarCotas();
   const bordes = ls.filter(l => ['DISCO1', ...(v.interioresObligatorios ? ['CUTTER', 'DISCO2'] : [])].includes(l.capa) && !l.deCota);
+  // Cortinas (Iván, 22/12/2026): en el corte, la raya de rotulador también parte la pieza; el rótulo no la roza.
+  const bordesCara = v.aireFueraDePiezas && v.corte ? [...bordes, ...ls.filter(l => l.capa === 'ROTULADOR' && !l.deCota)] : bordes;
   const identificador = t => v.corte && /^(?:[a-z]\d+|[A-Z]\d+(?:-\d+)?|\d{7})$/.test(t.valor);
   const textos = v.entidades.textos.filter(t => t.capa === 'texto').sort((a, b) => Number(b === v.titulo) - Number(a === v.titulo)
     || Number(identificador(b)) - Number(identificador(a)) || b.valor.length - a.valor.length);
   for (const t of textos) {
     const original = v.origenes.get(t), origen = T(t.x, t.y), h = t.h * s, ancla = t.ancla ?? (t.centrado ? 5 : 7);
     const base = { tipo: 'texto', valor: t.valor, h, giro: t.giro ?? 0, ancla, ancho: t.ancho * s, ...(v.interlineaCad ? { interlinea: INTERLINEA_CAD } : {}) };
-    const caraOriginal = v.interioresObligatorios ? caraEn(origen, bordes) : null;
+    const caraOriginal = v.interioresObligatorios ? caraEn(origen, bordesCara) : null;
     const cara = caraOriginal ? repartirCara(caraOriginal, origen, [...v.origenes].filter(([t]) => t.capa === 'texto').map(([, t]) => T(t.x, t.y))) : null;
     const centro = cara && ancla === 5 ? [(cara.x0 + cara.x1) / 2, (cara.y0 + cara.y1) / 2] : origen;
     const margenCara = cara ? Math.min(.15, .04 * Math.min(cara.x1 - cara.x0, cara.y1 - cara.y0)) : 0;
@@ -269,7 +274,8 @@ function colocar(v, lineas, plano) {
       });
       // Toldos (Iván, 26/11/2026): el rótulo va como en el corte y solo se gira si derecho no cabe a su tamaño
       // (una «A» sola cabía más grande girada y salía de lado). Si gira la vista entera, gira con ella.
-      const elegida = v.giroSoloSiHaceFalta && opciones[0].cabe * .92 >= base.h ? opciones[0]
+      // En las cortinas, derecho aunque salga algo menor: la letra de una bamba baja se tumbaba.
+      const elegida = v.giroSoloSiHaceFalta && opciones[0].cabe * .92 >= base.h * (v.aireFueraDePiezas ? .6 : 1) ? opciones[0]
         : opciones.toSorted((a, b) => b.cabe - a.cabe)[0];
       base.giro = elegida.giro;
       base.h = Math.min(base.h, elegida.cabe * .92);

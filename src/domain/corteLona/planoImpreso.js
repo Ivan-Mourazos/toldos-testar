@@ -1,6 +1,6 @@
 // Ajuste de lectura por ventana. El modelo conserva sus contornos, capas y anidado.
 import { escribirDxfPlano, geometriaCota } from './presentacion.js';
-import { leerPlanoTexto, presentacionesDxf, enZona } from '../../flujoDwg/planoDxf.js';
+import { leerPlanoTexto, limpiarTextoDxf, presentacionesDxf, enZona } from '../../flujoDwg/planoDxf.js';
 import { prepararGrupo, colocar, segmentos, ejeCota, limites } from './rotulosImpresion.js';
 import { auditarDxf } from './auditoriaPlano.js';
 import { anchoArial } from './texto.js';
@@ -9,7 +9,9 @@ const dentro = (x, y, z) => x >= z.x0 - 1e-6 && x <= z.x1 + 1e-6 && y >= z.y0 - 
 // La diagonal de obra del faldón se ve en CAD incluso cuando no se plotea.
 const rayaDeObra = p => p.tipo === 'raya' && p.capa === 'vent-pre-noimpr' && !p.deCota;
 const igual = (a, b) => Math.abs(a - b) < 2e-6;
-const coincide = (t, p) => p.tipo === 'texto' && !p.deCota && p.capa === t.capa && p.valor === t.valor && igual(t.x, p.punto[0]) && igual(t.y, p.punto[1]);
+// El plano escrito se relee limpio: «E.T%%C40» vuelve como «E.TØ40». Sin igualarlos, el rótulo se tomaba por otro
+// texto fijo y se apartaba de sí mismo.
+const coincide = (t, p) => p.tipo === 'texto' && !p.deCota && p.capa === t.capa && p.valor === limpiarTextoDxf(t.valor) && igual(t.x, p.punto[0]) && igual(t.y, p.punto[1]);
 // La vista previa y el PDF piden a menudo el mismo plano. Caché acotada, por entrada completa y sin referencias compartidas.
 const recientes = new Map();
 
