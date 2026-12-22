@@ -144,6 +144,13 @@ describe('Portanova en la hoja A4', () => {
       expect(createHash('sha256').update(paraHuella(m.dxf)).digest('hex'), `${p.familia} ${p.ejemplo}`).toBe(p.sha);
     }
   });
+  it('ningún rótulo ni número pisa una raya del alzado (Iván, 22/12/2026)', () => {
+    for (const r of referenciaPortanova.portanova) {
+      const m = corpus.muestras.find(m => m.familia.includes('Portanova') && m.ejemplo === r.ejemplo);
+      const cruces = auditarDxf(m.dxf, { capasTextosExcluidas: ['ROTULADOR'] }).hojas.flatMap(h => h.cruces.map(q => `${h.nombre}: ${q.texto}`));
+      expect(cruces, r.ejemplo).toEqual([]);
+    }
+  });
   it('AR2605220: separa la nota del saco de su cota sin reducir la letra', () => {
     const m = corpus.muestras.find(m => m.ejemplo === 'AR2605220');
     const a = auditarDxf(m.dxf, { capasTextosExcluidas: ['ROTULADOR'] });

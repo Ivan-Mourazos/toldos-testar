@@ -51,9 +51,9 @@ const contorno = (l: Lienzo, capa: string, puntos: Punto[]) => puntos.forEach((p
   const q = puntos[(i + 1) % puntos.length];
   linea(l, capa, p[0], p[1], q[0], q[1]);
 });
-const cota = (l: Lienzo, x1: number, y1: number, x2: number, y2: number, d: number, estilo = 'XERAL') =>
+const cota = (l: Lienzo, x1: number, y1: number, x2: number, y2: number, d: number, estilo = 'XERAL', posicionTexto?: Punto) =>
   l.cotas.push({ capa: 'cotas', estilo, x1, y1, x2, y2, d, giro: x1 === x2 ? 90 : 0,
-    valor: Math.hypot(x2 - x1, y2 - y1) });
+    valor: Math.hypot(x2 - x1, y2 - y1), ...(posicionTexto ? { posicionTexto } : {}) });
 const numeroEs = (x: number) => x.toLocaleString('es-ES');
 const flecha = (l: Lienzo, x: number, y: number, giro = 0, sx = 1) =>
   l.inserciones.push({ capa: 'ROTULADOR', nombre: 'FLECHA2', x, y, giro, sx });
@@ -150,8 +150,11 @@ export function dibujarAlzadoEnrollable(puerta: Puerta, letra: string, identific
         rectangulo(l, 'DISCO1', desdeCristal, t.desde - p.alto, anchoCristal, t.hasta - t.desde, 5);
     }
     if (m > 0) {
-      cota(l, 0, -t - 12.57, m, -t - 12.57, -t + 11.67);
-      cota(l, F - m, -t - 5.89, F, -t - 5.89, -t + 13.22);
+      // El número no cabe entre las dos rayas y pisaba el borde: por fuera de la puerta o, con dos cifras, por dentro,
+      // porque fuera llega a la cadena de cotas de la derecha (AR2604725).
+      const medio = anchoArial(numeroEs(m), 10) / 2 + 2.2, aparte = m < 10 ? -bastilla - medio : m + medio;
+      cota(l, 0, -t - 12.57, m, -t - 12.57, -t + 11.67, 'XERAL', [aparte, -t + 11.67]);
+      cota(l, F - m, -t - 5.89, F, -t - 5.89, -t + 13.22, 'XERAL', [F - aparte, -t + 13.22]);
     }
     // Conserva las coordenadas de cota de Portanova.
     cota(l, desdeCristal, -t - 26.48, m === 0 ? F + bastilla : F - m + 2, -t - 26.48, -t - 18.56);
@@ -304,7 +307,7 @@ export function dibujarAlzadoEnrollable(puerta: Puerta, letra: string, identific
     cota(l, 0, ys - hs, F, ys - hs, ys - hs + 9.49, 'XERAL 5');
     cota(l, 0, ys - hs, 0, ys, -32.47);
     cota(l, -6.5, ys - soldaduraSaco, 0, ys - soldaduraSaco, ys + 7.82);
-    cota(l, 0, ys - hs + soldaduraSaco, 4.5, ys - hs + soldaduraSaco, ys - hs - 17.25);
+    cota(l, 0, ys - hs + soldaduraSaco, 4.5, ys - hs + soldaduraSaco, ys - hs - 17.25, 'XERAL', [-12, ys - hs - 17.25]);
     // Con varias puertas, el saco dice de cuál es, con su letra (Iván, 24/10/2026), en su sitio: a la izquierda de la cota.
     const rotulo = identificarSaco ? `${rotuloSaco(p)} · ${letra}` : rotuloSaco(p), centrado = p.sacoDiagonalesAmarillas;
     texto(l, rotulo, centrado ? F / 2 : F / 2 - 71.5081, ys - hs / 2 + 1.1207,

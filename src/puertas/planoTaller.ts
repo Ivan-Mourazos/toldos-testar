@@ -60,8 +60,8 @@ const rect = (l: Lienzo, capa: string, x: number, y: number, w: number, h: numbe
   const puntos: Punto[] = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
   contorno(l, capa, puntos); return puntos;
 };
-const cota = (l: Lienzo, x1: number, y1: number, x2: number, y2: number, d: number, estilo = 'XERAL') =>
-  l.cotas.push({ capa: 'cotas', estilo, x1, y1, x2, y2, d, giro: x1 === x2 ? 90 : 0, valor: Math.hypot(x2 - x1, y2 - y1) });
+const cota = (l: Lienzo, x1: number, y1: number, x2: number, y2: number, d: number, estilo = 'XERAL', posicionTexto?: Punto) =>
+  l.cotas.push({ capa: 'cotas', estilo, x1, y1, x2, y2, d, giro: x1 === x2 ? 90 : 0, valor: Math.hypot(x2 - x1, y2 - y1), ...(posicionTexto ? { posicionTexto } : {}) });
 const flecha = (l: Lienzo, x: number, y: number, giro: number, sx = 1) => l.inserciones.push({ capa: 'ROTULADOR', nombre: 'FLECHA2', x, y, giro, sx });
 
 /** Contorno con arcos de 90°, conservados como bulges de la polilínea de oficina. */
@@ -145,11 +145,14 @@ function dibujarSaco(l: Lienzo, p: Puerta, letraPuerta = '') {
       ['REVÉS', 'BRAVO', ys + 17, ys - 2, -pestaña + 5],
       ['DERECHO', 'SUAVE', ys - h - 17, ys - h + 2, 5.5],
     ] as const) {
-      texto(l, `COSER VELCRO ${cara}`, tx + 28, yc + ht * .7, ht);
-      texto(l, `DE 5 ${tipo}`, tx + 28, yc - ht * .7, ht);
+      // La nota empieza pasada la cota de la pestaña y del velcro, para que su flecha salga limpia.
+      const nota = `COSER VELCRO ${cara}`, xn = Math.max(tx + 28, 20 + anchoArial(nota, ht) / 2);
+      texto(l, nota, xn, yc + ht * .7, ht);
+      texto(l, `DE 5 ${tipo}`, xn, yc - ht * .7, ht);
       linea(l, 'texto', tx - 2, yc, bx, borde);
     }
-    cota(l, 0, ys - h + 2, 3, ys - h + 2, ys - h - 10);
+    // Su número no cabe entre las dos rayas: al lado, por fuera del saco.
+    cota(l, 0, ys - h + 2, 3, ys - h + 2, ys - h - 10, 'XERAL', [-8, ys - h - 10]);
   } else if (doble) {
     // Envoltorio liso sin pestaña ni velcros: solo el texto centrado debajo (plantilla Portanova y AR2605641).
     texto(l, 'CENTRAR EL SACO AL ANCHO DE LA PUERTA', w / 2, ys - h - 15, Math.min(10, w / 40));
@@ -178,8 +181,10 @@ function dibujarSaco(l: Lienzo, p: Puerta, letraPuerta = '') {
     texto(l, material, w / 2, ys - 2 - banda / 2, Math.min(10, w / 40, banda * .65));
     cota(l, 0, ys - h, w, ys - h, ys - h * .62, 'XERAL 5');
   } else {
-    texto(l, material, w / 2, ys - h / 2, Math.min(10, w / 40));
-    cota(l, 0, ys - h, w, ys - h, ys - h / 2, 'XERAL 5');
+    // El material, en la mitad de arriba, y el largo debajo de la raya del medio: juntos se pisaban.
+    const banda = h / 2 - 2;
+    texto(l, material, w / 2, ys - 2 - banda / 2, Math.min(10, w / 40, banda * .65));
+    cota(l, 0, ys - h, w, ys - h, ys - h * .7, 'XERAL 5');
   }
   cota(l, 0, ys - h, 0, ys, doble ? -18 : -25);
   if (derecha && !doble) {
@@ -192,6 +197,7 @@ function dibujarSaco(l: Lienzo, p: Puerta, letraPuerta = '') {
     for (const a of l.lineas) if (a.capa === 'texto') a.x1 -= 20;
     for (const a of l.sombreados) a.puntos = a.puntos.map(([u, v]): Punto => [x(u), v]);
     for (const a of l.cotas) {
+      if (a.posicionTexto) a.posicionTexto = [x(a.posicionTexto[0]), a.posicionTexto[1]];
       if (a.giro === 90) { a.x1 = x(a.x1); a.x2 = x(a.x2); a.d = x(a.d); }
       else { [a.x1, a.x2] = [x(a.x2), x(a.x1)]; [a.y1, a.y2] = [a.y2, a.y1]; }
     }
@@ -226,7 +232,10 @@ function dibujarSaco(l: Lienzo, p: Puerta, letraPuerta = '') {
       if (a.giro === 0) Object.assign(a, { alineada: true, desvio: a.d - a.y1 });
       // Los extremos se mueven como el saco (doblado), para que se enganchen a su propia raya y no a la de la puerta de al
       // lado (Iván, 28/10/2026, AR2605035: «la cota verde no se engancha donde debe»).
+      const antes = a.y1;
       [a.x1, a.y1] = doblar(a.x1, a.y1); [a.x2, a.y2] = doblar(a.x2, a.y2);
+      // El número que va fuera de su raya baja con ella.
+      if (a.posicionTexto) a.posicionTexto = [a.posicionTexto[0], a.posicionTexto[1] + a.y1 - antes];
       a.valor=a.giro === 90 ? Math.abs(a.y2-a.y1) : Math.hypot(a.x2-a.x1,a.y2-a.y1);
     }
     // Sin el texto «LARGO DIAGONAL … · CABEZAS VERTICALES»: sobraba (Iván, 23/10/2026, AR2605035).
@@ -437,7 +446,8 @@ export function dibujarAlzadoTaller(p: Puerta, letra: string, identificar = fals
       linea(l, 'referencias', F, -H, F, -H + hSaco);
     }
     texto(l, 'E.T Ø30 mm', F / 2, arriba + 7, 8);
-    cota(l, F, -arriba, F, arriba, F + 16, 'XERAL 5');
+    // El número, por encima: en el centro lo cruza la raya de la cota del primer tramo.
+    cota(l, F, -arriba, F, arriba, F + 16, 'XERAL 5', [F + 16, arriba + 7]);
     const idxCintas = p.entradas.findIndex(e => e.huecos.length > 2);
     // En doble saco, si la 1ª E.T. lleva las cotas de cintas y hay sitio hacia el 2º tubo, subimos esa cota para
     // colocar «E.T Ø… mm» encima de su propia E.T. y evitar que baje sobre los textos de REFUERZO (AR2605641).
@@ -522,8 +532,9 @@ export function dibujarAlzadoTaller(p: Puerta, letra: string, identificar = fals
     linea(l, 'ROTULADOR', 0, -20, F, -20);
     linea(l, 'ROTULADOR', 0, -30, F, -30);
     texto(l, 'VARILLA NEGRA (4,5)', F / 2, 14, 7);
-    texto(l, 'E.T POR DELANTE Y POR DETRÁS CORTADA DE 21', F / 2, -17, Math.min(7, F / 45));
-    texto(l, 'E.T 5,5 cms MAS LARGAS EN CADA LADO', F / 2, -26, Math.min(7, F / 40));
+    // Cada nota centrada entre sus dos rayas.
+    texto(l, 'E.T POR DELANTE Y POR DETRÁS CORTADA DE 21', F / 2, -11.75, Math.min(7, F / 45));
+    texto(l, 'E.T 5,5 cms MAS LARGAS EN CADA LADO', F / 2, -25, Math.min(7, F / 40));
     texto(l, 'AL CORTE', -7, -60, 8, 90);
     texto(l, 'AL CORTE', F + 7, -60, 8, 90);
     const d = p.autorreparable.distanciaEspaciador ?? 10, fin = -H + 14, centro = (fin - 30) / 2;
@@ -536,9 +547,17 @@ export function dibujarAlzadoTaller(p: Puerta, letra: string, identificar = fals
     if (p.autorreparable.espaciadorCentral) {
       const f = l.inserciones.at(-1)!; f.y = centro + Math.min(45, (H - 44) / 4);
     }
-    for (const [x, giro] of [[-10, 270], [F + 10, 90]]) texto(l, fichaDePuerta(p).rotulos.cremallera, x, centro, h, giro);
+    // Los rótulos a lo alto, en el tramo entre empates donde caben más cerca del centro: el empate los cruzaba.
+    const alturaRotulos = (() => {
+      const medio = Math.max(...[fichaDePuerta(p).rotulos.cremallera, fichaDePuerta(p).rotulos.espaciador].map(v => anchoArial(v, h))) / 2 + 3;
+      const cortes = [-30, ...r.uniones.filter(u => !u.tubo).map(u => -H + u.altura).sort((a, b) => b - a), fin];
+      const sitios = cortes.slice(1).map((abajo, i) => [abajo + medio, cortes[i] - medio]).filter(([a, b]) => a <= b)
+        .map(([a, b]) => Math.min(Math.max(centro, a), b));
+      return sitios.sort((a, b) => Math.abs(a - centro) - Math.abs(b - centro))[0] ?? centro;
+    })();
+    for (const [x, giro] of [[-10, 270], [F + 10, 90]]) texto(l, fichaDePuerta(p).rotulos.cremallera, x, alturaRotulos, h, giro);
     for (const [x, giro] of [[d + 7, 270], [F - d - 7, 90], ...(p.autorreparable.espaciadorCentral ? [[F / 2 - 8, 90]] : [])])
-      texto(l, fichaDePuerta(p).rotulos.espaciador, x, centro, h, giro);
+      texto(l, fichaDePuerta(p).rotulos.espaciador, x, alturaRotulos, h, giro);
     cota(l, 0, -H * .75, d, -H * .75, -H * .75, 'XERAL 5');
     cota(l, F - d, -H * .75, F, -H * .75, -H * .75, 'XERAL 5');
     cota(l, 0, -20, 0, -30, -15, 'XERAL 5');
@@ -585,8 +604,9 @@ export function dibujarAlzadoTaller(p: Puerta, letra: string, identificar = fals
     Math.atan(desnivel / F) * 180 / Math.PI);
   if (ple) {
     // Del lado contrario a la pestaña: con la pestaña a la derecha, a la izquierda (Iván, 23/10/2026, AR2605035).
-    const xc = derecha ? -55 : F + 55, xr = derecha ? -20 : F + 20;
-    texto(l, 'CERRAR E.T', xc, -H - 16, 8); texto(l, '2 CM MÁXIMO', xc, -H - 28, 8);
+    // A 7 y pegada a la puerta, para que no llegue a la raya que separa el dibujo de las notas de la hoja.
+    const xc = derecha ? -48 : F + 48, xr = derecha ? -18 : F + 18;
+    texto(l, 'CERRAR E.T', xc, -H - 16, 7); texto(l, '2 CM MÁXIMO', xc, -H - 27, 7);
     linea(l, 'texto', xr, -H - 12, derecha ? 0 : F, -H + hSaco);
   }
   if (r.bolsillo) {
@@ -628,6 +648,9 @@ export function dibujarAlzadoTaller(p: Puerta, letra: string, identificar = fals
     // A la izquierda solo se añade el pie, que es lo que cambia con el fondo en caída; los tramos van en la cadena de
     // la derecha, como en la apilable sin desnivel (Iván, 23/10/2026, AR2605035).
     cota(l,0,-H,0,-H+tubos[0],-34,'XERA 15');
+    // La raya de arriba de esa cota cruza el número del ancho de la primera E.T.: va debajo.
+    const primera = l.cotas.find(a => a.d === -14 && a.x1 === 0 && a.x2 === 0 && a.y1 < -H + tubos[0] && a.y2 > -H + tubos[0]);
+    if (primera) primera.posicionTexto = [-14, primera.y1 - 10];
     cota(l,F,0,F,-altoDerecho,F+78,'XERA 15');
   }
   const abajo = dibujarSaco(l, p, identificar ? letra : '');

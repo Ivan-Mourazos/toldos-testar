@@ -4,6 +4,7 @@ import { auditarDxf } from '../domain/corteLona/auditoriaPlano.js';
 import { cajasRotulos, crucesRotulosLineas } from '../domain/corteLona/auditoriaRotulos.ts';
 import { handlesRotulosMarcados } from '../domain/corteLona/planoImpreso.js';
 import { segmentos } from '../domain/corteLona/rotulosImpresion.js';
+import { guiasDeNotas } from './flechasNotas.js';
 import { leerPlanoTexto, presentacionesDxf, transformarPrimitiva } from '../flujoDwg/planoDxf.js';
 
 /** Las dos filas de una nota se trasladan como un bloque, conservando letra y separación. */
@@ -32,6 +33,9 @@ export function bloquesNotas(textos) {
 
 /** Solo traslaciones locales de notas del alzado. El corte, los títulos y las cotas quedan intactos. */
 export function retocarPortanova(plano, cabecera) {
+  // Las líneas de las notas van con su texto: se ajustan antes de buscar choques y otra vez al terminar de mover.
+  const guias = guiasDeNotas(plano, bloquesNotas(plano.textos.filter(t => t.capa === 'texto')));
+  guias.ajustar();
   const inicial = escribirDxfPlano(plano, cabecera);
   const leido = leerPlanoTexto(inicial.dxf), hojas = presentacionesDxf(inicial.dxf, leido);
   const auditoria = auditarDxf(inicial.dxf, { capasTextosExcluidas: ['ROTULADOR'], plano: leido, presentaciones: hojas });
@@ -83,5 +87,7 @@ export function retocarPortanova(plano, cabecera) {
       }
     }
   }
+  guias.ajustar();
+  guias.flechas();
   return escribirDxfPlano(plano, cabecera);
 }
