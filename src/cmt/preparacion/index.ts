@@ -110,7 +110,7 @@ function expandirTextos(d: Dxf, o: OpcionesPreparacion, avisos: Duda[], errores:
         transformacion: t.transformacion ?? e.transformacion,
       }));
     } catch (error) {
-      const caja = dibujando && fuente ? cajaSinGlifos(e, d, fuente) : null;
+      const caja = cajaDudosa(e, [], d.styles) ?? (dibujando && fuente ? cajaSinGlifos(e, d, fuente) : null);
       errores.push({ capa, caja, duda: { capa, handle, tipo: 'MTEXT', motivo: String((error as Error).message) } });
       return [];
     }
@@ -157,7 +157,7 @@ export function preparar(dxfTexto: string, o: OpcionesPreparacion): ResultadoPre
     const conColor = coloreador(entidades, d);
     for (const aviso of h.avisos) avisos.push(aviso);
     for (const { indice, ...duda } of h.dudas) {
-      errores.push({ duda, caja: cajaDudosa(entidades[indice]), capa: duda.capa ?? '0' });
+      errores.push({ duda, caja: cajaDudosa(entidades[indice], d.sections.BLOCKS, d.styles), capa: duda.capa ?? '0' });
     }
 
     const deLaWeb = marcosWeb(originales, h.piezas);

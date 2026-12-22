@@ -1,4 +1,5 @@
 import { getIrisWindow } from '../../domain/irisWindow.js';
+import { resolveCambioTelaExtraCm } from '../../domain/fabricJobParameters.js';
 import type { Awning } from '../types';
 import '../coordina/iris-window.css';
 
@@ -9,7 +10,12 @@ export function IrisWindowDiagram({ awning }: { awning: Awning }) {
   const top = window.toTop ? 0 : window.valid ? window.top / window.drop * 180 : 45;
   const height = window.valid ? window.height / window.drop * 180 : 80;
   const bottom = top + height;
-  const topNote = window.toTop ? 'Ventana hasta arriba, sin lona por encima' : `Lona por encima: ${cm(window.top)} cm`;
+  // En el Cambio Iris hasta arriba se enrolla cristal: lo sumado para enrolle y tubo es cristal (Q-CI03, pendiente de confirmar).
+  const rolled = window.toTop && awning.model === 'CAMBIO IRIS' ? Math.max(0, resolveCambioTelaExtraCm(awning) ?? 0) : 0;
+  const glass = window.height + rolled;
+  const topNote = window.toTop
+    ? `Ventana hasta arriba, sin lona por encima${rolled ? `: con los ${cm(rolled)} cm de enrolle y tubo, ${cm(glass)} cm de cristal` : ''}`
+    : `Lona por encima: ${cm(window.top)} cm`;
   const missingMeasures = window.toTop ? 'Indica la distancia al borde inferior de la ventana.' : 'Indica el alto y la distancia al borde inferior de la ventana.';
   return <figure className="iris-window-diagram" aria-label="Ventana del Iris">
     <svg viewBox="0 0 480 250" role="img" aria-label="Ventana de borde a borde, con alto y distancia al suelo">
@@ -39,7 +45,7 @@ export function IrisWindowDiagram({ awning }: { awning: Awning }) {
       </g>
     </svg>
     <figcaption className="curtain-field-hint">{window.valid
-      ? `Ventana de ${cm(window.height)} cm de alto. Tubo-ventana: ${cm(window.floor)} cm${window.reference === 'SUELO' ? ` (${cm(window.measure)} − 18 cm de suelo)` : ''}. ${topNote}.${window.height > 140 ? ` Cristal en ${Math.ceil(window.height / 140)} piezas con empate horizontal.` : ''}`
+      ? `Ventana de ${cm(window.height)} cm de alto. Tubo-ventana: ${cm(window.floor)} cm${window.reference === 'SUELO' ? ` (${cm(window.measure)} − 18 cm de suelo)` : ''}. ${topNote}.${glass > 140 ? ` Cristal en ${Math.ceil(glass / 140)} piezas con empate horizontal.` : ''}`
       : `${missingMeasures} Desde suelo se descuentan 18 cm, igual que en la cortina. El dibujo es orientativo hasta completar las medidas.`}</figcaption>
   </figure>;
 }

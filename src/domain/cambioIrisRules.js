@@ -47,14 +47,18 @@ export function calculateCambioIris({ order, awning }) {
   const fabricSelection = order.sameFabric !== false ? order.fabric : awning.fabric;
   const fabric = glassCurtain ? null : resolveFabric(fabricSelection);
   const glassSize = hasGlass || glassCurtain ? resolveIrisGlassSize(fabricWidth) : 0;
+  // Con la ventana hasta arriba se enrolla cristal, no lona: lo sumado para enrolle y tubo
+  // es cristal y la lona queda solo abajo (Iván, 17/12/2026, de principio; Q-CI03 pendiente de
+  // confirmar si es mejor enrollar PVC y dejar de cristal solo lo que se ve).
+  const glassHeight = hasGlass ? round1(window.height + (window.toTop ? extra : 0)) : 0;
   const glassPieces = glassCurtain ? Math.max(1, Math.ceil(fabricDrop / glassRollWidth))
-    : hasGlass ? Math.max(1, Math.ceil(window.height / glassRollWidth)) : 0;
+    : hasGlass ? Math.max(1, Math.ceil(glassHeight / glassRollWidth)) : 0;
   // Solo la ventana que deja lona arriba divide la lona en dos franjas.
   const calculateUsage = hasGlass && !window.toTop
     ? calculateFabricUsage : calculateFabricUsageBothWays;
   const usage = glassCurtain || !fabric ? { panels: 0, ml: 0 } : calculateUsage({
     width: fabricWidth,
-    drop: hasGlass ? Math.max(0, fabricDrop - window.height) : fabricDrop,
+    drop: hasGlass ? Math.max(0, fabricDrop - glassHeight) : fabricDrop,
     units,
     rollWidth: fabric.width || 120,
     seamAllowanceCm: parameters.seamAllowanceCm,
@@ -75,7 +79,10 @@ export function calculateCambioIris({ order, awning }) {
     errors.push(`El frente de tela (${formatNumber(fabricWidth)} cm) supera los 450 cm, que es la pieza de cristal más larga que se compra. Consúltalo con compras, o activa una excepción técnica para continuar sin cristal.`);
   }
   if ((hasGlass || glassCurtain) && glassSize) warnings.push('El cristal estabilizado tarda alrededor de un mes. Pídelo en cuanto entre el pedido.');
-  if (hasGlass && glassPieces > 1) warnings.push(`Ventana de ${formatNumber(window.height)} cm: necesita ${glassPieces} piezas de cristal de 140 cm con empate horizontal. Confirma el empate con taller antes de confeccionar.`);
+  const glassText = window.toTop
+    ? `Ventana hasta arriba con ${formatNumber(glassHeight)} cm de cristal (${formatNumber(window.height)} a la vista y ${formatNumber(extra)} para enrolle y tubo)`
+    : `Ventana de ${formatNumber(window.height)} cm`;
+  if (hasGlass && glassPieces > 1) warnings.push(`${glassText}: necesita ${glassPieces} piezas de cristal de 140 cm con empate horizontal. Confirma el empate con taller antes de confeccionar.`);
   if (glassCurtain && newZip && !chosenZipColor) errors.push('Falta el color de la cremallera (blanca o gris).');
 
   const valid = errors.length === 0;
@@ -118,6 +125,7 @@ export function calculateCambioIris({ order, awning }) {
     irisGlassCurtain: glassCurtain,
     irisWindowToTop: window.toTop,
     irisWindowHeight: hasGlass ? window.height : 0,
+    irisGlassHeight: glassHeight,
     irisWindowFloorHeight: hasGlass ? window.floor : 0,
     cambioIrisNewZip: newZip,
     zipCode: zipMeters > 0 ? zipCode : '',

@@ -468,6 +468,7 @@ Cambio de tela de un Iris con ventana de cristal estabilizado o todo cristal. Di
 | --- | --- | --- |
 | Q-CI01 (contestada el 17/12) | Con el telón todo de cristal no hay lona de la que sacar el color: ¿la cremallera XL va blanca o gris? | Iván, 17/12/2026: se pregunta en la tarjeta. Con todo cristal y cremallera nueva sale «Color cremallera» (Blanca · Gris); sin elegirlo falta un dato y no se reserva |
 | Q-CI02 (contestada el 17/12) | Hay 10 cambios de tela que no son Iris y también gastaron cremallera o cristal (cortina con guías ZIP, Electra con ZIP, toldos con ventana de cristal). ¿Se tratan como el Cambio Iris? | Iván, 17/12/2026: de principio solo el Iris. Siguen como Cambio de tela o Cambio de cortina; la cremallera y el cristal se añaden a mano |
+| Q-CI03 (pendiente de confirmar) | Con «Ventana hasta arriba» (Iván, 17/12/2026: solo lona abajo y cristal arriba), ¿lo que se suma para enrolle y tubo es cristal, o es mejor que lo que se enrolla sea PVC y el cristal sea solo lo que se ve? | Iván, 17/12/2026, de principio: se enrolla cristal. El cristal mide caída − tubo-ventana + lo sumado para enrolle y tubo, y la lona es solo la franja de abajo. Falta confirmar con taller si es mejor enrollar PVC |
 
 ## Clásicos
 
