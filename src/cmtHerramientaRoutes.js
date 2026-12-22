@@ -137,7 +137,7 @@ export function registrarRutasCmtHerramienta(app, { convertir = dxfACmt, prepara
     app.get('/api/cmt/planos/archivo', async (req, res) => {
       res.setHeader('Cache-Control', 'no-store');
       try {
-        const { nombre, contenido } = await planos.leer(req.query.ruta);
+        const { nombre, contenido } = await planos.leer(req.query.ruta, req.query.anio === undefined ? undefined : Number(req.query.anio));
         res.setHeader('Content-Type', 'application/octet-stream');
         res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(nombre)}`);
         res.send(contenido);

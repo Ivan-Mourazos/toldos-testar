@@ -16,14 +16,14 @@ export function motivoMaquina(settings: WorkflowSettings | null, usuario: string
 }
 
 /** `principal`: el botón amarillo, para cuando mandar a la máquina es el paso que toca (Planos a corte, Iván 24/11/2026). */
-export function BotonMandarMaquina({ ruta, cuerpo, onEnviado, principal = false }: { ruta: string; cuerpo?: () => Promise<Record<string, unknown>>; onEnviado?: (envio: EnvioMaquina) => void; principal?: boolean }) {
+export function BotonMandarMaquina({ ruta, cuerpo, onEnviado, carpeta, principal = false }: { ruta: string; carpeta?: string; cuerpo?: () => Promise<Record<string, unknown>>; onEnviado?: (envio: EnvioMaquina) => void; principal?: boolean }) {
   const { settings, usuario, preguntar, notify } = useContext(CorteMaquinaContexto);
   const [ocupado, setOcupado] = useState(false);
   const motivo = motivoMaquina(settings, usuario);
   async function mandar() {
     setOcupado(true);
     try {
-      await ejecutarSalidaPedido({ ruta, usuario, preguntar, notify, maquina: true, bot: true,
+      await ejecutarSalidaPedido({ ruta, usuario, preguntar, notify, maquina: true, bot: true, carpeta,
         cuerpo: { ...await cuerpo?.(), destino: 'maquina' }, terminado: () => {}, recibido: datos => {
           if (datos.envio) onEnviado?.(datos.envio as EnvioMaquina);
         } });

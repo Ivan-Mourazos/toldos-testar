@@ -17,6 +17,8 @@ export interface PropuestaStockLona {
 
 export interface SalidaPedido {
   ruta: string; usuario: string; preguntar: AskForConfirmation; notify: Notify;
+  /** Carpeta de la máquina, para decirla en la pregunta. */
+  carpeta?: string;
   maquina?: boolean; recibido?: (datos: Record<string, unknown>) => void;
   cuerpo?: Record<string, unknown>; destinoEntrega?: DestinoEntrega; bot?: boolean;
   lonasAprobadas?: LonaAprobada[];
@@ -26,11 +28,11 @@ export interface SalidaPedido {
 }
 
 /** Las preguntas siempre se resuelven en el servidor antes de publicar las salidas. */
-export async function ejecutarSalidaPedido({ ruta, usuario, preguntar, notify, cuerpo, destinoEntrega, lonasAprobadas, bot, maquina, guardado, actualizado, terminado, recibido }: SalidaPedido) {
+export async function ejecutarSalidaPedido({ ruta, usuario, preguntar, notify, cuerpo, destinoEntrega, lonasAprobadas, bot, maquina, carpeta, guardado, actualizado, terminado, recibido }: SalidaPedido) {
   const entrada: Record<string, unknown> = { ...cuerpo, savedBy: usuario, usuario, destinoEntrega, confirmarEntrega: Boolean(destinoEntrega), lonasAprobadas };
   try {
     if (bot) {
-      if (await preguntar({ title: maquina ? 'Mandar corte a la máquina' : 'Pasar el corte al bot', message: maquina ? 'Se mandarán el DXF y el CMT a la máquina de corte. Si ya se mandaron, volverán a salir. Comprueba el pedido antes de confirmar.' : 'El corte irá al bot y se cortará. Si ya se mandó, volverá a salir: la web no puede saber si ya se cortó.',
+      if (await preguntar({ title: maquina ? 'Mandar corte a la máquina' : 'Pasar el corte al bot', message: maquina ? `Se mandarán el DXF y el CMT a la máquina de corte${carpeta ? `, en ${carpeta}` : ''}. Si ya se mandaron, volverán a salir. Comprueba el pedido antes de confirmar.` : 'El corte irá al bot y se cortará. Si ya se mandó, volverá a salir: la web no puede saber si ya se cortó.',
         confirmLabel: maquina ? 'Sí, mandar a la máquina' : 'Sí, mandar al bot', cancelLabel: 'Cancelar', tone: 'danger' }) !== 'confirm') return;
       entrada.confirmBot = true;
     }

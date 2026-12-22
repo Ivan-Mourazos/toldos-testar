@@ -35,6 +35,27 @@ describe('carpeta de planos del año', () => {
     expect(r.planos.map(p => p.ruta)).toEqual(['AR2605626.dwg', 'AR2605554.dwg', 'AR2600050/AR2600050 TOLDO.dwg', 'AR2600050/viejo/AR2600050.dxf']);
     expect(r.planos[2]).toMatchObject({ nombre: 'AR2600050 TOLDO.dwg', subcarpeta: 'AR2600050' });
   });
+  it('añade los planos del año siguiente cuando su carpeta ya existe, y los lee de allí', async () => {
+    expect((await carpeta().listar()).anios).toEqual([2026]);
+    await fichero('../2027/COMBURSA/LOTE 09-01.dwg', 0, 'DE 2027');
+    await fichero('COMBURSA/LOTE 09-01.dwg', 30, 'DE 2026');
+    const c = carpeta(), r = await c.listar({ texto: 'lote 09-01' });
+    expect(r).toMatchObject({ anio: 2026, anios: [2026, 2027], total: 2 });
+    expect(r.planos.map(p => [p.anio, p.subcarpeta])).toEqual([[2027, 'COMBURSA'], [2026, 'COMBURSA']]);
+    expect((await c.leer('COMBURSA/LOTE 09-01.dwg', 2027)).contenido.toString()).toBe('DE 2027');
+    expect((await c.leer('COMBURSA/LOTE 09-01.dwg')).contenido.toString()).toBe('DE 2026');
+    await expect(c.leer('COMBURSA/LOTE 09-01.dwg', 2025)).rejects.toMatchObject({ status: 400 });
+  });
+  it('al volver a mirar no pierde los planos del año siguiente', async () => {
+    let hora = ahora().getTime();
+    const c = carpeta({ ahora: () => new Date(hora) });
+    await c.listar();
+    await fichero('../2027/COMBURSA/LOTE 16-01.dwg');
+    expect((await c.listar({ texto: '16-01' })).total).toBe(1);
+    await fichero('../2027/COMBURSA/LOTE 24-01.dwg');
+    hora += 6_000;
+    expect((await c.listar({ texto: '24-01' })).planos.map(p => p.anio)).toEqual([2027]);
+  });
   it('marca como abierto el plano con .dwl de ZWCAD al lado', async () => {
     const { planos } = await carpeta().listar();
     expect(planos.find(p => p.nombre === 'AR2605626.dwg').abierto).toBe(true);

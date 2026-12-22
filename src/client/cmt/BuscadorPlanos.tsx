@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 // sin arrastrarlo. El plano elegido entra en la misma lista que los arrastrados.
 
 export interface PlanoCarpeta {
+  anio: number;
   ruta: string;
   nombre: string;
   subcarpeta: string;
@@ -14,6 +15,8 @@ export interface PlanoCarpeta {
 
 export interface PaginaPlanos {
   anio: number;
+  /** Este año y, cuando ya existe su carpeta, el siguiente. */
+  anios: number[];
   total: number;
   pagina: number;
   paginas: number;
@@ -40,6 +43,8 @@ export function fechaPlano(iso: string, ahora = new Date()): string {
   return `${dos(fecha.getDate())}/${dos(fecha.getMonth() + 1)} ${hora}`;
 }
 
+const clavePlano = (plano: PlanoCarpeta) => `${plano.anio}/${plano.ruta}`;
+
 async function leerError(respuesta: Response, porDefecto: string) {
   try {
     return (await respuesta.json()).error || porDefecto;
@@ -54,18 +59,18 @@ export function ListaPlanos({ datos, cargandoRuta, onElegir, onPagina }: {
   onElegir: (plano: PlanoCarpeta) => void;
   onPagina: (pagina: number) => void;
 }) {
-  if (!datos.planos.length) return <p className="cmt-buscador-vacio">No hay ningún plano con ese texto en la carpeta de {datos.anio}.</p>;
+  if (!datos.planos.length) return <p className="cmt-buscador-vacio">No hay ningún plano con ese texto en la carpeta de {datos.anios.join(' ni en la de ')}.</p>;
   return <>
     <ul className="cmt-buscador-lista">
-      {datos.planos.map(plano => <li key={plano.ruta}>
+      {datos.planos.map(plano => <li key={clavePlano(plano)}>
         <button type="button" className="cmt-buscador-plano" disabled={Boolean(cargandoRuta)} onClick={() => onElegir(plano)}
           title={plano.abierto ? 'Está abierto en ZWCAD: guarda el plano antes de mandarlo al corte.' : `Preparar ${plano.nombre} para el corte`}>
           <span className="cmt-buscador-nombre">
             <strong>{plano.nombre}</strong>
-            {plano.subcarpeta && <small>{plano.subcarpeta}</small>}
+            {(plano.subcarpeta || plano.anio !== datos.anio) && <small>{[plano.anio !== datos.anio && plano.anio, plano.subcarpeta].filter(Boolean).join('/')}</small>}
           </span>
           {plano.abierto && <span className="cmt-estado pildora-aviso">Abierto en ZWCAD</span>}
-          <span className="cmt-buscador-fecha">{cargandoRuta === plano.ruta ? 'Cargando…' : fechaPlano(plano.modificado)}</span>
+          <span className="cmt-buscador-fecha">{cargandoRuta === clavePlano(plano) ? 'Cargando…' : fechaPlano(plano.modificado)}</span>
         </button>
       </li>)}
     </ul>
@@ -82,7 +87,7 @@ export function ListaPlanos({ datos, cargandoRuta, onElegir, onPagina }: {
   </>;
 }
 
-export function BuscadorPlanos({ onElegir, buscar = fetch }: { onElegir: (archivo: File, carpeta: string) => void; buscar?: Buscar }) {
+export function BuscadorPlanos({ onElegir, buscar = fetch }: { onElegir: (archivo: File, carpeta: string, anio: number) => void; buscar?: Buscar }) {
   const [texto, setTexto] = useState('');
   const [consulta, setConsulta] = useState({ texto: '', pagina: 1, actualizar: false });
   const [datos, setDatos] = useState<PaginaPlanos | null>(null);
@@ -114,12 +119,12 @@ export function BuscadorPlanos({ onElegir, buscar = fetch }: { onElegir: (archiv
   }, [consulta, buscar]);
 
   async function elegir(plano: PlanoCarpeta) {
-    setCargandoRuta(plano.ruta);
+    setCargandoRuta(clavePlano(plano));
     setError('');
     try {
-      const respuesta = await buscar(`/api/cmt/planos/archivo?${new URLSearchParams({ ruta: plano.ruta })}`);
+      const respuesta = await buscar(`/api/cmt/planos/archivo?${new URLSearchParams({ ruta: plano.ruta, anio: String(plano.anio) })}`);
       if (!respuesta.ok) throw new Error(await leerError(respuesta, 'No se pudo leer el plano.'));
-      onElegir(new File([await respuesta.blob()], plano.nombre, { lastModified: Date.parse(plano.modificado) }), plano.subcarpeta);
+      onElegir(new File([await respuesta.blob()], plano.nombre, { lastModified: Date.parse(plano.modificado) }), plano.subcarpeta, plano.anio);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo leer el plano.');
     } finally {
@@ -130,7 +135,7 @@ export function BuscadorPlanos({ onElegir, buscar = fetch }: { onElegir: (archiv
   return <section className="cmt-buscador panel-vidrio" aria-label="Planos de la carpeta del año" aria-busy={cargando}>
     <div className="cmt-buscador-cabecera">
       <div>
-        <strong>Planos de la oficina{datos ? ` de ${datos.anio}` : ''}</strong>
+        <strong>Planos de la oficina{datos ? ` de ${datos.anios.join(' y ')}` : ''}</strong>
         <p>{datos ? `${datos.total.toLocaleString('es-ES')} ${datos.total === 1 ? 'plano' : 'planos'}${consulta.texto ? ' con ese texto' : ''}, del más reciente al más antiguo.` : 'Leyendo la carpeta…'}</p>
       </div>
       <label className="cmt-buscador-campo">

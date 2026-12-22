@@ -54,6 +54,12 @@
 .cmt-resumen strong { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .cmt-fichero-acciones { display: flex; align-items: flex-start; gap: 10px; flex: none; }
 .cmt-fichero-acciones .cmt-mandar { justify-items: end; max-width: 300px; text-align: right; }
+/* A qué carpeta de la máquina va: el selector y, a su lado, la ruta tal como se ve en el explorador. */
+.cmt-destino { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 14px; }
+.cmt-destino .segmented-field { display: flex; flex-direction: row; align-items: center; gap: 10px; width: auto; }
+.cmt-destino .segmented-field > span { white-space: nowrap; }
+.cmt-destino .segmented-control { width: auto; }
+.cmt-destino p { margin: 0; color: var(--text-muted); font-size: 13px; overflow-wrap: anywhere; }
 .cmt-estado { padding: 3px 9px; border: 1px solid; border-radius: 6px; font-size: 12px; white-space: nowrap; }
 .cmt-enviado, .cmt-cargando, .cmt-progreso { margin: 0; color: var(--text-muted); font-size: 13px; }
 .cmt-cargando { display: grid; place-items: center; flex: 1; }
