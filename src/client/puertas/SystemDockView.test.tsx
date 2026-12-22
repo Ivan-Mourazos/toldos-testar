@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { PuertasView } from './PuertasView';
 import { REGLAS_SYSTEM_DOCK } from '../../puertas/systemDock.ts';
 
-const pintar = (producto: 'puertas' | 'systemdock') => renderToStaticMarkup(<PuertasView producto={producto} activo={false} usuario="IVÁN" onResumenChange={() => undefined} notify={() => undefined} askForConfirmation={async () => 'cancel'} />);
+const pintar = (producto: 'puertas' | 'systemdock' | 'cortinas') => renderToStaticMarkup(<PuertasView producto={producto} activo={false} usuario="IVÁN" onResumenChange={() => undefined} notify={() => undefined} askForConfirmation={async () => 'cancel'} />);
 
 describe('formulario propio de System Dock', () => {
   it('fija la lona con sus materiales y muestra solo sus campos', () => {
@@ -19,4 +19,11 @@ describe('formulario propio de System Dock', () => {
   it('Puertas sigue ofreciendo su selector de modelo', () => {
     expect(pintar('puertas')).toContain('Modelo de puerta');
   });
+});
+
+it('abre Cortinas y permite añadir lonas', () => {
+  const html = pintar('cortinas');
+  expect(html).toContain('Cliente de Cortinas');
+  expect(html).toContain('Añadir lona en espejo');
+  expect(html).not.toContain('Modelo de puerta');
 });

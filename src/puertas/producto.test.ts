@@ -17,3 +17,14 @@ describe('producto de los pedidos de puertas existentes', () => {
     expect(esPedidoMixto([])).toBe(false);
   });
 });
+
+it('separa las cortinas sin confundirlas con toldos ni pedidos mixtos', () => {
+  const cortinas = [{ input: { modelo: 'CORTINARIEL' } }, { input: { modelo: 'CORTINASINRIEL' } }] as const;
+  expect(productoDeElementos(cortinas)).toBe('cortinas');
+  expect(productoDeElementos([...cortinas, { input: { modelo: 'PUERTAENR' } }])).toBe('puertas');
+  expect(productoDeModelos(['CORTINARIEL', 'CORTINASINRIEL'])).toBe('cortinas');
+  expect(productoDeModelos(['Cortina con riel', 'Cortina sin riel'])).toBe('cortinas');
+  for (const modelos of [[], ['Cortina'], ['CORTINA'], ['Enrollable', 'Cortina con riel']]) {
+    expect(productoDeModelos(modelos)).toBe('puertas');
+  }
+});

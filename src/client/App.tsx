@@ -91,6 +91,7 @@ export default function App() {
   // Las fichas de cliente se guardan cada una con su botón: la barra común es solo de los parámetros.
   const enFichasClientes = remolquesVista === 'clientes';
   const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [catalogoFallido, setCatalogoFallido] = useState(false);
   // Puertas en pausa en el servidor (ENABLE_PUERTAS, 22/10/2026): sin pestaña, sin buscarlas en RPS ni en Pedidos.
   const puertasActivas = catalog?.features.puertasEnabled === true;
   // Piscinas en pausa en el servidor (ENABLE_PISCINAS): sin tarjeta, sin filtro ni peticiones a /api/piscinas.
@@ -108,8 +109,10 @@ export default function App() {
   const [remolquesMontado, setRemolquesMontado] = useState(producto === 'remolques');
   const [puertasMontado, setPuertasMontado] = useState(producto === 'puertas');
   const [systemDockMontado, setSystemDockMontado] = useState(producto === 'systemdock');
+  const [cortinasMontado, setCortinasMontado] = useState(producto === 'cortinas');
   const [piscinasMontado, setPiscinasMontado] = useState(producto === 'piscinas');
   const [resumenSystemDock, setResumenSystemDock] = useState<ResumenPedido>({ numero: '', elementos: 0 });
+  const [resumenCortinas, setResumenCortinas] = useState<ResumenPedido>({ numero: '', elementos: 0 });
   const [resumenPiscinas, setResumenPiscinas] = useState<ResumenPedido>({ numero: '', elementos: 0 });
   const [modeloInicio, setModeloInicio] = useState<{ id:number; valor:ModeloInicio }|null>(null);
   const [resumenPuertas, setResumenPuertas] = useState<ResumenPedido>({ numero: '', elementos: 0 });
@@ -130,6 +133,7 @@ export default function App() {
     guardarProducto(next);
     if (next === 'remolques') setRemolquesMontado(true);
     if (next === 'puertas') setPuertasMontado(true);
+    if (next === 'cortinas') setCortinasMontado(true);
     if (next === 'systemdock') setSystemDockMontado(true);
     if (next === 'piscinas') setPiscinasMontado(true);
   }
@@ -205,7 +209,7 @@ export default function App() {
   const { toasts, dialog, notify, askForConfirmation, dismissToast, resolveDialog } = useNotifications();
   // Pendientes de generar (año actual y anterior): alimentan la bandeja y el contador
   // «Pedidos · N» desde que carga la página, y se releen al guardar o generar.
-  const pendingReviews = usePendingReviews(reviewRefresh, notify, piscinasActivas);
+  const pendingReviews = usePendingReviews(reviewRefresh, notify, catalog || catalogoFallido ? piscinasActivas : null);
   const estadoDelBot = useEstadoBot();
   const pendingCount = pendingReviews.reviews.length;
 
@@ -233,12 +237,15 @@ export default function App() {
   const catalogoCargado = useRef<Promise<Catalog | null> | null>(null);
   useEffect(() => {
     catalogoCargado.current = fetch('/api/catalog')
-      .then((response) => response.json())
+      .then((response) => {
+        if (!response.ok) throw new Error('Catálogo no disponible');
+        return response.json();
+      })
       .then((datos: Catalog) => {
         setCatalog(datos);
         // Si este navegador se quedó en Puertas o Piscinas y están en pausa, vuelve a Toldos.
         const guardado = leerProducto();
-        if ((!datos.features?.puertasEnabled && ['puertas', 'systemdock'].includes(guardado))
+        if ((!datos.features?.puertasEnabled && ['puertas', 'systemdock', 'cortinas'].includes(guardado))
           || (!datos.features?.piscinasEnabled && guardado === 'piscinas')) {
           setProducto('toldos');
           guardarProducto('toldos');
@@ -247,6 +254,7 @@ export default function App() {
       })
       .catch(() => {
         notify('No se pudo cargar el catálogo.', { tone: 'error' });
+        setCatalogoFallido(true);
         return null;
       });
   }, [notify]);
@@ -1039,7 +1047,7 @@ export default function App() {
           <div className="workspace-heading">
             {activeTab !== 'order' && <h2>{viewTitle}</h2>}
             {activeTab === 'order' && <button type="button" className="ghost-button order-entry-back" data-cambio-fluido disabled={Boolean(working) || autofillLoading} onClick={() => { setNumeroBusqueda(''); setEditorPedidoAbierto(false); }}><ArrowLeft aria-hidden="true" />Buscar otro pedido</button>}
-            {activeTab === 'order' && <SelectorProducto embudos={producto === 'toldos' && (entradaEmbudos || soloEmbudos)} puertas={puertasActivas} piscinas={piscinasActivas} producto={producto} onChange={chooseProducto} pedidos={{ toldos: { numero: draft.orderCode, elementos: draft.awnings.length }, remolques: resumenRemolques, puertas: resumenPuertas, systemdock: resumenSystemDock, piscinas: resumenPiscinas }} />}
+            {activeTab === 'order' && <SelectorProducto embudos={producto === 'toldos' && (entradaEmbudos || soloEmbudos)} puertas={puertasActivas} piscinas={piscinasActivas} producto={producto} onChange={chooseProducto} pedidos={{ toldos: { numero: draft.orderCode, elementos: draft.awnings.length }, remolques: resumenRemolques, puertas: resumenPuertas, cortinas: resumenCortinas, systemdock: resumenSystemDock, piscinas: resumenPiscinas }} />}
             {/* La versión de los parámetros, en una línea junto al título (Iván, 25/09/2026). */}
             {activeTab === 'parameters' && (enFichasClientes
               ? null
@@ -1077,7 +1085,8 @@ export default function App() {
         <div className="workspace-content" ref={contenidoFluido}>
           {activeTab === 'order' && !editorPedidoAbierto && <section className="order-entry" aria-label="Inicio del pedido">
             <OrderSearch number={numeroBusqueda ?? ''} onChange={setNumeroBusqueda} loading={autofillLoading} onSearch={() => void autofillOrder(numeroBusqueda ?? '')} />
-            <InicioProductos embudos={entradaEmbudos || soloEmbudos} disponibles={catalog?.models.map(m=>m.code)??[]} puertas={puertasActivas} piscinas={piscinasActivas} disabled={autofillLoading} producto={producto} onChange={chooseProducto} onModelo={m=>void empezarModelo(m)} pedidos={{ toldos: { numero: draft.orderCode, elementos: draft.awnings.length }, remolques: resumenRemolques, puertas: resumenPuertas, systemdock: resumenSystemDock, piscinas: resumenPiscinas }} />
+            {/* Todas las tarjetas a la vez: sin el catálogo no se sabe cuáles hay. */}
+            {(catalog || catalogoFallido) && <InicioProductos embudos={entradaEmbudos || soloEmbudos} disponibles={catalog?.models.map(m=>m.code)??[]} puertas={puertasActivas} piscinas={piscinasActivas} disabled={autofillLoading} producto={producto} onChange={chooseProducto} onModelo={m=>void empezarModelo(m)} pedidos={{ toldos: { numero: draft.orderCode, elementos: draft.awnings.length }, remolques: resumenRemolques, puertas: resumenPuertas, cortinas: resumenCortinas, systemdock: resumenSystemDock, piscinas: resumenPiscinas }} />}
             {pendingCount > 0 && <button type="button" className="ghost-button inicio-pendientes" onClick={() => irAPestana('reviews')}>
               <span className="inicio-pendientes-numero">{pendingCount}</span>{pendingCount === 1 ? 'pedido espera revisión' : 'pedidos esperan revisión'}
             </button>}
@@ -1168,6 +1177,14 @@ export default function App() {
             <PuertasView producto="systemdock" activo={activeTab === 'order' && editorPedidoAbierto && producto === 'systemdock'} onResumenChange={setResumenSystemDock}
               usuario={currentUser} notify={notify} askForConfirmation={askForConfirmation}
               accionesDestino={accionesPedido} accionesVisibles={activeTab === 'order' && editorPedidoAbierto && producto === 'systemdock'}
+              pedidoGuardadoSolicitado={pedidoPuertasSolicitado} pedidoRpsSolicitado={pedidoPuertasRps} onGuardado={() => setReviewRefresh((value) => value + 1)}
+              onVerGuardado={(codigo, limpiar) => void verPedidoGuardado(codigo, 'puertas', limpiar)} />
+          </div>}
+          {puertasActivas && cortinasMontado && <div hidden={activeTab !== 'order' || !editorPedidoAbierto || producto !== 'cortinas'}>
+            <PuertasView producto="cortinas" activo={activeTab === 'order' && editorPedidoAbierto && producto === 'cortinas'} onResumenChange={setResumenCortinas}
+              modeloInicialSolicitado={modeloInicio?.valor.producto==='cortinas'?{id:modeloInicio.id,modelo:modeloInicio.valor.modelo}:null}
+              usuario={currentUser} notify={notify} askForConfirmation={askForConfirmation}
+              accionesDestino={accionesPedido} accionesVisibles={activeTab === 'order' && editorPedidoAbierto && producto === 'cortinas'}
               pedidoGuardadoSolicitado={pedidoPuertasSolicitado} pedidoRpsSolicitado={pedidoPuertasRps} onGuardado={() => setReviewRefresh((value) => value + 1)}
               onVerGuardado={(codigo, limpiar) => void verPedidoGuardado(codigo, 'puertas', limpiar)} />
           </div>}

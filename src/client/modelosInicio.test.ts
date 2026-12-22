@@ -30,12 +30,14 @@ describe('modelos al empezar un pedido', () => {
       expect(primeraLineaInicio(tipo,'2026-10-26','IVÁN')).toMatchObject({tipo,version:'1',input:{cabecera:{numeroPedido:'',fecha:'2026-10-26',realizadoPor:'IVÁN'}}});
     }
   });
-  it('ofrece ambas cortinas al empezar un pedido de cualquier cliente de Puertas', () => {
+  it('ofrece las cortinas sin elegir cliente', () => {
+    expect(modelosInicio('cortinas', [])).toEqual([{ nombre: 'Cortinas', modelos: [
+      { nombre: 'Cortina con riel', valor: { producto: 'cortinas', modelo: 'CORTINARIEL' } },
+      { nombre: 'Cortina sin riel', valor: { producto: 'cortinas', modelo: 'CORTINASINRIEL' } },
+    ] }]);
+    expect(modelosInicio('cortinas', [], 'SIN')[0].modelos.map(m => m.nombre)).toEqual(['Cortina sin riel']);
     for (const cliente of ['general', 'portanova', 'araujo']) {
-      expect(modelosInicio('puertas', [], 'cortina', cliente).flatMap(g => g.modelos.map(m => m.valor))).toEqual([
-        { producto: 'puertas', modelo: 'CORTINARIEL', cliente },
-        { producto: 'puertas', modelo: 'CORTINASINRIEL', cliente },
-      ]);
+      expect(modelosInicio('puertas', [], 'cortina', cliente)).toEqual([]);
     }
   });
 });

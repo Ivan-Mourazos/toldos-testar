@@ -126,10 +126,9 @@ function Configurar({p,cambiar,corte,derecha='alzado',letra='A',vistas}:{p:Puert
               después el modelo, las medidas y el color. Material y rollos, que casi no cambian, en «Otros ajustes». */}
           <label className="puerta-campo"><span>OF</span><input aria-label={sd?'OF de lona':'OF de puerta'} value={p.of} placeholder="SIN OF" onChange={e=>set('of',e.target.value)}/></label>
           <Numero titulo={sd?'Cantidad de lonas iguales':solo?'Cantidad de sacos iguales':'Cantidad de puertas iguales'} unidad="cantidad" valor={p.cantidad} cambiar={v=>set('cantidad',v??0)}/>
-          {!sd&&(p.clientePuertas?<SelectField label="Tipo de puerta" value={tipoDePuerta(p).id} options={ficha.tipos.map(t=>t.id)} optionLabel={v=>ficha.tipos.find(t=>t.id===v)?.nombre??''} onChange={v=>cambiar(cambiarTipoDelCliente(p,v))}/>:<SelectField label="Modelo de puerta" value={p.modelo} options={Object.keys(MODELOS_PUERTAS).filter(v=>v!=='SYSTEMDOCK')} optionLabel={v=>MODELOS_PUERTAS[v as ModeloPuerta]} onChange={v=>{
+          {!sd&&(p.clientePuertas?<SelectField label="Tipo de puerta" value={tipoDePuerta(p).id} options={ficha.tipos.map(t=>t.id)} optionLabel={v=>ficha.tipos.find(t=>t.id===v)?.nombre??''} onChange={v=>cambiar(cambiarTipoDelCliente(p,v))}/>:<SelectField label="Modelo de puerta" value={p.modelo} options={Object.keys(MODELOS_PUERTAS).filter(v=>v!=='SYSTEMDOCK'&&!esCortina({modelo:v as ModeloPuerta}))} optionLabel={v=>MODELOS_PUERTAS[v as ModeloPuerta]} onChange={v=>{
             const modelo = v as ModeloPuerta;
-            cambiar(esCortina({ modelo }) ? { ...nuevaCortina(modelo === 'CORTINARIEL'), of: p.of, cantidad: p.cantidad }
-              : { ...p, modelo, entradas: [], ventanas: [], confirmada: false, ventanasConfirmadas: false });
+            cambiar({ ...p, modelo, entradas: [], ventanas: [], confirmada: false, ventanasConfirmadas: false });
           }}/>)}
           <Numero titulo={sd?'Largo de la lona (mm)':'Frente (mm)'} valor={p.frente||null} cambiar={v=>set('frente',v??0)}/>
           {!solo&&!(ple&&p.apilable.sueloInclinado)&&<Numero titulo={sd?'Ancho de la lona (mm)':'Alto (mm)'} valor={p.alto||null} cambiar={v=>set('alto',v??0)}/>}
@@ -487,14 +486,15 @@ function FilasVentanas({cambiar}:{cambiar:(v:Ventana[])=>void}) {
   const campos=[['x','Desde la izquierda, la primera'],['y','Desde abajo'],['ancho','Ancho de la ventana'],['alto','Alto de la ventana'],['columnas','Cuántas iguales seguidas'],['pilar','Separación entre ellas']] as const;
   return <fieldset><legend>Añadir ventanas</legend><div className="puerta-campos form-rejilla">{campos.map(([k,titulo])=><Numero key={k} titulo={titulo} unidad={k==='columnas'?'cantidad':'cm'} valor={fila[k]} cambiar={v=>setFila({...fila,[k]:v??0})}/>)}<button type="button" className="ghost-button" disabled={!Number.isInteger(fila.columnas)||fila.columnas<1||fila.columnas>20} onClick={()=>cambiar(Array.from({length:fila.columnas},(_,i)=>({x:fila.x+i*(fila.ancho+fila.pilar),y:fila.y,ancho:fila.ancho,alto:fila.alto,radio:2,radioCristal:4})))}>Añadir</button></div></fieldset>;
 }
+const NOMBRES = { puertas: 'Puertas', cortinas: 'Cortinas', systemdock: 'System Dock' } as const;
 const hoy = () => new Date().toISOString().slice(0, 10);
 const nuevaLona = (): Puerta => ({ ...nuevaPuerta('SYSTEMDOCK'), material: REGLAS_SYSTEM_DOCK.material, color: REGLAS_SYSTEM_DOCK.color, rollo: REGLAS_SYSTEM_DOCK.rollo, ventanasConfirmadas: true });
-const pedidoVacio = (producto: 'puertas' | 'systemdock', origen?:Puerta): PedidoPantallaPuertas => ({ schemaVersion: 1, kind: 'puertas', orderCode: '', cabecera: { cliente: '', fecha: hoy() }, elementos: [{ id: 'puerta-1', input: producto === 'systemdock' ? nuevaLona() : origen?otraPuertaDelCliente(origen):nuevaPuerta() }] });
+const pedidoVacio = (producto: 'puertas' | 'systemdock' | 'cortinas', origen?:Puerta): PedidoPantallaPuertas => ({ schemaVersion: 1, kind: 'puertas', orderCode: '', cabecera: { cliente: '', fecha: hoy() }, elementos: [{ id: 'puerta-1', input: producto === 'systemdock' ? nuevaLona() : producto === 'cortinas' ? nuevaCortina(origen?.modelo !== 'CORTINASINRIEL') : origen?otraPuertaDelCliente(origen):nuevaPuerta() }] });
 const tieneDatos = (p: PedidoPantallaPuertas) => Boolean(p.orderCode.trim() || p.cabecera.cliente.trim() || p.elementos.some(e => e.input.frente || e.input.alto || e.input.of));
 
 export function PuertasView({ producto = 'puertas', activo, onResumenChange, usuario, notify, askForConfirmation, accionesDestino, accionesVisibles = true, pedidoGuardadoSolicitado, pedidoRpsSolicitado, onGuardado, onVerGuardado, modeloInicialSolicitado }: {
   modeloInicialSolicitado?: {id:number;modelo:Exclude<ModeloPuerta,'SYSTEMDOCK'>;cliente?:string;tipo?:string}|null;
-  producto?: 'puertas' | 'systemdock';
+  producto?: 'puertas' | 'systemdock' | 'cortinas';
   activo: boolean;
   onResumenChange: (r: ResumenPedido) => void;
   usuario: string;
@@ -513,7 +513,7 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
   onVerGuardado?: (orderCode: string, limpiar: () => void) => void;
 }) {
   const sd = producto === 'systemdock';
-  const nombre = sd ? 'System Dock' : 'Puertas';
+  const nombre = NOMBRES[producto];
   const [pedido, setPedido] = useState<PedidoPantallaPuertas>(() => pedidoVacio(producto));
   const abrigo=pedido.elementos.every(e=>e.input.modelo==='ABRIGO');
   const sacos=pedido.elementos.length>0&&pedido.elementos.every(e=>e.input.modelo==='SACOARENA');
@@ -594,16 +594,16 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
     if(!modeloInicialSolicitado||ultimoModelo.current===modeloInicialSolicitado.id)return;
     ultimoModelo.current=modeloInicialSolicitado.id;
     void (async()=>{
-      if(tieneDatos(pedido)&&await askForConfirmation({title:'Empezar otro pedido de Puertas',message:'Se sustituirá el pedido a medias de Puertas por uno nuevo con el modelo elegido.',confirmLabel:'Empezar pedido',cancelLabel:'Conservar formulario',tone:'warning'})!=='confirm')return;
+      if(tieneDatos(pedido)&&await askForConfirmation({title:`Empezar otro pedido de ${nombre}`,message:`Se sustituirá el pedido a medias de ${nombre} por uno nuevo con el modelo elegido.`,confirmLabel:'Empezar pedido',cancelLabel:'Conservar formulario',tone:'warning'})!=='confirm')return;
       const ficha=modeloInicialSolicitado.cliente?fichaPorId(modeloInicialSolicitado.cliente):undefined;
       setEditandoCodigo(null);
       const { modelo, tipo } = modeloInicialSolicitado;
       const input = esCortina({ modelo }) ? nuevaCortina(modelo === 'CORTINARIEL')
         : ficha && tipo ? nuevaPuertaDeCliente(ficha.id, tipo) : nuevaPuerta(modelo);
-      setPedido({...pedidoVacio('puertas'),...(ficha?{cabecera:cabeceraInicialPuertas(ficha,hoy())}:{}),elementos:[{id:uid(),input}]});
+      setPedido({...pedidoVacio(producto),...(ficha?{cabecera:cabeceraInicialPuertas(ficha,hoy())}:{}),elementos:[{id:uid(),input}]});
       setIndice(0);
     })();
-  },[modeloInicialSolicitado,pedido,askForConfirmation]);
+  },[modeloInicialSolicitado,pedido,askForConfirmation,producto,nombre]);
   useEffect(() => { onResumenChange({ numero: pedido.orderCode, elementos: tieneDatos(pedido) ? pedido.elementos.length : 0 }); }, [pedido, onResumenChange]);
 
   useEffect(() => {
@@ -631,7 +631,7 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
     setPedido(pedidoDesdeRps(rps, numero, hoy()));
     setIndice(0);
     const n = rps.puertas.length;
-    const lonas = n > 0 && rps.puertas.every(p => p.modelo === 'SYSTEMDOCK');
+    const lonas = n > 0 && rps.puertas.every(p => p.modelo === 'SYSTEMDOCK' || esCortina(p));
     if(n>0&&rps.puertas.every(p=>p.modelo==='ABRIGO')){
       notify(['Abrigo de Portanova cargado.',...rps.avisos].join(' '),{tone:'info',title:nombre});
       return;
@@ -675,6 +675,13 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
         });
         if (eleccion === 'cancel' || eleccion === 'dismiss') return;
         if (eleccion === 'confirm') {
+          // Puertas, Cortinas y System Dock comparten los borradores: cada uno se abre en su pantalla.
+          const suyo = productoDeElementos(borrador.contenido.pedido.elementos);
+          if (suyo !== producto) {
+            const donde = NOMBRES[suyo];
+            notify(`Ese borrador es de ${donde}. Entra en ${donde}, escribe el número y pulsa «Traer de RPS».`, { tone: 'warning' });
+            return;
+          }
           setEditandoCodigo(null);
           setPedido(borrador.contenido.pedido);
           setIndice(0);
@@ -697,8 +704,8 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
       }
       const sinPuertas = !pedido.elementos.some(e => e.input.frente || e.input.alto || e.input.of);
       if (puertas.length && sinPuertas) { cargarDeRps(datos.pedido, pedido.orderCode); return; }
-      if (puertas.length && pedido.elementos.some(e => fichaDePuerta(e.input).id !== fichaPorCodigo(cliente.codigo).id)) {
-        if (await askForConfirmation({title:'Traer el pedido de otro cliente',message:'El cliente de RPS tiene otra ficha de confección. Se sustituirá el formulario por las puertas de ese pedido para aplicar sus reglas.',confirmLabel:'Traer pedido',cancelLabel:'Conservar formulario',tone:'warning'}) === 'confirm') cargarDeRps(datos.pedido,pedido.orderCode);
+      if (puertas.length && pedido.elementos.some(e => !esCortina(e.input) && fichaDePuerta(e.input).id !== fichaPorCodigo(cliente.codigo).id)) {
+        if (await askForConfirmation({title:'Traer el pedido de otro cliente',message:'El cliente de RPS tiene otra ficha de confección. Se sustituirá el formulario por los elementos de ese pedido para aplicar sus reglas.',confirmLabel:'Traer pedido',cancelLabel:'Conservar formulario',tone:'warning'}) === 'confirm') cargarDeRps(datos.pedido,pedido.orderCode);
         return;
       }
       cabecera({ cliente: cliente.nombre, fecha: fecha || pedido.cabecera.fecha, clienteRps: { codigo: cliente.codigo, nombre: cliente.nombre } });

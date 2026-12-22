@@ -267,6 +267,8 @@ export function PedidoPuertasDetalle({ orderCode, refreshKey, currentUser, onBac
   const permisoCorte = estadoGenerarPuertas(Object.assign({}, pedidoEntrega(pedido), { status: 'PENDING_REVIEW' as const, entregas: [] }), currentUser, coordina);
   const letras = elementosAprobacion(pedido).map((item) => item.letter);
   const ocupadoAcciones = generando || corte.ocupado || gestionando;
+  const producto = productoDeElementos(pedido.elementos);
+  const etiqueta = producto === 'systemdock' ? 'Lona System Dock' : producto === 'cortinas' ? 'Cortina' : 'Puerta';
   const datos = [
     pedido.summary.customer || 'Sin cliente',
     pedido.summary.orderDate && `pedido del ${pedido.summary.orderDate.split('-').reverse().join('/')}`,
@@ -277,8 +279,8 @@ export function PedidoPuertasDetalle({ orderCode, refreshKey, currentUser, onBac
   ].filter(Boolean).join(' · ');
 
   return (
-    <section className="review-reader rem-pedido-guardado" aria-label={`Pedido de ${productoDeElementos(pedido.elementos)==='systemdock'?'System Dock':'puertas'} ${pedido.orderCode}`}>
-      <CabeceraPedidoGuardado pedido={pedido} volver={volver} titulo={<>{pedido.orderCode}<span className="orders-kind-tag familia-tag is-puertas">{productoDeElementos(pedido.elementos)==='systemdock'?'Lona System Dock':'Puerta'}</span></>}
+    <section className="review-reader rem-pedido-guardado" aria-label={`Pedido de ${producto === 'systemdock' ? 'System Dock' : producto} ${pedido.orderCode}`}>
+      <CabeceraPedidoGuardado pedido={pedido} volver={volver} titulo={<>{pedido.orderCode}<span className={`orders-kind-tag familia-tag is-${producto === 'cortinas' ? 'cortinas' : 'puertas'}`}>{etiqueta}</span></>}
         datos={datos} corteNoRegenerado={pedido.corteNoRegenerado} corteSimulado={pedido.corteSimulado}
         acciones={<AccionesPedido generado={generado || terminado} ocupado={ocupadoAcciones} enviando={generando} editandoPermitido={editable} etiquetaEditar="Editar"
           onEditar={() => onCorregir(pedido)} elementos={elementosAprobacion(pedido)} coordina={coordina} preguntar={onConfirm}
@@ -332,7 +334,7 @@ export function PedidoPuertasDetalle({ orderCode, refreshKey, currentUser, onBac
         </div>
       )}
 
-      <ul className="rem-pedido-elementos" aria-label={productoDeElementos(pedido.elementos)==='systemdock'?'Lonas del pedido':'Puertas del pedido'}>
+      <ul className="rem-pedido-elementos" aria-label={producto!=='puertas'?'Lonas del pedido':'Puertas del pedido'}>
         {pedido.elementos.map((elemento, indice) => <FilaPuerta key={elemento.id} letra={letras[indice]} puerta={elemento.input} coordina={coordina} />)}
       </ul>
 
@@ -345,7 +347,7 @@ export function PedidoPuertasDetalle({ orderCode, refreshKey, currentUser, onBac
           noRegenerado={pedido.corteNoRegenerado}
           onActualizarCorte={!terminado && !generando && Boolean(currentUser) ? () => corte.regenerar() : undefined}
           actualizando={corte.ocupado}
-          fallback={<CortePuertasGuardado ruta={ruta} version={pedido.updatedAt} systemDock={productoDeElementos(pedido.elementos) === 'systemdock'}
+          fallback={<CortePuertasGuardado ruta={ruta} version={pedido.updatedAt} systemDock={producto === 'systemdock'}
             enCm={pedido.elementos.every(e => esCortina(e.input))} />}
         />} />
       {!terminado && <AccionesCorteMaquina ruta={ruta + '/corte'} codigo={pedido.orderCode} onEnviado={onChanged} />}

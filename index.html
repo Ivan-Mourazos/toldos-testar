@@ -6,6 +6,8 @@
     <meta name="theme-color" content="#d6dbe2" />
     <link rel="icon" href="/favicon.png?v=acopla" type="image/png" />
     <title>ACOPLA</title>
+    <!-- El catálogo dice qué productos salen en la portada: se pide a la vez que el programa, no después. -->
+    <link rel="preload" href="/api/catalog" as="fetch" crossorigin vite-ignore />
     <!-- El modo recordado en este navegador se pone antes de pintar, sin destello en claro. Con
          él, el color de la barra del navegador (el --bg de CoordinaOT de cada modo): si no, hasta
          que arranca React se ve la del claro aunque la página sea oscura. App.tsx lo mantiene al

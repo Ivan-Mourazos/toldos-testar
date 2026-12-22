@@ -15,7 +15,7 @@ const palabrasDe = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toU
 export const normaliza = (s: string) => palabrasDe(s).join('');
 const sinCeros = (s: string) => s.replace(/^0+/, '');
 
-const PRODUCTO = { toldos: 'Toldo', remolques: 'Remolque', puertas: 'Puerta', systemdock: 'System Dock', piscinas: 'Piscina' } as const;
+const PRODUCTO = { toldos: 'Toldo', remolques: 'Remolque', puertas: 'Puerta', cortinas: 'Cortina', systemdock: 'System Dock', piscinas: 'Piscina' } as const;
 
 type Indice = { codigo: string; numero: string; anioNumero: string; cliente: string; ofs: string[]; palabras: string[] };
 

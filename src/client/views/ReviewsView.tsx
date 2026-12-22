@@ -74,7 +74,7 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
   const [inicial] = useState(() => typeof abrirAlCargar === 'object' && abrirAlCargar?.datos
     ? { orderCode: abrirAlCargar.orderCode, producto: abrirAlCargar.producto ?? 'toldos', datos: abrirAlCargar.datos } : null);
   const de = (producto: 'toldos' | 'remolques' | 'puertas' | 'piscinas') => inicial && (inicial.producto === producto
-    || (producto === 'puertas' && inicial.producto === 'systemdock')) ? inicial : null;
+    || (producto === 'puertas' && (inicial.producto === 'systemdock' || inicial.producto === 'cortinas'))) ? inicial : null;
   const [selectedCode, setSelectedCode] = useState(() => de('toldos')?.orderCode ?? '');
   // El pedido de remolques abierto (fase 5); el de toldos sigue en selectedCode.
   const [selectedRemolques, setSelectedRemolques] = useState(() => de('remolques')?.orderCode ?? '');
@@ -140,14 +140,14 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
     const solicitud=++solicitudApertura.current;
     origenApertura.current={boton:document.activeElement instanceof HTMLElement?document.activeElement:null,scroll:window.scrollY};
     try {
-      const ruta=producto==='remolques'?'remolques/pedidos':producto==='puertas'||producto==='systemdock'?'puertas/pedidos':producto==='piscinas'?'piscinas/pedidos':'reviews';
+      const ruta=producto==='remolques'?'remolques/pedidos':producto==='puertas'||producto==='systemdock'||producto==='cortinas'?'puertas/pedidos':producto==='piscinas'?'piscinas/pedidos':'reviews';
       const respuesta=await fetch(`/api/${ruta}/${encodeURIComponent(orderCode)}`,{cache:'no-store'});
       const datos=await respuesta.json();
       if(!respuesta.ok)throw new Error(datos.error||'No se pudo abrir el pedido.');
       if(solicitud!==solicitudApertura.current)return;
       await transicionPedido(()=>{
         if(producto==='remolques'){setRemolquesLeido(datos as PedidoRemolques);setSelectedRemolques(orderCode);}
-        else if(producto==='puertas'||producto==='systemdock'){setPuertasLeido(datos as PedidoPuertasGuardado);setSelectedPuertas(orderCode);}
+        else if(producto==='puertas'||producto==='systemdock'||producto==='cortinas'){setPuertasLeido(datos as PedidoPuertasGuardado);setSelectedPuertas(orderCode);}
         else if(producto==='piscinas'){setPiscinasLeido(datos as PedidoPiscinasGuardado);setSelectedPiscinas(orderCode);}
         else {setDetail({orderCode,review:datos as ReviewPackage});setSelectedCode(orderCode);}
       });

@@ -149,7 +149,7 @@
 .cmt-buscador-cabecera p { margin: 4px 0 0; color: var(--hero-texto-suave, var(--text-muted)); font-size: 13px; }
 .cmt-buscador-campo { display: flex; align-items: center; width: min(360px, 40%); padding: 0 16px; border-radius: 999px;
   background: var(--hero-superficie, var(--surface-1)); box-shadow: var(--hero-sombra-campo, 0 0 0 1px var(--control-border)); transition: box-shadow 150ms ease; }
-.cmt-buscador-campo:focus-within { box-shadow: var(--hero-sombra-campo, 0 0 0 1px var(--control-border)), 0 0 0 2px var(--hero-anillo, var(--focus, currentColor)); }
+.cmt-buscador-campo:focus-within { box-shadow: var(--hero-sombra-campo, 0 0 0 1px var(--control-border)), 0 0 0 1px var(--control-border-hover, currentColor); }
 /* Gana al estilo general de los campos de HeroUI: aquí la píldora es la etiqueta y el campo va dentro, transparente. */
 html:root #root .cmt-buscador .cmt-buscador-cabecera .cmt-buscador-campo > input[type="search"],
 html:root #root .cmt-buscador .cmt-buscador-cabecera .cmt-buscador-campo > input[type="search"]:focus {

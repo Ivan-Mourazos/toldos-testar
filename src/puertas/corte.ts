@@ -908,7 +908,7 @@ export function generarCortePuertas(
     }
     for (const pieza of [...r.alternativasSaco?.entero ?? [], ...r.alternativasSaco?.partido ?? []]) codigosPano.set(pieza.id, letra);
   });
-  const avisos = resultados.flatMap((r, i) => r.avisos.map(a => ({ ...a, texto: `Puerta ${i + 1}: ${a.texto}` })));
+  const avisos = resultados.flatMap((r, i) => r.avisos.map(a => ({ ...a, texto: `${esCortina(pedido.elementos[i].input) ? 'Lona' : 'Puerta'} ${i + 1}: ${a.texto}` })));
   const sinOf = pedido.elementos
     .filter(e => !e.input.of.trim() || e.input.of.trim().toUpperCase() === 'SIN OF')
     .map(e => e.id);

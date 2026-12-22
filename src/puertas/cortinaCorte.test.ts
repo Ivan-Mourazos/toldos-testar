@@ -62,3 +62,9 @@ it('deja la lona entera cuando la caída cortada cabe en el rollo', () => {
   const { cortes } = generarCortePuertas(pedidoDe('AR2605591', lona));
   expect(cortes[0].colocadas.map(c => [c.pieza.ancho, c.pieza.alto])).toEqual([[153.5, 250]]);
 });
+
+it('los avisos de una cortina hablan de la lona, no de una puerta', () => {
+  const { avisos } = generarCortePuertas(pedidoDe('AR2605591', { ...cortina5591A(), confirmada: false }));
+  expect(avisos.some(a => a.texto.startsWith('Lona 1: '))).toBe(true);
+  expect(avisos.some(a => a.texto.startsWith('Puerta'))).toBe(false);
+});

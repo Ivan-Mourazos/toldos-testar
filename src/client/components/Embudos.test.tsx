@@ -12,6 +12,7 @@ describe('entrada propia de Embudos', () => {
     const html = renderToStaticMarkup(<InicioProductos producto="toldos" onChange={nada} onModelo={nada} pedidos={{}} puertas disabled={false} disponibles={['EMBUDO']} />);
     expect(html).not.toContain('aria-label="Embudos"');
     expect(html).toContain('aria-label="Estándar"');
+    expect(html).toContain('aria-label="Cortinas"');
     expect(modelosInicio('estandar', [], 'embudos')[0].modelos[0].valor).toMatchObject({producto:'toldos',modelo:'EMBUDO'});
     expect(html).toContain('inicio-tarjeta');
   });

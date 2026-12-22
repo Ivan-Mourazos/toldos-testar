@@ -19,13 +19,14 @@ export function pendingYears(now = new Date()) {
 
 // Toldos y remolques en la misma bandeja (fase 5): cada fila dice de qué es y un filtro deja ver
 // solo unos. Un número es de toldos o de remolques; aun así la clave lleva el tipo para no confundirlos.
-export type FiltroProducto = 'todos' | 'toldos' | 'remolques' | 'puertas' | 'systemdock' | 'piscinas';
+export type FiltroProducto = 'todos' | 'toldos' | 'remolques' | 'puertas' | 'cortinas' | 'systemdock' | 'piscinas';
 export type Producto = Exclude<FiltroProducto, 'todos'>;
 export const filtrosProducto = [
   { key: 'todos', label: 'Todos' },
   { key: 'toldos', label: 'Toldos' },
   { key: 'remolques', label: 'Remolques' },
   { key: 'puertas', label: 'Puertas' },
+  { key: 'cortinas', label: 'Cortinas' },
   { key: 'systemdock', label: 'System Dock' },
   { key: 'piscinas', label: 'Piscinas' },
 ] as const;

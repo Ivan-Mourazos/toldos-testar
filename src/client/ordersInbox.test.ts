@@ -9,6 +9,18 @@ const review = (orderCode: string, status: string, technician: string, extra: Re
   ...extra
 }) as unknown as PedidoBandeja;
 
+it('filtra las cortinas y conserva los pedidos mixtos en Puertas', () => {
+  const pedido = (codigo: string, models: string[]) => review(codigo, 'PENDING_REVIEW', 'IVÁN', { kind: 'puertas', summary: { models, technician: 'IVÁN' } });
+  const cortina = pedido('AR2600001', ['Cortina con riel']);
+  const mixto = pedido('AR2600002', ['Cortina sin riel', 'Enrollable']);
+  expect(claveBandeja(cortina)).toBe('cortinas:AR2600001');
+  expect(productoDe(mixto)).toBe('puertas');
+  const listas = { pending: [cortina, mixto], history: [{ ...cortina, status: 'PRODUCED' } as PedidoBandeja] };
+  const filtro = { me: 'IVÁN', scope: 'all' as const, query: '', producto: 'cortinas' as const };
+  expect(inboxSections(listas, filtro).pending).toEqual([cortina]);
+  expect(inboxSections(listas, filtro).history).toHaveLength(1);
+});
+
 describe('System Dock en Pedidos', () => {
   it('clasifica y filtra pedidos antiguos guardados como puertas, también en el historial', () => {
     const lona = review('AR2600001', 'PENDING_REVIEW', 'IVÁN', { kind: 'puertas', summary: { models: ['System Dock'], technician: 'IVÁN' } });
