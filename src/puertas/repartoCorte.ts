@@ -34,6 +34,21 @@ export function repartirVentanasCorte(zonas: Zona[], area: Zona, giro: 0 | 90, a
 }
 
 
+/** Las filas del corte, de arriba abajo, en una, dos y tres columnas seguidas, con el alto lo más igualado posible. */
+export function columnasDeFilas(filas: Zona[]): Zona[][] {
+  const caja = (zs: Zona[]): Zona => ({ x0: Math.min(...zs.map(z => z.x0)), x1: Math.max(...zs.map(z => z.x1)),
+    y0: Math.min(...zs.map(z => z.y0)), y1: Math.max(...zs.map(z => z.y1)) });
+  const masAlta = (zs: Zona[]) => Math.max(...zs.map(alto));
+  const mejor = (opciones: Zona[][]) => opciones.reduce((m, o) => (masAlta(o) < masAlta(m) ? o : m));
+  const enDos = (zs: Zona[]) => zs.slice(1).map((_, i) => [caja(zs.slice(0, i + 1)), caja(zs.slice(i + 1))]);
+  if (!filas.length) return [];
+  const columnas = [[caja(filas)]];
+  if (filas.length > 1) columnas.push(mejor(enDos(filas)));
+  if (filas.length > 2) columnas.push(mejor(filas.slice(2).flatMap((_, i) =>
+    enDos(filas.slice(i + 1)).map(resto => [caja(filas.slice(0, i + 1)), ...resto]))));
+  return columnas;
+}
+
 /** Una fila del corte en el modelo (cm): su alto, con rótulo y cotas, y lo que ocupan sus piezas a lo largo. */
 export type FilaCorte = { y0: number; y1: number; piezas: Array<[number, number]>; evitar?: number[];
   /** Muestras (sacos, cristal): se pueden recolocar en otro ancho, así que no deciden por dónde se parte la lona. */

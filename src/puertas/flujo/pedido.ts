@@ -83,6 +83,12 @@ export function resumenPedido(pedido: Pick<PedidoPuertas, "elementos">, cabecera
   };
 }
 
+// Sin límites se mantiene la lista original para que sigan valiendo las huellas guardadas.
+export function datosParaHuellaCorte({ elementos, largosRollo }: Pick<PedidoPuertas, 'elementos' | 'largosRollo'>) {
+  const puertas = elementos.map(e => e.input);
+  return largosRollo && Object.keys(largosRollo).length ? { puertas, largosRollo } : puertas;
+}
+
 /** El pedido que se guarda para revisión, a partir del que manda la pantalla (ya validado). */
 export function crearPedidoPuertas({ pedido, cabecera, autoria, existente, ahora }: {
   pedido: PedidoPuertas;
@@ -111,6 +117,7 @@ export function crearPedidoPuertas({ pedido, cabecera, autoria, existente, ahora
     ...(existente?.ediciones ? { ediciones: structuredClone(existente.ediciones) } : {}),
     enviosCorte: structuredClone(existente?.enviosCorte ?? []),
     summary: resumenPedido(pedido, conCliente, autoria),
+    ...(pedido.largosRollo && { largosRollo: pedido.largosRollo }),
     elementos: pedido.elementos.map(({ id, input }) => ({ id, input })),
   }, existente);
 }
@@ -163,5 +170,6 @@ export function anioPedido(pedido: Pick<PedidoPuertasGuardado, "numeroPedido" | 
 /** Para volver a la pantalla («Corregir» o «Reutilizar datos»): el documento del configurador. */
 export function pedidoParaEditar(pedido: PedidoPuertasGuardado): PedidoPuertas & { cabecera: CabeceraPuertas } {
   return { schemaVersion: 1, kind: TIPO_PEDIDO_PUERTAS, orderCode: pedido.numeroPedido, cabecera: pedido.cabecera,
+    ...(pedido.largosRollo && { largosRollo: structuredClone(pedido.largosRollo) }),
     elementos: structuredClone(pedido.elementos) };
 }

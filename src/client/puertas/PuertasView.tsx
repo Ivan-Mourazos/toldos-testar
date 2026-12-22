@@ -39,6 +39,7 @@ import { cabeceraInicialPuertas } from '../components/clientesInicioPuertas';
 import { admiteSoloSaco, esSoloSaco } from '../../puertas/soloSaco.ts';
 import { fichaDePuerta, fichaPorCodigo, fichaPorId, puertaHabilitada, tipoDePuerta } from '../../puertas/clientes.ts';
 import { cambiarTipoDelCliente, nuevaPuertaDeCliente, otraPuertaDelCliente } from '../../puertas/nuevaPuertaCliente.ts';
+import { ponerLargoRollo } from '../../puertas/largosRollo.ts';
 import { CorteResumen, useVistaCortePuertas } from './VistaCortePuertas';
 import { faltaParaAbrir, useFlujoCorte } from './flujoCorte';
 import { pedidoValido } from '../flujoCorteDwg';
@@ -521,6 +522,9 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
   const [indice, setIndice] = useState(0);
   const elementoFluido=useContenidoFluido(String(indice));
   const vistaCorte = useVistaCortePuertas(pedido, activo);
+  const cambiarLargo = (clave: string, metros: number | null) => setPedido(p => ({
+    ...p, largosRollo: ponerLargoRollo(p.largosRollo, clave, metros),
+  }));
   const flujo = useFlujoCorte({ pedido, usuario, notify, askForConfirmation, activo });
   const [derecha, setDerecha] = useState<'alzado' | 'corte'>('alzado');
   const [guardando, setGuardando] = useState(false);
@@ -862,7 +866,7 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
       }}>{!cortinaActiva && <Trash2 size={16}/>}Quitar {nombrePieza}</button>}
     </div>
     {/* El conmutador va dentro de la columna del dibujo y lo acompaña al bajar por el formulario. */}
-    <div className="puerta-espacio" ref={elementoFluido}><Configurar key={pedido.elementos[indice].id} p={pedido.elementos[indice].input} cambiar={p=>setPedido({...pedido,elementos:pedido.elementos.map((e,i)=>i===indice?{...e,input:p}:e)})} corte={<CorteResumen vista={vistaCorte} enCm={soloCortinas}/>} derecha={derecha} letra={awningLetter(indice)}
+    <div className="puerta-espacio" ref={elementoFluido}><Configurar key={pedido.elementos[indice].id} p={pedido.elementos[indice].input} cambiar={p=>setPedido({...pedido,elementos:pedido.elementos.map((e,i)=>i===indice?{...e,input:p}:e)})} corte={<CorteResumen vista={vistaCorte} largos={pedido.largosRollo} cambiarLargo={cambiarLargo} enCm={soloCortinas}/>} derecha={derecha} letra={awningLetter(indice)}
       vistas={<div className="tira-3d puerta-vistas" role="group" aria-label="Ver junto al configurador">{(['alzado','corte'] as const).map(v=><button type="button" key={v} className={`pestana ${derecha===v?'pestana-activa':''}`} aria-pressed={derecha===v} onClick={()=>setDerecha(v)}>{v==='alzado'?'Alzado':'Corte'}</button>)}</div>}/></div>
     {vistaPreviaAbierta && (
       <div ref={vistaPreviaDialogRef} className="pdf-preview-backdrop" role="dialog" aria-modal="true" aria-label="Vista previa del planteamiento">
@@ -886,7 +890,7 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
                 <div className="pdf-carousel-actions">{accionesModal}</div>
               </div>
               <div className="pdf-carousel-stage puerta-modal-corte">
-                <CorteResumen vista={vistaCorte} enCm={soloCortinas} />
+                <CorteResumen vista={vistaCorte} largos={pedido.largosRollo} cambiarLargo={cambiarLargo} enCm={soloCortinas} />
               </div>
             </div>
           )}

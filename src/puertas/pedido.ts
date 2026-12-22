@@ -1,3 +1,4 @@
+import { largosRolloValidos } from './largosRollo.ts';
 import type { PedidoPuertas, Puerta } from './tipos.ts';
 import { MODELOS_PUERTAS, nuevaPuerta } from './calcular.ts';
 import { ARTICULOS_TRAMOS_ARAUJO } from './araujo.ts';
@@ -14,6 +15,7 @@ export function leerPedidoPuertas(valor: unknown): PedidoPuertas {
   // Saco útil en mm del pedido (Iván, 23/10/2026); null sin poner todavía.
   const saco=(x:unknown)=>x===null || typeof x==='number' && x>=40 && x<=300;
   if(!objeto(valor) || valor.kind!=='puertas' || valor.schemaVersion!==1 || typeof valor.orderCode!=='string' || valor.orderCode.length>40 || !Array.isArray(valor.elementos) || !valor.elementos.length || valor.elementos.length>50) return error();
+  if(valor.largosRollo!==undefined && !largosRolloValidos(valor.largosRollo)) return error();
   const ids=new Set();
   let unidades=0;
   let faltanDatosTgm=false;

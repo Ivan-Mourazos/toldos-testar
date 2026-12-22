@@ -35,7 +35,7 @@ import { escribirPlanoPuertas } from "../plano.ts";
 import { cortesDelDxf } from "../../cadPaginas/cortesDxf.ts";
 import { leerPedidoPuertas } from "../pedido.ts";
 import {
-  anioPedido, apuntarEdicionPuertas, crearPedidoPuertas, nombresElementosPuertas, elementosAprobacion, exigirOfsPuertas,
+  anioPedido, apuntarEdicionPuertas, crearPedidoPuertas, datosParaHuellaCorte, nombresElementosPuertas, elementosAprobacion, exigirOfsPuertas,
   marcarPedidoGenerado, ofsSinGenerarPuertas, puertasSinOf, resumenBandeja, resumenPedido, validarCabeceraPuertas,
 } from "./pedido.ts";
 import type { FicheroPlanoPuertas, PedidoPuertasGuardado, ResumenPedidoPuertas } from "./tipos.ts";
@@ -88,7 +88,8 @@ export interface DependenciasPedidosPuertas {
 }
 
 /** Los datos de las puertas de los que sale el corte, para comprobarlos desde cualquier PC al guardar. */
-const datosCorte = (pedido: { elementos: { input: unknown }[] }) => huellaDatos(pedido.elementos.map((e) => e.input));
+const datosCorte = (pedido: Pick<PedidoPuertasGuardado, 'elementos' | 'largosRollo'>) => huellaDatos(datosParaHuellaCorte(pedido));
+const huellaPedido = ({ cabecera, elementos, largosRollo }: PedidoPuertasGuardado) => huellaDatos({ cabecera, elementos, largosRollo });
 
 async function existeFichero(fichero: string): Promise<boolean> {
   try {
@@ -260,7 +261,7 @@ export function crearServicioPedidosPuertas(deps: DependenciasPedidosPuertas) {
       }
       const desdeBorrador = deps.plano && ofsEntrega(pedido).length ? await prepararGuardadoEditable({ flujo, orderCode: codigoCorte, technician: autoria.technician, usuario: salvador,
         datos: datosCorte(pedidoEntrega(pedido)), datosAnteriores: anteriorCorte ? datosCorte(pedidoEntrega(anteriorCorte)) : undefined, existente: anteriorCorte, entrada: c,
-        cambiosPedido: existente ? huellaDatos({ cabecera: pedido.cabecera, elementos: pedido.elementos }) !== huellaDatos({ cabecera: existente.cabecera, elementos: existente.elementos }) : undefined,
+        cambiosPedido: existente ? huellaPedido(pedido) !== huellaPedido(existente) : undefined,
         produccion: Boolean(ajustesActuales.productionEnabled), preparar: async carpeta => {
           const { fichero, avisos } = await deps.plano!.preparar(pedidoEntrega(pedido, 'anual'), autoria.reviewer, carpeta);
           return { ficheros: fichero ? [fichero] : [], avisos };
@@ -356,6 +357,7 @@ export function crearServicioPedidosPuertas(deps: DependenciasPedidosPuertas) {
           ...entregas,
           numeroPedido: enviado.orderCode.trim(),
           cabecera: conCliente,
+          largosRollo: enviado.largosRollo,
           elementos: enviado.elementos.map(({ id, input }) => ({ id, input })),
           summary: resumenPedido(enviado, conCliente, {
             technician: existente.summary.technician,
@@ -500,7 +502,7 @@ export function crearServicioPedidosPuertas(deps: DependenciasPedidosPuertas) {
       const confirmado = existente?.status === 'PRODUCED' ? undefined : existente?.corteConfirmado;
       const hayBorrador = estado.activo && estado.borrador;
       if (hayBorrador || confirmado) {
-        const actual = existente ? pedidoEntrega({ ...existente, elementos: enviado.elementos }) : enviado;
+        const actual = existente ? pedidoEntrega({ ...existente, elementos: enviado.elementos, largosRollo: enviado.largosRollo }) : enviado;
         const huellaActual = datosCorte(actual);
         const desactualizado = estado.activo && estado.borrador && estado.datos
           ? estado.datos !== huellaActual

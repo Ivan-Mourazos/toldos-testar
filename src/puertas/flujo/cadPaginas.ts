@@ -5,6 +5,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { carpetaCorte } from '../../corteLonaArchivos.js';
 import { codigoAnual, pedidoEntrega } from '../../entregas.js';
+import { datosParaHuellaCorte } from './pedido.ts';
 import { huellaDatos, planosDe } from '../../flujoDwg/flujo.ts';
 import {
   detectarCambiosManualesDwg,
@@ -80,7 +81,7 @@ async function listarRevisadosPuertas(
 
 /** La huella de puertas: los datos de cada puerta de la entrega en curso. */
 const huellaPuertas = (pedido: PedidoPuertasGuardado) =>
-  huellaDatos((pedidoEntrega(pedido) as PedidoPuertasGuardado).elementos.map((e) => e.input));
+  huellaDatos(datosParaHuellaCorte(pedidoEntrega(pedido) as PedidoPuertasGuardado));
 
 function estadoActualizacionPuertas<T extends PedidoCadFlujo>(pedido: T | null, huella: (pedido: T) => string): {
   actualizado: boolean;

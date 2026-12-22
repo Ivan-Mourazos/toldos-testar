@@ -1,6 +1,8 @@
 import { colorOpcionesDxf, rotularOpciones, tieneOpciones } from './opcionesRestos.ts';
 import { metrosLonaPuertas } from './metrosPorOf.ts';
 import { columnasPanos } from './columnasPanos.ts';
+import { bloquesDelCorte, numerarRollos, repartirBloques } from './repartoRollos.ts';
+import { largoRolloMm } from './largosRollo.ts';
 import { escribirDxf2004 } from '../domain/corteLona/dxfCorte.js';
 import { rayaAbajoDeResto } from '../domain/corteLona/rayaRestos.js';
 import { estirarAlBorde } from '../domain/corteLona/estirarAlBorde.js';
@@ -20,7 +22,7 @@ import { cajaLinea, componerRotulo } from './rotulosAraujo.ts';
 import { recortar } from './corteEnPlano.ts';
 import { esRejilla } from './ventanalesEnrollable.ts';
 import { buscarColocacion, huecosLibres, huecosMaximos, PRESUPUESTO_TETRIS, type PresupuestoCorte, type RectanguloCorte } from '../domain/corteLona/colocacionTetris.ts';
-import type { CortePuertas, EntidadesPuertas, Hueco, PedidoPuertas, PiezaPuerta, Punto, VistaPuertas } from './tipos.ts';
+import type { AvisoPuerta, CortePuertas, EntidadesPuertas, Hueco, PedidoPuertas, PiezaPuerta, Punto, VistaPuertas } from './tipos.ts';
 
 const vacias = (): EntidadesPuertas => ({ lineas: [], textos: [], arcos: [], circulos: [] });
 const mm = (x: number) => Math.round(x * 10000) / 1000;
@@ -600,6 +602,11 @@ function colocar(
   ofStock?: string,
   esAraujo: (id: string) => boolean = () => false,
   esPiezaCortina: (id: string) => boolean = () => false,
+  { limiteRollo = () => undefined, avisar = () => {} }: {
+    /** Largo del rollo de esa lona, en mm; sin él, el corte no tiene límite. */
+    limiteRollo?: (material: string, anchoRollo: number) => number | undefined;
+    avisar?: (aviso: AvisoPuerta) => void;
+  } = {},
 ): CortePuertas[] {
   const grupos = new Map<string, PiezaPuerta[]>();
   const variasPuertasAraujo=new Set(piezas.filter(p=>esAraujo(p.id)).map(p=>p.id.split(':')[0])).size>1;
@@ -637,11 +644,9 @@ function colocar(
       const clave = JSON.stringify(p.clase === 'saco' ? ['saco', p.nombre, p.ancho, p.alto, p.of, p.contorno] : [p.ancho, p.alto, p.of, p.radio]);
       const igual = cristales.get(clave);
       if (igual) igual.multiplicador = (igual.multiplicador ?? 1) + p.cantidad;
-      else { const una = { ...p, cantidad: 1, multiplicador: p.cantidad }; cristales.set(clave, una); grupo.push(una); }
+      else { const una = { ...p, cantidad: 1, multiplicador: p.cantidad * (p.multiplicador ?? 1) }; cristales.set(clave, una); grupo.push(una); }
     }
     const rollo = mm(grupo[0].rollo);
-    const entidades = vacias();
-    const colocadas: CortePuertas['colocadas'] = [];
     // Aprovechamiento del rollo (Iván, 21/10/2026: «no aprovecha bien el corte»). Se colocan las piezas en
     // columnas a lo largo del rollo, una encima de otra a lo ancho, y se prueban varias maneras: columnas
     // estrechas (piezas de pie) o anchas (frente a lo largo, como el corte a mano de AR2604638, que gasta 172 cm
@@ -733,9 +738,19 @@ function colocar(
         .reduce((a, b) => largoDe(a) <= largoDe(b) ? a : b);
       if (largoDe(horizontal) <= largo) ({ sitios: seleccionadas, largo } = situarColumnas(horizontal));
     }
+    const corte = construir(grupo, seleccionadas, largo);
+    return corteSanta && corteSanta.largo <= largo ? corteSanta : corte;
+  }
+  /** Dibuja un rollo con las piezas ya colocadas. `grupo` es la lona entera: aunque el rollo solo lleve una parte, la
+   * cara por la que se corta y los sacos de stock son los de toda la lona. */
+  function construir(grupo: PiezaPuerta[], seleccionadas: Array<{ t: { pieza: PiezaPuerta; h: number; girada: boolean }; x: number; y: number }>, largo: number): CortePuertas {
+    const rollo = mm(grupo[0].rollo);
+    const entidades = vacias();
+    const colocadas: CortePuertas['colocadas'] = [];
     const primerPano = seleccionadas.find(s => s.t.pieza.clase === 'pano');
+    const panoDeLaLona = primerPano?.t.pieza ?? grupo.find(p => p.clase === 'pano');
     const esCorteDeCortinas = esPiezaCortina(grupo[0].id);
-    const cortinaAlReves = esCorteDeCortinas && seleccionadas.some(({ t: { pieza } }) => pieza.marcas.length || pieza.textos.length);
+    const cortinaAlReves = esCorteDeCortinas && grupo.some(pieza => pieza.marcas.length || pieza.textos.length);
     for (const s of seleccionadas) {
       const pieza = cortinaAlReves ? { ...s.t.pieza } : s.t.pieza;
       if (cortinaAlReves) espejarPieza(pieza);
@@ -761,7 +776,7 @@ function colocar(
     // importante y antes se veía poco (Iván, 06/11/2026). El corte principal no lleva «CORTE».
     const santaPau = grupo.every(p=>p.id.includes(':santapau-'));
     const porElReves = esCorteDeCortinas ? cortinaAlReves
-      : !grupo[0].abrigo && Boolean(primerPano) && !esAraujo(primerPano!.t.pieza.id) && !santaPau;
+      : !grupo[0].abrigo && Boolean(panoDeLaLona) && !esAraujo(panoDeLaLona!.id) && !santaPau;
     const cara = porElReves ? 'CORTAR POR EL REVÉS' : esCorteDeCortinas ? 'CORTAR POR EL DERECHO' : '';
     const rotuloMaterial = santaPau
       ? grupo[0].clase==='saco'&&grupo[0].sacoDiagonalesAmarillas?'SACO 900 GR AMARILLO/NEGRO':grupo[0].material
@@ -775,16 +790,89 @@ function colocar(
     entidades.textos.push({ capa: 'texto', x: 0, y: base + (cara ? RENGLON_TITULO_MM : 0), h: grupo[0].abrigo ? Math.min(400,largo*.95/anchoArial(rotuloMaterial,1)) : TITULO_MATERIAL_MM, valor: rotuloMaterial });
     if (cara) entidades.textos.push({ capa: 'texto', x: 0, y: base, h: TITULO_MATERIAL_MM, valor: cara });
     fusionarCortesPuertas(entidades, rollo, grupo[0].abrigo?.capa);
-    return corteSanta&&corteSanta.largo<=largo?corteSanta:{ material: grupo[0].material, anchoRollo: rollo, largo, opcion, entidades, colocadas };
+    return { material: grupo[0].material, anchoRollo: rollo, largo, opcion, entidades, colocadas };
   }
-  const pruebasRestos = { restantes: PRESUPUESTO_TETRIS };
+  const pruebasRestos = { restantes: PRESUPUESTO_TETRIS }, pruebasRollos = { restantes: PRESUPUESTO_TETRIS };
+  /** La lona repartida en rollos de `limite` (Iván, 22/12/2026): los menos rollos posibles, después los menos metros. */
+  function enRollos(grupo: PiezaPuerta[], completo: CortePuertas, limite: number): CortePuertas[] {
+    const { material } = completo;
+    const largoMinimo = (p: PiezaPuerta) => Math.min(...[{ w: mm(p.ancho), h: mm(p.alto), girada: false }, { w: mm(p.alto), h: mm(p.ancho), girada: true }]
+      .filter(f => f.h <= completo.anchoRollo + .001 && (!f.girada || !p.sinGiro && !(p.clase === 'pano' && esAutorreparable(p.id) && mm(p.alto) <= completo.anchoRollo)))
+      .map(f => f.w));
+    const larga = [...grupo].sort((a, b) => largoMinimo(b) - largoMinimo(a))[0];
+    if (largoMinimo(larga) > limite + .001) {
+      const m = (v: number) => (v / 1000).toLocaleString('es-ES', { maximumFractionDigits: 2 });
+      avisar({ codigo: 'LARGO_ROLLO', nivel: 'error',
+        texto: `${material}: la pieza ${codigosPano.get(larga.id) ?? larga.nombre} mide ${m(largoMinimo(larga))} m y no cabe en un rollo de ${m(limite)} m. Pon un rollo más largo o quita el límite.` });
+      return [completo];
+    }
+    const originales = new Map(grupo.map(p => [p.id, p]));
+    // Los sacos y cristales iguales van una vez con su «X2», aunque sean de varias puertas: esos, como están colocados.
+    const muestra = (p: PiezaPuerta) => p.clase === 'saco' || p.clase === 'cristal';
+    const sueltas = completo.colocadas.filter(t => originales.has(t.pieza.id))
+      .map(t => ({ pieza: muestra(t.pieza) ? t.pieza : originales.get(t.pieza.id)!, girada: t.girada, x: t.x, y: t.y,
+        w: mm(t.girada ? t.pieza.alto : t.pieza.ancho), h: mm(t.girada ? t.pieza.ancho : t.pieza.alto) }))
+      .sort((a, b) => a.x - b.x || a.y - b.y);
+    const juntar = (piezas: PiezaPuerta[]) => {
+      const porId = new Map<string, PiezaPuerta>();
+      for (const p of piezas) {
+        const igual = porId.get(p.id);
+        if (igual) igual.cantidad++;
+        else porId.set(p.id, { ...p, cantidad: 1 });
+      }
+      return [...porId.values()];
+    };
+    const bloques = bloquesDelCorte(sueltas), reparto = repartirBloques(bloques.map(b => b.largo), limite);
+    const minimo = Math.ceil((completo.largo - .001) / limite);
+    const total = (rollos: CortePuertas[]) => rollos.reduce((s, c) => s + c.largo, 0);
+    // Primero, el mismo corte partido por costados limpios: no gasta ni un metro más.
+    const porCostados = reparto?.map(rollo => {
+      let x = 0;
+      const sitios = rollo.flatMap(b => {
+        const suyas = bloques[b].piezas.map(i => sueltas[i]).map(s => ({ t: { pieza: s.pieza, h: s.h, girada: s.girada }, x: x + s.x - bloques[b].x, y: s.y }));
+        x += bloques[b].largo;
+        return suyas;
+      });
+      const igual = construir(grupo, sitios, x);
+      const otra = anidar(juntar(sitios.map(s => s.t.pieza)), pruebasRollos);
+      return otra.largo < igual.largo - .001 ? otra : igual;
+    });
+    if (porCostados && porCostados.length <= minimo) return numerarRollos(porCostados.sort((a, b) => b.largo - a.largo));
+    // Si las piezas van trabadas o sobra un rollo, se llena cada uno desde cero: las que siguen en el corte y, en lo
+    // que quede, cualquier otra que quepa sin pasarse.
+    const cabe = (piezas: PiezaPuerta[]) => anidar(juntar(piezas), { restantes: 0 }).largo <= limite + .001;
+    const llenados: CortePuertas[] = [];
+    let libres = sueltas.map(s => s.pieza);
+    while (libres.length && (!porCostados || llenados.length < porCostados.length)) {
+      let dentro = 1, maximo = libres.length;
+      while (dentro < maximo) {
+        const n = Math.ceil((dentro + maximo) / 2);
+        if (cabe(libres.slice(0, n))) dentro = n; else maximo = n - 1;
+      }
+      const rollo = libres.slice(0, dentro);
+      libres = libres.slice(dentro);
+      for (const id of new Set([...libres].sort((a, b) => b.ancho * b.alto - a.ancho * a.alto).map(p => p.id))) {
+        for (let i = libres.findIndex(p => p.id === id); i >= 0 && cabe([...rollo, libres[i]]); i = libres.findIndex(p => p.id === id)) {
+          rollo.push(...libres.splice(i, 1));
+        }
+      }
+      llenados.push(anidar(juntar(rollo), pruebasRollos));
+    }
+    const mejor = !porCostados || !libres.length && (llenados.length < porCostados.length
+      || llenados.length === porCostados.length && total(llenados) < total(porCostados) - .001) ? llenados : porCostados;
+    return numerarRollos(mejor.sort((a, b) => b.largo - a.largo));
+  }
   return [...grupos.values()].flatMap(grupo => {
     const completo = anidar(grupo, presupuesto);
     if (opcion !== 'principal') return completo;
     const elegido = distribuirEntradas(grupo, completo, piezas => anidar(piezas, pruebasRestos),
       (p, x, y, entidades, girada = false) => dibujarPieza(entidades, p, x, y, girada, codigosPano.get(p.id), !esEnrollable(p.id), false, esAraujo(p.id)),
       esEnrollable);
-    if (!elegido.colocadas.some(t => t.aparte)) return elegido;
+    const conRestos = elegido.colocadas.some(t => t.aparte), entero = conRestos ? completo : elegido;
+    // Con el largo del rollo puesto y sin caber en uno, todo va en los rollos: sin la opción de cortar de restos.
+    const limite = grupo.some(p => p.clase !== 'saco' && p.clase !== 'cristal') ? limiteRollo(entero.material, entero.anchoRollo) : undefined;
+    if (limite !== undefined && entero.largo > limite + .001) return enRollos(grupo, entero, limite);
+    if (!conRestos) return elegido;
     rotularOpciones(completo, elegido);
     return [completo, elegido];
   });
@@ -846,7 +934,8 @@ export function generarCortePuertas(
   const cortes = [
     ...cortarSacosArena(sacosArena),
     ...cortarSystemDock(systemDock).map(c => { fusionarCortesPuertas(c.entidades, c.anchoRollo); return c; }),
-    ...colocar(principal.filter(p => !deSystemDock.has(p.id)&&!deSacoArena.has(p.id)), 'principal', codigosPano, esEnrollable, esAutorreparable, presupuesto, ofStockSacos, esAraujo, esPiezaCortina),
+    ...colocar(principal.filter(p => !deSystemDock.has(p.id)&&!deSacoArena.has(p.id)), 'principal', codigosPano, esEnrollable, esAutorreparable, presupuesto, ofStockSacos, esAraujo, esPiezaCortina,
+      { limiteRollo: (material, ancho) => largoRolloMm(pedido.largosRollo, material, ancho), avisar: a => avisos.push(a) }),
     ...colocar(entero, 'saco-entero', codigosPano, esEnrollable, esAutorreparable, presupuesto),
     ...colocar(partido, 'saco-partido', codigosPano, esEnrollable, esAutorreparable, presupuesto),
   ];

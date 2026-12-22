@@ -271,6 +271,8 @@ export interface PedidoPuertas {
   /** Identificación del cliente conservada al guardar para revisión. */
   cabecera?: { cliente?: string; fecha?: string; clienteRps?: { codigo?: string; nombre?: string } };
   elementos: Array<{ id: string; input: Puerta }>;
+  /** Metros que trae el rollo de cada lona (`claveRollo`): el corte se reparte en rollos de ese largo. Sin él, sin límite. */
+  largosRollo?: Record<string, number>;
   summary?: { customer: string; technician: string; reviewer: string; orderDate: string; ofs: string[]; models: string[]; awnings: number; diagnostics: number };
 }
 export interface EntidadesPuertas {
@@ -290,6 +292,8 @@ export interface CortePuertas {
    * «×N» se dibuja una vez). Sin él, se gasta `largo`. */
   largoConsumo?: number;
   opcion: 'principal' | 'con-restos' | 'saco-entero' | 'saco-partido';
+  /** Qué rollo es, si el largo del rollo obliga a repartir la lona en varios. */
+  tramoRollo?: { numero: number; total: number };
   entidades: EntidadesPuertas;
   colocadas: Array<{ pieza: PiezaPuerta; x: number; y: number; girada: boolean; aparte?: boolean }>;
 }

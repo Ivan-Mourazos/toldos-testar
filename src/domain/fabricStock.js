@@ -39,6 +39,8 @@ export function summarizeFabricStock(rows = [], code = '', { reservas = [], ofsP
   let consignacion = 0;
   let bobinasConDisponible = 0;
   let mayorBobinaDisponible = 0;
+  // Metros libres de cada bobina: con el largo del rollo puesto, el corte sale de varias (Iván, 22/12/2026).
+  const bobinasLibres = [];
   const almacenes = new Map();
 
   for (const row of rows) {
@@ -63,6 +65,7 @@ export function summarizeFabricStock(rows = [], code = '', { reservas = [], ofsP
     disponible += free;
     bobinasConDisponible += 1;
     mayorBobinaDisponible = Math.max(mayorBobinaDisponible, free);
+    bobinasLibres.push(round(free));
     const key = String(row.warehouseCode || '').trim();
     const entry = almacenes.get(key) || { codigo: key, nombre: String(row.warehouseName || '').trim(), disponible: 0, bobinas: 0 };
     entry.disponible += free;
@@ -78,6 +81,7 @@ export function summarizeFabricStock(rows = [], code = '', { reservas = [], ofsP
     disponible: round(disponible),
     bobinasConDisponible,
     mayorBobinaDisponible: round(mayorBobinaDisponible),
+    bobinasLibres: bobinasLibres.sort((a, b) => b - a),
     consignacion: round(consignacion),
     reservas: [...porPedido].map(([pedido, ml]) => ({ pedido, ml: round(ml) })).filter(r => r.ml > 0)
       .sort((a, b) => b.ml - a.ml || a.pedido.localeCompare(b.pedido)),

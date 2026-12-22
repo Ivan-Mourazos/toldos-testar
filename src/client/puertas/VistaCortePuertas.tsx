@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { LARGO_ROLLO_MAXIMO_M, lonasConLargo, type LargosRollo } from '../../puertas/largosRollo.ts';
 import { colorAci, legible } from '../../cmt/colorAci.ts';
 import { AVISO_OPCIONES, COLOR_OPCIONES, esAvisoOpcion, tieneOpciones } from '../../puertas/opcionesRestos.ts';
 import { RefreshCw } from 'lucide-react';
@@ -217,13 +218,15 @@ export function CortesPlanoPuertas({ datos, enCm }: { datos: DatosVista; enCm: b
   </>;
 }
 type EstadoVista = { entrada: string; datos?: DatosVista; error?: string; cargando?: boolean };
-export type VistaCorte = { actual: EstadoVista | null; anticuada: boolean; calcular: () => Promise<void> };
+type Lonas = ReturnType<typeof lonasConLargo>;
+export type VistaCorte = { lonas?: Lonas; actual: EstadoVista | null; anticuada: boolean; calcular: () => Promise<void> };
 
 /** El corte del pedido, calculado solo al cambiar los datos (Iván, 26/10/2026: «que salga ya el corte tal cual, con
  * los cristales y sacos; así no hay que andar bajando»). Lo comparten el resumen junto al alzado y la vista grande. */
 export function useVistaCortePuertas(pedido: PedidoPuertas, activo: boolean): VistaCorte {
   const entrada = JSON.stringify(pedido), solicitud = useRef<AbortController | null>(null);
   const [vista, setVista] = useState<EstadoVista | null>(null);
+  const [lonas, setLonas] = useState<Lonas>([]);
   const actual = vista?.entrada === entrada ? vista : null;
   async function calcular() {
     solicitud.current?.abort(); const abortar = new AbortController(); solicitud.current = abortar;
@@ -232,7 +235,10 @@ export function useVistaCortePuertas(pedido: PedidoPuertas, activo: boolean): Vi
       const r = await fetch('/api/puertas/corte/vista-previa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: entrada, signal: abortar.signal });
       const datos = await r.json() as DatosVista & { error?: string };
       if (!r.ok) throw new Error(datos.error || 'No se pudo calcular el corte.');
-      if (!abortar.signal.aborted) setVista({ entrada, datos });
+      if (!abortar.signal.aborted) {
+        setLonas(lonasConLargo(datos.cortes));
+        setVista({ entrada, datos });
+      }
     } catch (error) { if (!abortar.signal.aborted) setVista({ entrada, error: error instanceof Error ? error.message : 'No se pudo calcular el corte.' }); else setVista(v => v?.cargando ? null : v); }
   }
   // Se recalcula solo, un momento después de dejar de escribir.
@@ -242,19 +248,46 @@ export function useVistaCortePuertas(pedido: PedidoPuertas, activo: boolean): Vi
     return () => { clearTimeout(espera); solicitud.current?.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entrada, activo]);
-  return { actual, anticuada: Boolean(vista && !actual), calcular };
+  return { actual, lonas, anticuada: Boolean(vista && !actual), calcular };
 }
 
 export const nombreOpcion = (c: CortePuertas) => c.opcion === 'con-restos' ? ' · Opción 2 · Con restos'
   : tieneOpciones(c) ? ' · Opción 1 · Todo en el rollo' : c.opcion === 'saco-entero' ? ' · saco entero (alternativa)' : c.opcion === 'saco-partido' ? ' · saco en dos' : '';
+
+type CambiarLargo = (clave: string, metros: number | null) => void;
+
+function LargoRollo({ titulo, metros, cambiar }: { titulo: string; metros?: number; cambiar: (m: number | null) => void }) {
+  const id = React.useId();
+  const [texto, setTexto] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  function confirmar() {
+    if (texto === null) return;
+    const valor = texto.trim().replace(',', '.');
+    const m = valor ? Number(valor) : null;
+    if (m !== null && (!/^\d*\.?\d+$/.test(valor) || m <= 0 || m > LARGO_ROLLO_MAXIMO_M)) {
+      setError(true);
+      return;
+    }
+    setTexto(null);
+    if (m !== (metros ?? null)) cambiar(m);
+  }
+  return <div className="field puerta-campo puerta-largo">
+    <label htmlFor={id}>{titulo}</label>
+    <input id={id} inputMode="decimal" placeholder="Sin límite" value={texto ?? metros?.toLocaleString('es-ES', { maximumFractionDigits: 20 }) ?? ''}
+      aria-invalid={error} aria-describedby={error ? id + '-error' : undefined}
+      onChange={e => { setTexto(e.target.value); setError(false); }} onBlur={confirmar}
+      onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} />
+    {error && <small role="alert" id={id + '-error'} className="field-hint-warn">Escribe más de 0 y hasta {LARGO_ROLLO_MAXIMO_M} m o deja el campo vacío.</small>}
+  </div>;
+}
 
 /**
  * El corte junto al alzado. Iván, 26/11/2026: enseña lo que irá en el corte real, el recuadro CORTE del plano que
  * escribiría la web con estos datos, con sus cotas y en su orden, como la ficha del pedido. Si ese plano no tiene
  * recuadro, cada material con su rollo, uno debajo de otro.
  */
-export function CorteResumen({ vista, enCm = false }: { vista: VistaCorte; enCm?: boolean }) {
-  const { actual } = vista;
+export function CorteResumen({ vista, enCm = false, largos, cambiarLargo }: { vista: VistaCorte; enCm?: boolean; largos?: LargosRollo; cambiarLargo?: CambiarLargo }) {
+  const { actual, lonas = [] } = vista;
   const cortesPlano = actual?.datos?.cortesPlano ?? [];
   return (
     <section className="puerta-corte-resumen panel panel-vidrio" aria-label="Corte del pedido" aria-busy={Boolean(actual?.cargando)}>
@@ -264,7 +297,13 @@ export function CorteResumen({ vista, enCm = false }: { vista: VistaCorte; enCm?
           title="Rehace el corte con la web actual. No guarda nada ni toca el DWG." onClick={() => void vista.calcular()}>
           <RefreshCw size={14} aria-hidden="true" />Recalcular corte
         </button></h2>
+      {cambiarLargo && lonas.length > 0 && <div className="puerta-largos">
+        {lonas.map(({ clave, material, anchoRollo }) => <LargoRollo key={clave} metros={largos?.[clave]}
+          titulo={`${lonas.length > 1 ? `${material} (${anchoRollo.toLocaleString('es-ES')} mm) · ` : ''}Largo del rollo (m)`}
+          cambiar={m => cambiarLargo(clave, m)} />)}
+      </div>}
       {actual?.error && <p role="alert" className="corte-aviso">{actual.error}</p>}
+      {actual?.datos?.avisos.filter(a => a.codigo === 'LARGO_ROLLO').map(a => <p role="alert" className="corte-aviso" key={a.texto}>{a.texto}</p>)}
       {actual?.datos && !actual.datos.cortes.length && <p className="puerta-ayuda">Completa las medidas y los anchos de rollo para colocar las piezas.</p>}
       {!cortesPlano.length && actual?.datos?.cortes.some(tieneOpciones) && avisoOpciones}
       {cortesPlano.length > 0 && actual?.datos

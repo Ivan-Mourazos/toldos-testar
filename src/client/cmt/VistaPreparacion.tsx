@@ -120,49 +120,66 @@ function cajaTexto(p: TextoVista): Caja | null {
   return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
 }
 
-/**
- * Coloca las cotas ordenadas (Iván, 26/11/2026: «las cotas se mezclan con textos… iguala textos y posiciones para que
- * se vea ordenado»): todas con la misma letra, en su lado del plano, y apartadas hacia fuera si el número pisa algo.
- */
-function colocarCotas(cotas: CotaVista[], vista: PiezaVista[], letra: number): { geometrias: GeometriaCota[]; fallos: number } {
-  // Los textos y las rayas del corte: el número no puede caer encima de nada.
-  const ocupado = vista.flatMap(p => p.tipo === 'texto' ? [cajaTexto(p)].filter((c): c is Caja => c !== null) : [cajaPieza(p)]);
-  let fallos = 0;
-  const geometrias = cotas.map(c => {
-    const libre = (g: GeometriaCota) => !ocupado.some(o => chocan(o, g.cajaNumero));
-    const buscar = (tamano: number) => {
-      for (let paso = 0; paso <= 10; paso++) {
-        const g = geometriaCota(c, tamano, paso * tamano * 0.5);
-        if (libre(g)) return g;
-      }
-      return null;
-    };
-    let g = buscar(letra);
-    if (!g) {
-      fallos++;
-      // Solo esta cota, más pequeña, si con la letra de todas no cabe sin pisar nada.
-      // Sin bajar del 60 %: más pequeña ya no se lee.
-      for (let tamano = letra * 0.85; !g && tamano >= letra * 0.6; tamano *= 0.85) g = buscar(tamano);
-      g ??= geometriaCota(c, letra * 0.6);
-    }
-    ocupado.push(g.cajaNumero);
-    return g;
-  });
-  return { geometrias, fallos };
+/** Lo que barre la cota al apartarse de su sitio: de la línea que tiene en el plano a la línea ya apartada. */
+function barrido(c: CotaVista, g: GeometriaCota): Caja {
+  const [{ a, b }] = g.lineas;
+  return c.eje === 'x' ? { x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), y0: Math.min(c.linea.y, a.y), y1: Math.max(c.linea.y, a.y) }
+    : { x0: Math.min(c.linea.x, a.x), x1: Math.max(c.linea.x, a.x), y0: Math.min(a.y, b.y), y1: Math.max(a.y, b.y) };
+}
+
+/** Las cotas de largo de una misma fila del plano van juntas, con la misma letra; las de alto, cada una por su cuenta. */
+function filasDeCotas(cotas: CotaVista[]): number[][] {
+  const filas = new Map<string, number[]>();
+  for (const [i, c] of cotas.entries()) {
+    const clave = c.eje === 'x' ? `x${Math.round(c.linea.y)}` : `y${i}`;
+    filas.set(clave, [...filas.get(clave) ?? [], i]);
+  }
+  return [...filas.values()];
 }
 
 /**
- * Si algún número no cabe sin pisar algo, la letra de todas las cotas baja por igual hasta que quepan (Iván,
- * 02/12/2026, AR2605639: con el corte largo, los números de sacos y cristales pisaban el título de la fila de abajo).
+ * Coloca las cotas ordenadas (Iván, 26/11/2026: «las cotas se mezclan con textos… iguala textos y posiciones para que
+ * se vea ordenado»): en su lado del plano y apartadas hacia fuera si el número pisa algo, pero sin saltar nunca a la
+ * fila de al lado (Iván, 22/12/2026, AR2605997: las de los sacos caían entre los cristales). Si no caben en su sitio,
+ * baja la letra de toda la fila.
  */
-function colocarCotasSinSolapes(cotas: CotaVista[], vista: PiezaVista[], letra: number) {
-  // Todas bajan, como mucho un 30 %, solo si así caben más números; la que aun así no quepa baja sola.
-  let r = colocarCotas(cotas, vista, letra);
-  for (let tamano = letra * 0.85; r.fallos && tamano >= letra * 0.7; tamano *= 0.85) {
-    const otra = colocarCotas(cotas, vista, tamano);
-    if (otra.fallos < r.fallos) r = otra;
+function colocarCotas(cotas: CotaVista[], vista: PiezaVista[], letra: number): GeometriaCota[] {
+  // Los textos y las rayas del corte: el número no puede caer encima de nada.
+  const rayas = vista.flatMap(p => p.tipo === 'texto' ? [] : [cajaPieza(p)]);
+  const ocupado = [...rayas, ...vista.flatMap(p => (p.tipo === 'texto' && cajaTexto(p)) || [])];
+  const geometrias: GeometriaCota[] = [];
+  const buscar = (c: CotaVista, tamano: number, saltar: 'nada' | 'textos' | 'todo') => {
+    const barrera = saltar === 'nada' ? ocupado : saltar === 'textos' ? rayas : [];
+    for (let paso = 0; paso <= 10; paso++) {
+      const g = geometriaCota(c, tamano, paso * tamano * 0.5);
+      if (paso && barrera.some(o => chocan(o, barrido(c, g)))) return null;
+      if (!ocupado.some(o => chocan(o, g.cajaNumero))) return g;
+    }
+    return null;
+  };
+  for (const fila of filasDeCotas(cotas)) {
+    let puestas: GeometriaCota[] | null = null;
+    // Primero en su sitio; si no, por fuera de un rótulo; y, antes que en la fila de otro, un número más pequeño.
+    for (const [minimo, saltar] of [[0.6, 'nada'], [0.6, 'textos'], [0.1, 'nada']] as const) {
+      for (let tamano = letra; !puestas && tamano >= letra * minimo; tamano *= 0.9) {
+        const antes = ocupado.length, prueba: GeometriaCota[] = [];
+        for (const i of fila) {
+          const g = buscar(cotas[i], tamano, saltar);
+          if (!g) break;
+          prueba.push(g); ocupado.push(g.cajaNumero);
+        }
+        if (prueba.length === fila.length) puestas = prueba; else ocupado.length = antes;
+      }
+    }
+    // Sin sitio de ninguna manera (planos ajenos muy cargados): cada una donde menos moleste.
+    puestas ??= fila.map(i => {
+      const g = buscar(cotas[i], letra * 0.6, 'todo') ?? geometriaCota(cotas[i], letra * 0.6);
+      ocupado.push(g.cajaNumero);
+      return g;
+    });
+    fila.forEach((i, k) => { geometrias[i] = puestas[k]; });
   }
-  return r.geometrias;
+  return geometrias;
 }
 
 function cota(c: CotaVista, g: GeometriaCota, i: number) {
@@ -187,7 +204,7 @@ export function VistaPreparacion({ vista, cotas = [], marcos = [], marco, zonas 
   const cajas = [...vista.map(p => (p.tipo === 'texto' && cajaTexto(p)) || cajaPieza(p)), ...marcos];
   if (!cajas.length) return null;
   const pieza = limites(cajas);
-  const colocadas = colocarCotasSinSolapes(cotas, vista, Math.max(pieza.x1 - pieza.x0, pieza.y1 - pieza.y0, 10) * 0.03);
+  const colocadas = colocarCotas(cotas, vista, Math.max(pieza.x1 - pieza.x0, pieza.y1 - pieza.y0, 10) * 0.03);
   const c = limites([pieza, ...colocadas.map(g => g.caja)]);
   // Lo justo para el grosor de las líneas: el corte, lo más grande posible en su recuadro (Iván, 26/11/2026).
   const margen = Math.max(c.x1 - c.x0, c.y1 - c.y0, 10) * 0.015;

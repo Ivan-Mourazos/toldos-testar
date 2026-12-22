@@ -27,7 +27,7 @@ import type { CortePuertas, EntidadesPuertas, Hueco, PedidoPuertas, PiezaPuerta,
 // Alzados de oficina, separados del SVG del configurador. Referencias locales:
 // AR2605036/4906 (apilables), AR2604904/4526 (autorreparables).
 type Lienzo = LienzoEnrollable;
-import { escalaEnZona, modeloCortePortanova, repartirVentanasCorte, type FilaCorte, type Zona } from './repartoCorte.ts';
+import { columnasDeFilas, escalaEnZona, modeloCortePortanova, repartirVentanasCorte, type FilaCorte, type Zona } from './repartoCorte.ts';
 const vacio = (): Lienzo => ({ lineas: [], polilineas: [], textos: [], cotas: [], inserciones: [], sombreados: [], arcos: [], circulos: [] });
 const num = (v: number) => v.toLocaleString('es-ES', { maximumFractionDigits: 2 });
 const linea = (l: Lienzo, capa: string, x1: number, y1: number, x2: number, y2: number) => l.lineas.push({ capa, x1, y1, x2, y2 });
@@ -678,7 +678,13 @@ export function dibujarAlzadoTaller(p: Puerta, letra: string, identificar = fals
 
 const esMuestra = (c: CortePuertas) => c.colocadas.every(t => ['saco', 'cristal'].includes(t.pieza.clase));
 
-function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, anchoMuestras = Infinity): { lienzo: Lienzo; zona: Zona; zonasVista: Zona[]; piezasVista: Zona[]; filas: FilaCorte[] } {
+/** Aire de más entre rollos cuando la lona se reparte por el largo que traen, en tanto por uno del rollo más largo, que
+ * manda en la escala de la hoja: la cota de uno casi tocaba el rótulo del siguiente (Iván, 22/12/2026, AR2605997:
+ * «el corte se ve muy apretado»). Se usa el mayor que no achique el corte. */
+const AIRES_ENTRE_ROLLOS = [.017, .03, .045, .06];
+const enRollos = (cortes: CortePuertas[]) => cortes.some(c => c.tramoRollo);
+
+function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, anchoMuestras = Infinity, factorAire = AIRES_ENTRE_ROLLOS[0]): { lienzo: Lienzo; zona: Zona; zonasVista: Zona[]; columnas: Zona[][]; piezasVista: Zona[]; filas: FilaCorte[] } {
   const l = vacio(); let techo = 0, anchoMax = 250, techoZona = 45;
   let anchoSinRestos = 250, fondoMuestras = 45, anchoMuestrasVisto = 0;
   const zonasRollos: Zona[] = [];
@@ -689,6 +695,7 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
   // primero el saco entero, luego el saco en dos, el cristal y, al final, la lona.
   const prioridad = (c: CortePuertas) => c.colocadas.every(t => t.pieza.clase === 'saco') ? 0
     : c.colocadas.every(t => t.pieza.clase === 'cristal') ? 1 : 2;
+  const aire = enRollos(cortes) ? Math.max(45, factorAire * Math.max(...cortes.map(c => c.largo / 10))) : 0;
   const ordenOpcion = (c: CortePuertas) => c.opcion === 'con-restos' ? 0 : ['principal', 'saco-entero', 'saco-partido'].indexOf(c.opcion);
   const puertaDe = (p: PiezaPuerta) => p.id.split(':')[0];
   // El saco entero de cada puerta, para acotar el saco en dos con su largo ya empatado (Iván, 24/10/2026, AR2605035).
@@ -786,6 +793,8 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
       techo = banda.fondo - 95 - SEPARACION_EXTRA_FILAS;
       continue;
     }
+    // El primer rollo, también separado de los sacos y cristales de encima.
+    if (aire && !zonasRollos.length && anchoMuestrasVisto) techo -= aire;
     const opciones = tieneOpciones(c);
     // Reservar el título completo antes de situar la fila, también si el rollo está lleno.
     const altoFila = opciones ? Math.max(c.anchoRollo, ...c.entidades.textos.map(t => t.y + t.h)) : c.anchoRollo;
@@ -833,7 +842,7 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
     techoZona = Math.max(techoZona, limiteSuperior);
     filas.push({ y0: yc - 45, y1: techo + 40, evitar: [c.largo / 20],
       piezas: c.colocadas.map(t => [t.x / 10, t.x / 10 + (t.girada ? t.pieza.alto : t.pieza.ancho)] as [number, number]) });
-    techo = yc - 100 - SEPARACION_EXTRA_FILAS;
+    techo = yc - 100 - SEPARACION_EXTRA_FILAS - aire;
   }
   const zona = { x0: -70, x1: anchoMax + 35, y0: techo + 45, y1: techoZona };
   const principal = { ...zona, x1: anchoSinRestos + 35 };
@@ -841,11 +850,16 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
   // Se encuadra cada rollo completo por separado en ese caso.
   const muestras = anchoMuestrasVisto ? [{ x0: -70, x1: anchoMuestrasVisto + 55, y0: fondoMuestras - 55, y1: zona.y1 }] : [];
   // En las alternativas cada resto se mantiene junto a su opción, en la misma zona.
-  if (cortes.some(tieneOpciones)) return { lienzo: l, zona, filas, piezasVista, zonasVista: [zona] };
+  if (cortes.some(tieneOpciones)) return { lienzo: l, zona, filas, piezasVista, columnas: [], zonasVista: [zona] };
   const zonasVista = zonasRestos.some(r => r.x0 < principal.x1) ? [...zonasRollos, ...muestras] : [principal];
-  return { lienzo: l, zona, filas, piezasVista, zonasVista: [...zonasVista, ...zonasRestos] };
+  // Con la lona en varios rollos, la hoja puede enseñarlos en columnas; en el modelo siguen uno debajo de otro.
+  const columnas = aire && !zonasRestos.length ? columnasDeFilas([...muestras,
+    // Arriba de cada columna, sitio para los dos renglones del rótulo.
+    ...zonasRollos.map(z => ({ ...z, y1: z.y1 + aire + 25 }))]) : [];
+  return { lienzo: l, zona, filas, piezasVista, columnas, zonasVista: [...zonasVista, ...zonasRestos] };
 }
 
+type RepartoHoja = ReturnType<typeof repartirHojaPortanova>[number];
 function repartirHojaPortanova(zonas: Zona[], puertas: Zona[], sinGiro: boolean, pedido: PedidoPuertas) {
   const opciones: Array<RepartoPortanova & { escala: number }> = [];
   for (const nombre of ['lado', 'arriba'] as const) {
@@ -914,24 +928,40 @@ export function escribirPlanoTaller(pedido: PedidoPuertas, cortes: CortePuertas[
   const zonasHoja = zonasPuertas.map(z => zonaM(z, 100, 100));
   const sinGiro = conSacosArena || soloAbrigo;
   const largo = Math.max(0, ...cortes.filter(c => !esMuestra(c)).map(c => c.largo / 10));
-  const modelo = portanova ? modeloCortePortanova(ancho => dibujarCorteTaller(cortes, pedido, ancho), zonasHoja,
-    DISPOSICIONES_PORTANOVA.lado, DISPOSICIONES_PORTANOVA.arriba, largo, sinGiro) : null;
-  const corte = modelo?.corte ?? dibujarCorteTaller(cortes, pedido);
-  if (modelo?.invertirTextos) for (const t of corte.lienzo.textos) if (t.giro === 90) t.giro = 270;
-  const [ox, oy] = origenCorte(za, corte.zona);
+  const componer = (factorAire?: number) => {
+    const modelo = portanova ? modeloCortePortanova(ancho => dibujarCorteTaller(cortes, pedido, ancho, factorAire), zonasHoja,
+      DISPOSICIONES_PORTANOVA.lado, DISPOSICIONES_PORTANOVA.arriba, largo, sinGiro) : null;
+    const corte = modelo?.corte ?? dibujarCorteTaller(cortes, pedido, undefined, factorAire);
+    const [ox, oy] = origenCorte(za, corte.zona);
+    const repartir = (zonas: Zona[]) => repartirHojaPortanova(zonas.map(z => zonaM(z, ox, oy)), zonasHoja, sinGiro, pedido);
+    const repartos = portanova ? repartir(corte.zonasVista) : [];
+    // Los rollos, derechos siempre que se pueda y en las columnas que los dejen más grandes (Iván, 22/12/2026, AR2605997).
+    const derecho = portanova ? corte.columnas.map(repartir).map(rs => rs.find(r => r.ventanas.every(v => !v.giro)))
+      .reduce<RepartoHoja | undefined>((m, r) => (r && (!m || r.escala > 1.08 * m.escala) ? r : m), undefined) : undefined;
+    const enColumnas = derecho && derecho.escala >= .85 * repartos[0].escala ? derecho : undefined;
+    return { modelo, corte, ox, oy, repartos, enColumnas };
+  };
+  let hoja = componer();
+  const escalaJusta = hoja.enColumnas?.escala ?? 0;
+  if (hoja.enColumnas) for (const factor of AIRES_ENTRE_ROLLOS.slice(1)) {
+    const prueba = componer(factor);
+    if (!prueba.enColumnas || prueba.enColumnas.escala < .97 * escalaJusta) break;
+    hoja = prueba;
+  }
+  const { modelo, corte, ox, oy, repartos, enColumnas } = hoja;
+  if (modelo?.invertirTextos && !enColumnas) for (const t of corte.lienzo.textos) if (t.giro === 90) t.giro = 270;
   const zc = zonaM(corte.zona, ox, oy);
   const unicos = (xs: string[]) => [...new Set(xs.filter(Boolean))].join(' / '), ps = pedido.elementos.map(e => e.input);
   const escribir = (p: Parameters<typeof escribirDxfPlano>[0], c: Parameters<typeof escribirDxfPlano>[1]) => portanova
     ? retocarPortanova(p, c) : escribirDxfPlano(p, c);
   const dibujo=lienzoAMetros(l,100,100);
   const corteModelo = lienzoAMetros(corte.lienzo, ox, oy);
-  const repartos = portanova ? repartirHojaPortanova(corte.zonasVista.map(z => zonaM(z, ox, oy)), zonasHoja, sinGiro, pedido) : [];
   const piezasVista = corte.piezasVista.map(z => zonaM(z, ox, oy));
   // Con varias opciones, prima la lectura de los avisos sin girar la hoja.
   const conOpciones = cortes.some(tieneOpciones);
   const reparto = conOpciones
     ? repartos.find(r => r.ventanas.every(v => !v.giro) && r.escala >= .75 * repartos[0].escala) ?? repartos[0]
-    : repartos[0];
+    : enColumnas ?? repartos[0];
   const rotulos = reparto && !sinGiro ? rotularCortePortanova(corteModelo, reparto.ventanas, piezasVista, conOpciones) : null;
   if (rotulos && reparto) for (const v of reparto.ventanas) v.congelar = ['texto'];
   return escribir({ ...dibujo, corte: rotulos?.corte ?? corteModelo, zonas: { toldos: za, corte: zc, corteReal: zc }, corteDerecho: true,

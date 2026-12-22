@@ -46,7 +46,8 @@ async function validarLonasAprobadas(lonas, aprobadas, ofsEntrega, resolverTela)
     const detectada = detectadas.get(codigo);
     const asignadas = [...new Set(/** @type {string[]} */ (ofs ?? detectada?.ofs ?? ofsEntrega))].sort();
     const origen = detectada?.ml === ml && detectada.ofs.join(',') === asignadas.join(',') ? detectada.origen : /** @type {const} */ ('manual');
-    return { codigo, ml, ofs: asignadas, origen };
+    // Si se corrigen los metros a mano ya no se sabe cómo van en los rollos.
+    return { codigo, ml, ofs: asignadas, origen, ...(detectada?.tramos && detectada.ml === ml && { tramos: detectada.tramos }) };
   });
   return Promise.all(filas.map(async fila => {
     const tela = resolveFabric(fila.codigo);
@@ -107,7 +108,7 @@ async function informarStock(pedido, { lonas, consultado, faltas, avisos }, coor
       return { ...fila, ofs: ofs.length ? ofs : [...pedido.ofs] };
     };
     // Cada falta lleva la cuenta (stock − reservado por otros = disponible) para el correo de CoordinaOT.
-    const datos = { ...pedido, lonas: lonas.map(ajustar), faltas: faltas.map(faltaParaCoordina).map(ajustar), consultado };
+    const datos = { ...pedido, lonas: lonas.map(({ tramos: _, ...lona }) => ajustar(lona)), faltas: faltas.map(faltaParaCoordina).map(ajustar), consultado };
     // Un fallo al avisar tampoco invalida la comprobación ni los archivos generados.
     let motivo;
     try {

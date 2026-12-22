@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { claveRollo } from './puertas/largosRollo.ts';
+import { pedido5997 } from './puertas/__fixtures__/pedido5997.ts';
 import { apilable, pedidoDe } from './puertas/__fixtures__/ejemplos.ts';
 import { generarCortePuertas } from './puertas/corte.ts';
 import { generarCorteRemolques } from './remolques/corte/index.js';
@@ -8,7 +10,7 @@ import { pedidoEntrega } from './entregas.js';
 import { materialesReserva } from './materialesEntrega.js';
 import { pedido5652 } from './domain/corteLona/fixtures/pedido5652.js';
 import { pedidoFaldon } from './domain/corteLona/fixtures/pedidoFaldon.js';
-import { esLonaAcrilica, evaluarStockLona, faltaParaCoordina, faltasLona, lineasLonaPuertas, metrosDelCorte, lineasLonaRemolques, lonasPorElegirPuertas, lineasLonaToldos, necesidadesLona, textoAvisoStock } from './stockLona.js';
+import { cabenEnBobinas, esLonaAcrilica, evaluarStockLona, faltaParaCoordina, faltasLona, lineasLonaPuertas, metrosDelCorte, lineasLonaRemolques, lonasPorElegirPuertas, lineasLonaToldos, necesidadesLona, textoAvisoStock } from './stockLona.js';
 
 describe('necesidades de lona', () => {
   it('usa la reserva conjunta del AR2605652 al comprobar stock con los DXF generados', () => {
@@ -294,5 +296,37 @@ describe('una sola bobina por lona', () => {
   it('sin grupo, cada lona va sola como antes', () => {
     expect(evaluarStockLona([necesidad('A', 5)], [stock('A', 10, 10), stock('B', 50, 50)]).faltas).toEqual([]);
     expect(faltasLona([necesidad('A', 20)], [stock('A', 30, 10)])).toEqual([expect.objectContaining({ codigo: 'A', bobinaMayor: 10 })]);
+  });
+});
+
+// Iván, 22/12/2026 (AR2605997): con el largo del rollo puesto, el corte sale de varios rollos y no de una bobina de 104 m.
+describe('varios rollos, con el largo del rollo puesto', () => {
+  const necesidad = { codigo: 'A', descripcion: 'A', ml: 100, ofs: ['0234780'], origen: /** @type {const} */ ('corte'), tramos: [30, 30, 25, 15] };
+  const stock = (code, bobinasLibres) => ({ code, metros: 0, disponible: bobinasLibres.reduce((s, b) => s + b, 0), mayorBobinaDisponible: Math.max(0, ...bobinasLibres), bobinasLibres });
+  const grupo = { nombre: 'LONA', mismoAncho: ['A', 'B'], masAnchas: [] };
+
+  it('cada rollo sale entero de una bobina, y de una bobina larga pueden salir varios', () => {
+    expect(cabenEnBobinas([30, 30, 25, 15], [30, 30, 30, 30])).toBe(true);
+    expect(cabenEnBobinas([30, 30, 25, 15], [65, 40])).toBe(true);
+    expect(cabenEnBobinas([30, 30, 25, 15], [29, 29, 29, 29, 29])).toBe(false);
+    expect(cabenEnBobinas([30, 30], [59])).toBe(false);
+  });
+  it('no avisa si hay bobinas de una marca para todos; no junta marcas', () => {
+    expect(evaluarStockLona([necesidad], [stock('A', [30, 30, 30, 30])])).toEqual({ faltas: [], dudas: [] });
+    expect(evaluarStockLona([necesidad], [stock('A', [30, 30]), stock('B', [30, 30])], [grupo]).faltas).toHaveLength(1);
+  });
+  it('si no llegan, lo explica por rollos y a CoordinaOT no le manda el dato nuevo', () => {
+    const { faltas } = evaluarStockLona([necesidad], [stock('A', [28, 28, 28, 28])]);
+    expect(textoAvisoStock(faltas)[0]).toContain('para todos los rollos del corte (30,00 m + 30,00 m + 25,00 m + 15,00 m): la mayor tiene 28,00 m');
+    expect(faltaParaCoordina(faltas[0])).not.toHaveProperty('tramos');
+  });
+  it('el corte de puertas pasa los metros de cada rollo solo si la lona se reparte', () => {
+    const pedido = pedido5997(), lona = p => necesidadesLona(lineasLonaPuertas(generarCortePuertas(p))).find(l => l.descripcion === 'LAC900 GRIS 9006');
+    const sinLimite = lona(pedido), con30 = lona({ ...pedido, largosRollo: { [claveRollo('LAC900 GRIS 9006', 3000)]: 30 } });
+    expect(sinLimite.ml).toBeCloseTo(104.66, 2);
+    expect(sinLimite).not.toHaveProperty('tramos');
+    expect(con30.ml).toBeCloseTo(104.66, 2);
+    expect(con30.tramos).toHaveLength(4);
+    expect(Math.max(...con30.tramos)).toBeLessThanOrEqual(30);
   });
 });
