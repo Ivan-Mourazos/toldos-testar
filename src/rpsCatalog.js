@@ -174,7 +174,8 @@ export async function getRpsOrder(orderCode) {
   };
 }
 
-async function loadRpsFabrics() {
+// Lonas activas de RPS, con caché. La usan la búsqueda de toldos y la de piscinas.
+export async function loadRpsFabrics() {
   if (fabricCache && fabricCache.expiresAt > Date.now()) return fabricCache.items;
   if (fabricCachePromise) return fabricCachePromise;
 
