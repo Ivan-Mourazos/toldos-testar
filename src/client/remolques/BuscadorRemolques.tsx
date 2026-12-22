@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { FileSearch, Search, X } from 'lucide-react';
 import { PERFILES } from '../../remolques/calc/params.ts';
 import { etiquetaOpcion } from '../../remolques/etiquetas.ts';
 import { CAMPOS_MEDIDA, MARGEN_POR_DEFECTO, type CampoMedida, type FiltrosBusqueda } from '../../remolques/flujo/buscar.ts';
 import type { Notify } from '../components/NotificationCenter';
 import { SelectField } from '../components/SelectField';
+import { SelectorFecha } from '../components/SelectorFecha';
 import {
   buscarRemolques, ETIQUETAS_MEDIDA, fechaCorta, filtrosDesdeFormulario, formularioVacio, leerOpcionesBuscador, textoCliente, textoContador,
   textoCorte, textoMedidas, textoRecogidas,
@@ -83,6 +84,8 @@ export function BuscadorRemolques({ estado, onEstado, onVolver, onAbrir, onToast
   onToast: Notify;
 }) {
   const { formulario, resultado } = estado;
+  const desdeId = useId();
+  const hastaId = useId();
   const [opciones, setOpciones] = useState<OpcionesBuscador>({ recogidas: [], clientes: [] });
   // La búsqueda en marcha. La primera vez que se abre, sin filtros: salen los más nuevos.
   const [peticion, setPeticion] = useState<{ filtros: FiltrosBusqueda } | null>(
@@ -177,14 +180,14 @@ export function BuscadorRemolques({ estado, onEstado, onVolver, onAbrir, onToast
             <input type="text" autoComplete="off" value={formulario.material} placeholder="Alpha, 7038…" onChange={(evento) => cambiar({ material: evento.target.value })} />
           </label>
           <div className="buscador-fechas">
-            <label className="buscador-campo">
-              <span className="buscador-rotulo">Desde</span>
-              <input type="date" value={formulario.desde} onChange={(evento) => cambiar({ desde: evento.target.value })} />
-            </label>
-            <label className="buscador-campo">
-              <span className="buscador-rotulo">Hasta</span>
-              <input type="date" value={formulario.hasta} onChange={(evento) => cambiar({ hasta: evento.target.value })} />
-            </label>
+            <div className="buscador-campo">
+              <label className="buscador-rotulo" htmlFor={desdeId}>Desde</label>
+              <SelectorFecha id={desdeId} value={formulario.desde} onChange={(desde) => cambiar({ desde })} />
+            </div>
+            <div className="buscador-campo">
+              <label className="buscador-rotulo" htmlFor={hastaId}>Hasta</label>
+              <SelectorFecha id={hastaId} value={formulario.hasta} onChange={(hasta) => cambiar({ hasta })} />
+            </div>
           </div>
 
           <div className="buscador-medidas">

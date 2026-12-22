@@ -21,6 +21,7 @@ import type { AskForConfirmation, Notify } from '../components/NotificationCente
 import { MenuOpcionesPedido } from '../components/MenuOpcionesPedido';
 import { OrderActions } from '../components/OrderActions';
 import { SelectField } from '../components/SelectField';
+import { SelectorFecha } from '../components/SelectorFecha';
 import { SegmentedField } from '../components/SegmentedField';
 import { guardarPuertas, guardarPuertasParaRevision, pedidoDesdeGuardado, pedidoDesdeRps, type ModoCargaPuertas, type PedidoPantallaPuertas, type PuertasRps } from './guardarPuertas';
 import { guardarBorradorPuertas, leerBorradorPuertas } from './borradoresPuertas';
@@ -843,6 +844,7 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
   const cortinaActiva = esCortina(piezaActiva);
   const soloCortinas = pedido.elementos.every(e => esCortina(e.input));
   const nombrePieza = abrigo ? 'pieza' : sd || cortinaActiva ? 'lona' : sacos ? 'saco' : 'puerta';
+  const fechaId = useId();
   const anadirPieza = (input: Puerta) => {
     setPedido({ ...pedido, elementos: [...pedido.elementos, { id: uid(), input }] });
     setIndice(pedido.elementos.length);
@@ -853,7 +855,7 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
       <div className="puerta-pedido"><label className="field puerta-campo"><span>Número de pedido</span><input aria-label={`Número de pedido de ${nombre}`} value={pedido.orderCode} placeholder="AR2600000" onChange={e=>setPedido({...pedido,orderCode:e.target.value})}/></label>
       <button type="button" className="ghost-button" disabled={trayendo || !pedido.orderCode.trim()} onClick={() => void traerDeRps()}>{trayendo ? 'Consultando…' : 'Traer de RPS'}</button>
       </div><label className="field puerta-campo"><span>Cliente</span><input aria-label={`Cliente de ${nombre}`} value={pedido.cabecera.cliente.replace(/DISTRIBUCIONS INDUSTRIALS SANTA PAU,?\s*S\.?L\.?/g,'Santa Pau').replace(/SANTA PAU/g,'Santa Pau').replace(/FABRICADOS LA SELVA PUERTAS LUZ,?\s*S\.?L\.?/g,'Puertas Luz').replace(/BELTS VIGO,?\s*S\.?L\.?/g,'Belts Vigo').replace(/ARAUJO/g,'Araujo').replace(/PORTANOVA/g,'Portanova')} onChange={e=>cabecera({cliente:e.target.value,clienteRps:undefined})}/></label>
-      <label className="field puerta-campo"><span>Fecha</span><input type="date" aria-label={`Fecha del pedido de ${nombre}`} value={pedido.cabecera.fecha} onChange={e=>cabecera({fecha:e.target.value})}/></label>
+      <div className="field puerta-campo"><label htmlFor={fechaId}>Fecha</label><SelectorFecha id={fechaId} aria-label={`Fecha del pedido de ${nombre}`} value={pedido.cabecera.fecha} onChange={fecha => cabecera({ fecha })} /></div>
     </div></div>
     </section>
     <div className={`puerta-selector${cortinaActiva ? ' puerta-selector-cortina' : ''}`}>

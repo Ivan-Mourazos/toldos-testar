@@ -99,7 +99,7 @@ describe('cabecera: el pedido en RPS', () => {
   });
 
   it('«Traer de RPS» va en la fila de los datos, detrás de la fecha', () => {
-    expect(cabecera()).toMatch(/class="order-header-grid con-accion".*type="date".*class="order-header-accion"><button[^>]*rem-traer-rps/);
+    expect(cabecera()).toMatch(/class="order-header-grid con-accion".*class="selector-fecha"[^>]*>.*value="01\/09\/2026".*class="order-header-accion"><button[^>]*rem-traer-rps/);
   });
 
   it('si falta algún elemento, lo dice y explica cómo traerlo', () => {

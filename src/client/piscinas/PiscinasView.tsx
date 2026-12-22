@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye, FolderOpen, Save, X } from 'lucide-react';
 import { calcularPiscina } from '../../piscinas/calcular.ts';
@@ -16,6 +16,7 @@ import { avanzarConIntro } from '../avanzarConIntro';
 import { MenuOpcionesPedido } from '../components/MenuOpcionesPedido';
 import type { AskForConfirmation, Notify } from '../components/NotificationCenter';
 import { OrderActions } from '../components/OrderActions';
+import { SelectorFecha } from '../components/SelectorFecha';
 import { todayIso } from '../constants';
 import { debePreguntarAlCorregir } from '../correccionPedido';
 import { pedidoValido } from '../flujoCorteDwg';
@@ -170,6 +171,7 @@ export function PiscinasView({
   const [vistaPreviaAbierta, setVistaPreviaAbierta] = useState(false);
   const vistaPreviaRef = useRef<HTMLButtonElement>(null);
   const vistaPreviaDialogRef = useRef<HTMLDivElement>(null);
+  const fechaId = useId();
 
   const enEdicion = Boolean(editandoCodigo && codigoNormal(pedido.orderCode) === codigoNormal(editandoCodigo));
   const faltaCorte = faltaParaAbrirPiscinas(pedido);
@@ -571,15 +573,15 @@ export function PiscinasView({
                 onChange={e => actualizarCabecera({ cliente: e.target.value, clienteRps: undefined })}
               />
             </label>
-            <label className="field puerta-campo">
-              <span>Fecha</span>
-              <input
-                type="date"
+            <div className="field puerta-campo">
+              <label htmlFor={fechaId}>Fecha</label>
+              <SelectorFecha
+                id={fechaId}
                 aria-label="Fecha del pedido de piscinas"
                 value={pedido.cabecera.fecha}
-                onChange={e => actualizarCabecera({ fecha: e.target.value })}
+                onChange={fecha => actualizarCabecera({ fecha })}
               />
-            </label>
+            </div>
           </div>
         </div>
       </section>

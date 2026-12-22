@@ -1,5 +1,6 @@
-import React, { useRef } from 'react';
+import React, { useId, useRef } from 'react';
 import { enUnRenglon, useAltoAjustado } from '../hooks/useAltoAjustado';
+import { SelectorFecha } from './SelectorFecha';
 
 // La cabecera común conserva los campos y las condiciones de cada pantalla.
 // `accion`: un botón en la misma fila, detrás de la fecha (remolques: «Traer de RPS»).
@@ -8,12 +9,13 @@ export function OrderIdentity({ pedido, cliente, fecha, onClienteChange, onFecha
   onClienteChange: (value: string) => void; onFechaChange: (value: string) => void;
   clientDisabled?: boolean; dateDisabled?: boolean; accion?: React.ReactNode;
 }) {
+  const fechaId = useId();
   return <div className="order-header-group order-header-general">
     <h3>Datos del pedido</h3>
     <div className={`order-header-grid${accion ? ' con-accion' : ''}`}>
       {pedido}
       <label className="field"><span>Cliente</span><OrderCustomer value={cliente} disabled={clientDisabled} onChange={onClienteChange} /></label>
-      <label className="field"><span>Fecha</span><input type="date" value={fecha} disabled={dateDisabled} onChange={e => onFechaChange(e.target.value)} /></label>
+      <div className="field"><label htmlFor={fechaId}>Fecha</label><SelectorFecha id={fechaId} value={fecha} disabled={dateDisabled} onChange={onFechaChange} /></div>
       {accion && <div className="order-header-accion">{accion}</div>}
     </div>
   </div>;
