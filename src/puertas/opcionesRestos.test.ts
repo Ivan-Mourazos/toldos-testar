@@ -3,7 +3,7 @@ import { convertirCorte } from '../corteMaquina.js';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { dxfACmt } from '../cmt/index.ts';
-import { COLOR_OPCIONES, colorOpcionesDxf } from './opcionesRestos.ts';
+import { COLOR_OPCIONES, colorOpcionesDxf, esAvisoOpcion, rotularOpciones } from './opcionesRestos.ts';
 import { entidadesBot } from '../flujoDwg/corteDwg.js';
 import { escribirDxf2004 } from '../domain/corteLona/dxfCorte.js';
 import { auditarDxf } from '../domain/corteLona/auditoriaPlano.js';
@@ -83,4 +83,15 @@ describe('AR2606017 · dos formas de cortar la misma lona', () => {
     const { cortes } = generarCortePuertas(pedidoDe('AR2604638', puerta4638()), { ofStockSacos: '0230811' });
     expect(createHash('sha256').update(JSON.stringify(cortes)).digest('hex')).toBe('7f966e0dfc086375f75c949b9953373e38e72b1d571d05b759cdf34ca44be4b1');
   });
+});
+
+it('admite otros títulos de opción y conserva su color en el DXF', () => {
+  const [a, b] = [0, 1].map(() => ({ ...calculado.cortes[0], entidades: { lineas: [], textos: [], arcos: [], circulos: [] } }));
+  const titulos = ['OPCIÓN 1 · MENOS LONA', 'OPCIÓN 2 · PAÑOS AL LADO CORTO'] as const;
+  rotularOpciones(a, b, titulos);
+  for (const [i, corte] of [a, b].entries()) {
+    expect(esAvisoOpcion(titulos[i])).toBe(true);
+    const textos = registrosDxf(colorOpcionesDxf(escribirDxf2004(corte.entidades)));
+    expect(textos.some(r => valor(r, 1) === titulos[i] && numero(r, 62) === COLOR_OPCIONES)).toBe(true);
+  }
 });

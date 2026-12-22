@@ -1,5 +1,7 @@
 import type { LienzoEnrollable } from '../puertas/planoEnrollable.ts';
+import { RADIO_MARCA } from './amarres.ts';
 import { contornoRejilla } from './calcular.ts';
+import { ranurasDesague, trazoRanura } from './desagues.ts';
 import { caja, girar } from './geometria.ts';
 import { SOLAPE } from './panos.ts';
 import type { CalculoPiscina, FichaPiscina, Punto, RepartoPanos } from './tipos.ts';
@@ -57,6 +59,7 @@ export function dibujarEmpates(ficha: FichaPiscina, calculo: CalculoPiscina, let
   const base = caja(girar(calculo.corte, giro));
   const poner = (puntos: Punto[]) => girar(puntos, giro).map(([x, y]): Punto => [x - base.x0, y - base.y0]);
   const corte = poner(calculo.corte), alto = base.y1 - base.y0;
+  const contorno = ficha.rejilla && contornoRejilla(calculo.hecha, ficha.rejilla), rejilla = contorno && poner(contorno);
   const lienzo: LienzoEnrollable = { lineas: [], polilineas: [], textos: [], cotas: [], inserciones: [], sombreados: [], arcos: [], circulos: [] };
 
   reparto.panos.forEach((pano, i) => {
@@ -66,15 +69,27 @@ export function dibujarEmpates(ficha: FichaPiscina, calculo: CalculoPiscina, let
     const [abajo, arriba] = [Math.min(...cruces(corte, centro)), Math.max(...cruces(corte, centro))];
     // En una tira donde no cabe, el nombre va al lado, sobre el sobrante del rollo.
     const cabe = c.x1 - c.x0 >= 2.5 * ALTO_NOMBRE;
-    lienzo.textos.push({ capa: 'texto', valor: letra + pano.nombre, x: cabe ? centro : c.x1 + 1.5 * ALTO_NOMBRE, y: (abajo + arriba) / 2, h: ALTO_NOMBRE, centrado: true });
+    let y = (abajo + arriba) / 2;
+    if (cabe && rejilla) {
+      // Si la rejilla pasa por detrás, el nombre va al lado donde queda más lona.
+      const [x0, x1] = [centro - ALTO_NOMBRE, centro + ALTO_NOMBRE];
+      const ys = [...[x0, centro, x1].flatMap(v => cruces(rejilla, v)), ...rejilla.filter(p => p[0] > x0 && p[0] < x1).map(p => p[1])];
+      const [r0, r1] = [Math.min(...ys), Math.max(...ys)];
+      if (ys.length && y + ALTO_NOMBRE > r0 && y - ALTO_NOMBRE < r1) y = arriba - r1 > r0 - abajo ? (r1 + arriba) / 2 : (abajo + r0) / 2;
+    }
+    lienzo.textos.push({ capa: 'texto', valor: letra + pano.nombre, x: cabe ? centro : c.x1 + 1.5 * ALTO_NOMBRE, y, h: ALTO_NOMBRE, centrado: true });
   });
   for (const { numero, enLona } of numerosEmpate(calculo, reparto, rollo)) {
     const [[x, y]] = poner([enLona]);
     lienzo.textos.push({ capa: 'ROTULADOR', valor: String(numero), x, y, h: ALTO_NUMERO, centrado: true });
   }
   lienzo.polilineas.push({ capa: 'DISCO1', puntos: corte, cerrada: true });
-  const rejilla = ficha.rejilla && contornoRejilla(calculo.hecha, ficha.rejilla);
-  if (rejilla) lienzo.polilineas.push({ capa: 'ROTULADOR', puntos: poner(rejilla), cerrada: true });
+  if (rejilla) lienzo.polilineas.push({ capa: 'ROTULADOR', puntos: rejilla, cerrada: true });
+  for (const r of ranurasDesague(ficha, calculo, reparto)) {
+    const { puntos, curvas } = trazoRanura(r);
+    lienzo.polilineas.push({ capa: 'CUTTER', puntos: poner(puntos), cerrada: true, curvas });
+  }
+  for (const [x, y] of poner([...calculo.esquinas, ...calculo.intermedias.flat()])) lienzo.circulos.push({ capa: 'ROTULADOR', x, y, r: RADIO_MARCA });
 
   const ancho = (reparto.panos.length - 1) * (rollo - SOLAPE) + rollo;
   return { lienzo, zona: { x0: 0, y0: 0, x1: ancho, y1: alto } };

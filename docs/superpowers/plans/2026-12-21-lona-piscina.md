@@ -66,6 +66,30 @@ Plan propio al cerrar la 1. Piezas localizadas:
   CORTE, para que no llegue a la máquina.
 - Cierre: comparar capa a capa con los DWG del 5269 y el 5710.
 
+### Contrato y reparto (22/12/2026)
+
+Común, hecho: `desagues.ts` → `ranurasDesague(ficha, calculo, reparto)`. Bajo la rejilla la máquina corta ranuras de 5 × 2 cm cada
+10 cm en zigzag (AR.26.05269, 05710 y 05207); las que caerían en un empate se apartan lo justo. No estaba en el diseño.
+
+**Tarea 7 · Corte — `corte.ts`** (mm, sistema del rollo: x a lo largo, y a lo ancho, en `CortePuertas`)
+- [x] `generarCortePiscinas(pedido: PedidoPiscinas): CortePiscinas` con
+  `CortePiscinas = { lonas: { id: string; letra: string; calculo: CalculoPiscina; cortes: CortePuertas[] }[]; cortes: CortePuertas[]; avisos: AvisoPiscina[]; sinOf: string[]; archivo: { nombre: string; dxf: string; entidades: EntidadesPuertas } | null }`.
+- [x] Un corte por lona. Con `ficha.reparto` null y dos repartos, los dos, como opciones excluyentes; si se eligió uno, solo ese.
+- [x] En cada paño: contorno DISCO1 sin raya en el orillo y sin repetir la raya que comparten dos paños; puntos de amarre en ROTULADOR
+  (círculo de 3 mm de radio) en todos los paños que los contengan; borde de la rejilla en ROTULADOR recortado al paño; ranuras en
+  CUTTER; número de cada empate (`numerosEmpate`) en ROTULADOR a 1 cm; nombre (A1, A2…) y título del material en `texto`.
+- [x] La rejilla no va a la máquina: se corta a mano de su paño de stock, como hace la oficina.
+
+**Tarea 8 · Dibujo — `alzado.ts`** (cm, `LienzoEnrollable`)
+- [x] `dibujarAlzadoPiscina(ficha, calculo, letra, identificar): { lienzo, zona }`: contornos, cotas, mordazas, rejilla y nota.
+
+**Tarea 9 · Hoja — `plano.ts`** (la coordina Claude)
+- [x] `escribirPlanoPiscinas(...)`: alzado, vista de empates y corte en el DWG con cajetín; comparación capa a capa con 5269 y 5710.
+
+**Comparación con la oficina (22/12/2026).** Coinciden contorno, mordazas (40 en el 5269, 49 en el 5710), rollos, paños y cotas.
+Ranuras: las mismas que la oficina (76 en el 5269); las que caen en un empate se apartan unos centímetros. Diferencia: la rejilla es
+siempre una franja recta y la del 5710 real es quebrada, en dos tramos.
+
 ## Entrega 3 · Servidor, reserva y pantalla
 
 Plan propio al cerrar la 2. Puntos de enganche:

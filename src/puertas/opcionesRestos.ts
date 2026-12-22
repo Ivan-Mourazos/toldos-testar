@@ -21,10 +21,11 @@ const ml = (mm: number) => (mm / 1000).toFixed(2).replace('.', ',');
 
 // Las dos opciones dicen lo mismo: que son opciones y los ML de rollo. Sin «ahorra» ni el resto que hace falta: el
 // bloque «CORTAR DE RESTOS» ya lleva sus cotas (Iván, 16/12/2026).
-export function rotularOpciones(todo: CortePuertas, restos: CortePuertas) {
+export function rotularOpciones(todo: CortePuertas, restos: CortePuertas,
+  titulos: readonly [string, string] = [TODO_EN_ROLLO, CON_RESTOS]) {
   restos.opcion = 'con-restos';
   for (const c of [todo, restos]) {
-    const lineas = [AVISO_OPCIONES, c === todo ? TODO_EN_ROLLO : CON_RESTOS, `${ml(c.largo)} ML DE ROLLO`];
+    const lineas = [AVISO_OPCIONES, titulos[c === todo ? 0 : 1], `${ml(c.largo)} ML DE ROLLO`];
     const techo = Math.max(0, ...c.entidades.textos.map(t => t.y + t.h));
     lineas.forEach((valor, i) => {
       // La misma letra en todos los renglones, aunque pasen del largo del corte: la ventana del plano se ensancha.
@@ -37,11 +38,11 @@ export function rotularOpciones(todo: CortePuertas, restos: CortePuertas) {
 export const tieneOpciones = (c: CortePuertas) => c.entidades.textos.some(t => t.valor === AVISO_OPCIONES);
 
 export function esAvisoOpcion(valor: string) {
-  return [AVISO_OPCIONES, TODO_EN_ROLLO, CON_RESTOS].includes(valor) || /^[\d,]+ ML DE ROLLO$/.test(valor);
+  return valor === AVISO_OPCIONES || /^OPCIÓN [12] · .+$/u.test(valor) || /^[\d,]+ ML DE ROLLO$/.test(valor);
 }
 
 // Los escritores comunes y la extracción del DWG no transportan el color de TEXT.
-// Restituirlo solo en los avisos de puertas, tanto en el modelo como en el papel.
+// Restituirlo solo en los avisos de opción, tanto en el modelo como en el papel.
 export function colorOpcionesDxf(dxf: string): string {
   if (!dxf.includes(AVISO_OPCIONES)) return dxf;
   return dxf.replace(/^ {2}0\r?\nM?TEXT\r?\n[\s\S]*?(?=^ {2}0\r?$)/gm, entidad => {

@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { calcularPiscina } from './calcular.ts';
 import * as casos from './casos.ts';
 import { ALTO_NUMERO, CAPA_ROLLOS, dibujarEmpates, numerosEmpate } from './empates.ts';
+import { ranurasDesague } from './desagues.ts';
 import { caja, distancia, superficie } from './geometria.ts';
 import type { Punto } from './tipos.ts';
 
@@ -58,4 +59,29 @@ it('lleva la rejilla y no dibuja nada sin reparto', () => {
   expect(dibujarEmpates(ficha, calcularPiscina(ficha), 'A')!.lienzo.polilineas.filter(p => p.capa === 'ROTULADOR')).toHaveLength(1);
   const sinLona = { ...ficha, lona: { codigo: '', nombre: '', rollo: 0 } };
   expect(dibujarEmpates(sinLona, calcularPiscina(sinLona), 'A')).toBeNull();
+});
+it('ningún nombre de paño pisa la rejilla', () => {
+  const ficha = { ...casos.AR2605269, reparto: 'corto', rejilla: { ancho: 30, largo: 767, lado: 0, distancia: 218, material: 'PANPISCINA' as const } };
+  const { lienzo } = dibujarEmpates(ficha, calcularPiscina(ficha), 'A')!;
+  const r = caja(lienzo.polilineas.find(p => p.capa === 'ROTULADOR')!.puntos);
+  const nombres = lienzo.textos.filter(t => t.capa === 'texto');
+  expect(nombres).toHaveLength(4);
+  for (const t of nombres) expect(t.y + t.h / 2 < r.y0 || t.y - t.h / 2 > r.y1).toBe(true);
+});
+it('lleva las marcas de anclaje y las ranuras, como el AR.26.05710 de la oficina', () => {
+  const ficha = { ...casos.AR2605710, rejilla: { ancho: 30, largo: 400, lado: 0, distancia: 150, material: 'PANPISCINA' as const } };
+  const calculo = calcularPiscina(ficha), { lienzo } = dibujarEmpates(ficha, calculo, 'A')!;
+  const marcas = [...calculo.esquinas, ...calculo.intermedias.flat()];
+  const corte = lienzo.polilineas.find(p => p.capa === 'DISCO1')!.puntos;
+  const circulos = lienzo.circulos.filter(c => c.capa === 'ROTULADOR');
+  expect(circulos).toHaveLength(marcas.length);
+  // Cada marca, a la misma distancia de las esquinas que sobre la lona.
+  circulos.forEach((c, i) => corte.forEach((v, k) => expect(distancia([c.x, c.y], v)).toBeCloseTo(distancia(marcas[i], calculo.corte[k]), 4)));
+  const ranuras = lienzo.polilineas.filter(p => p.capa === 'CUTTER');
+  expect(ranuras).toHaveLength(ranurasDesague(ficha, calculo, calculo.reparto).length);
+  const rejilla = lienzo.polilineas.find(p => p.capa === 'ROTULADOR')!.puntos;
+  for (const r of ranuras) {
+    expect(r).toMatchObject({ cerrada: true, curvas: [0, 1, 0, 1] });
+    for (const p of r.puntos) expect(dentro(p, rejilla)).toBe(true);
+  }
 });

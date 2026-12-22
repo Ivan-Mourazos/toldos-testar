@@ -3,6 +3,8 @@ import type { AmarreMordaza, Punto } from './tipos.ts';
 
 /** Las mordazas se marcan a 2 cm del borde hecho (dibujos de la oficina, 2024-2026). */
 export const DISTANCIA_AL_BORDE = 2;
+/** Radio del círculo que pinta la máquina donde va cada mordaza. */
+export const RADIO_MARCA = 0.3;
 
 export const intermediasPorLado = (lado: number, distancia: number) =>
   lado > 0 && distancia > 0 ? Math.max(0, Math.ceil(lado / distancia - 1e-9) - 1) : 0;
