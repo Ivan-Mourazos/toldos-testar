@@ -206,13 +206,24 @@ export function alzadoBelts(p: Puerta, r: ResultadoPuerta, letra = 'A'): Geometr
     const vy0 = H - v.y - v.alto, vy1 = H - v.y;
     return y + altoE / 2 + 15 >= vy0 && y - altoE / 2 - 4 <= vy1;
   });
+  // Los cristales del ventanal no están en `ventanas`: con dos E.T. seguidas de ventanal, la nota caía dentro del cristal y
+  // al arreglar el solape acababa lejos, con una guía cruzando el dibujo (AR2505965).
+  const cristales = enr && !panoContinuoEnrollable(p) && p.enrollable.T > 0 ? ventanalesEnrollable(p) : [];
+  const enCristal = (y0: number, y1: number) => {
+    let desde = p.enrollable.T;
+    return cristales.some(v => {
+      const c0 = desde + b.anchoEt / 2, c1 = c0 + Math.max(4, v.D - b.anchoEt);
+      desde += v.D;
+      return y1 > c0 - 1 && y0 < c1 + 1;
+    });
+  };
   let etiquetaVelcroPuesta = false;
   for (const [i, e] of p.entradas.entries()) {
     const eje = tubos[i] ?? e.altura;
     const altoE = e.alto || b.anchoEt;
     const y = H - eje;
     etComoPortanova(formas, F, y, altoE, p.margenMarcas);
-    if (!tocaVentana(y, altoE) && !e.huecos.length) {
+    if (!tocaVentana(y, altoE) && !e.huecos.length && !enCristal(y + altoE / 2 + 10 - LETRA_NOTA, y + altoE / 2 + 10)) {
       formas.push({ tipo: 'texto', x: F / 2, y: y + altoE / 2 + 10, lineas: [b.etiquetaEt || `E.T ${altoE} CM`], ancla: 'middle', tamano: LETRA_NOTA });
       if (enr && b.cierreVelcro && !etiquetaVelcroPuesta) {
         formas.push({ tipo: 'texto', x: F - 6, y: y + altoE / 2 + 10, lineas: ['CIERRE VELCRO (3)'], ancla: 'end', tamano: 7 });

@@ -67,6 +67,14 @@ describe('flechas de las notas', () => {
     expect(cerrar[1]).toBeCloseTo(p.alto - p.belts!.bajoEt);
   });
 
+  it('AR2505965: la nota de los huecos no cae dentro del cristal del ventanal', () => {
+    const p = fixtures.pedidoBelts5965().elementos[0].input, g = alzadoBelts(p, calcularPuerta(p));
+    const cristales = g.formas.flatMap(f => (f.tipo === 'rect' && f.clase === 'puerta-cristal' ? [f] : []));
+    const notas = g.formas.flatMap(f => (f.tipo === 'texto' && f.lineas[0] === '6 CM (HUECOS)' ? [f] : []));
+    expect(notas).toHaveLength(3);
+    for (const n of notas) expect(cristales.some(c => n.y > c.y && n.y - n.tamano! < c.y + c.alto)).toBe(false);
+  });
+
   // En la puerta de 207 la nota se movía al arreglar los solapes y quedaba lejos, con una guía de lado a lado del plano.
   it('AR2604660: «PISAR 3CM» se queda junto al saco de arena', () => {
     const p = fixtures.pedidoLuz4660();
