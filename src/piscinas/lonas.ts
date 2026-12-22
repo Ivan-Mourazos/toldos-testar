@@ -1,5 +1,17 @@
 import type { LonaPiscinaDisponible } from './flujo/tipos.ts';
 
+/** Las que hay en los pedidos de 2024-2026 (docs/modelos/piscinas-casos.md), para cuando RPS no responde. */
+export const LONAS_SEMILLA: LonaPiscinaDisponible[] = [
+  { codigo: 'COVEVECRP300', nombre: 'BICOLOR VERDE/CREMA', rollo: 300 },
+  { codigo: 'COVERVECRP250', nombre: 'COVER VERDE/CREMA', rollo: 250 },
+  { codigo: 'NS86PAZ/NEP250', nombre: 'NS86 AZUL/NEGRO', rollo: 250 },
+  { codigo: 'POOLAZ/NEP250', nombre: 'POOL AZUL/NEGRO', rollo: 250 },
+  { codigo: 'POOLAZ/NEP300', nombre: 'POOL AZUL/NEGRO', rollo: 300 },
+  { codigo: 'RECOVEAZCLP220', nombre: 'RECOVER AZUL CLARO', rollo: 220 },
+  { codigo: 'RECOVEAZCLP250', nombre: 'RECOVER AZUL CLARO', rollo: 250 },
+  { codigo: 'RECOVEAZCLP300', nombre: 'RECOVER AZUL CLARO', rollo: 300 },
+];
+
 const ANCHO = /:\s*(\d{3})\s*AN\b/i;
 /** Lonas de cobertor que se han usado en piscinas (docs/modelos/piscinas-casos.md). */
 const DE_PISCINA = /\bPISCINA\b|\bRECOVER\b|\bCOVER\b|\bPOOL\b/i;
