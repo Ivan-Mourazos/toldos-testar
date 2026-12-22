@@ -56,6 +56,8 @@ export interface FichaPiscina {
   /** Reparto de paños elegido; null = el propuesto. */
   reparto: string | null;
   notas: string;
+  /** Cantidades de la reserva corregidas a mano, por artículo de RPS. Sin la clave vale la calculada. */
+  materialesAMano?: Record<string, number>;
 }
 
 export interface PedidoPiscinas {

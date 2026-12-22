@@ -131,6 +131,11 @@ function leerFicha(valor: unknown, error: (campo: string) => never): FichaPiscin
     };
   }
 
+  function leerMateriales(valor: unknown): Record<string, number> {
+    return Object.fromEntries(Object.entries(objeto(valor, 'las cantidades de la reserva'))
+      .map(([codigo, cantidad]) => [codigo, medida(cantidad, 'las cantidades de la reserva')]));
+  }
+
   const ficha = objeto(valor, 'la ficha');
   const lona = objeto(ficha.lona, 'el material de la lona');
   return {
@@ -149,6 +154,7 @@ function leerFicha(valor: unknown, error: (campo: string) => never): FichaPiscin
     refuerzo: opcion(ficha.refuerzo, [0, 35, 40], 'el refuerzo'),
     reparto: ficha.reparto === null ? null : opcion(ficha.reparto, repartos, 'el reparto'),
     notas: texto(ficha.notas, 'las notas'),
+    ...(ficha.materialesAMano === undefined ? {} : { materialesAMano: leerMateriales(ficha.materialesAMano) }),
   };
 }
 

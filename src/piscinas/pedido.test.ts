@@ -76,6 +76,13 @@ describe('pedido de piscinas', () => {
     })).toThrow(new RegExp(`^Lona B: .* ${campo}`));
   });
 
+  it('conserva las cantidades corregidas a mano y rechaza las que no son una cantidad', () => {
+    const con = (materialesAMano: unknown) => leerPedidoPiscinas({ ...pedido, elementos: [{ id: 'a', input: { ...ficha, materialesAMano } }] });
+    expect(con({ CINTASNEGR25MM: 32.5 }).elementos[0].input.materialesAMano).toEqual({ CINTASNEGR25MM: 32.5 });
+    expect(leerPedidoPiscinas(pedido).elementos[0].input).not.toHaveProperty('materialesAMano');
+    for (const mala of [{ X: -1 }, { X: '3' }, [], null]) expect(() => con(mala)).toThrow(/^Lona A: .*cantidades de la reserva/);
+  });
+
   it('rechaza pedidos sin estructura válida y fichas con identificadores repetidos', () => {
     expect(() => leerPedidoPiscinas({ ...pedido, schemaVersion: 2 })).toThrow(/pedido de piscinas/);
     expect(() => leerPedidoPiscinas({ ...pedido, elementos: [...pedido.elementos, ...pedido.elementos] }))
