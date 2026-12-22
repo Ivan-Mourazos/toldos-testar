@@ -15,7 +15,7 @@ afterEach(() => fs.rm(carpeta, { recursive: true, force: true }));
 it('apagada no escribe nada en la carpeta de RPS y lo dice', async () => {
   const { status, cuerpo } = await pasarAProduccion([pasoReserva(pedido('0234001'), { activa: false, carpeta })]);
   expect(status).toBe(200);
-  expect(cuerpo.avisos).toEqual(['Reserva en simulación: no se ha escrito en RPS.']);
+  expect(cuerpo.avisos).toEqual(['Reserva en simulación: no se ha escrito en RPS. Reserva los materiales a mano.']);
   expect(await fs.readdir(carpeta)).toEqual([]);
 });
 

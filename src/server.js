@@ -279,7 +279,7 @@ const esPedidoDeToldos = comprobadorPedidoToldos(workflowStore);
 const esPedidoDeRemolques = codigo => yaEsPedidoDeRemolques(almacenPedidosRemolques, codigo);
 const piscinas = config.piscinasEnabled ? crearFlujoPiscinas({
   ajustes: () => workflowStore.getSettings(), tecnicos: formOptions.tecnicos, oda, coordina, stockLona, presentacionesPdf,
-  otroProducto: codigo => otroProducto('piscinas', codigo),
+  reservaActiva: config.piscinasReservaEnabled, otroProducto: codigo => otroProducto('piscinas', codigo),
 }) : null;
 // En pausa no se consulta siquiera la carpeta de piscinas.
 const esPedidoDePiscinas = piscinas ? codigo => yaEsPedidoDeRemolques(piscinas.almacen, codigo,

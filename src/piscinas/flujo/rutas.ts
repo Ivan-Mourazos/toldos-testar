@@ -7,17 +7,18 @@ import { crearCarpetaPedidos, registrarRutasExtra, registrarRutasPedidos, regist
 import { crearServicioPedidos, type DependenciasPedidos } from '../../flujoPedidos/servicio.ts';
 import { crearAlmacenPedidos } from '../../remolques/flujo/almacen.ts';
 import type { CortePiscinas } from '../corte.ts';
+import { pasoReserva } from './pasoReserva.ts';
 import { productoPiscinas } from './producto.ts';
 import type { PedidoPiscinasGuardado } from './tipos.ts';
 
 type Dependencias = DependenciasPedidos<PedidoPiscinasGuardado>;
-type Ajustes = Awaited<ReturnType<Dependencias['ajustes']>> & { remolquesRevisionDirectory?: string; draftsDirectory?: string };
+type Ajustes = Awaited<ReturnType<Dependencias['ajustes']>> & { remolquesRevisionDirectory?: string; draftsDirectory?: string; rpsUploadDirectory?: string };
 type Rutas = Parameters<typeof registrarRutasPedidos<PedidoPiscinasGuardado, CortePiscinas>>[2];
 const base = '/api/piscinas';
 
-export function crearFlujoPiscinas({ ajustes, oda, tecnicos, otroProducto, ...servicios }:
+export function crearFlujoPiscinas({ ajustes, oda, tecnicos, otroProducto, reservaActiva, ...servicios }:
   Pick<Dependencias, 'tecnicos' | 'otroProducto' | 'coordina' | 'stockLona' | 'presentacionesPdf'> & {
-    ajustes: () => Promise<Ajustes>; oda: OdaMinimo;
+    ajustes: () => Promise<Ajustes>; oda: OdaMinimo; reservaActiva: boolean;
   }) {
   const carpetaPedidos = crearCarpetaPedidos(productoPiscinas.tipo, ajustes);
   const almacen = crearAlmacenPedidos<PedidoPiscinasGuardado>({
@@ -35,6 +36,8 @@ export function crearFlujoPiscinas({ ajustes, oda, tecnicos, otroProducto, ...se
   const pedidos = crearServicioPedidos(productoPiscinas, {
     ...servicios, ajustes, tecnicos, otroProducto, almacen, carpetaPedidos, confirmaciones, borradores,
     plano: crearPlano(productoPiscinas, { ajustes, oda }), avisarCambiosManualesDwg: true,
+    pasosFinales: async (pedido, entrada) => [pasoReserva(pedido, { activa: reservaActiva,
+      carpeta: (await ajustes()).rpsUploadDirectory ?? '', confirmOverwrite: entrada.confirmReservaOverwrite === true })],
   });
 
   function registrar(app: AppExpressMinima, { rutaRemolques, sinOfsEnReservas }: Pick<Rutas, 'rutaRemolques' | 'sinOfsEnReservas'>) {

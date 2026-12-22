@@ -17,10 +17,10 @@ const existe = (ruta: string) => fs.stat(ruta).then(() => true, (error: NodeJS.E
 export function pasoReserva(pedido: Pick<PedidoPiscinas, 'orderCode' | 'elementos'>, { activa, carpeta, confirmOverwrite = false }: {
   activa: boolean; carpeta: string; confirmOverwrite?: boolean;
 }) {
-  return { nombre: PASO_RESERVA, preparar: async () => {
+  return { nombre: activa ? PASO_RESERVA : 'Reserva simulada', preparar: async () => {
+    if (!activa) return { status: 200, cuerpo: { ok: true, avisos: ['Reserva en simulación: no se ha escrito en RPS. Reserva los materiales a mano.'] } };
     const { ofs, aMano } = reservaPiscinas(pedido);
     const avisos = aMano.map(m => `Resérvalo a mano en RPS: ${num(m.cantidad)} ${m.unidad} de ${m.nombre}, OF ${m.of}.`);
-    if (!activa) return { status: 200, cuerpo: { ok: true, avisos: ['Reserva en simulación: no se ha escrito en RPS.', ...avisos] } };
     if (!carpeta.trim()) throw new Error('Falta la carpeta de subida de material en Configuración: no se ha reservado nada.');
 
     const destino = resolveDirectoryTemplate(carpeta, pedido.orderCode);

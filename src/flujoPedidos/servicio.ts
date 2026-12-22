@@ -67,6 +67,8 @@ export interface DependenciasPedidos<P extends PedidoFlujo> {
   /** El producto con que ya está guardado ese número, si es otro («toldos», «remolques»): nunca hay pedidos mixtos. */
   otroProducto: (orderCode: string) => Promise<string | null>;
   plano?: Plano<P>;
+  /** Pasos propios del producto al pasar a producción, detrás del corte. Piscinas reserva aquí los materiales. */
+  pasosFinales?: (pedido: P, entrada: Record<string, unknown>) => Promise<Parameters<typeof pasarAProduccionConStock>[0]>;
   confirmaciones?: ConfirmacionesCorte;
   /** Fase 4 del flujo del DWG: una página HTML de presentaciones, en PDF (el Chromium del servidor). */
   presentacionesPdf?: (html: string) => Promise<Uint8Array>;
@@ -974,6 +976,7 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
           preparar: async () => { const p = await deps.plano!.preparar(pedidoEntrega(pedido, 'anual'), revisor); return { ficheros: p.fichero ? [p.fichero] : [], avisos: p.avisos }; },
           escribir: async (ficheros: (FicheroPlano<P['kind']> & { contenido: Uint8Array })[]) => { for (const f of ficheros) await deps.plano!.escribir(f); } }) },
         { nombre: (await deps.ajustes()).corteDirectoEnabled ? 'DXF y CMT a la máquina' : 'DXF al bot', preparar: () => enviarCorte(codigo, { ...entrada, usuario: entrada.savedBy, destino: 'bot', sinPdf: true, confirmOverwrite: entrada.confirmDxfOverwrite === true }, true, true) },
+        ...await deps.pasosFinales?.(actual as P, entrada) ?? [],
       ], deps.stockLona && {
         ...deps.stockLona, pedido: codigo, entrega: entregaStockLona(pedido), cliente: pedido.summary.customer, ofs: ofsStock,
         consultadoPor: typeof entrada.savedBy === 'string' ? entrada.savedBy : null,

@@ -21,20 +21,21 @@ beforeEach(async () => {
   await fs.mkdir('tmp', { recursive: true });
   raiz = await fs.mkdtemp(path.resolve('tmp/piscinas-'));
   await fs.mkdir(path.join(raiz, 'bot/Ivan.Sanchez'), { recursive: true });
+  await fs.mkdir(path.join(raiz, 'rps'));
 });
 afterEach(async () => { await fs.rm(raiz, { recursive: true, force: true }); });
 
-function preparar(otro: string | null = null) {
+function preparar(otro: string | null = null, reservaActiva = false) {
   const ajustes = async () => ({
     productionEnabled: true, remolquesRevisionDirectory: path.join(raiz, 'pedidos'), draftsDirectory: path.join(raiz, 'fichas'),
     corteLonaBotDirectory: path.join(raiz, 'bot/{TECNICO}'), corteLonaPlanoDirectory: path.join(raiz, 'planos'),
     corteLonaDxfDirectory: path.join(raiz, 'DXFs'), remolquesPlanteamientosDirectory: path.join(raiz, 'pdf'),
-    corteBorradoresDirectory: path.join(raiz, 'borradores'), corteBorradoresRed: String.raw`\\prueba\borradores`,
+    rpsUploadDirectory: path.join(raiz, 'rps'), corteBorradoresDirectory: path.join(raiz, 'borradores'), corteBorradoresRed: String.raw`\\prueba\borradores`,
   });
   const enviarStockLona = vi.fn(async () => ({ ok: true }));
   const getStock = vi.fn(async () => [{ code: lona.codigo, disponible: 0 }]);
   const flujo = crearFlujoPiscinas({
-    ajustes, tecnicos: [savedBy], otroProducto: async () => otro,
+    ajustes, tecnicos: [savedBy], otroProducto: async () => otro, reservaActiva,
     oda: { disponible: false, convertir: async b => Buffer.from(b) },
     coordina: { statusOf: async () => ({ disponible: true, ofs: { [of]: { estado: 'aprobada' } } }) },
     stockLona: { stock: { reset: vi.fn(), getStock }, coordina: { enviarStockLona }, resolverTela: async () => lona.nombre },
@@ -56,8 +57,9 @@ it('5269 guarda, confirma el borrador y entrega el plano, el PDF con sus datos y
   expect(await pedidos.guardar({ pedido, savedBy, confirmOverwrite: true })).toMatchObject({ status: 200 });
   expect((await pedidos.obtener(orderCode)).corteConfirmado?.por).toBe(savedBy);
   expect(await pedidos.produccion(orderCode, { savedBy, confirmBot: true, confirmPlanoOverwrite: true })).toMatchObject({
-    status: 200, cuerpo: { hechos: ['PDF', 'Plano', 'DXF al bot'] },
+    status: 200, cuerpo: { hechos: ['PDF', 'Plano', 'DXF al bot', 'Reserva simulada'] },
   });
+  expect(await fs.readdir(path.join(raiz, 'rps'))).toEqual([]);
   const generado = await pedidos.obtener(orderCode);
   expect(generado.status).toBe('PRODUCED');
   expect((await catalogoEntregas(generado, {})).existentes).toMatchObject([{ numero: 10, modelos: ['Lona Piscina'] }]);
@@ -70,6 +72,19 @@ it('5269 guarda, confirma el borrador y entrega el plano, el PDF con sus datos y
   for (const arco of arcos) expect((numero(arco, 51) - numero(arco, 50) + 360) % 360).toBeCloseTo(180);
   const extremos = entidades.filter(r => r.tipo === 'LINE' && valor(r, 8) === 'DISCO1').flatMap(r => [numero(r, 10), numero(r, 11)]);
   expect((Math.max(...extremos) - Math.min(...extremos)) / 1000).toBeCloseTo(17.52, 3);
+});
+
+it('con la reserva encendida escribe el XLS de la OF y pregunta antes de sustituirlo', async () => {
+  const { pedidos } = preparar(null, true);
+  await pedidos.guardar({ pedido, savedBy });
+  const xls = path.join(raiz, 'rps', of + '.xls'), entrada = { savedBy, confirmBot: true, confirmPlanoOverwrite: true };
+  await fs.writeFile(xls, 'anterior');
+  expect(await pedidos.produccion(orderCode, entrada)).toMatchObject({ status: 409, cuerpo: { needsConfirmation: true, paso: 'Reserva en RPS', existing: [of + '.xls'] } });
+  expect(await fs.readFile(xls, 'utf8')).toBe('anterior');
+  expect((await pedidos.obtener(orderCode)).status).not.toBe('PRODUCED');
+  expect(await pedidos.produccion(orderCode, { ...entrada, confirmReservaOverwrite: true })).toMatchObject({
+    status: 200, cuerpo: { hechos: ['PDF', 'Plano', 'DXF al bot', 'Reserva en RPS'] } });
+  expect(await fs.readFile(xls, 'latin1')).toContain(of + '\tRECOVEAZCLP250\t18');
 });
 
 it('avisa de la falta de lona en producción y vuelve a comprobarla al reponer el stock', async () => {
