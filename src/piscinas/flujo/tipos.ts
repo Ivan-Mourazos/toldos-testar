@@ -18,7 +18,8 @@ export interface CabeceraPiscinas { cliente: string; fecha: string; clienteRps?:
 
 /** GET /api/piscinas/rps-pedido?numero=AR… */
 export interface RespuestaPedidoRpsPiscinas {
-  pedido: { numero: string; fecha: string; cliente: ClienteRpsPedido | null; lonas: FichaPiscina[]; avisos: string[] } | null;
+  /** `textos`: lo que dice el pedido de cada lona, para leerlo junto a la ficha; no va al plano. */
+  pedido: { numero: string; fecha: string; cliente: ClienteRpsPedido | null; lonas: FichaPiscina[]; textos: string[]; avisos: string[] } | null;
 }
 
 /** GET /api/piscinas/lonas */
