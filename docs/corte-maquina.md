@@ -42,7 +42,7 @@ En «Planos a corte» se ve y se puede cambiar la carpeta antes de mandar. Solo 
 
 La web propone Combursa si el plano se eligió de una carpeta `COMBURSA` o si su nombre lleva «LOTE» y un número. Al arrastrar un fichero el navegador solo da el nombre: un `AR…` de Combursa arrastrado se cambia a mano.
 
-El año sale de la fecha del lote: `LOTE 09-01` mandado en diciembre va al año siguiente. Una fecha a más de cuatro meses vista es de un lote pasado. Sin fecha, el año de la carpeta del buscador; si no la hay, el actual. El servidor solo admite esos dos destinos y un año arriba o abajo del actual.
+El año sale de la fecha del lote: `LOTE 09-01` mandado en diciembre va al año siguiente. Una fecha a más de cuatro meses vista es de un lote pasado. Sin fecha, el año de la carpeta del buscador; si no la hay, el actual. El servidor solo admite esos dos destinos y un año arriba o abajo del actual. Si la página no manda la carpeta (quedó abierta desde antes del selector), el servidor la decide con las mismas reglas por el nombre.
 
 El buscador enseña también los planos del año siguiente en cuanto existe su carpeta.
 

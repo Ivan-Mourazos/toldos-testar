@@ -57,6 +57,20 @@ it('Combursa: DXF y CMT juntos en su carpeta y en el año del lote', async () =>
   const repetido = await enviar({ nombre: 'LOTE 09-01.dxf', carpetaMaquina: 'combursa', anio: 2027 });
   expect(await repetido.json()).toMatchObject({ needsConfirmation: true, existing: ['LOTE 09-01.dxf', 'LOTE 09-01.cmt'] });
 });
+it('una página abierta desde antes no manda la carpeta: la decide el servidor por el nombre', async () => {
+  const lote = await enviar({ nombre: 'LOTE 09-01.dxf' });
+  expect(lote.status).toBe(200);
+  expect((await lote.json()).envio.carpetaMaquina).toBe('combursa');
+  expect(await fs.readdir(path.join(raiz, 'maquina'))).toEqual(['2027']);
+  expect((await fs.readdir(path.join(raiz, 'maquina/2027/COMBURSA'))).sort()).toEqual(['LOTE 09-01.cmt', 'LOTE 09-01.dxf']);
+  expect((await (await enviar()).json()).envio.carpetaMaquina).toBe('general');
+  expect(await fs.readdir(path.join(raiz, 'maquina/2026/DXF'))).toEqual(['plano manual.dxf']);
+});
+it('si el técnico elige General, un lote va a General', async () => {
+  const res = await enviar({ nombre: 'LOTE 09-01.dxf', carpetaMaquina: 'general', anio: 2026 });
+  expect((await res.json()).envio.carpetaMaquina).toBe('general');
+  expect(await fs.readdir(path.join(raiz, 'maquina/2026/DXF'))).toEqual(['LOTE 09-01.dxf']);
+});
 it.each([{ carpetaMaquina: '../fuera' }, { carpetaMaquina: 'toString' }, { carpetaMaquina: 3 }, { anio: 2030 }, { anio: '2026' }, { anio: 2026.5 }])('rechaza un destino que no es de la lista: %j', async extra => {
   expect((await enviar(extra)).status).toBe(400);
   expect(await fs.readdir(path.join(raiz, 'maquina'))).toEqual([]);
