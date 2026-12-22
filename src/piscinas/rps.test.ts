@@ -48,6 +48,10 @@ describe('piscinas desde RPS', () => {
     expect(lonas[0]).not.toBe(lonas[1]);
   });
 
+  it('avisa si lleva rejilla', () => {
+    expect(piscinasDesdeRps([linea('735 CM X 384 CM, CON TRAMO CENTRAL EN REJILLA')]).avisos).toContain('OF 0234001: el pedido lleva rejilla. Ponla en la ficha con las medidas de la hoja.');
+  });
+
   it('avisa si habla de goma', () => {
     expect(piscinasDesdeRps([linea('14.35 X 5.40 METROS. CON OLLAOS Y GOMA TODO EL PERÍMETRO')]).avisos).toContain('OF 0234001: el pedido habla de goma. Si va así, cámbialo en «Amarre».');
   });

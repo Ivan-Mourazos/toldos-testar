@@ -40,6 +40,7 @@ export function piscinasDesdeRps(lineas: LineaRpsPiscina[]): { lonas: FichaPisci
     avisos.push(medidas ? `${donde}: comprueba con la hoja que ${medidas.largo.toLocaleString('es-ES')} × ${medidas.ancho.toLocaleString('es-ES')} cm es la lona hecha y que es un rectángulo.`
       : `${donde}: escribe las medidas de la hoja; el texto del pedido no las deja claras.`);
     if (/\bGOMA\b/i.test(texto)) avisos.push(`${donde}: el pedido habla de goma. Si va así, cámbialo en «Amarre».`);
+    if (/\bREJILLA\b/i.test(texto)) avisos.push(`${donde}: el pedido lleva rejilla. Ponla en la ficha con las medidas de la hoja.`);
     const entera = Number.isInteger(linea.cantidad) && linea.cantidad >= 1 && linea.cantidad <= MAXIMO_LONAS;
     if (!entera) avisos.push(`${donde}: el pedido pone ${linea.cantidad.toLocaleString('es-ES')} unidades. Añade las lonas que falten.`);
     for (let i = 0; i < (entera ? linea.cantidad : 1); i++) { lonas.push(structuredClone(ficha)); textos.push(texto); }

@@ -1,15 +1,12 @@
 import type { LonaPiscinaDisponible } from './flujo/tipos.ts';
 
-/** Las que hay en los pedidos de 2024-2026 (docs/modelos/piscinas-casos.md), para cuando RPS no responde. */
+/** Las activas en RPS el 22/12/2026, para cuando no responde. Pool y Recover de 300 están de baja. */
 export const LONAS_SEMILLA: LonaPiscinaDisponible[] = [
   { codigo: 'COVEVECRP300', nombre: 'BICOLOR VERDE/CREMA', rollo: 300 },
   { codigo: 'COVERVECRP250', nombre: 'COVER VERDE/CREMA', rollo: 250 },
   { codigo: 'NS86PAZ/NEP250', nombre: 'NS86 AZUL/NEGRO', rollo: 250 },
-  { codigo: 'POOLAZ/NEP250', nombre: 'POOL AZUL/NEGRO', rollo: 250 },
-  { codigo: 'POOLAZ/NEP300', nombre: 'POOL AZUL/NEGRO', rollo: 300 },
   { codigo: 'RECOVEAZCLP220', nombre: 'RECOVER AZUL CLARO', rollo: 220 },
   { codigo: 'RECOVEAZCLP250', nombre: 'RECOVER AZUL CLARO', rollo: 250 },
-  { codigo: 'RECOVEAZCLP300', nombre: 'RECOVER AZUL CLARO', rollo: 300 },
 ];
 
 const ANCHO = /:\s*(\d{3})\s*AN\b/i;
