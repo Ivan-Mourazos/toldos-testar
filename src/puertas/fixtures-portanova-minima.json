@@ -10765,17 +10765,17 @@
     {
       "familia": "Toldos / CORTINA",
       "ejemplo": "AR2605193 con ventana y bambalina / material 1",
-      "sha": "f2f6311622d00bf1b16ed4f8ba6a95686bbf284ad8144fc10c6d123c1503443c"
+      "sha": "ac57eea28f6589afe5dd81b7da50b1e379611391ebccc6fd7908f74d05776d9e"
     },
     {
       "familia": "Toldos / CORTINA",
       "ejemplo": "AR2605193 con ventana y bambalina / material 2",
-      "sha": "f2f6311622d00bf1b16ed4f8ba6a95686bbf284ad8144fc10c6d123c1503443c"
+      "sha": "ac57eea28f6589afe5dd81b7da50b1e379611391ebccc6fd7908f74d05776d9e"
     },
     {
       "familia": "Toldos / CAMBIO CORTINA",
       "ejemplo": "AR2601829 varilla",
-      "sha": "a6e173c8512a39d4f7bcf558737de876b4602e368c02b08ff603981e807f10f2"
+      "sha": "4fb96b9aec1faf3498819ba505bfe08f7fc3560d28d60c2bcf6ea3802988b742"
     },
     {
       "familia": "Toldos / SOLAPAS",
@@ -10785,12 +10785,12 @@
     {
       "familia": "Toldos / EMBUDO",
       "ejemplo": "AR2605215 conico",
-      "sha": "962191dcf2f657dbe6659c6e8be07ee7e6cce5fd88c0cdc5cc0552485741d989"
+      "sha": "606b463bb172ab395332ed36ae01f3bb6e56b8812837f5971d3c983a2732406d"
     },
     {
       "familia": "Toldos / EMBUDO",
       "ejemplo": "AR2600169 recto (vista previa sin OF)",
-      "sha": "b5841ca7ac71b6f1e662240455aafde0853a7fb8767d8b2ca18aec7ae54cc215"
+      "sha": "523f0449fd911fffbec6ef1f9fcab46ad1276adde3be22a22d71477c760bbcca"
     },
     {
       "familia": "Toldos / BAMBALINAS",
@@ -10805,82 +10805,82 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2604390",
-      "sha": "3731584c6227b823a705afed1b4fc4d7c30085e5590e1df163fb0cdace0470d5"
+      "sha": "476005ce7ec900b555a871558a66a945a28613d23f383299ff9cbacfc30aa8db"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2604412",
-      "sha": "3d55f6a87b200c1855f02f34b84b02aaa84fc1d96d1d950596212f90c9cf4ab0"
+      "sha": "ada7eb3f8ed9efffe9591671778c94cee60fd8512758950ef6d1713314e62c61"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2604800",
-      "sha": "56e10698fc385b49b247695fb8b0fbe27526af2793aacddf7c2142f3554fb743"
+      "sha": "21dc5834e80f087246f2471f6063a808922f43e93dc16ade19361c693495998a"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2604802",
-      "sha": "02ae4ca7b4bd9cc5a45a2cae5208c729c2b91633d917b73ff6adee3f63a34cc8"
+      "sha": "849cb2d4df7c5a2e7f440601a7cd27b4fe1183bde249986b1bf49a67148d5af1"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2604990",
-      "sha": "cb7bc9d037577622fac3b1cfa32c7a3e0e7df327bda5aa12232134429a52295d"
+      "sha": "d03bd57879f8a49f161e364958dc10dab069be8cdfd6d4e81e4d4f633b58d95c"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605000",
-      "sha": "7cdba5cd9bcbaca882004214fa64a527b1f0d85a638a3ba65d36482127a74a2d"
+      "sha": "0d4a40b2b51eb6b0938ba4496bae1fb0d1ee24992fe0c7f094afc03faeb63a5e"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605023",
-      "sha": "42e701c0e31e760b77ac7e73bd90faf15b508213668853d64b18d845d4e64127"
+      "sha": "50b4a125288ffd6c44a46c7088aa54fc31c6761188f2d2590ba26bfa6d9cda40"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605071",
-      "sha": "f6a7173782617fe2a0e34ca3af255041e72a36e5efa995e769e95a8d7ba72159"
+      "sha": "711925811c96873353e3c6fdf26e6c94c680f671aeb8ce2b37d66fdaa422be6f"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605078",
-      "sha": "f6701bbea59bfd4947706d549fb3fee38ee625d2788b549a244d47f9e603b95b"
+      "sha": "72d9c83662404474b138ee1281f450671b35e49a4d04b10677b6a24434a038f6"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605079",
-      "sha": "92652d78243102dd3a7f7695e31088b3f1501914616205575dc8bbb1eb416c0f"
+      "sha": "7457aadda8ab1a3408757b428a3093f953a528dd89e50caceea3236a45b5bdc2"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605088",
-      "sha": "deeb8559a572082d39868d2f458f3a0bbc44680a9df8f40876a271623035fa0c"
+      "sha": "7a5473fb61a9b115374d984071feeaa7a134cd2a2f6a0eacb1add27870a77def"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605120",
-      "sha": "a8b0c243f414690f4799aefd3394cb7f6a1e19732732fa7f11dbdbe1c4104f46"
+      "sha": "1daf56ea671180d37afe7ad8b9f074ac02717c466a7eac36816efc1dc5c650d0"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605129",
-      "sha": "a20e03a2e42df99973a8d1d4549626cbbfc92df6214975f178e95b0543a77b67"
+      "sha": "82e98093741eee244a1fe93a8c6213d4c2a587441af28ee098c0d0a852655fa7"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605132",
-      "sha": "6689a10547f5c92c6b7187774ae896731ad11e7515d1007e2ee97a72e5b550f3"
+      "sha": "f219dee09d578cd86acc92c326499a83b799fe1a62a4bd287e35fb1a5f9f0008"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605158",
-      "sha": "052bff1a0a149b8ce179af03b63eef395af6da0c9b3ef80823df9e3b59449aa5"
+      "sha": "4c7e738cd214b1934060c071829a83d3d19e005c00ebcfcdc450eb14d91b469a"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605192",
-      "sha": "cebb9689c94e96b5dcbb42f8de2c9afc1b936077fa41dec376ae78a5c3a2d2ae"
+      "sha": "6f2947d79a8734bba0009ce88a4aac5a1bd80b2a1cf0ae1d38826c1c28e253cb"
     },
     {
       "familia": "Remolques / ganado REMOLCAR_ECONOMICO",
@@ -10895,12 +10895,12 @@
     {
       "familia": "Remolques / ganado CAL_MEDIDAS",
       "ejemplo": "AR2506052",
-      "sha": "d0b0079a2396536084947c512c3df102a41d78e9dca4bf43b9a80396c219698f"
+      "sha": "4c50942519c366acb20f75230a7158175c803c00f490dcaf2119733fa7a7c07c"
     },
     {
       "familia": "Remolques / ganado CAL_MEDIDAS",
       "ejemplo": "AR2605319",
-      "sha": "7e620b846098ab72ef600c6068fb6889b886d2a697d7c017832a9abf57433daa"
+      "sha": "9df5f3479219440561da8acca68dc56a57e22cd8ab75a1cea9f54c162ff246eb"
     },
     {
       "familia": "Puertas / Araujo",
@@ -10935,12 +10935,12 @@
     {
       "familia": "Puertas / Santa Pau",
       "ejemplo": "AR2604815",
-      "sha": "094fc60984cb46b0c39bc3d07db3c21a25b66a09a60884df383dd572b8274939"
+      "sha": "b588860e8d22c825d4ce5eb3cb2a167fc5c6d8c821580894eb6e4868b3f3f8c1"
     },
     {
       "familia": "Puertas / Santa Pau",
       "ejemplo": "AR2605363",
-      "sha": "8a0cbe6f72ed913ba52bc9757330823ccfd8bc5ebeffb58a6023bb12e69be786"
+      "sha": "c84e8abf9bb2ad3b5397802c03ed0f4ea6ea39cd9332912ee379e2b3efdebb02"
     },
     {
       "familia": "Puertas / System Dock",

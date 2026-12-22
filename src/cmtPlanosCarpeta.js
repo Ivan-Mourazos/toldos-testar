@@ -4,6 +4,8 @@ import { resolveDirectoryTemplate } from './workflow.js';
 
 // Buscador de planos de la carpeta del año (Iván, 23/11/2026): en «Planos a corte» se elige el DWG de la oficina en una
 // lista paginada, sin arrastrarlo. Solo se lee: nunca se escribe en la carpeta compartida.
+// En cuanto existe la carpeta del año siguiente se enseñan también sus planos: en diciembre ya se preparan los lotes de
+// enero de Combursa (22/12/2026).
 
 export const POR_PAGINA = 10;
 const MAX_FICHERO = 30 * 1024 * 1024;
@@ -97,26 +99,41 @@ export function crearCarpetaPlanos({ plantilla, ahora = () => new Date() }) {
     return { planos: guardado.planos, edad, refrescar: () => leerDeNuevo(raiz) };
   }
 
+  /** Los planos del año siguiente. Lo normal es que su carpeta aún no exista: nunca estropea la lista de este año. */
+  async function delSiguiente(anio, opciones) {
+    try {
+      if (await raizDe(anio) === await raizDe(anio - 1)) return null;
+      return await todos(anio, opciones);
+    } catch { return null; }
+  }
+
   return {
     async listar({ texto = '', pagina = 1, porPagina = POR_PAGINA, fresco = false } = {}) {
       const anio = ahora().getFullYear();
       const buscado = normalizar(texto);
-      const filtrar = planos => (buscado ? planos.filter(p => normalizar(p.ruta).includes(buscado)) : planos);
-      const lectura = await todos(anio, { fresco });
-      let encontrados = filtrar(lectura.planos);
+      const [lectura, siguiente] = await Promise.all([todos(anio, { fresco }), delSiguiente(anio + 1, { fresco })]);
+      const filtrar = (planos, otros) => [...planos.map(p => ({ ...p, anio })), ...(otros ?? []).map(p => ({ ...p, anio: anio + 1 }))]
+        .filter(p => !buscado || normalizar(p.ruta).includes(buscado))
+        .sort((a, b) => b.modificado.localeCompare(a.modificado) || a.ruta.localeCompare(b.ruta));
+      let encontrados = filtrar(lectura.planos, siguiente?.planos);
       // Un plano recién guardado puede no estar en lo guardado: si la búsqueda no encuentra nada, se mira de nuevo.
-      if (!encontrados.length && buscado && lectura.edad >= REBUSCAR_MS) encontrados = filtrar(await lectura.refrescar());
+      if (!encontrados.length && buscado && lectura.edad >= REBUSCAR_MS) {
+        const [planos, otros] = await Promise.all([lectura.refrescar(),
+          siguiente?.refrescar ? siguiente.refrescar().catch(() => siguiente.planos) : siguiente?.planos]);
+        encontrados = filtrar(planos, otros);
+      }
       const paginas = Math.max(1, Math.ceil(encontrados.length / porPagina));
       const actual = Math.min(Math.max(1, pagina), paginas);
-      return { anio, total: encontrados.length, pagina: actual, paginas, porPagina,
+      return { anio, anios: siguiente ? [anio, anio + 1] : [anio], total: encontrados.length, pagina: actual, paginas, porPagina,
         planos: encontrados.slice((actual - 1) * porPagina, actual * porPagina) };
     },
-    /** Lee un plano por su ruta relativa a la carpeta del año; nunca sale de ella. */
-    async leer(ruta) {
+    /** Lee un plano por su ruta relativa a la carpeta de su año (este o el siguiente); nunca sale de ella. */
+    async leer(ruta, anio = ahora().getFullYear()) {
+      if (![0, 1].includes(anio - ahora().getFullYear())) throw Object.assign(new Error('Elige un plano DWG o DXF de la lista.'), { status: 400 });
       if (typeof ruta !== 'string' || !ruta || ruta.length > 1024 || !EXTENSION.test(ruta) || ruta.includes('\0')) {
         throw Object.assign(new Error('Elige un plano DWG o DXF de la lista.'), { status: 400 });
       }
-      const raiz = path.resolve(await raizDe(ahora().getFullYear()));
+      const raiz = path.resolve(await raizDe(anio));
       const completo = path.resolve(raiz, ...ruta.split('/'));
       if (path.relative(raiz, completo).startsWith('..') || path.isAbsolute(path.relative(raiz, completo))) {
         throw Object.assign(new Error('Elige un plano DWG o DXF de la lista.'), { status: 400 });

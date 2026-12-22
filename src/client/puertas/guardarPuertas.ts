@@ -14,6 +14,7 @@ export function pedidoDesdeGuardado(pedido: PedidoPuertasGuardado, modo: ModoCar
   return {
     schemaVersion: 1, kind: 'puertas', orderCode: pedido.numeroPedido,
     cabecera: modo === 'corregir' ? structuredClone(pedido.cabecera) : { ...structuredClone(pedido.cabecera), fecha: hoy },
+    ...(modo === 'corregir' && pedido.largosRollo && { largosRollo: structuredClone(pedido.largosRollo) }),
     elementos: structuredClone(pedido.elementos),
   };
 }

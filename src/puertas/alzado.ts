@@ -31,6 +31,8 @@ export interface TextoAlzado {
   ancla: 'start' | 'middle' | 'end';
   /** Solo los textos de taller lo llevan (los demás, la letra del CSS). */
   tamano?: number;
+  /** Solo en pantalla: tope de letra para que la nota, ya en mm, no pise la de al lado. */
+  tamanoMaximo?: number;
   /** Ancla vertical del texto CAD cuando se conserva su lienzo. */
   alineacionVertical?: 'hanging' | 'middle' | 'auto';
   /** Grados como en el SVG (−90: se lee de abajo arriba). */

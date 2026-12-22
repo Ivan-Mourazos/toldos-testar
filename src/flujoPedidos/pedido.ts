@@ -21,6 +21,12 @@ export function elementosSinOf(pedido: Elementos<PedidoFlujo>): string[] {
   return elementosAprobacion(pedido).filter(({ of }) => !of || of.toUpperCase() === OF_PROVISIONAL).map(({ letter }) => letter);
 }
 
+/** Los datos de los que sale el corte. Sin límites de rollo se mantiene la lista original para que sigan valiendo las huellas guardadas. */
+export function datosParaHuellaCorte<I>({ elementos, largosRollo }: { elementos: { input: I }[]; largosRollo?: Record<string, number> }) {
+  const puertas = elementos.map(e => e.input);
+  return largosRollo && Object.keys(largosRollo).length ? { puertas, largosRollo } : puertas;
+}
+
 /** El año del pedido para Pedidos: las dos cifras tras «AR» o, si no, el de su fecha. */
 export function anioPedido(pedido: Pick<PedidoFlujo, "numeroPedido" | "summary" | "createdAt">): number {
   return anioDelPlanteamiento(pedido.numeroPedido, pedido.summary.orderDate || pedido.createdAt.slice(0, 10));
@@ -92,6 +98,7 @@ export function reglasPedido<P extends PedidoFlujo>(producto: ReglasProducto<P>)
       ...(existente?.ediciones ? { ediciones: structuredClone(existente.ediciones) } : {}),
       enviosCorte: structuredClone(existente?.enviosCorte ?? []),
       summary: resumenPedido(pedido, conCliente, autoria),
+      ...(pedido.largosRollo && { largosRollo: pedido.largosRollo }),
       elementos: pedido.elementos.map(({ id, input }) => ({ id, input })),
     }, existente) as P;
   }

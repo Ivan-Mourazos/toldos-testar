@@ -113,9 +113,12 @@
 .puerta-cutter { stroke:var(--tramo-holgado); stroke-width:1.2; fill:none; }
 .puerta-pano { fill:var(--surface); stroke:var(--text); stroke-width:0.8; }
 .puerta-franja-amarilla { fill:#c4bd00; stroke:none; }
+.puerta-velcro { fill:#e57e7e; stroke:none; }
 .puerta-referencia { fill:none; stroke:var(--tramo-holgado); stroke-width:0.6; }
 .puerta-eje { fill:none; stroke:var(--tramo-ajustado); stroke-width:0.6; stroke-dasharray:3 2; }
 .puerta-marca { fill:none; stroke:var(--tramo-ajustado); stroke-width:0.7; }
+.puerta-indicacion { fill:none; stroke:var(--text-muted); stroke-width:0.7; }
+polygon.puerta-indicacion { fill:var(--text-muted); stroke:none; }
 .puerta-borrar { fill:none; stroke:var(--tramo-holgado); stroke-width:0.5; opacity:.6; }
 .puerta-ventana { fill:var(--surface); stroke:var(--text); stroke-width:0.8; }
 .puerta-cutter-texto { color:var(--capa-cutter); }
@@ -151,6 +154,10 @@
 
 .puerta-corte-resumen { padding:12px 14px; }
 .puerta-corte-resumen h2 span { color:var(--text-muted); font-weight:500; font-size:13px; margin-left:6px; }
+.puerta-largos { display:flex; flex-wrap:wrap; gap:6px 16px; margin-block:4px; }
+.puerta-largos .puerta-largo { grid-template-columns:minmax(0,auto) 100px; align-items:center; gap:4px 8px; }
+.puerta-largos .puerta-largo > label:not(.puerta-casilla) { align-self:center; }
+.puerta-largo small { grid-column:1 / -1; }
 .puerta-corte-resumen figure { margin:10px 0 0; }
 .puerta-corte-resumen figcaption { font-size:12px; color:var(--text-muted); }
 .puerta-corte-resumen .puerta-corte-dibujo { min-height:0; max-height:calc(100vh - 200px); margin-block:4px 0; }

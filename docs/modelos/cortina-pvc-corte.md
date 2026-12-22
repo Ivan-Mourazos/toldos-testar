@@ -437,6 +437,7 @@ Con F el frente terminado, H el alto terminado y V el alto de la ventana (hueco 
 - **Q-CP01 · Bamba** (contestada): el paño de la bamba cambia según cómo va unido al cuerpo (Iván: «depende de cómo vaya unida la bamba con el toldo, si va varilla o E.T.»). Arriba: varilla blanca +3, E.T. +5; abajo, su bastilla (B.N(3) +3, B.N(2) +2); a los lados, su B.N. Con 20 de bamba: 26 con varilla y 28 con E.T., como en los ejemplos base.
 - **Q-CP02 · Raya «EMPATE EN HORIZONTAL»** (contestada): no es fija. Iván: «va a 2,50 desde abajo, que es el tamaño del paño». El paño de abajo es del ancho del rollo y la raya del empate va a 250 del corte de abajo; el de arriba lleva el resto y el solape. La de los ejemplos (a 34 del terminado de arriba) solo estaba indicada.
 - **Q-CP03 · E.T. Ø40** (contestada): en el DXF de la máquina va el rotulador a **21** del corte (9 por encima del terminado). La raya de 17, con la nota «MARCAR 17 CM POR EL DERECHO (MEDIDA LONA CORTADA) Y SOLDAR», es otra referencia para que por el otro lado de la lona sepan dónde soldar: va solo en el plano, en ejes.
+  - **Con bamba (Iván, 22/12/2026)**: primero se marca a 17 por el derecho y se suelda la bamba; después, por el revés, la E.T. en la marca de rotulador (21). El plano lo dice en dos pasos numerados, con un globo y una flecha a cada raya. La bamba con E.T. va soldada, sin varilla: **no lleva raya de rotulador**, ni en el plano ni en la máquina; su corte no cambia (20 → 28). Sin bamba sigue la nota de siempre.
 
 ## 13. En la web (22/10/2026; en main el 23/10/2026, revisada por Iván)
 
@@ -454,6 +455,7 @@ Contraste con el corte a mano de AR2605193 (un compañero de Iván lo dibujó ju
 
 - **Bamba con varilla: +3,5**, raya a 7 del borde de arriba (15 → 21,5; 20 → 26,5), como su respuesta de la sección 10. El ejemplo base de 20 → 26 queda como excepción. Con E.T., +5 sin cambios.
 - **Rótulos del corte**: cada pieza solo con su nombre (A1, A2; la bamba, «A»), de 15 cm. REVÉS una vez, en la primera banda del material, y la OF en la primera de cada cortina, como en puertas. Laterales y cristal, sin rótulo.
+  - Los rótulos se reparten en lo que dejan libre las rayas de rotulador, sin pisarlas; la OF de encima del corte, en una línea (Iván, 22/12/2026).
 - **Mininúmeros**: el nombre de cada banda, de 1 cm, en su esquina del lado de la ventana, a la derecha; el mismo en el alzado. Sustituyen a los a1–a4 de las uniones. Sin ventana siguen los números de empate.
 - **Alzado**: «X3» (las cortinas iguales) grande en la ventana, en vez de «CRISTAL 264 X 140», la OF y «3 UDS». Las bandas, solo su nombre; la OF va en el cajetín.
 - Su colocación en el rollo es otra con el mismo largo; la elegirá el colocador nuevo, que prueba todas las colocaciones.

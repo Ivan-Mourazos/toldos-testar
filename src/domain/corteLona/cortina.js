@@ -65,7 +65,8 @@ export function piezasCortina({ letra, frenteTela, caidaTela, bamba = 0, anchoRo
   // una vez, en la primera (dibujoCorte.js). Los laterales y el cristal, sin rótulo.
   const piezaBamba = () => ({
     nombre: `${letra} BAMBA`, rotulo: letra, letra, rotuloCortina: true, enFila: true, largo: mm(ancho),
-    marcas: [marca('arriba', unionBamba + R.marcaVarilla)], uniones: [], alto: mm(bamba + unionBamba + R.bambaBastilla)
+    // Con E.T. va soldada, sin varilla: no lleva raya de rotulador (Iván, 22/12/2026).
+    marcas: cortina.abajo === 'ET' ? [] : [marca('arriba', unionBamba + R.marcaVarilla)], uniones: [], alto: mm(bamba + unionBamba + R.bambaBastilla)
   });
   const unionBamba = cortina.abajo === 'ET' ? R.bambaUnionEt : R.bambaUnionVarilla;
   if (soloBamba) return { pvc: [piezaBamba()], cristal: [], avisos };

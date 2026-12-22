@@ -50,3 +50,15 @@ export const variable = (dxf, nombre) => {
   const pares = paresDxf(dxf);
   return pares[pares.findIndex(([c, v]) => c === 9 && v === nombre) + 1]?.[1];
 };
+
+/** Quita el estilo de estiloImpresion.js (colores, grosores y salida). Así las huellas anteriores al 22/12/2026 siguen
+ * demostrando que el resto del plano es, byte a byte, el aprobado. */
+export function sinEstiloImpresion(dxf) {
+  const nl = dxf.includes('\r\n') ? '\r\n' : '\n', src = dxf.replaceAll('\r\n', '\n');
+  if (!src.includes('\nMonochrome.ctb\n')) return dxf;
+  const inicio = src.search(/\n {2}2\nLAYER\n/), fin = src.indexOf('\n  0\nENDTAB\n', inicio);
+  const capas = src.slice(inicio, fin).replace(/(\n370\n)( *)(?:13|30)(?=\n)/g, (_, c, s) => c + (s ? '    -3' : '-3'))
+    .replace(/(\n {2}2\ntexto\n(?:(?!\n {2}0\n)[\s\S])*?\n 62\n)( *)7(?=\n)/, (_, c, s) => c + (s ? '   106' : '106'))
+    .replace(/(\n {2}2\ncotas\n(?:(?!\n {2}0\n)[\s\S])*?\n 62\n)( *)30(?=\n)/, (_, c, s) => c + (s ? '     3' : '3'));
+  return (src.slice(0, inicio) + capas + src.slice(fin)).replaceAll('\nMonochrome.ctb\n', '\nCOLOR.ctb\n').replaceAll('\n', nl);
+}

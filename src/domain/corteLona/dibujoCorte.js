@@ -141,41 +141,48 @@ export function dibujo(colocadas, anchoRolloMm, { of, tela }) {
     // Los sacos de stock llevan la OF de stock, SACO, su medida y STOCK (como AR2602119).
     // Cortina: todos los rótulos hasta 25 cm, también en la bamba (Iván, 27/10/2026: más grandes que los 15 de AR2605193).
     // En la oblicua cuenta su ancho estrecho: con los textos en su centro, lo que cabe sin salirse por la punta estrecha.
+    // Cortina: los rótulos van en la franja más ancha que dejan las rayas de rotulador, sin pisarlas (Iván, 22/12/2026,
+    // con E.T. abajo «REVÉS» caía encima de la raya). `v`: desde el borde de abajo de la pieza.
+    const cortes = p.rotuloCortina && !p.oblicua
+      ? [0, ...p.marcas.filter((m) => typeof m === 'object').map((m) => (m.lado === 'arriba' ? p.alto - m.mm : m.mm)), p.alto].sort((a, b) => a - b)
+      : [0, p.alto];
+    const [v0, v1] = cortes.slice(1).map((v, i) => [cortes[i], v]).reduce((a, b) => (b[1] - b[0] > a[1] - a[0] ? b : a));
+    const conRaya = v1 - v0 < p.alto;
+    const libre = !conRaya ? { ancho: p.ancho, hueco: p.hueco, x: x0 + p.ancho / 2, y: y0 + p.hueco / 2 }
+      : p.girada ? { ancho: v1 - v0, hueco: p.hueco, x: x0 + p.alto - (v0 + v1) / 2, y: y0 + p.hueco / 2 }
+      : { ancho: p.ancho, hueco: v1 - v0, x: x0 + p.ancho / 2, y: y0 + (v0 + v1) / 2 };
     const menor = p.oblicua
       ? Math.max(1, 2 * Math.min(p.oblicua.altoIzq, p.oblicua.altoDer) - (p.oblicua.altoIzq + p.oblicua.altoDer) / 2)
-      : Math.min(p.ancho, p.hueco);
+      : Math.min(libre.ancho, libre.hueco);
     let alto = p.saco ? Math.min(150, menor / 8) : p.rotuloCortina ? Math.min(250, menor * 0.7) : Math.min(300, menor / 4);
-    // La bamba de cortina rotula por debajo de la raya de la varilla. La de toldo, como el resto: en toda la pieza,
-    // aunque pise el rotulador, sin llegar a las líneas de corte (Iván, 23/10/2026: «pueden ir más grandes»).
-    const franja = !p.nombre.includes('BAMBA') || !p.rotuloCortina ? null : Math.max(1, p.alto - p.marcas[0].mm);
+    // La bamba de toldo, en toda la pieza, aunque pise el rotulador, sin llegar a las líneas de corte (Iván,
+    // 23/10/2026: «pueden ir más grandes»).
     const [cx, cy] = p.oblicua
       ? (p.girada ? [x0 + p.ancho - (p.oblicua.altoIzq + p.oblicua.altoDer) / 4, y0 + p.hueco / 2] : [x0 + p.ancho / 2, y0 + (p.oblicua.altoIzq + p.oblicua.altoDer) / 4])
-      : franja === null ? [x0 + p.ancho / 2, y0 + p.hueco / 2]
-      : p.girada ? [x0 + p.alto - franja / 2, y0 + p.largo / 2] : [x0 + p.largo / 2, y0 + franja / 2];
+      : [libre.x, libre.y];
     const lineasTexto = p.saco ? [p.of, 'SACO', p.medida, 'STOCK']
       : p.rotuloCortina ? [p.rotulo ?? p.nombre, ...(conOf.has(p) && p.of ? [p.of] : []), ...(p === deCortina[0] ? ['REVÉS'] : [])]
       : [p.nombre, ...(p.of ? [p.of] : []), ...(p.nombre.includes('BAMBA') || p.sinReves ? [] : ['REVÉS'])];
     // Cortina y solapas: a lo largo del lado largo de la pieza tal como queda en el rollo, vaya girada o no (los
     // laterales de la ventana son más altos que anchos; Iván, 27/10/2026: A3 y A4 salían montados).
     const vertical = p.rotuloCortina && !p.oblicua ? p.hueco > p.ancho : p.girada;
-    const espacioTexto = vertical ? p.hueco : p.ancho;
-    const altoLibre = franja === null ? menor * 0.9 / ((lineasTexto.length - 1) * 1.6 + 1)
-      : franja * 0.8 / ((lineasTexto.length - 1) * 1.6 + (p.rotuloCortina ? 1 : 2));
+    const espacioTexto = vertical ? libre.hueco : libre.ancho;
+    const altoLibre = menor * (conRaya ? 0.8 : 0.9) / ((lineasTexto.length - 1) * 1.6 + 1);
     alto = Math.min(alto, altoLibre,
       ...lineasTexto.map((v) => espacioTexto * 0.9 / anchoArial(v, 1)));
     // Piezas largas y bajas (las bandas de la cortina, las bambas): nombre, OF y REVÉS en fila, repartidos a lo largo,
     // para que vayan más grandes (Iván, 22/10/2026, como en las puertas apilables). En las de toldo, en fila siempre
     // que así salgan más grandes que uno encima de otro (Iván, 23/10/2026: «la OF la pones de lado si ves que tal»).
     // Cortina y solapas (Iván, 27/10/2026: más grandes): en fila o uno debajo de otro, como salgan más grandes.
-    const n = lineasTexto.length, largo = vertical ? p.hueco : p.ancho, corto = p.oblicua ? menor : vertical ? p.ancho : p.hueco;
+    const n = lineasTexto.length, largo = vertical ? libre.hueco : libre.ancho, corto = p.oblicua ? menor : vertical ? libre.ancho : libre.hueco;
     const enFila = Math.min(p.rotuloCortina ? 250 : 300, corto * 0.7, ...lineasTexto.map((v) => (largo / n) * 0.8 / anchoArial(v, 1)));
     if (n > 1 && ((p.enFila && !p.rotuloCortina) || p.oblicua || (!p.saco && enFila > alto * 1.05))) {
       const h = p.enFila && !p.rotuloCortina ? Math.min(enFila, corto * 0.4) : enFila;
       lineasTexto.forEach((valor, i) => {
         const u = (largo * (i + 0.5)) / n;
         textos.push(vertical
-          ? { capa: 'texto', x: p.oblicua ? cx : x0 + p.ancho / 2, y: y0 + u, h, valor: valor.toUpperCase(), giro: 90, centrado: true }
-          : { capa: 'texto', x: x0 + u, y: p.oblicua ? cy : y0 + p.hueco / 2, h, valor: valor.toUpperCase(), centrado: true });
+          ? { capa: 'texto', x: cx, y: y0 + u, h, valor: valor.toUpperCase(), giro: 90, centrado: true }
+          : { capa: 'texto', x: x0 + u, y: cy, h, valor: valor.toUpperCase(), centrado: true });
       });
       continue;
     }

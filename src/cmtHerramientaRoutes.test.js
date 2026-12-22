@@ -183,9 +183,9 @@ describe('buscador de planos de la carpeta del año', () => {
     expect(planos.listar).toHaveBeenLastCalledWith({ texto: 'x'.repeat(200), pagina: 1, fresco: true });
   });
   it('devuelve el plano elegido tal cual, con su nombre', async () => {
-    const r = await fetch(`${base}/archivo?ruta=${encodeURIComponent('AR2600050/AR 5626 ñ.dwg')}`);
+    const r = await fetch(`${base}/archivo?ruta=${encodeURIComponent('AR2600050/AR 5626 ñ.dwg')}&anio=2027`);
     expect(r.status).toBe(200);
-    expect(planos.leer).toHaveBeenCalledWith('AR2600050/AR 5626 ñ.dwg');
+    expect(planos.leer).toHaveBeenCalledWith('AR2600050/AR 5626 ñ.dwg', 2027);
     expect(r.headers.get('content-disposition')).toBe("attachment; filename*=UTF-8''AR%205626%20%C3%B1.dwg");
     expect([...new Uint8Array(await r.arrayBuffer())]).toEqual([0, 1, 2, 255]);
   });

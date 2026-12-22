@@ -122,6 +122,25 @@ describe('cotas ordenadas en la vista previa (Iván, 26/11/2026)', () => {
       { tipo: 'texto' as const, capa: 'texto', id: 't', pares: [[10, '900'], [20, '-160'], [40, '80'], [72, '1'], [73, '2'], [11, '1000'], [21, '-160'], [1, 'LAC900 AZUL']] }]} cotas={[cota]} />));
     expect(conTexto).toBeGreaterThan(libre);
   });
+
+  it('la cota de una fila no salta a la de abajo: la fila entera baja la letra y se queda en su sitio (AR2605997)', () => {
+    // Dos filas de sacos con poco aire, encima de una lona de 30 m: con la letra de la lona no caben entre ellas.
+    const saco = (id: string, x: number, y: number, ancho: number) => [0, 220].map((dy, i) =>
+      ({ tipo: 'linea' as const, capa: 'DISCO1', id: `${id}${i}`, a: { x, y: y + dy }, b: { x: x + ancho, y: y + dy } }));
+    const cota = (x: number, y: number, ancho: number, texto: string) =>
+      ({ eje: 'x' as const, a: { x, y }, b: { x: x + ancho, y }, linea: { x: x + ancho / 2, y: y - 300 }, texto });
+    const html = renderToStaticMarkup(<VistaPreparacion vista={[
+      ...saco('a', 0, 2600, 3285), ...saco('b', 4085, 2600, 1650), ...saco('c', 0, 1400, 30000), ...saco('d', 0, 0, 30000),
+    ]} cotas={[cota(0, 2600, 3285, '328,5'), cota(4085, 2600, 1650, '165,25')]} />);
+    const numeros = [...html.matchAll(/class="cmt-cota-texto" transform="translate\([\d.-]+ ([\d.-]+)\)" font-size="([\d.]+)"/g)].map(m => ({ y: -Number(m[1]), h: Number(m[2]) }));
+    expect(numeros).toHaveLength(2);
+    for (const n of numeros) {
+      expect(n.y - n.h / 2).toBeGreaterThanOrEqual(1620);
+      expect(n.y + n.h / 2).toBeLessThanOrEqual(2300);
+    }
+    expect(numeros[0].h).toBe(numeros[1].h);
+    expect(numeros[0].y).toBe(numeros[1].y);
+  });
 });
 
 describe('encuadre de la vista previa (Iván, 27/11/2026: «se echa por fuera y se corta»)', () => {

@@ -228,3 +228,16 @@ describe('otras marcas y otro ancho', () => {
     expect(coordina.enviarStockLona.mock.calls[0][0].faltas).toEqual([expect.objectContaining({ codigo: 'ALPHAAZ15P250' })]);
   });
 });
+
+it('con la lona repartida en rollos, comprueba bobina a bobina y a CoordinaOT le manda lo de siempre', async () => {
+  const { coordina, opciones } = preparar();
+  const rollo = ml => ({ ...linea, ml, enRollo: true });
+  const libres = { reset: vi.fn(), getStock: vi.fn(async () => [{ code: linea.codigo, metros: 60, disponible: 60, mayorBobinaDisponible: 30, bobinasLibres: [30, 30] }]) };
+  const lineas = [rollo(29), rollo(20)];
+  const bien = await comprobarStockLona({ ...opciones, stock: libres, lineas });
+  expect(bien.faltas).toEqual([]);
+  expect(coordina.enviarStockLona.mock.calls[0][0].lonas).toEqual([expect.not.objectContaining({ tramos: expect.anything() })]);
+  // Aprobada sin cambiar los metros vale igual; corregida a mano ya no se sabe cómo va en los rollos.
+  expect((await comprobarStockLona({ ...opciones, stock: libres, lineas, lonasAprobadas: [{ codigo: linea.codigo, ml: 49 }] })).faltas).toEqual([]);
+  expect((await comprobarStockLona({ ...opciones, stock: libres, lineas, lonasAprobadas: [{ codigo: linea.codigo, ml: 50 }] })).faltas).toHaveLength(1);
+});

@@ -27,7 +27,7 @@ import type { CortePuertas, EntidadesPuertas, Hueco, PedidoPuertas, PiezaPuerta,
 // Alzados de oficina, separados del SVG del configurador. Referencias locales:
 // AR2605036/4906 (apilables), AR2604904/4526 (autorreparables).
 type Lienzo = LienzoEnrollable;
-import { escalaEnZona, modeloCortePortanova, repartirVentanasCorte, type FilaCorte, type Zona } from './repartoCorte.ts';
+import { columnasDeFilas, escalaEnZona, modeloCortePortanova, repartirVentanasCorte, type FilaCorte, type Zona } from './repartoCorte.ts';
 const vacio = (): Lienzo => ({ lineas: [], polilineas: [], textos: [], cotas: [], inserciones: [], sombreados: [], arcos: [], circulos: [] });
 const num = (v: number) => v.toLocaleString('es-ES', { maximumFractionDigits: 2 });
 const linea = (l: Lienzo, capa: string, x1: number, y1: number, x2: number, y2: number) => l.lineas.push({ capa, x1, y1, x2, y2 });
@@ -60,8 +60,8 @@ const rect = (l: Lienzo, capa: string, x: number, y: number, w: number, h: numbe
   const puntos: Punto[] = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
   contorno(l, capa, puntos); return puntos;
 };
-const cota = (l: Lienzo, x1: number, y1: number, x2: number, y2: number, d: number, estilo = 'XERAL') =>
-  l.cotas.push({ capa: 'cotas', estilo, x1, y1, x2, y2, d, giro: x1 === x2 ? 90 : 0, valor: Math.hypot(x2 - x1, y2 - y1) });
+const cota = (l: Lienzo, x1: number, y1: number, x2: number, y2: number, d: number, estilo = 'XERAL', posicionTexto?: Punto) =>
+  l.cotas.push({ capa: 'cotas', estilo, x1, y1, x2, y2, d, giro: x1 === x2 ? 90 : 0, valor: Math.hypot(x2 - x1, y2 - y1), ...(posicionTexto ? { posicionTexto } : {}) });
 const flecha = (l: Lienzo, x: number, y: number, giro: number, sx = 1) => l.inserciones.push({ capa: 'ROTULADOR', nombre: 'FLECHA2', x, y, giro, sx });
 
 /** Contorno con arcos de 90°, conservados como bulges de la polilínea de oficina. */
@@ -145,11 +145,14 @@ function dibujarSaco(l: Lienzo, p: Puerta, letraPuerta = '') {
       ['REVÉS', 'BRAVO', ys + 17, ys - 2, -pestaña + 5],
       ['DERECHO', 'SUAVE', ys - h - 17, ys - h + 2, 5.5],
     ] as const) {
-      texto(l, `COSER VELCRO ${cara}`, tx + 28, yc + ht * .7, ht);
-      texto(l, `DE 5 ${tipo}`, tx + 28, yc - ht * .7, ht);
+      // La nota empieza pasada la cota de la pestaña y del velcro, para que su flecha salga limpia.
+      const nota = `COSER VELCRO ${cara}`, xn = Math.max(tx + 28, 20 + anchoArial(nota, ht) / 2);
+      texto(l, nota, xn, yc + ht * .7, ht);
+      texto(l, `DE 5 ${tipo}`, xn, yc - ht * .7, ht);
       linea(l, 'texto', tx - 2, yc, bx, borde);
     }
-    cota(l, 0, ys - h + 2, 3, ys - h + 2, ys - h - 10);
+    // Su número no cabe entre las dos rayas: al lado, por fuera del saco.
+    cota(l, 0, ys - h + 2, 3, ys - h + 2, ys - h - 10, 'XERAL', [-8, ys - h - 10]);
   } else if (doble) {
     // Envoltorio liso sin pestaña ni velcros: solo el texto centrado debajo (plantilla Portanova y AR2605641).
     texto(l, 'CENTRAR EL SACO AL ANCHO DE LA PUERTA', w / 2, ys - h - 15, Math.min(10, w / 40));
@@ -178,8 +181,10 @@ function dibujarSaco(l: Lienzo, p: Puerta, letraPuerta = '') {
     texto(l, material, w / 2, ys - 2 - banda / 2, Math.min(10, w / 40, banda * .65));
     cota(l, 0, ys - h, w, ys - h, ys - h * .62, 'XERAL 5');
   } else {
-    texto(l, material, w / 2, ys - h / 2, Math.min(10, w / 40));
-    cota(l, 0, ys - h, w, ys - h, ys - h / 2, 'XERAL 5');
+    // El material, en la mitad de arriba, y el largo debajo de la raya del medio: juntos se pisaban.
+    const banda = h / 2 - 2;
+    texto(l, material, w / 2, ys - 2 - banda / 2, Math.min(10, w / 40, banda * .65));
+    cota(l, 0, ys - h, w, ys - h, ys - h * .7, 'XERAL 5');
   }
   cota(l, 0, ys - h, 0, ys, doble ? -18 : -25);
   if (derecha && !doble) {
@@ -192,6 +197,7 @@ function dibujarSaco(l: Lienzo, p: Puerta, letraPuerta = '') {
     for (const a of l.lineas) if (a.capa === 'texto') a.x1 -= 20;
     for (const a of l.sombreados) a.puntos = a.puntos.map(([u, v]): Punto => [x(u), v]);
     for (const a of l.cotas) {
+      if (a.posicionTexto) a.posicionTexto = [x(a.posicionTexto[0]), a.posicionTexto[1]];
       if (a.giro === 90) { a.x1 = x(a.x1); a.x2 = x(a.x2); a.d = x(a.d); }
       else { [a.x1, a.x2] = [x(a.x2), x(a.x1)]; [a.y1, a.y2] = [a.y2, a.y1]; }
     }
@@ -226,7 +232,10 @@ function dibujarSaco(l: Lienzo, p: Puerta, letraPuerta = '') {
       if (a.giro === 0) Object.assign(a, { alineada: true, desvio: a.d - a.y1 });
       // Los extremos se mueven como el saco (doblado), para que se enganchen a su propia raya y no a la de la puerta de al
       // lado (Iván, 28/10/2026, AR2605035: «la cota verde no se engancha donde debe»).
+      const antes = a.y1;
       [a.x1, a.y1] = doblar(a.x1, a.y1); [a.x2, a.y2] = doblar(a.x2, a.y2);
+      // El número que va fuera de su raya baja con ella.
+      if (a.posicionTexto) a.posicionTexto = [a.posicionTexto[0], a.posicionTexto[1] + a.y1 - antes];
       a.valor=a.giro === 90 ? Math.abs(a.y2-a.y1) : Math.hypot(a.x2-a.x1,a.y2-a.y1);
     }
     // Sin el texto «LARGO DIAGONAL … · CABEZAS VERTICALES»: sobraba (Iván, 23/10/2026, AR2605035).
@@ -437,7 +446,8 @@ export function dibujarAlzadoTaller(p: Puerta, letra: string, identificar = fals
       linea(l, 'referencias', F, -H, F, -H + hSaco);
     }
     texto(l, 'E.T Ø30 mm', F / 2, arriba + 7, 8);
-    cota(l, F, -arriba, F, arriba, F + 16, 'XERAL 5');
+    // El número, por encima: en el centro lo cruza la raya de la cota del primer tramo.
+    cota(l, F, -arriba, F, arriba, F + 16, 'XERAL 5', [F + 16, arriba + 7]);
     const idxCintas = p.entradas.findIndex(e => e.huecos.length > 2);
     // En doble saco, si la 1ª E.T. lleva las cotas de cintas y hay sitio hacia el 2º tubo, subimos esa cota para
     // colocar «E.T Ø… mm» encima de su propia E.T. y evitar que baje sobre los textos de REFUERZO (AR2605641).
@@ -461,7 +471,13 @@ export function dibujarAlzadoTaller(p: Puerta, letra: string, identificar = fals
       const dosCaras = tubosCompartidos.has(i + 1);
       const rotulo = rotuloEntradaApilable(e.diametro, dosCaras);
       const h = dosCaras ? Math.min(8, a * .65, F * .9 / anchoArial(rotulo, 1)) : Math.min(8, a * .65);
-      texto(l, rotulo, F / 2, i === 0 && subirEt1 ? y + a / 2 + 5 : y, h);
+      // Entre dos filas de ventanas no hay lona libre en el centro: a la izquierda, encima de su E.T. (Iván, 22/12/2026).
+      const enCentro = p.ventanas.filter(v => v.x < F / 2 + anchoArial(rotulo, h) / 2 && v.x + v.ancho > F / 2 - anchoArial(rotulo, h) / 2);
+      const pegada = (hueco: number) => hueco > -a && hueco < h * 2;
+      const entreVentanas = enCentro.some(v => pegada(-H + v.y - (y + a / 2))) && enCentro.some(v => pegada(y - a / 2 - (-H + v.y + v.alto)));
+      const libre = Math.min(...p.ventanas.map(v => v.x)) - 3, hLado = Math.min(h, (libre - 5) / anchoArial(rotulo.toUpperCase(), 1));
+      if (entreVentanas && hLado > 4) texto(l, rotulo, libre / 2, y + a / 2 + hLado * .5 + 1.6, hLado);
+      else texto(l, rotulo, F / 2, i === 0 && subirEt1 ? y + a / 2 + 5 : y, h);
       cota(l, 0, y - a / 2, 0, y + a / 2, -14);
       for (const h of escuadrado ? huecosSinEscuadrado(e, F) : huecosEnPuerta(e, F)) huecoEntrada(l, h, y, a, F);
       obstaculos.push([y - a / 2, y + a / 2]);
@@ -522,8 +538,9 @@ export function dibujarAlzadoTaller(p: Puerta, letra: string, identificar = fals
     linea(l, 'ROTULADOR', 0, -20, F, -20);
     linea(l, 'ROTULADOR', 0, -30, F, -30);
     texto(l, 'VARILLA NEGRA (4,5)', F / 2, 14, 7);
-    texto(l, 'E.T POR DELANTE Y POR DETRÁS CORTADA DE 21', F / 2, -17, Math.min(7, F / 45));
-    texto(l, 'E.T 5,5 cms MAS LARGAS EN CADA LADO', F / 2, -26, Math.min(7, F / 40));
+    // Cada nota centrada entre sus dos rayas.
+    texto(l, 'E.T POR DELANTE Y POR DETRÁS CORTADA DE 21', F / 2, -11.75, Math.min(7, F / 45));
+    texto(l, 'E.T 5,5 cms MAS LARGAS EN CADA LADO', F / 2, -25, Math.min(7, F / 40));
     texto(l, 'AL CORTE', -7, -60, 8, 90);
     texto(l, 'AL CORTE', F + 7, -60, 8, 90);
     const d = p.autorreparable.distanciaEspaciador ?? 10, fin = -H + 14, centro = (fin - 30) / 2;
@@ -536,9 +553,17 @@ export function dibujarAlzadoTaller(p: Puerta, letra: string, identificar = fals
     if (p.autorreparable.espaciadorCentral) {
       const f = l.inserciones.at(-1)!; f.y = centro + Math.min(45, (H - 44) / 4);
     }
-    for (const [x, giro] of [[-10, 270], [F + 10, 90]]) texto(l, fichaDePuerta(p).rotulos.cremallera, x, centro, h, giro);
+    // Los rótulos a lo alto, en el tramo entre empates donde caben más cerca del centro: el empate los cruzaba.
+    const alturaRotulos = (() => {
+      const medio = Math.max(...[fichaDePuerta(p).rotulos.cremallera, fichaDePuerta(p).rotulos.espaciador].map(v => anchoArial(v, h))) / 2 + 3;
+      const cortes = [-30, ...r.uniones.filter(u => !u.tubo).map(u => -H + u.altura).sort((a, b) => b - a), fin];
+      const sitios = cortes.slice(1).map((abajo, i) => [abajo + medio, cortes[i] - medio]).filter(([a, b]) => a <= b)
+        .map(([a, b]) => Math.min(Math.max(centro, a), b));
+      return sitios.sort((a, b) => Math.abs(a - centro) - Math.abs(b - centro))[0] ?? centro;
+    })();
+    for (const [x, giro] of [[-10, 270], [F + 10, 90]]) texto(l, fichaDePuerta(p).rotulos.cremallera, x, alturaRotulos, h, giro);
     for (const [x, giro] of [[d + 7, 270], [F - d - 7, 90], ...(p.autorreparable.espaciadorCentral ? [[F / 2 - 8, 90]] : [])])
-      texto(l, fichaDePuerta(p).rotulos.espaciador, x, centro, h, giro);
+      texto(l, fichaDePuerta(p).rotulos.espaciador, x, alturaRotulos, h, giro);
     cota(l, 0, -H * .75, d, -H * .75, -H * .75, 'XERAL 5');
     cota(l, F - d, -H * .75, F, -H * .75, -H * .75, 'XERAL 5');
     cota(l, 0, -20, 0, -30, -15, 'XERAL 5');
@@ -585,8 +610,9 @@ export function dibujarAlzadoTaller(p: Puerta, letra: string, identificar = fals
     Math.atan(desnivel / F) * 180 / Math.PI);
   if (ple) {
     // Del lado contrario a la pestaña: con la pestaña a la derecha, a la izquierda (Iván, 23/10/2026, AR2605035).
-    const xc = derecha ? -55 : F + 55, xr = derecha ? -20 : F + 20;
-    texto(l, 'CERRAR E.T', xc, -H - 16, 8); texto(l, '2 CM MÁXIMO', xc, -H - 28, 8);
+    // A 7 y pegada a la puerta, para que no llegue a la raya que separa el dibujo de las notas de la hoja.
+    const xc = derecha ? -48 : F + 48, xr = derecha ? -18 : F + 18;
+    texto(l, 'CERRAR E.T', xc, -H - 16, 7); texto(l, '2 CM MÁXIMO', xc, -H - 27, 7);
     linea(l, 'texto', xr, -H - 12, derecha ? 0 : F, -H + hSaco);
   }
   if (r.bolsillo) {
@@ -628,6 +654,9 @@ export function dibujarAlzadoTaller(p: Puerta, letra: string, identificar = fals
     // A la izquierda solo se añade el pie, que es lo que cambia con el fondo en caída; los tramos van en la cadena de
     // la derecha, como en la apilable sin desnivel (Iván, 23/10/2026, AR2605035).
     cota(l,0,-H,0,-H+tubos[0],-34,'XERA 15');
+    // La raya de arriba de esa cota cruza el número del ancho de la primera E.T.: va debajo.
+    const primera = l.cotas.find(a => a.d === -14 && a.x1 === 0 && a.x2 === 0 && a.y1 < -H + tubos[0] && a.y2 > -H + tubos[0]);
+    if (primera) primera.posicionTexto = [-14, primera.y1 - 10];
     cota(l,F,0,F,-altoDerecho,F+78,'XERA 15');
   }
   const abajo = dibujarSaco(l, p, identificar ? letra : '');
@@ -649,7 +678,13 @@ export function dibujarAlzadoTaller(p: Puerta, letra: string, identificar = fals
 
 const esMuestra = (c: CortePuertas) => c.colocadas.every(t => ['saco', 'cristal'].includes(t.pieza.clase));
 
-function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, anchoMuestras = Infinity): { lienzo: Lienzo; zona: Zona; zonasVista: Zona[]; piezasVista: Zona[]; filas: FilaCorte[] } {
+/** Aire de más entre rollos cuando la lona se reparte por el largo que traen, en tanto por uno del rollo más largo, que
+ * manda en la escala de la hoja: la cota de uno casi tocaba el rótulo del siguiente (Iván, 22/12/2026, AR2605997:
+ * «el corte se ve muy apretado»). Se usa el mayor que no achique el corte. */
+const AIRES_ENTRE_ROLLOS = [.017, .03, .045, .06];
+const enRollos = (cortes: CortePuertas[]) => cortes.some(c => c.tramoRollo);
+
+function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, anchoMuestras = Infinity, factorAire = AIRES_ENTRE_ROLLOS[0]): { lienzo: Lienzo; zona: Zona; zonasVista: Zona[]; columnas: Zona[][]; piezasVista: Zona[]; filas: FilaCorte[] } {
   const l = vacio(); let techo = 0, anchoMax = 250, techoZona = 45;
   let anchoSinRestos = 250, fondoMuestras = 45, anchoMuestrasVisto = 0;
   const zonasRollos: Zona[] = [];
@@ -660,6 +695,7 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
   // primero el saco entero, luego el saco en dos, el cristal y, al final, la lona.
   const prioridad = (c: CortePuertas) => c.colocadas.every(t => t.pieza.clase === 'saco') ? 0
     : c.colocadas.every(t => t.pieza.clase === 'cristal') ? 1 : 2;
+  const aire = enRollos(cortes) ? Math.max(45, factorAire * Math.max(...cortes.map(c => c.largo / 10))) : 0;
   const ordenOpcion = (c: CortePuertas) => c.opcion === 'con-restos' ? 0 : ['principal', 'saco-entero', 'saco-partido'].indexOf(c.opcion);
   const puertaDe = (p: PiezaPuerta) => p.id.split(':')[0];
   // El saco entero de cada puerta, para acotar el saco en dos con su largo ya empatado (Iván, 24/10/2026, AR2605035).
@@ -757,6 +793,8 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
       techo = banda.fondo - 95 - SEPARACION_EXTRA_FILAS;
       continue;
     }
+    // El primer rollo, también separado de los sacos y cristales de encima.
+    if (aire && !zonasRollos.length && anchoMuestrasVisto) techo -= aire;
     const opciones = tieneOpciones(c);
     // Reservar el título completo antes de situar la fila, también si el rollo está lleno.
     const altoFila = opciones ? Math.max(c.anchoRollo, ...c.entidades.textos.map(t => t.y + t.h)) : c.anchoRollo;
@@ -804,7 +842,7 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
     techoZona = Math.max(techoZona, limiteSuperior);
     filas.push({ y0: yc - 45, y1: techo + 40, evitar: [c.largo / 20],
       piezas: c.colocadas.map(t => [t.x / 10, t.x / 10 + (t.girada ? t.pieza.alto : t.pieza.ancho)] as [number, number]) });
-    techo = yc - 100 - SEPARACION_EXTRA_FILAS;
+    techo = yc - 100 - SEPARACION_EXTRA_FILAS - aire;
   }
   const zona = { x0: -70, x1: anchoMax + 35, y0: techo + 45, y1: techoZona };
   const principal = { ...zona, x1: anchoSinRestos + 35 };
@@ -812,11 +850,16 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
   // Se encuadra cada rollo completo por separado en ese caso.
   const muestras = anchoMuestrasVisto ? [{ x0: -70, x1: anchoMuestrasVisto + 55, y0: fondoMuestras - 55, y1: zona.y1 }] : [];
   // En las alternativas cada resto se mantiene junto a su opción, en la misma zona.
-  if (cortes.some(tieneOpciones)) return { lienzo: l, zona, filas, piezasVista, zonasVista: [zona] };
+  if (cortes.some(tieneOpciones)) return { lienzo: l, zona, filas, piezasVista, columnas: [], zonasVista: [zona] };
   const zonasVista = zonasRestos.some(r => r.x0 < principal.x1) ? [...zonasRollos, ...muestras] : [principal];
-  return { lienzo: l, zona, filas, piezasVista, zonasVista: [...zonasVista, ...zonasRestos] };
+  // Con la lona en varios rollos, la hoja puede enseñarlos en columnas; en el modelo siguen uno debajo de otro.
+  const columnas = aire && !zonasRestos.length ? columnasDeFilas([...muestras,
+    // Arriba de cada columna, sitio para los dos renglones del rótulo.
+    ...zonasRollos.map(z => ({ ...z, y1: z.y1 + aire + 25 }))]) : [];
+  return { lienzo: l, zona, filas, piezasVista, columnas, zonasVista: [...zonasVista, ...zonasRestos] };
 }
 
+type RepartoHoja = ReturnType<typeof repartirHojaPortanova>[number];
 function repartirHojaPortanova(zonas: Zona[], puertas: Zona[], sinGiro: boolean, pedido: PedidoPuertas) {
   const opciones: Array<RepartoPortanova & { escala: number }> = [];
   for (const nombre of ['lado', 'arriba'] as const) {
@@ -885,24 +928,40 @@ export function escribirPlanoTaller(pedido: PedidoPuertas, cortes: CortePuertas[
   const zonasHoja = zonasPuertas.map(z => zonaM(z, 100, 100));
   const sinGiro = conSacosArena || soloAbrigo;
   const largo = Math.max(0, ...cortes.filter(c => !esMuestra(c)).map(c => c.largo / 10));
-  const modelo = portanova ? modeloCortePortanova(ancho => dibujarCorteTaller(cortes, pedido, ancho), zonasHoja,
-    DISPOSICIONES_PORTANOVA.lado, DISPOSICIONES_PORTANOVA.arriba, largo, sinGiro) : null;
-  const corte = modelo?.corte ?? dibujarCorteTaller(cortes, pedido);
-  if (modelo?.invertirTextos) for (const t of corte.lienzo.textos) if (t.giro === 90) t.giro = 270;
-  const [ox, oy] = origenCorte(za, corte.zona);
+  const componer = (factorAire?: number) => {
+    const modelo = portanova ? modeloCortePortanova(ancho => dibujarCorteTaller(cortes, pedido, ancho, factorAire), zonasHoja,
+      DISPOSICIONES_PORTANOVA.lado, DISPOSICIONES_PORTANOVA.arriba, largo, sinGiro) : null;
+    const corte = modelo?.corte ?? dibujarCorteTaller(cortes, pedido, undefined, factorAire);
+    const [ox, oy] = origenCorte(za, corte.zona);
+    const repartir = (zonas: Zona[]) => repartirHojaPortanova(zonas.map(z => zonaM(z, ox, oy)), zonasHoja, sinGiro, pedido);
+    const repartos = portanova ? repartir(corte.zonasVista) : [];
+    // Los rollos, derechos siempre que se pueda y en las columnas que los dejen más grandes (Iván, 22/12/2026, AR2605997).
+    const derecho = portanova ? corte.columnas.map(repartir).map(rs => rs.find(r => r.ventanas.every(v => !v.giro)))
+      .reduce<RepartoHoja | undefined>((m, r) => (r && (!m || r.escala > 1.08 * m.escala) ? r : m), undefined) : undefined;
+    const enColumnas = derecho && derecho.escala >= .85 * repartos[0].escala ? derecho : undefined;
+    return { modelo, corte, ox, oy, repartos, enColumnas };
+  };
+  let hoja = componer();
+  const escalaJusta = hoja.enColumnas?.escala ?? 0;
+  if (hoja.enColumnas) for (const factor of AIRES_ENTRE_ROLLOS.slice(1)) {
+    const prueba = componer(factor);
+    if (!prueba.enColumnas || prueba.enColumnas.escala < .97 * escalaJusta) break;
+    hoja = prueba;
+  }
+  const { modelo, corte, ox, oy, repartos, enColumnas } = hoja;
+  if (modelo?.invertirTextos && !enColumnas) for (const t of corte.lienzo.textos) if (t.giro === 90) t.giro = 270;
   const zc = zonaM(corte.zona, ox, oy);
   const unicos = (xs: string[]) => [...new Set(xs.filter(Boolean))].join(' / '), ps = pedido.elementos.map(e => e.input);
   const escribir = (p: Parameters<typeof escribirDxfPlano>[0], c: Parameters<typeof escribirDxfPlano>[1]) => portanova
     ? retocarPortanova(p, c) : escribirDxfPlano(p, c);
   const dibujo=lienzoAMetros(l,100,100);
   const corteModelo = lienzoAMetros(corte.lienzo, ox, oy);
-  const repartos = portanova ? repartirHojaPortanova(corte.zonasVista.map(z => zonaM(z, ox, oy)), zonasHoja, sinGiro, pedido) : [];
   const piezasVista = corte.piezasVista.map(z => zonaM(z, ox, oy));
   // Con varias opciones, prima la lectura de los avisos sin girar la hoja.
   const conOpciones = cortes.some(tieneOpciones);
   const reparto = conOpciones
     ? repartos.find(r => r.ventanas.every(v => !v.giro) && r.escala >= .75 * repartos[0].escala) ?? repartos[0]
-    : repartos[0];
+    : enColumnas ?? repartos[0];
   const rotulos = reparto && !sinGiro ? rotularCortePortanova(corteModelo, reparto.ventanas, piezasVista, conOpciones) : null;
   if (rotulos && reparto) for (const v of reparto.ventanas) v.congelar = ['texto'];
   return escribir({ ...dibujo, corte: rotulos?.corte ?? corteModelo, zonas: { toldos: za, corte: zc, corteReal: zc }, corteDerecho: true,

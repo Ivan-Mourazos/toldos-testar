@@ -34,7 +34,7 @@ function Texto({ t, araujo, minTamano }: { t: TextoAlzado; araujo: boolean; minT
   const lineas = textoAlzadoMm(t.lineas.join('\n')).split('\n');
   // Los mininúmeros de unión entre ventanales (tamano <= 1.5) conservan su tamaño pequeño.
   const tamEfectivo = t.tamano !== undefined
-    ? (t.tamano <= 1.5 ? t.tamano : Math.max(t.tamano, minTamano))
+    ? (t.tamano <= 1.5 ? t.tamano : Math.min(Math.max(t.tamano, minTamano), t.tamanoMaximo ?? Infinity))
     : undefined;
   const multilinea = lineas.length > 1;
   const paso = (tamEfectivo ?? 10) * 1.22;

@@ -42,6 +42,8 @@ export interface PedidoFlujo<K extends string = string, I extends { of: string }
   kind: K;
   orderCode: string;
   elementos: { id: string; input: I }[];
+  /** Metros que trae el rollo de cada lona: el corte se reparte en rollos de ese largo. Sin él, sin límite. */
+  largosRollo?: Record<string, number>;
   ofsEntregaActual?: string[];
   entregas?: import('../entregasTipos.ts').EntregaPedido[];
   entregaActual?: number;
@@ -84,7 +86,7 @@ export interface CorteConfirmado {
   archivosEscritos?: import('../cadPaginas/cambiosManuales.ts').RegistroArchivoEscrito[];
 }
 
-export type Formulario<P extends PedidoFlujo> = Pick<P, 'schemaVersion' | 'kind' | 'orderCode' | 'elementos'> & { summary?: ResumenPedido };
+export type Formulario<P extends PedidoFlujo> = Pick<P, 'schemaVersion' | 'kind' | 'orderCode' | 'elementos' | 'largosRollo'> & { summary?: ResumenPedido };
 export type Elementos<P extends PedidoFlujo> = Pick<P, 'elementos'>;
 
 export interface CorteFlujo {

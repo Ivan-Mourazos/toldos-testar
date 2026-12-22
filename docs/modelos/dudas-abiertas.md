@@ -509,7 +509,7 @@ Contestadas el 30/09 (Iván):
 | Q-R02 | Ollaos de la oreja en la esquina con goma | Como lo hace ahora | Ya lo hace |
 | Q-R03 | Cada cuánto va un puente a lo alto | Da igual, el taller lo hace a su criterio; poner una medida como los ollaos | Hecho el 30/09: en el dibujo 3D los puentes van al paso de los ollaos del elemento (35 cm por defecto), con 10 cm de margen arriba y abajo |
 | Q-R05 | Gancho a 0 cm | No pasa | Ya lo hace: no deja poner 0 |
-| Q-R04 | Cremallera del 9: ¿qué clientes la piden? (02/10) | Sacado de RPS (`CREINY…` y `CREABI…` gastadas en lonas de remolque): REMOLQUES NUÑEZ (001302, 133 pedidos hasta 2021) y J&B AGROMÁQUINAS (000033, 73 hasta 2019). Desde 2022, solo 3 pedidos sueltos de particulares | Ninguna ficha de cliente la necesita hoy; se elige a mano en el pedido cuando haga falta |
+| Q-R04 | Cremallera del 9: ¿qué clientes la piden? (02/10) | Sacado de RPS (`CREINY…` y `CREABI…` gastadas en lonas de remolque): REMOLQUES NUÑEZ (001302, 133 pedidos hasta 2021) y J&B AGROMÁQUINAS (000033, 73 hasta 2019). Desde 2022, solo 3 pedidos sueltos de particulares. Iván, 17/12/2026: REMOLQUES NUÑEZ lleva la cremallera gorda de 10 de coser (como dice su plantilla), no la del 9 | Ninguna ficha de cliente la necesita hoy; se elige a mano en el pedido cuando haga falta. En la ficha de Núñez no se marca «Cremallera del 9»: va como observación fija «CREMALLERA GORDA DE 10 DE COSER» |
 | Q-R06 | AYALA en RPS: 036662, 048286 o los dos (02/10) | Iván dejó en la ficha de AYALA el código que es | Hecho en la ficha del servidor |
 | Q-R01 | Medidas de los ganchos corazón: paño y separación (03/10) | Iván: los ganchos los pone el taller a ojo | El paño lleva lo mismo que con la goma (27 y 27, en Parámetros); el elemento dice en sus notas «el taller coloca los ganchos a ojo» |
 
@@ -779,6 +779,10 @@ en la comprobación de stock.
   ventana, confirmar qué medida se da de luz vista, cuál se corta y qué
   espesor manda si el plano y el comercial discrepan, como en AR.26.05844.
 
+## Carpas · 11/12/2026
+
+Producto nuevo. 21 preguntas para Alberto en [carpas-dudas.md](./carpas-dudas.md); expediente en [carpas.md](./carpas.md).
+
 ## Antica · configurador nuevo · 16/12/2026
 
 - **Q-AN01 · Pletina 25×4 (contestada).** Iván, 16/12: la «PLETINA DE 25 X 4» del antiguo
@@ -788,3 +792,7 @@ en la comprobación de stock.
 - **Q-AN02 · Contrapeso en Cambio Antica (contestada).** Iván, 16/12: en Cambio Antica manda
   la medida del pedido; el contrapeso no suma nada. La tira de bamba de otra tela se corta
   con 5 cm de más (alto + 5).
+
+## Lona piscina · 21/12/2026
+
+Tres dudas para Jaime y Alberto (Q-PIS01 a Q-PIS03): paño estrecho a retal, 15 cm de cinta y cómo se imputan rejilla, goma y tira de stock. Detalle en [piscinas.md](./piscinas.md#4-dudas-para-jaime-y-alberto).

@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { Download, FileDown, FolderOpen, Upload, X } from 'lucide-react';
-import { BotonMandarMaquina, type EnvioMaquina } from '../components/CorteMaquina';
+import { BotonMandarMaquina, CorteMaquinaContexto, type EnvioMaquina } from '../components/CorteMaquina';
 import { controlLabel } from '../components/controlLabels';
+import { SegmentedField } from '../components/SegmentedField';
 import { MenuMas } from '../components/MenuMas';
 import { medidas, medidasCmt, mm, permiteSinTextos, prepararArchivo, type PlanoPreparado } from '../cmt/conversion';
 import { descargarCmt, descargarDxf, descargarPlanos } from '../cmt/descarga';
@@ -11,6 +12,7 @@ import { hayPendientes, Pendientes } from '../cmt/Pendientes';
 import { VistaPreparacion } from '../cmt/VistaPreparacion';
 import { StockLonaPlano } from '../cmt/StockLonaPlano';
 import type { DecisionesPreparacion } from '../../cmt/preparacion/index.ts';
+import { anioCorte, DESTINOS_CORTE, detectarDestino, textoDestino, type DestinoCorte } from '../../cmtDestino.ts';
 import { claveCapa } from '../../cmt/preparacion/capas.ts';
 import type { Herramienta } from '../../cmt/preparacion/tipos.ts';
 import '../cmt/cmt.css';
@@ -20,6 +22,10 @@ interface FilaCmt {
   revision: number;
   archivo: File;
   carpeta?: string;
+  /** Año de la carpeta de la que se eligió en el buscador. */
+  anio?: number;
+  /** Solo si el técnico cambia el que propone la web. */
+  destino?: DestinoCorte;
   ocupado?: 'Analizando…' | 'Generando…';
   sinTextos: boolean;
   decisiones: DecisionesPreparacion;
@@ -91,7 +97,7 @@ export function CmtView() {
    * Un plano que ya está abierto no se repite: se vuelve a él. Si el fichero ha cambiado (se guardó otra vez en ZWCAD),
    * se lee de nuevo en su sitio.
    */
-  async function agregar(archivos: File[], carpeta?: string) {
+  async function agregar(archivos: File[], carpeta?: string, anio?: number) {
     if (!archivos.length) return;
     const actuales = filasActuales.current;
     const aLeer: FilaCmt[] = [];
@@ -99,14 +105,14 @@ export function CmtView() {
     let primera: number | undefined;
     for (const archivo of archivos) {
       const origen = carpeta ?? archivo.webkitRelativePath?.split('/').slice(0, -1).join('/');
-      const abierta = actuales.find(f => f.carpeta === origen && f.archivo.name.toLowerCase() === archivo.name.toLowerCase());
+      const abierta = actuales.find(f => f.carpeta === origen && f.anio === anio && f.archivo.name.toLowerCase() === archivo.name.toLowerCase());
       if (abierta && (abierta.ocupado || mismoArchivo(abierta.archivo, archivo))) {
         primera ??= abierta.id;
         continue;
       }
       const fila: FilaCmt = abierta
         ? { ...abierta, archivo, decisiones: {}, capasBase: undefined, sinTextos: false, resultado: undefined, error: undefined, envio: undefined, ocupado: 'Analizando…' }
-        : { id: siguienteId.current++, revision: 0, archivo, carpeta: origen, ocupado: 'Analizando…', sinTextos: false, decisiones: {} };
+        : { id: siguienteId.current++, revision: 0, archivo, carpeta: origen, anio, ocupado: 'Analizando…', sinTextos: false, decisiones: {} };
       primera ??= fila.id;
       aLeer.push(fila);
       if (!abierta) nuevas.push(fila);
@@ -146,7 +152,7 @@ export function CmtView() {
     onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setArrastrando(false); }}
     onDrop={e => { e.preventDefault(); setArrastrando(false); void agregar(Array.from(e.dataTransfer.files)); }}>
     <aside className="cmt-lateral" aria-label="Elegir planos">
-      <BuscadorPlanos onElegir={(archivo, carpeta) => void agregar([archivo], carpeta)} />
+      <BuscadorPlanos onElegir={(archivo, carpeta, anio) => void agregar([archivo], carpeta, anio)} />
       <div className="cmt-entrada">
         <Upload aria-hidden="true" />
         <div><strong>Arrastra DWG o DXF</strong><p>Aquí o en cualquier parte de la pantalla. Máximo 30 MB.</p></div>
@@ -207,6 +213,11 @@ function Ficha({ fila, listos, descargando, onProcesar, onCambio, onStock, onGua
   const r = fila.resultado;
   const terminado = terminadoDe(r);
   const decidir = r && hayPendientes(r.pendientes);
+  const { settings } = useContext(CorteMaquinaContexto);
+  const conCarpetas = Boolean(settings?.corteMaquinaDxfDirectory && settings.corteMaquinaCmtDirectory);
+  const destino = fila.destino ?? detectarDestino(fila.archivo.name, fila.carpeta);
+  const anio = anioCorte(fila.archivo.name, new Date(), fila.anio);
+  const carpetaDestino = settings && conCarpetas ? textoDestino(settings, destino, anio) : undefined;
   return <article className="cmt-fichero" aria-label={fila.archivo.name} aria-busy={Boolean(fila.ocupado)}>
     <header className="cmt-fichero-cabecera">
       <div className="cmt-nombre">
@@ -232,11 +243,17 @@ function Ficha({ fila, listos, descargando, onProcesar, onCambio, onStock, onGua
             {listos > 1 && <button type="button" role="menuitem" className="menu-mas-item" disabled={descargando} onClick={onGuardarTodos}>
               <Download size={16} aria-hidden="true" />Descargar todos los listos ({mm(listos)})</button>}
           </MenuMas>
-          <BotonMandarMaquina principal ruta="/api/cmt/enviar" cuerpo={async () => ({ ...terminado, sinTextos: fila.sinTextos, recolocar: true })}
+          <BotonMandarMaquina principal ruta="/api/cmt/enviar" carpeta={carpetaDestino}
+            cuerpo={async () => ({ ...terminado, sinTextos: fila.sinTextos, recolocar: true, carpetaMaquina: destino, anio })}
             onEnviado={envio => onCambio({ envio })} />
         </>}
       </div>
     </header>
+    {terminado && carpetaDestino && <div className="cmt-destino">
+      <SegmentedField label="Carpeta de destino" value={DESTINOS_CORTE.find(d => d.valor === destino)!.nombre} options={DESTINOS_CORTE.map(d => d.nombre)}
+        onChange={nombre => onCambio({ destino: DESTINOS_CORTE.find(d => d.nombre === nombre)!.valor })} />
+      <p>{carpetaDestino}</p>
+    </div>}
     {fila.envio && <p className="cmt-enviado" role="status">Mandado a la máquina por {controlLabel(fila.envio.usuario)} a las {new Date(fila.envio.fecha).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</p>}
     {fila.error && <p className="cmt-error" role="alert">{fila.error}</p>}
     {r?.capas && !r.listo && <CapasPlano capas={r.capas} base={fila.capasBase ?? {}} valor={fila.decisiones}

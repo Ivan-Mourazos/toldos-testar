@@ -12,7 +12,7 @@ import { alturasTubos } from '../../puertas/calcular.ts';
 import { desnivelSuelo, sacoPuerta } from '../../puertas/saco.ts';
 import type { Puerta, ResultadoPuerta, Ventana } from '../../puertas/tipos.ts';
 import { panoContinuoEnrollable } from '../../puertas/ventanalesEnrollable.ts';
-import { textoCotaMm } from './alzadoEnMm';
+import { textoAlzadoMm, textoCotaMm } from './alzadoEnMm';
 import { medidaPuerta } from './medidasPuertas';
 
 // Ajustes exclusivos de la vista en pantalla (mm, estilo plano GENERAL, cotas sin pisarse ni tapadas por rellenos).
@@ -153,6 +153,32 @@ function separarCotasVerticalesCortas(formas: FormaAlzado[], letraBase: number) 
   }
 }
 
+/** El mínimo de letra de AlzadoPuerta para Belts y Puertas Luz no pasa de aquí (7 × 1,35). */
+const LETRA_MAXIMA = 9.45;
+/** Ancho en pantalla (letra de 1) de una nota ya pasada a mm. */
+const anchoNotaMm = (t: TextoAlzado) => anchoArial(textoAlzadoMm(t.lineas.join(' ')), 0.716);
+
+/** En mm las notas ocupan más que en el plano: en las puertas estrechas las de una misma línea se montaban
+ * (AR2604660, AR2604762) y las de encima de una raya llegaban a su flecha. */
+function ajustarNotasEnMm(formas: FormaAlzado[], F: number) {
+  const nota = (inicio: string) => formas.find((f): f is TextoAlzado => f.tipo === 'texto' && f.lineas[0].startsWith(inicio));
+  const pareja = (a: TextoAlzado | undefined, b: TextoAlzado | undefined, x1: number) => {
+    if (!a || !b) return;
+    const tope = (x1 - a.x - 6) / (anchoNotaMm(a) + anchoNotaMm(b));
+    a.tamanoMaximo = b.tamanoMaximo = tope;
+    b.x = x1;
+    b.ancla = 'end';
+  };
+  pareja(nota('DEJAR 3 CM'), nota('CERRAR E.T ·'), F + 4);
+  const relleno = nota('SACO PARA CLIENTE');
+  const pisar = nota('PISAR 3CM');
+  // Centrada mientras quepa con la letra más grande de la pantalla.
+  if (relleno && pisar && pisar.x + anchoNotaMm(pisar) * LETRA_MAXIMA + 6 > relleno.x - anchoNotaMm(relleno) * LETRA_MAXIMA / 2) pareja(pisar, relleno, Math.max(F * 0.9, relleno.x + anchoArial(relleno.lineas[0], relleno.tamano ?? 7) / 2));
+  for (const n of [nota('SOLDAR SACO 2CM'), formas.find((f): f is TextoAlzado => f.tipo === 'texto' && f.lineas[0].endsWith('CERRAR EL CILINDRO'))]) {
+    if (n) n.tamanoMaximo = anchoArial(n.lineas[0], n.tamano ?? 7) / anchoNotaMm(n);
+  }
+}
+
 function ajustarBeltsYPuertasLuz(p: Puerta, base: GeometriaAlzado, letra: string): GeometriaAlzado {
   const { F, H } = base;
   const esLuz = Boolean(p.puertasluz);
@@ -253,7 +279,7 @@ function ajustarBeltsYPuertasLuz(p: Puerta, base: GeometriaAlzado, letra: string
 
   // 4. Belts enrollable: separar «DE ESTE LADO PISAR LAS E.T. 1 CM» de la cota de alto total (F + 54).
   for (const f of formas) {
-    if (f.tipo === 'texto' && f.lineas[0]?.includes('PISAR LAS E.T.')) {
+    if (f.tipo === 'texto' && f.lineas[0]?.includes('PISAR LAS E.T.') && f.x > F) {
       f.x = F + 82;
       vista.ancho = Math.max(vista.ancho, f.x + 16 - vista.xMin);
     }
@@ -262,6 +288,8 @@ function ajustarBeltsYPuertasLuz(p: Puerta, base: GeometriaAlzado, letra: string
       f.tamano = 6.2;
     }
   }
+
+  ajustarNotasEnMm(formas, F);
 
   // 5. En Puertas Luz / Belts: separar el saco/faldón del borde inferior si las notas inferiores quedan apretadas.
   if (esLuz || p.belts) {

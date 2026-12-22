@@ -120,35 +120,21 @@ function cajaTexto(p: TextoVista): Caja | null {
   return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
 }
 
-/**
- * Coloca las cotas ordenadas (Iván, 26/11/2026: «las cotas se mezclan con textos… iguala textos y posiciones para que
- * se vea ordenado»): todas con la misma letra, en su lado del plano, y apartadas hacia fuera si el número pisa algo.
- */
-function colocarCotas(cotas: CotaVista[], vista: PiezaVista[], letra: number): { geometrias: GeometriaCota[]; fallos: number } {
-  // Los textos y las rayas del corte: el número no puede caer encima de nada.
-  const ocupado = vista.flatMap(p => p.tipo === 'texto' ? [cajaTexto(p)].filter((c): c is Caja => c !== null) : [cajaPieza(p)]);
-  let fallos = 0;
-  const geometrias = cotas.map(c => {
-    const libre = (g: GeometriaCota) => !ocupado.some(o => chocan(o, g.cajaNumero));
-    const buscar = (tamano: number) => {
-      for (let paso = 0; paso <= 10; paso++) {
-        const g = geometriaCota(c, tamano, paso * tamano * 0.5);
-        if (libre(g)) return g;
-      }
-      return null;
-    };
-    let g = buscar(letra);
-    if (!g) {
-      fallos++;
-      // Solo esta cota, más pequeña, si con la letra de todas no cabe sin pisar nada.
-      // Sin bajar del 60 %: más pequeña ya no se lee.
-      for (let tamano = letra * 0.85; !g && tamano >= letra * 0.6; tamano *= 0.85) g = buscar(tamano);
-      g ??= geometriaCota(c, letra * 0.6);
-    }
-    ocupado.push(g.cajaNumero);
-    return g;
-  });
-  return { geometrias, fallos };
+/** Lo que barre la cota al apartarse de su sitio: de la línea que tiene en el plano a la línea ya apartada. */
+function barrido(c: CotaVista, g: GeometriaCota): Caja {
+  const [{ a, b }] = g.lineas;
+  return c.eje === 'x' ? { x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), y0: Math.min(c.linea.y, a.y), y1: Math.max(c.linea.y, a.y) }
+    : { x0: Math.min(c.linea.x, a.x), x1: Math.max(c.linea.x, a.x), y0: Math.min(a.y, b.y), y1: Math.max(a.y, b.y) };
+}
+
+/** Las cotas de largo de una misma fila del plano van juntas, con la misma letra; las de alto, cada una por su cuenta. */
+function filasDeCotas(cotas: CotaVista[]): number[][] {
+  const filas = new Map<string, number[]>();
+  for (const [i, c] of cotas.entries()) {
+    const clave = c.eje === 'x' ? `x${Math.round(c.linea.y)}` : `y${i}`;
+    filas.set(clave, [...filas.get(clave) ?? [], i]);
+  }
+  return [...filas.values()];
 }
 
 /** La raya de la cota (sin las de los extremos), como caja fina. */
@@ -166,13 +152,19 @@ function colocarSinTachar(cotas: CotaVista[], vista: PiezaVista[], letra: number
   const textos = vista.flatMap(p => p.tipo === 'texto' ? [cajaTexto(p)].filter((c): c is Caja => c !== null) : []);
   const rotulos = [...textos];
   const piezas = vista.filter(p => p.tipo !== 'texto').map(cajaPieza);
-  // Una cota no puede saltar al otro lado de un rótulo: parecería la del corte de abajo.
-  const saltaRotulo = (c: CotaVista, g: GeometriaCota) => {
+  // Una cota no puede saltar al otro lado de un rótulo ni de una pieza: parecería la del corte de abajo.
+  const salta = (c: CotaVista, g: GeometriaCota, paso: number) => {
     const raya = cajaRaya(g);
     const recorrido = c.eje === 'x'
       ? { ...raya, y0: Math.min(raya.y0, c.linea.y), y1: Math.max(raya.y1, c.linea.y) }
       : { ...raya, x0: Math.min(raya.x0, c.linea.x), x1: Math.max(raya.x1, c.linea.x) };
-    return rotulos.some(t => chocan(t, recorrido));
+    // El número va por fuera de la raya: tampoco puede haber una pieza entre los dos.
+    const { cajaNumero: n } = g;
+    const hastaNumero = c.eje === 'x'
+      ? { ...n, y0: Math.min(n.y0, raya.y1), y1: Math.max(n.y1, raya.y0) }
+      : { ...n, x0: Math.min(n.x0, raya.x1), x1: Math.max(n.x1, raya.x0) };
+    return rotulos.some(t => chocan(t, recorrido))
+      || piezas.some(p => chocan(p, hastaNumero) || (paso > 0 && chocan(p, barrido(c, g))));
   };
   const rayas: Caja[] = [];
   const separacion = (c: CotaVista) => c.eje === 'x' ? Math.abs(c.linea.y - (c.a.y + c.b.y) / 2) : Math.abs(c.linea.x - (c.a.x + c.b.x) / 2);
@@ -182,7 +174,7 @@ function colocarSinTachar(cotas: CotaVista[], vista: PiezaVista[], letra: number
     let elegida: GeometriaCota | null = null;
     for (let paso = 0; !elegida && paso <= 20; paso++) {
       const g = geometriaCota(c, letra, paso * letra * 0.25), raya = cajaRaya(g);
-      if (![...textos, ...piezas, ...rayas].some(o => chocan(o, g.cajaNumero)) && !textos.some(t => chocan(t, raya)) && !saltaRotulo(c, g)) elegida = g;
+      if (![...textos, ...piezas, ...rayas].some(o => chocan(o, g.cajaNumero)) && !textos.some(t => chocan(t, raya)) && !salta(c, g, paso)) elegida = g;
     }
     if (!elegida) return null;
     puestas[i] = elegida;
@@ -193,22 +185,57 @@ function colocarSinTachar(cotas: CotaVista[], vista: PiezaVista[], letra: number
 }
 
 /**
- * Si algún número no cabe sin pisar algo, la letra de todas las cotas baja por igual hasta que quepan (Iván,
- * 02/12/2026, AR2605639: con el corte largo, los números de sacos y cristales pisaban el título de la fila de abajo).
+ * Coloca las cotas ordenadas (Iván, 26/11/2026: «las cotas se mezclan con textos… iguala textos y posiciones para que
+ * se vea ordenado»): en su lado del plano y apartadas hacia fuera si el número pisa algo, pero sin saltar nunca a la
+ * fila de al lado (Iván, 22/12/2026, AR2605997: las de los sacos caían entre los cristales). Si no caben en su sitio,
+ * baja la letra de toda la fila.
  */
-export function colocarCotasSinSolapes(cotas: CotaVista[], vista: PiezaVista[], letra: number) {
-  // Lo mejor es que tampoco se tache nada con las rayas; si no cabe, solo se cuida de los números.
+function colocarCotas(cotas: CotaVista[], vista: PiezaVista[], letra: number): GeometriaCota[] {
+  // Los textos y las rayas del corte: el número no puede caer encima de nada.
+  const rayas = vista.flatMap(p => p.tipo === 'texto' ? [] : [cajaPieza(p)]);
+  const ocupado = [...rayas, ...vista.flatMap(p => (p.tipo === 'texto' && cajaTexto(p)) || [])];
+  const geometrias: GeometriaCota[] = [];
+  const buscar = (c: CotaVista, tamano: number, saltar: 'nada' | 'textos' | 'todo') => {
+    const barrera = saltar === 'nada' ? ocupado : saltar === 'textos' ? rayas : [];
+    for (let paso = 0; paso <= 10; paso++) {
+      const g = geometriaCota(c, tamano, paso * tamano * 0.5);
+      if (paso && barrera.some(o => chocan(o, barrido(c, g)))) return null;
+      if (!ocupado.some(o => chocan(o, g.cajaNumero))) return g;
+    }
+    return null;
+  };
+  for (const fila of filasDeCotas(cotas)) {
+    let puestas: GeometriaCota[] | null = null;
+    // Primero en su sitio; si no, por fuera de un rótulo; y, antes que en la fila de otro, un número más pequeño.
+    for (const [minimo, saltar] of [[0.6, 'nada'], [0.6, 'textos'], [0.1, 'nada']] as const) {
+      for (let tamano = letra; !puestas && tamano >= letra * minimo; tamano *= 0.9) {
+        const antes = ocupado.length, prueba: GeometriaCota[] = [];
+        for (const i of fila) {
+          const g = buscar(cotas[i], tamano, saltar);
+          if (!g) break;
+          prueba.push(g); ocupado.push(g.cajaNumero);
+        }
+        if (prueba.length === fila.length) puestas = prueba; else ocupado.length = antes;
+      }
+    }
+    // Sin sitio de ninguna manera (planos ajenos muy cargados): cada una donde menos moleste.
+    puestas ??= fila.map(i => {
+      const g = buscar(cotas[i], letra * 0.6, 'todo') ?? geometriaCota(cotas[i], letra * 0.6);
+      ocupado.push(g.cajaNumero);
+      return g;
+    });
+    fila.forEach((i, k) => { geometrias[i] = puestas[k]; });
+  }
+  return geometrias;
+}
+
+/** Lo mejor es que tampoco se tache nada con las rayas; si no cabe, solo se cuida de los números. */
+export function colocarCotasSinSolapes(cotas: CotaVista[], vista: PiezaVista[], letra: number): GeometriaCota[] {
   for (let tamano = letra; tamano >= letra * 0.6; tamano *= 0.85) {
     const limpias = colocarSinTachar(cotas, vista, tamano);
     if (limpias) return limpias;
   }
-  // Todas bajan, como mucho un 30 %, solo si así caben más números; la que aun así no quepa baja sola.
-  let r = colocarCotas(cotas, vista, letra);
-  for (let tamano = letra * 0.85; r.fallos && tamano >= letra * 0.7; tamano *= 0.85) {
-    const otra = colocarCotas(cotas, vista, tamano);
-    if (otra.fallos < r.fallos) r = otra;
-  }
-  return r.geometrias;
+  return colocarCotas(cotas, vista, letra);
 }
 
 function cota(c: CotaVista, g: GeometriaCota, i: number) {

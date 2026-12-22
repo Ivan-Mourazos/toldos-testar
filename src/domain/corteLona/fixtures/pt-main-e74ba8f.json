@@ -151,7 +151,7 @@
       "modelos": [
         "CORTINA"
       ],
-      "corte": "315f4d0a2fd0ba6c03c646bee45ec7b8e0d65548eb8f8e8b65f0fa724269c6cd"
+      "corte": "2909c9de3d269085bd8983740dabf1b31e2624300d6fbd45179ca47116dc327d"
     },
     {
       "pedido": "AR2601829",
@@ -172,14 +172,14 @@
       "modelos": [
         "EMBUDO"
       ],
-      "corte": "c38137227abe47f65968957f74138fdc115612564e8ab4b24866f5418120297b"
+      "corte": "2b959f127a16395d0410dfab1000d4f964a206d308cd663a0f2e5aca7b4cd914"
     },
     {
       "pedido": "AR2600169",
       "modelos": [
         "EMBUDO"
       ],
-      "corte": "88653fd8cbfb9590d454db41e1534247325a91db01f838139640d5d2586fec56"
+      "corte": "a5791ef8ee994d680f815dbfa94e4f3b871ad328d5a41f694eb66de70a94668a"
     },
     {
       "pedido": "AR2609999",
@@ -552,7 +552,7 @@
       "ejemplo": "AR2601829 varilla",
       "dxf": "8d25810651542a4a2db0556b07c8a9b6fb7e66365b6ea36664503aaff9479522",
       "geometria": "30ae3f5ace9d1fb0f51fdf97369101fc39b3c7749a850067fead051e720fe61a",
-      "textosFijos": "7f5c9ab312cfa81de79c7393b72768add32245c6f2500fdf481345b01fdf5435",
+      "textosFijos": "9c0319591b595ea9cef2c54c232cdc08ba1b05ff202a51c6a75c0b867afd9cfd",
       "textos": "97af7f056d050daadf77ba1ee927339491d77e1475b7745f0aa1ea25f0bc8480",
       "cotas": "7118729064ec8eabecd992c7abffe3e863990f9ad2de44f814abd27904f90da8",
       "cotasPosicionHash": "f05076014ad56a34f27002340b9af41190cb305384608d90ab361631050e0632",
@@ -648,13 +648,13 @@
     {
       "familia": "Toldos / EMBUDO",
       "ejemplo": "AR2605215 conico",
-      "dxf": "f3b7f9bba28f9fd845cae2f4ef7ea1dede037294afb46a4dbdde7fbabc2948ae",
-      "geometria": "41d1a960e35e1c7573ae26d7f20e7d6cd42a95020b42ed7f54225ed6ee80198d",
-      "textosFijos": "efcb4a460299415c53ef617531ec4f0a444260b7e8985914140deeaa5e8975ce",
-      "textos": "b5dc7b1589883c82f774978fc013eb7440e84432819c02604783f00467a4fe76",
-      "cotas": "1b34693d42584295e657bb9eae61f76b88d86c1522a17ba5ea7a63be32cc2efe",
+      "dxf": "606b463bb172ab395332ed36ae01f3bb6e56b8812837f5971d3c983a2732406d",
+      "geometria": "28feaf7000ad7a363dfd23aa9f9de93ac78f66ee862d137088450411d40a946e",
+      "textosFijos": "bf5811224447e0d0055b50548060c1988051288dceed007af97942b9a6fb604a",
+      "textos": "8d97ff6bff6d37f70f18a9a657bd0f4889714c35d6c338d6499d9e19c7e1ebb2",
+      "cotas": "3fdec9dbe0dc9cb1a34cbf679f75545640f58780f2e4d5b11ee4de768a3fc0cb",
       "cotasPosicionHash": "a5fd190aaf1999231ff810d2487a7649835c8a99df0e38874ed6d0955df72625",
-      "ordenTextos": "c1bdc2165af3e8e583a7f60d770266e047b9625753fa96e92f67a0a30cf2d437",
+      "ordenTextos": "dd1ea42050079584f59ca0e6076ff798340f1fda615ea312196814116c19f809",
       "textosEnHoja": [
         0,
         1,
@@ -679,33 +679,19 @@
         20,
         21,
         22,
-        23,
-        24,
-        25,
-        26,
-        27,
-        28,
-        29,
-        30,
-        31,
-        32,
-        33,
-        34,
-        35,
-        36,
-        37
+        23
       ]
     },
     {
       "familia": "Toldos / EMBUDO",
       "ejemplo": "AR2600169 recto (vista previa sin OF)",
-      "dxf": "88f564b5750de65c9d31b4bbd2caa9f67beb2a9196ae03a2a52d951c8c45dad9",
-      "geometria": "d51dfd45b33b6573f940c190a576c5746caaa61ea42f361078c1a6180976c926",
-      "textosFijos": "0916ee116899d13b0f5f025a978e7763915d383e25f848d1d3b463cf44e0e3f7",
-      "textos": "d65da29a2ce5b134ba16d361f68ca66fece79348d6749a9a23de5558e043bdc7",
-      "cotas": "de037540ec77f3e45de9c34eb239671f7a2da26a8942ada29424caecbfa5cf8e",
+      "dxf": "523f0449fd911fffbec6ef1f9fcab46ad1276adde3be22a22d71477c760bbcca",
+      "geometria": "01eea739c2d3850c47fc3ae5d700a257f80247285af3d9c62e7e779bec50646a",
+      "textosFijos": "eb771c38fb0d0ce990ab5d172430b21b0df4c21f2d19dedcbb99fd2ff0bbba9c",
+      "textos": "f812d3d2f18eb6f1c57cebbfdd8b9bcb77892e5e2c770096d027d98c17197673",
+      "cotas": "7a19d0f414b97414db71e1b6a2d57568b04f0c8b50b743303769f0b233caf5bd",
       "cotasPosicionHash": "6c58d8b8e1f3bd576cc408e7c773e4bcbd93a568404a81e4c0f7c798eaed8161",
-      "ordenTextos": "1bc89fd90550774267c83bff1325eea7e3e070375cdad54e7c75b26ac9a84bda",
+      "ordenTextos": "82334c315738c4a803c645d77de62a85e0acf27170a1dc95c0f8026b29f52983",
       "textosEnHoja": [
         0,
         1,
@@ -722,9 +708,7 @@
         12,
         13,
         14,
-        15,
-        16,
-        17
+        15
       ]
     },
     {
@@ -795,7 +779,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2604390",
-      "dxf": "3731584c6227b823a705afed1b4fc4d7c30085e5590e1df163fb0cdace0470d5",
+      "dxf": "476005ce7ec900b555a871558a66a945a28613d23f383299ff9cbacfc30aa8db",
       "geometria": "d34b72d5e1c26eb2ff4d6cf1b4babf58021ed92cc091f8212887f71105a11dda",
       "textosFijos": "0877986c372e137de0dc4bc33fd3d0c46997b84099d5d6f31d1c92d5ac04fb74",
       "textos": "b388649eace85fa34434c7722430788f2882f72a5ce61a08c7d12938054ee66c",
@@ -815,7 +799,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2604412",
-      "dxf": "3d55f6a87b200c1855f02f34b84b02aaa84fc1d96d1d950596212f90c9cf4ab0",
+      "dxf": "ada7eb3f8ed9efffe9591671778c94cee60fd8512758950ef6d1713314e62c61",
       "geometria": "60ccb7ebecc99810f51d007a5b2f7589eeb51104e43e80f0b8a16f41d58a8137",
       "textosFijos": "ae5255d713ac0ad45a73e5b7dde5aaeab2251ff5b4dc27f8f9d8158b265ebefd",
       "textos": "519d4f52fa86e60b56980b4aeb0246541403fbe8897a290c526d190e528ad408",
@@ -836,7 +820,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2604800",
-      "dxf": "56e10698fc385b49b247695fb8b0fbe27526af2793aacddf7c2142f3554fb743",
+      "dxf": "21dc5834e80f087246f2471f6063a808922f43e93dc16ade19361c693495998a",
       "geometria": "8e62673173bb3b4c66bfcbec153cfe7fb475d867192b0ebea23eaeb8f3d7e128",
       "textosFijos": "6bcba4acf3547e0e0f2a1afafc4472b5d8579e84e6f1ec0ff349d839c4955500",
       "textos": "705971f6abd99ca910c5c799f1dac5d35599db50297e9072c9ff0d128d24b077",
@@ -857,7 +841,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2604802",
-      "dxf": "02ae4ca7b4bd9cc5a45a2cae5208c729c2b91633d917b73ff6adee3f63a34cc8",
+      "dxf": "849cb2d4df7c5a2e7f440601a7cd27b4fe1183bde249986b1bf49a67148d5af1",
       "geometria": "71ee4c6c056400e2a2c48319fc662dc1579e37faee198ecf5ed5fa402dd61c38",
       "textosFijos": "b283208ded41e8aa46e80dac2d2c0d0a59c0e96d1e7110033a79a0632afaf3b5",
       "textos": "f6a30932ae1a44b9892b2ec8483d911704fe353cea768d11d234321e454806dc",
@@ -877,7 +861,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2604990",
-      "dxf": "cb7bc9d037577622fac3b1cfa32c7a3e0e7df327bda5aa12232134429a52295d",
+      "dxf": "d03bd57879f8a49f161e364958dc10dab069be8cdfd6d4e81e4d4f633b58d95c",
       "geometria": "978e78d1b867ad9c499486909070e0c331937e58a3fd50e0d5d6bacec902c1cc",
       "textosFijos": "3207327bdf55e65aef5394f88aa023df674f2b5cb93dfb899317e8b68e3e8cee",
       "textos": "2eebd264ff35b6d3044db9798a0ff56e729c17be2a6b4d220c46e4d9e3fc6e7f",
@@ -897,7 +881,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605000",
-      "dxf": "7cdba5cd9bcbaca882004214fa64a527b1f0d85a638a3ba65d36482127a74a2d",
+      "dxf": "0d4a40b2b51eb6b0938ba4496bae1fb0d1ee24992fe0c7f094afc03faeb63a5e",
       "geometria": "37c4bdf2947401b20f1ada5a3755fe9787278cd26f94e4e32f07708f98d527d1",
       "textosFijos": "958a1db28fa3412ceeb84327fbc5965de1c7715cf26b9cc3346b69e84a3c005c",
       "textos": "09279bbb497f0e3c905da54fe5dcf74f484426aab2a0523b772a0e30d8ecd6cc",
@@ -917,7 +901,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605023",
-      "dxf": "42e701c0e31e760b77ac7e73bd90faf15b508213668853d64b18d845d4e64127",
+      "dxf": "50b4a125288ffd6c44a46c7088aa54fc31c6761188f2d2590ba26bfa6d9cda40",
       "geometria": "93ac677b53b876bb5cbe96e5dbc677565ae7b1e748c14baaddeb82ffade7d263",
       "textosFijos": "a906ee2c812bb947abfa4188635e3d9ca3f3778867d44e8185fa9a86712502ff",
       "textos": "dc8d53e7ec51b2603f7b1ac3c656885ead713109481a6dc4abcbd23a3ea7a527",
@@ -941,7 +925,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605071",
-      "dxf": "f6a7173782617fe2a0e34ca3af255041e72a36e5efa995e769e95a8d7ba72159",
+      "dxf": "711925811c96873353e3c6fdf26e6c94c680f671aeb8ce2b37d66fdaa422be6f",
       "geometria": "9f2bec2d90a40646cd024cc8705f83c3e94b842152eff8c3d6e9185d4ade867f",
       "textosFijos": "26d5372d7dc5c8fc39472c61eb93192fe3f23b6229dcd935cbbe4c6997dc7181",
       "textos": "ffb880b0f49d7af6bcfab45934717874c9c2ed08376cb6452efe4f5acaa72d35",
@@ -964,7 +948,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605078",
-      "dxf": "f6701bbea59bfd4947706d549fb3fee38ee625d2788b549a244d47f9e603b95b",
+      "dxf": "72d9c83662404474b138ee1281f450671b35e49a4d04b10677b6a24434a038f6",
       "geometria": "41c1d155d04c82a8e5d788289721f36b939d79d7576d74d52f2a54b78de57cae",
       "textosFijos": "c634debd15d498202914614e0df76759e58dafd25c255cfbfca87d769455c12f",
       "textos": "7cfaba3e6c971cda5b6f5027bbb0464eb2bccd89b8356a4a3af17302ba8c773b",
@@ -997,7 +981,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605079",
-      "dxf": "92652d78243102dd3a7f7695e31088b3f1501914616205575dc8bbb1eb416c0f",
+      "dxf": "7457aadda8ab1a3408757b428a3093f953a528dd89e50caceea3236a45b5bdc2",
       "geometria": "5d088ae80970114cd772b57a106edcdb6f52a389b6413e856a348cf555672d04",
       "textosFijos": "b493cb2535d53f39842da8aef3164b6914dcf800641144e0025c222bac0b38d4",
       "textos": "01eb0329b55faae97f1f34a18fa288d5aafb647b1ebb1deee9de3d8ee8489172",
@@ -1038,7 +1022,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605088",
-      "dxf": "deeb8559a572082d39868d2f458f3a0bbc44680a9df8f40876a271623035fa0c",
+      "dxf": "7a5473fb61a9b115374d984071feeaa7a134cd2a2f6a0eacb1add27870a77def",
       "geometria": "d4f39cee8f45b5edb611bd145fbc8bece2c020003b1ae6564c050f2f3ca265f7",
       "textosFijos": "f043f31d72fcd64cd7b72821e79695ad989ad7d64864c8c2e62163137aa62cbc",
       "textos": "d5b00e1ebe4a636e7d9d49ed05efcef82aae5bf73992d9ff520f6301e38e1f1e",
@@ -1160,7 +1144,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605120",
-      "dxf": "a8b0c243f414690f4799aefd3394cb7f6a1e19732732fa7f11dbdbe1c4104f46",
+      "dxf": "1daf56ea671180d37afe7ad8b9f074ac02717c466a7eac36816efc1dc5c650d0",
       "geometria": "6f4a0fc1ddbd0a3cef234ae400d5e09dc546ec7c835f3d5305ff0b591c8398c7",
       "textosFijos": "18f9eb7d636d2a76d6d0495b5c1388b3f8c110a08498900735c9673d454d8543",
       "textos": "0410a922dea33a888cc830ff563826050dda16ef118b01d79b286fd9463500d3",
@@ -1184,7 +1168,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605129",
-      "dxf": "a20e03a2e42df99973a8d1d4549626cbbfc92df6214975f178e95b0543a77b67",
+      "dxf": "82e98093741eee244a1fe93a8c6213d4c2a587441af28ee098c0d0a852655fa7",
       "geometria": "d64db1aabd2408e81c16a71734f92cec7e049e49f25470bd7a7ddc464ce91a64",
       "textosFijos": "6d233b04497c2c372677aeaa41f3a1830f95c80d90e42c56a5f38c1692afc35b",
       "textos": "5c55a7ac87e9ad7e62a082d7514ff373f66ee43e603439f1011b64f9ff9d8a42",
@@ -1235,7 +1219,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605132",
-      "dxf": "6689a10547f5c92c6b7187774ae896731ad11e7515d1007e2ee97a72e5b550f3",
+      "dxf": "f219dee09d578cd86acc92c326499a83b799fe1a62a4bd287e35fb1a5f9f0008",
       "geometria": "52fff80bca17445f374fbf0cd15f6212fd17b2c85391feb7cd831b06cc9cdd9d",
       "textosFijos": "44405b9172c21348bdc7e1028171f40980ceca288aa562edf175fb5cf34e3066",
       "textos": "412bc24cac66e5be2068d85e7e139ed008852a9633dd03575b2c14fcaf6ecf12",
@@ -1286,7 +1270,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605158",
-      "dxf": "052bff1a0a149b8ce179af03b63eef395af6da0c9b3ef80823df9e3b59449aa5",
+      "dxf": "4c7e738cd214b1934060c071829a83d3d19e005c00ebcfcdc450eb14d91b469a",
       "geometria": "ec9dd85bdbb3cf0f98a319a71c19cbed83a562cb4e61e3ca7166617c32eb8ecf",
       "textosFijos": "11d0d061d44b20c4d86f4ea935e492367365a7acfabe5c1f4d2912dfadb6cc8d",
       "textos": "a76b7c35b72f5686a5686954427739e129a84b292efa29f50c000b03245dfcc6",
@@ -1307,7 +1291,7 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605192",
-      "dxf": "cebb9689c94e96b5dcbb42f8de2c9afc1b936077fa41dec376ae78a5c3a2d2ae",
+      "dxf": "6f2947d79a8734bba0009ce88a4aac5a1bd80b2a1cf0ae1d38826c1c28e253cb",
       "geometria": "a9e8d3b7292c8f57ec2509ae280ce5960e63f3439dd16c052e13a91f23a30ac2",
       "textosFijos": "1cef513aec1e131297eb4cfd74e2c4b13c19a4a7650a3b2235486c825e6625bf",
       "textos": "2c40ab19a928b5563a041d89eba2f87ac241a173eaa3c808b8f101306ae57912",
@@ -1415,7 +1399,7 @@
     {
       "familia": "Remolques / ganado CAL_MEDIDAS",
       "ejemplo": "AR2506052",
-      "dxf": "d0b0079a2396536084947c512c3df102a41d78e9dca4bf43b9a80396c219698f",
+      "dxf": "4c50942519c366acb20f75230a7158175c803c00f490dcaf2119733fa7a7c07c",
       "geometria": "e85c37593ca3e9dd81e35874fb74d0011ea5fdde5216bd39526ad0c02531e577",
       "textosFijos": "05b15052a30c66b50d12ad908b93847fd62f1985ae66942b73e4a4c583966a18",
       "textos": "46f4d76f527611ba25f2af293e095ccea644dc59a0f845b7c6836f4245b88f14",
@@ -1442,7 +1426,7 @@
     {
       "familia": "Remolques / ganado CAL_MEDIDAS",
       "ejemplo": "AR2605319",
-      "dxf": "7e620b846098ab72ef600c6068fb6889b886d2a697d7c017832a9abf57433daa",
+      "dxf": "9df5f3479219440561da8acca68dc56a57e22cd8ab75a1cea9f54c162ff246eb",
       "geometria": "f55e25646ec6baf9c9bbf2b1b62482bcce1150347c366a0bf6da8cc9505fe700",
       "textosFijos": "2032922fc620e05d772789548ab51be844adc2394c854646d8e1f6ef63986a97",
       "textos": "e928f55d49342c6eb69c4630f9a39c2ba32301e3cadaf6f3d19bcbf88bc25f63",
@@ -2617,8 +2601,8 @@
     {
       "familia": "Puertas / Santa Pau",
       "ejemplo": "AR2604815",
-      "dxf": "094fc60984cb46b0c39bc3d07db3c21a25b66a09a60884df383dd572b8274939",
-      "geometria": "514d4f7152a570ad1f2093c32f5e5ed88371180ad05b86ca02d58f22308a3ed3",
+      "dxf": "b588860e8d22c825d4ce5eb3cb2a167fc5c6d8c821580894eb6e4868b3f3f8c1",
+      "geometria": "69e5d8acd8637fc872062d98833c3499087b2c07094574b80be2af3dd518a3c3",
       "textosFijos": "05ac021516a5c86a0512288adccd7286b232e955c1f29558f2c02bc955021125",
       "textos": "676f08c35ae5654ee9a9abd8e2f82d33fbd322a349524249a6bbc89904abc790",
       "cotas": "7cd63478884d8b9e1adb91151b3aaeb06ed8fa0d3a3c1966b1c46375d25bbc3d",
@@ -2698,13 +2682,13 @@
     {
       "familia": "Puertas / Santa Pau",
       "ejemplo": "AR2605363",
-      "dxf": "8a0cbe6f72ed913ba52bc9757330823ccfd8bc5ebeffb58a6023bb12e69be786",
-      "geometria": "a6216adab9cb8b6c028d8694d733c54e8462528b15b9d4b5c47a54801a9a8bd6",
+      "dxf": "c84e8abf9bb2ad3b5397802c03ed0f4ea6ea39cd9332912ee379e2b3efdebb02",
+      "geometria": "23d997383fb9a729199b0fb58693f06dbbca69624a6e20dc289eb2e97931d9d0",
       "textosFijos": "6cb7c8583b99282f0bad4b622de6ddc3421e457e48e5937d4420b99d53e85440",
-      "textos": "48b758ea274bd69f97584e07b9dc0436bf3cbdc871e691c7441dbd7cb2833b43",
-      "cotas": "52f3f22779ca202ece7bc1fa7d89bdfaf729d10bf2b401f0382df387b4794d65",
+      "textos": "4c5730dc7e765e6c5cc9aebcdd2b8635a286b708854d3e4c0cb03d8ca0d4ef46",
+      "cotas": "0dc2930e3234a515d8c87b566caf149dcf61309fac9be2e100f8483af0104ca1",
       "cotasPosicionHash": "0386177cfc932f0041c711ad5d4c4f089ec4cfd9a03dd35f3faa83cf07493e87",
-      "ordenTextos": "5d46c2ef120741231b7b61a8dc82a4bbec179d4d23383fe6ddb29e68650d3b72",
+      "ordenTextos": "0882234abfa4bcbd6a8517950cb25a8b926605a713e07df53d4a58eb2a75e57e",
       "textosEnHoja": [
         0,
         1,

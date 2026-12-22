@@ -155,6 +155,8 @@ export function generarCorteRemolques(pedido, { ofStockSacos, largoMinimoRefuerz
       : sinOpciones ? [[sinOpciones, null]]
         : conTira.altoTira > TIRA_MAX_EMPATADA ? [[entera, null]]
         : [[conTira, 'OPCIÓN 1 · TIRA EMPATADA EN DOS · ELEGIR SOLO UNA'], [entera, 'OPCIÓN 2 · TIRA ENTERA · ELEGIR SOLO UNA']];
+    // El plano rotula la tira como va en el corte: entera, o en dos o entera si el técnico elige (AR2606092).
+    if (conTira.conTira) for (const e of lonas) e.tiraEntera = opciones.length === 1;
     for (const [la, opcion] of opciones) {
       const dx = la.largo;
       const ocupadas = [...la.ocupadas, ...cb.ocupadas.map(p => ({ ...p, x: p.x + dx }))];

@@ -48,6 +48,44 @@ function alCorteLados(formas: FormaAlzado[], F: number, H: number, p: Puerta, tu
 }
 /** Dos notas en la misma línea, una a cada lado, sin pisarse. */
 const letraDosNotas = (a: string, b: string, ancho: number) => Math.min(LETRA_NOTA, (ancho * 0.9) / (anchoArial(a, 1) + anchoArial(b, 1)));
+/** Flecha que lleva una nota a su raya o borde (Iván, 22/12/2026): fina y rellena, distinta de la FLECHA2 que se pinta
+ * en la lona. Solo va en el dibujo: en el plano sale con las cotas y nunca en el corte. El último punto es la punta. */
+export const CLASE_INDICACION = 'puerta-indicacion';
+/** Velcro de cierre de las E.T.: en el plano, relleno y con el color del velcro de Portanova. Se dibuja de 5, como la
+ * oficina, para que se vea impreso; la medida buena es la de su nota (3). */
+export const CLASE_VELCRO = 'puerta-velcro';
+const ANCHO_VELCRO = 5;
+function indicacion(formas: FormaAlzado[], ...puntos: Array<[number, number]>) {
+  const [[ax, ay], [bx, by]] = puntos.slice(-2);
+  const d = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / d, uy = (by - ay) / d;
+  const largo = Math.min(4.5, d * 0.7), base: [number, number] = [bx - ux * largo, by - uy * largo];
+  const camino = [...puntos.slice(0, -1), base];
+  camino.slice(1).forEach(([x2, y2], i) => formas.push({ tipo: 'linea', clase: CLASE_INDICACION, x1: camino[i][0], y1: camino[i][1], x2, y2 }));
+  formas.push({ tipo: 'poligono', clase: CLASE_INDICACION, puntos: [
+    [base[0] - uy * largo * 0.24, base[1] + ux * largo * 0.24], [base[0] + uy * largo * 0.24, base[1] - ux * largo * 0.24], [bx, by]] });
+}
+/** Nota centrada encima de una raya, con la flecha saliendo de su derecha y bajando a la raya. */
+function notaSobreRaya(formas: FormaAlzado[], valor: string, centro: number, y: number, ancho: number, tamano: number, yRaya: number) {
+  const salida = 9, tam = Math.min(tamano, (ancho - 2 * salida - 8) / anchoArial(valor, 1)), fin = centro + anchoArial(valor, tam) / 2;
+  formas.push({ tipo: 'texto', x: centro, y, lineas: [valor], ancla: 'middle', tamano: tam });
+  indicacion(formas, [fin + 2, y - tam / 2], [fin + salida, y - tam / 2], [fin + salida, yRaya]);
+}
+/** Bajo el paño: el hueco entre su borde y las notas deja sitio a las flechas. */
+const BAJO_NOTAS = 16;
+const DEJAR_PESTANA = 'DEJAR 3 CM MÁS PARA CERRAR DESPUÉS E.T';
+/** Sin E.T. en el bajo, los 3 cm son del saco (Iván, 22/12/2026). */
+const DEJAR_PESTANA_SACO = 'DEJAR 3 CM MÁS PARA CERRAR EL SACO';
+const CERRAR_ET = 'CERRAR E.T · 2 CM MÁXIMO';
+/** Las dos notas del bajo, una a cada lado: la pestaña de 3 cm (borde `pie`) y la E.T., que se cierra por su extremo
+ * derecho (`et`, de arriba abajo), como en los planos de la oficina. Sin E.T. no hay nada que cerrar (Iván, 22/12/2026). */
+function notasDelBajo(formas: FormaAlzado[], F: number, y: number, x0: number, x1: number, pie: number | null, et: [number, number] | null) {
+  const tamano = letraDosNotas(DEJAR_PESTANA, CERRAR_ET, x1 - x0), techo = y - tamano - 1.2;
+  formas.push({ tipo: 'texto', x: x0, y, lineas: [et ? DEJAR_PESTANA : DEJAR_PESTANA_SACO], ancla: 'start', tamano });
+  if (pie !== null) indicacion(formas, [-1.5, techo], [-1.5, pie]);
+  if (!et) return;
+  formas.push({ tipo: 'texto', x: x1 - anchoArial(CERRAR_ET, tamano), y, lineas: [CERRAR_ET], ancla: 'start', tamano });
+  indicacion(formas, [F - 6, techo], [F - 6, et[1] - (et[1] - et[0]) / 4]);
+}
 function cotaH(x1: number, x2: number, y: number, linea: number, estiloBase: CotaAlzado['estilo'] = 'XERAL', sufijo?: string): CotaAlzado {
   const valor = Math.abs(x2 - x1);
   const estilo = mayor(estiloBase);
@@ -148,11 +186,7 @@ export function alzadoBelts(p: Puerta, r: ResultadoPuerta, letra = 'A'): Geometr
   if (b.bajoEt > 0) {
     formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: b.pestana3 ? -3 : 0, y1: H - b.bajoEt, x2: F, y2: H - b.bajoEt });
     formas.push({ tipo: 'texto', x: F / 2, y: H - b.bajoEt / 2 + 2, lineas: [b.etiquetaEtInferior || 'E.T. INFERIOR'], ancla: 'middle', tamano: Math.min(LETRA_NOTA, b.bajoEt * 0.55) });
-    if (b.pestana3) {
-      const t = letraDosNotas('DEJAR 3 CM MÁS PARA CERRAR DESPUÉS E.T', 'CERRAR E.T · 2 CM MÁXIMO', F);
-      formas.push({ tipo: 'texto', x: -3, y: H + 13, lineas: ['DEJAR 3 CM MÁS PARA CERRAR DESPUÉS E.T'], ancla: 'start', tamano: t });
-      formas.push({ tipo: 'texto', x: F + 2, y: H + 13, lineas: ['CERRAR E.T · 2 CM MÁXIMO'], ancla: 'end', tamano: t });
-    }
+    if (b.pestana3) notasDelBajo(formas, F, H + BAJO_NOTAS, -3, F + 2, H, [H - b.bajoEt, H]);
   }
 
   // Cabecera
@@ -169,9 +203,11 @@ export function alzadoBelts(p: Puerta, r: ResultadoPuerta, letra = 'A'): Geometr
     formas.push({ tipo: 'texto', x: F / 2, y: -8, lineas: [b.etiquetaEt || 'E.T Ø40 mm'], ancla: 'middle', tamano: LETRA_CABECERA });
   }
 
-  // Laterales AL CORTE y notas de Belts
+  // Laterales AL CORTE y notas de Belts. Con cierre de velcro, que va a la derecha, las E.T. se pisan por la izquierda
+  // (planos de AR2604762 y AR2604618); sin él, por la derecha (AR2505965, AR2602598…).
+  const velcro = Boolean(enr && b.cierreVelcro), pisarIzquierda = Boolean(enr && b.pisarEt1cm && velcro);
   if (enr && b.pisarEt1cm) {
-    formas.push({ tipo: 'texto', x: F + 90, y: H / 2, lineas: ['DE ESTE LADO PISAR LAS E.T. 1 CM'], ancla: 'middle', giro: -90, tamano: LETRA_CABECERA });
+    formas.push({ tipo: 'texto', x: pisarIzquierda ? -48 : F + 90, y: H / 2, lineas: ['DE ESTE LADO PISAR LAS E.T. 1 CM'], ancla: 'middle', giro: -90, tamano: LETRA_CABECERA });
   }
 
   // Entradas de tubo
@@ -180,19 +216,36 @@ export function alzadoBelts(p: Puerta, r: ResultadoPuerta, letra = 'A'): Geometr
     const vy0 = H - v.y - v.alto, vy1 = H - v.y;
     return y + altoE / 2 + 15 >= vy0 && y - altoE / 2 - 4 <= vy1;
   });
-  let etiquetaVelcroPuesta = false;
+  // Los cristales del ventanal no están en `ventanas`: con dos E.T. seguidas de ventanal, la nota caía dentro del cristal y
+  // al arreglar el solape acababa lejos, con una guía cruzando el dibujo (AR2505965).
+  const cristales = enr && !panoContinuoEnrollable(p) && p.enrollable.T > 0 ? ventanalesEnrollable(p) : [];
+  const enCristal = (y0: number, y1: number) => {
+    let desde = p.enrollable.T;
+    return cristales.some(v => {
+      const c0 = desde + b.anchoEt / 2, c1 = c0 + Math.max(4, v.D - b.anchoEt);
+      desde += v.D;
+      return y1 > c0 - 1 && y0 < c1 + 1;
+    });
+  };
+  // La nota del velcro, a la derecha; si no cabe junto a la de la E.T., un renglón más abajo (en pantalla va en mm y ocupa más).
+  const NOTA_VELCRO = 'CIERRE VELCRO (3)', finVelcro = F - 12, etiquetaEt = b.etiquetaEt || `E.T ${b.anchoEt} CM`;
+  const bajaVelcro = F / 2 + anchoArial(etiquetaEt, LETRA_NOTA) * 0.65 > finVelcro - anchoArial(NOTA_VELCRO, 7) * 1.6 ? 10 : 0;
+  let entradaConNota = -1;
   for (const [i, e] of p.entradas.entries()) {
     const eje = tubos[i] ?? e.altura;
     const altoE = e.alto || b.anchoEt;
     const y = H - eje;
     etComoPortanova(formas, F, y, altoE, p.margenMarcas);
-    if (!tocaVentana(y, altoE) && !e.huecos.length) {
+    if (!tocaVentana(y, altoE) && !e.huecos.length && !enCristal(y + altoE / 2 + 10 - LETRA_NOTA, y + altoE / 2 + 10)) {
       formas.push({ tipo: 'texto', x: F / 2, y: y + altoE / 2 + 10, lineas: [b.etiquetaEt || `E.T ${altoE} CM`], ancla: 'middle', tamano: LETRA_NOTA });
-      if (enr && b.cierreVelcro && !etiquetaVelcroPuesta) {
-        formas.push({ tipo: 'texto', x: F - 6, y: y + altoE / 2 + 10, lineas: ['CIERRE VELCRO (3)'], ancla: 'end', tamano: 7 });
-        etiquetaVelcroPuesta = true;
+      const yNota = y + altoE / 2 + 10 + bajaVelcro;
+      if (velcro && entradaConNota < 0 && !tocaVentana(y, altoE + 2 * bajaVelcro) && !enCristal(yNota - 7, yNota)) {
+        formas.push({ tipo: 'texto', x: finVelcro, y: yNota, lineas: [NOTA_VELCRO], ancla: 'end', tamano: 7 });
+        indicacion(formas, [finVelcro + 2, yNota - 3], [F - ANCHO_VELCRO / 2, yNota - 3], [F - ANCHO_VELCRO / 2, y + altoE / 2]);
+        entradaConNota = i;
       }
     }
+    if (velcro) formas.push({ tipo: 'rect', clase: CLASE_VELCRO, x: F - ANCHO_VELCRO, y: y - altoE / 2, ancho: ANCHO_VELCRO, alto: altoE });
     formas.push(cotaV(0, y - altoE / 2, y + altoE / 2, -16, 'XERAL 5'));
     for (const h of e.huecos) {
       formas.push({ tipo: 'rect', clase: 'puerta-ventana', x: h.x, y: y - altoE / 2 + h.y, ancho: h.ancho, alto: h.alto, radio: h.radio });
@@ -227,7 +280,7 @@ export function alzadoBelts(p: Puerta, r: ResultadoPuerta, letra = 'A'): Geometr
     [-Infinity, ple ? p.apilable.bolsillo + 3 : 8],
     ...p.entradas.map((e, i): [number, number] => {
       const y = H - (tubos[i] ?? e.altura), a = (e.alto || b.anchoEt) / 2;
-      return [y - a - 3, y + a + 14];
+      return [y - a - 3, y + a + 14 + (i === entradaConNota ? bajaVelcro : 0)];
     }),
     [H - Math.max(b.bajoEt, 0) - 12, Infinity],
   ];
@@ -252,8 +305,8 @@ export function alzadoBelts(p: Puerta, r: ResultadoPuerta, letra = 'A'): Geometr
   formas.push(cotaH(0, F, ySaco + b.altoSaco, ySaco + b.altoSaco + 14, 'XERAL 5'));
   formas.push(cotaV(0, ySaco, ySaco + b.altoSaco, -18, 'XERAL 5'));
 
-  const xMin = -55;
-  const xMax = F + (enr && b.pisarEt1cm ? 110 : 88);
+  const xMin = pisarIzquierda ? -66 : -55;
+  const xMax = F + (enr && b.pisarEt1cm && !pisarIzquierda ? 110 : 88);
   const yMin = -48;
   const yMax = ySaco + b.altoSaco + 32;
   return { formas, vista: { xMin, yMin, ancho: xMax - xMin, alto: yMax - yMin }, letraBase, F, H };
@@ -321,7 +374,7 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
     const xPestana = pl.pestana3 ? -REGLAS_PUERTAS_LUZ.pestanaAncho : 0;
     bordesComoPortanova(formas, F, yCorte, pl.pestana3 && bajoEt ? Math.max(4, yCorte - yMarca) : 0);
     formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: xPestana, y1: yMarca, x2: F, y2: yMarca });
-    formas.push({ tipo: 'texto', x: F / 2, y: yMarca - 4, lineas: ['SOLDAR SACO 2CM'], ancla: 'middle', tamano: LETRA_NOTA });
+    notaSobreRaya(formas, 'SOLDAR SACO 2CM', F / 2, yMarca - 4, F, LETRA_NOTA, yMarca);
     formas.push(cotaV(xPestana, yMarca, yCorte, -16, 'XERAL 5'));
     if (bajoEt) {
       formas.push({ tipo: 'linea', clase: 'puerta-eje', x1: xPestana, y1: H, x2: F, y2: H });
@@ -335,10 +388,9 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
       const tSaco = Math.min(LETRA_NOTA, (yMarca + pl.altoFaldon - yCorte) * 0.55);
       formas.push({ tipo: 'texto', x: F / 2, y: (yCorte + yMarca + pl.altoFaldon) / 2 + tSaco * 0.35, lineas: [`SACO DE ${Math.round(pl.altoFaldon * 10)}`], ancla: 'middle', tamano: tSaco });
     }
-    const yNotas = Math.max(yCorte, H) + 13;
-    const tNotas = letraDosNotas('DEJAR 3 CM MÁS PARA CERRAR DESPUÉS E.T', 'CERRAR E.T · 2 CM MÁXIMO', F + 8);
-    formas.push({ tipo: 'texto', x: -4, y: yNotas, lineas: ['DEJAR 3 CM MÁS PARA CERRAR DESPUÉS E.T'], ancla: 'start', tamano: tNotas });
-    formas.push({ tipo: 'texto', x: F + 4, y: yNotas, lineas: ['CERRAR E.T · 2 CM MÁXIMO'], ancla: 'end', tamano: tNotas });
+    // Sin tubo no hay E.T. en el bajo: la pestaña es la del saco y la nota de cerrar no sale.
+    notasDelBajo(formas, F, Math.max(yCorte, H) + BAJO_NOTAS, -4, F + 4,
+      xPestana ? (bajoEt ? yCorte : yMarca + pl.altoFaldon) : null, bajoEt ? [yMarca, yCorte] : null);
 
     if (ple) {
       formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: p.margenMarcas, y1: sobreAlto, x2: F - p.margenMarcas, y2: sobreAlto });
@@ -423,10 +475,15 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
     const mR = REGLAS_PUERTAS_LUZ.margenRayasSacoArena;
     formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: mR, y1: yArena + pl.soldaduraSacoArena, x2: wArena - mR, y2: yArena + pl.soldaduraSacoArena });
     formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: REGLAS_PUERTAS_LUZ.pisarSacoArena, y1: yArena + mR, x2: REGLAS_PUERTAS_LUZ.pisarSacoArena, y2: yArena + hArena - mR });
-    formas.push({ tipo: 'texto', x: wArena / 2, y: yArena - 5, lineas: [`SOLDAR ${solTxt}CM PARA CERRAR EL CILINDRO`], ancla: 'middle', tamano: 7 });
+    notaSobreRaya(formas, `SOLDAR ${solTxt}CM PARA CERRAR EL CILINDRO`, wArena / 2, yArena - 5, wArena, 7, yArena + pl.soldaduraSacoArena);
     formas.push({ tipo: 'texto', x: wArena / 2, y: yArena + hArena / 2 + 3, lineas: [(pl.materialSacoArena || `${p.material} ${p.color}`).replace(/^LAC\s*900\s*/i, 'SACO 900 GR ')], ancla: 'middle', tamano: Math.min(9, hArena * 0.4) });
-    formas.push({ tipo: 'texto', x: wArena / 2, y: yArena + hArena + 10, lineas: ['SACO PARA CLIENTE RELLENE DE ARENA'], ancla: 'middle', tamano: 7 });
-    formas.push({ tipo: 'texto', x: -4, y: yArena + hArena + 10, lineas: ['PISAR 3CM'], ancla: 'start', tamano: 7 });
+    // En las puertas estrechas las dos notas se pisaban y «PISAR 3CM» acababa lejos del saco (AR2604660).
+    const relleno = 'SACO PARA CLIENTE RELLENE DE ARENA', pisar = 'PISAR 3CM', yPie = yArena + hArena;
+    const tArena = Math.min(7, (wArena - 13) / (anchoArial(relleno, 1) + anchoArial(pisar, 1)));
+    const xRelleno = Math.max(wArena / 2, 11 + anchoArial(pisar, tArena) + anchoArial(relleno, tArena) / 2);
+    formas.push({ tipo: 'texto', x: xRelleno, y: yPie + 10, lineas: [relleno], ancla: 'middle', tamano: tArena });
+    formas.push({ tipo: 'texto', x: 3, y: yPie + 10, lineas: [pisar], ancla: 'start', tamano: tArena });
+    indicacion(formas, [14, yPie + 10 - tArena - 1.2], [REGLAS_PUERTAS_LUZ.pisarSacoArena, yPie - 7]);
     formas.push(cotaH(0, wArena, yArena + hArena, yArena + hArena + 26, 'XERAL 5'));
     formas.push(cotaV(0, yArena, yArena + hArena, -18, 'XERAL 5'));
     yFondo = yArena + hArena + 38;

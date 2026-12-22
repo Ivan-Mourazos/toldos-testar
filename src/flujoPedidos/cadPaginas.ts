@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { carpetaCorte } from '../corteLonaArchivos.js';
 import { codigoAnual, pedidoEntrega } from '../entregas.js';
+import { datosParaHuellaCorte } from './pedido.ts';
 import { huellaDatos, planosDe } from '../flujoDwg/flujo.ts';
 import {
   detectarCambiosManualesDwg,
@@ -101,7 +102,7 @@ export function crearServicioCadPaginas<P extends PedidoFlujo>(tipoPlano: string
   planoDeLaWeb?: (pedido: P) => Promise<string | null>;
 }) {
   return crearServicioCadPaginasFlujo({ ...deps, tipoPlano,
-    huella: (pedido: P) => huellaDatos((pedidoEntrega(pedido) as P).elementos.map(e => e.input)) });
+    huella: (pedido: P) => huellaDatos(datosParaHuellaCorte(pedidoEntrega(pedido) as P)) });
 }
 
 /** Para otros productos con el flujo del DWG, remolques usa «plano-corte-lona» y su firma del corte. */

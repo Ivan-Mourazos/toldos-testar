@@ -10,7 +10,6 @@ test('AR2601252 rotula 30 cm sin cambiar el corte', () => {
   const antes = piezasEmbudo({ embudo: pedido });
   const despues = piezasEmbudo({ embudo: { ...pedido, largoCintaCorta: 30 } });
   expect(etiquetasEmbudo({ ...pedido, largoCintaCorta: 30 }).cinta.join(' ')).toContain('CON CINTA DE 30 CM');
-  expect(despues[0].geometria.textos.some(t => t.valor.includes('CON CINTA DE 30 CM'))).toBe(true);
   for (let i=0; i<antes.length; i++) {
     expect(despues[i].geometria.lineas).toEqual(antes[i].geometria.lineas);
     expect(despues[i].geometria.arcos).toEqual(antes[i].geometria.arcos);

@@ -1,3 +1,4 @@
+import { sinEstiloImpresion } from '../domain/corteLona/dxfTestHelpers.js';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -5,6 +6,8 @@ import { numero, registrosDxf, valor } from '../domain/corteLona/dxfTestHelpers.
 import { escribirDxfPlano } from '../domain/corteLona/presentacion.js';
 import { apilable, autorreparable, base, pedidoDe, puerta4638 } from './__fixtures__/ejemplos.ts';
 import { calcularPuerta } from './calcular.ts';
+import { puertaPlanoReal } from './__fixtures__/planosReales.ts';
+import { auditarDxf } from '../domain/corteLona/auditoriaPlano.js';
 import { corteHistorico } from './__fixtures__/corteHistorico.ts';
 import { generarCortePuertas } from './corte.ts';
 import { escribirPlanoPuertas } from './plano.ts';
@@ -183,15 +186,22 @@ describe('Regresión: planos de oficina y presentación compartida', () => {
     // y los refuerzos centrados en su hueco con una raya a cada uno; sin los «a2» del saco partido en el dibujo
     // del saco (correcciones de Iván sobre AR2605035). Después, cotas verticales más juntas, nota BOLSILLO y
     // cajetín algo más pequeño (23/10/2026). Luego, presentación «PUERTA A», el corte en fila con la puerta y ventanas con la proporción justa. Después, el corte a la derecha y los recuadros DIBUJO y CORTE pegados, con margen del 20 %.
-    ['apilable', apilable, '98f29467b54fe18ab231cefcb89097b9dd215376255f433f170fc7683505d17c'],
+    ['apilable', apilable, '6a0afaf09a98825f976ffc7298cd42c34153b1009b7c03a3c97b061f728c3eb6'],
     // Tetris coloca las dos E.T. sobre los paños: baja de 711 a 700 cm sin cambiar el alzado.
     // 27/10/2026 (AR2605249): saco de 2 × (rematado + 2) y la raya de soldar el saco, 2 cm sobre el bajo del paño.
     // Se elimina la segunda raya del saco y las dos referencias fijas de la regla anterior (Iván, 27/10/2026).
     // Empates: una raya en el paño superior y flecha hacia el borde a media escala; abajo solo mininúmeros.
-    ['autorreparable', autorreparable, '7e6317761c72bf900458e3c551b1589611028cc38625ea2aa49b0e0ac986e2d4'],
+    ['autorreparable', autorreparable, '53e90aebd5aa84ceeb24f9e7435ec17737bfa20ec77847c2fc55b7b4df7c90c3'],
   ] as const)('%s conserva el DXF byte por byte', (_, crear, hash) => {
     const pedido = { ...pedidoDe('AR2600001', crear()), cabecera: { clienteRps: { codigo: '009999' } } };
-    expect(createHash('sha256').update(escribirPlanoPuertas({ pedido, cabecera, calculado: corteHistorico(generarCortePuertas(pedido)) })).digest('hex')).toBe(hash);
+    expect(createHash('sha256').update(sinEstiloImpresion(escribirPlanoPuertas({ pedido, cabecera, calculado: corteHistorico(generarCortePuertas(pedido)) }))).digest('hex')).toBe(hash);
+  });
+  it('el margen del cristal, con una o dos cifras, no pisa el borde de la puerta ni otras cotas (AR2604725)', () => {
+    for (const codigo of ['AR2604638', 'AR2604725']) {
+      const dxf = escribirPlanoPuertas({ pedido: pedidoDe(codigo, puertaPlanoReal(codigo)), cabecera });
+      const hojas = auditarDxf(dxf, { capasTextosExcluidas: ['ROTULADOR'] } as never).hojas;
+      expect(hojas.flatMap(h => [...h.cruces, ...h.solapes]), codigo).toEqual([]);
+    }
   });
   it.each([apilable, autorreparable])('Portanova cambia la hoja, manteniendo el dibujo del otro modelo', crear => {
     const p = crear(), pedido = pedidoDe('AR2600001', p);
@@ -199,7 +209,8 @@ describe('Regresión: planos de oficina y presentación compartida', () => {
     const anterior = escribirPlanoPuertas({ pedido: { ...pedido, cabecera: { clienteRps: { codigo: '009999' } } }, cabecera });
     // Sin el detalle del saco de la plantilla de Portanova, que es de su hoja.
     const detalle = new Set(registrosDxf(readFileSync(new URL('./plantillas/portanova.dxf', import.meta.url), 'utf8')).filter(r => valor(r, 330) === '1F').map(r => valor(r, 5)));
-    const geometria = (dxf: string) => registrosDxf(dxf).filter(r => valor(r, 67) !== '1' && !detalle.has(valor(r, 5)) && !['RECUADROS', 'cotas'].includes(valor(r, 8) ?? '')
+    // Y sin las guías de las notas (capa «texto»), que en Portanova acaban en flecha y salen del borde del texto.
+    const geometria = (dxf: string) => registrosDxf(dxf).filter(r => valor(r, 67) !== '1' && !detalle.has(valor(r, 5)) && !['RECUADROS', 'cotas', 'texto'].includes(valor(r, 8) ?? '')
       && !['DIMENSION', 'MTEXT', 'TEXT'].includes(r.tipo) && numero(r, 20) > 50 && numero(r, 10) > 99)
       // El sentido de los textos (11/21 del MTEXT, 53 de la cota) puede cambiar si la hoja gira la vista del corte.
       .map(r => ({ tipo: r.tipo, pares: (r.pares as Array<[number, string]>).filter(([k]) => ![5, 330, 62, 53].includes(k) && !(k === 2 && r.tipo === 'DIMENSION')
@@ -219,7 +230,7 @@ describe('Regresión: planos de oficina y presentación compartida', () => {
       corte: { ...vacio, lineas: [{ capa: 'DISCO1', x1: 20, y1: 20, x2: 23, y2: 22 }] },
       zonas: { toldos: { x0: 9, y0: 9, x1: 15, y1: 13 }, corte: { x0: 19, y0: 19, x1: 24, y1: 23 } } };
     const dxf = escribirDxfPlano(toldo, { pedido: 'AR2600001', of: '0232309', ...cabecera, fecha: '22/10/26', pagina: '1/1', material: 'LAC900 BLANCO' }).dxf;
-    expect(createHash('sha256').update(dxf).digest('hex')).toBe('f3f47daad9ff0eefd454199ec7caa37b360dfd8183e9878485bc7a2a8ae9492d');
+    expect(createHash('sha256').update(sinEstiloImpresion(dxf)).digest('hex')).toBe('f3f47daad9ff0eefd454199ec7caa37b360dfd8183e9878485bc7a2a8ae9492d');
   });
 });
 

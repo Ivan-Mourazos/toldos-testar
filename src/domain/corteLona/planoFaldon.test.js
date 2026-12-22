@@ -278,6 +278,27 @@ describe('plano de faldones', () => {
     expect(vista.filter(e => e.capa === 'DISCO1')).toHaveLength(3);
     for (const medida of ['337', '204', '342', '214']) expect(dxf.includes(medida), medida).toBe(true);
   });
+  // Iván, 22/12/2026: «VELCRO SUAVE REVÉS» se partía en dos y el segundo renglón pisaba el 204.
+  it('en el frontal, cada remate va en un renglón entre su borde y la cota, sin guías', () => {
+    const [{ dxf, geometria: g }] = generarCorteLona(pedidoFaldon(), { ofStockSacos: '0230811' }).plano;
+    const [h] = auditarDxf(dxf, { capasTextosExcluidas: ['ROTULADOR'] }).hojas;
+    expect([h.cruces, h.solapes, h.recortes]).toEqual([[], [], []]);
+    const corte = g.polilineas.find(p => p.capa === 'corte').puntos;
+    const [x0, x1] = [Math.min(...corte.map(p => p[0])), Math.max(...corte.map(p => p[0]))], y0 = Math.min(...corte.map(p => p[1]));
+    const texto = v => g.textos.find(t => t.valor === v);
+    const velcro = texto('B.N.(1) + VELCRO SUAVE REVÉS'), bajo = texto('E.T. FALDÓN + B.N.(4)');
+    const cajas = v => h.textos.find(t => t.texto === v).caja;
+    // En papel: un solo renglón de 2,2 mm (girado, su grueso es el ancho de la caja).
+    expect(cajas(velcro.valor).x1 - cajas(velcro.valor).x0).toBeLessThan(3.5);
+    const lateral = g.cotas.find(c => c.giro === 90 && c.valor === 204 && c.d < x0), frente = g.cotas.find(c => c.valor === 337);
+    expect(velcro.x + velcro.h * .7).toBeLessThan(x0);
+    expect(velcro.x - velcro.h * .7).toBeGreaterThan(lateral.d + lateral.alturaTexto * .7);
+    expect(bajo.y + bajo.h * .7).toBeLessThan(y0);
+    expect(bajo.y - bajo.h * .7).toBeGreaterThan(frente.d + frente.alturaTexto * .7);
+    expect(frente.posicionTexto[1]).toBeCloseTo(frente.d, 6);
+    expect(frente.posicionTexto[0]).toBeCloseTo((frente.x1 + frente.x2) / 2, 6);
+    expect(texto('E.T. FALDÓN').x).toBeLessThan(x1);
+  });
 });
 
 // Iván, 16/12/2026: en el taller ya no quieren nunca la raya del borde del rollo, tampoco en el cristal.

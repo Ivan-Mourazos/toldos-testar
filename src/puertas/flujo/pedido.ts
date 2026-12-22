@@ -35,7 +35,7 @@ export const reglasPuertas = {
   resumenElementos,
 } as const;
 
-export { anioPedido } from '../../flujoPedidos/pedido.ts';
+export { anioPedido, datosParaHuellaCorte } from '../../flujoPedidos/pedido.ts';
 export { elementosAprobacion, elementosSinOf as puertasSinOf };
 export const {
   exigirOfs: exigirOfsPuertas, validarCabecera: validarCabeceraPuertas, resumenPedido,
@@ -46,5 +46,6 @@ export const {
 /** Para volver a la pantalla («Corregir» o «Reutilizar datos»): el documento del configurador. */
 export function pedidoParaEditar(pedido: PedidoPuertasGuardado): PedidoPuertas & { cabecera: CabeceraPuertas } {
   return { schemaVersion: 1, kind: TIPO_PEDIDO_PUERTAS, orderCode: pedido.numeroPedido, cabecera: pedido.cabecera,
+    ...(pedido.largosRollo && { largosRollo: structuredClone(pedido.largosRollo) }),
     elementos: structuredClone(pedido.elementos) };
 }

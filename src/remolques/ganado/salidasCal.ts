@@ -57,7 +57,7 @@ export function juegoCorteCal(m: MedidasCal, of = '', cantidad = 1) {
 }
 
 /** El mismo contorno y los mismos centros para pantalla, hoja y plano. En cm. */
-export function dibujoCal(m: MedidasCal, paraHoja = false): Dibujo {
+export function dibujoCal(m: MedidasCal, paraHoja = false, paraPlano = false): Dibujo {
   const g: DesarrolloCal = calcularMedidasCal(m);
   const d: Dibujo = { ancho: 0, alto: 0, lineas: [], polilineas: [], arcos: [], circulos: [], textos: [], cotas: [] };
   let x = 0, y = 0, fila = 0;
@@ -82,6 +82,11 @@ export function dibujoCal(m: MedidasCal, paraHoja = false): Dibujo {
     }
     if (paraHoja && i > 2) y += (limitesPieza(g.piezas[i - 1]).h / 10) + 45;
     const b = limitesPieza(p), w = b.w / 10, h = b.h / 10;
+    // En el plano se reparte la fila superior sobre el ancho del cuerpo y el morro.
+    if (paraPlano && !paraHoja && !m.recogidas && i >= 3) {
+      const ancho = d.ancho - 20;
+      x = i === 3 ? ancho * (g.piezas.length === 4 ? .7 : .51) - w / 2 : ancho - w;
+    }
     const T = ([a, c]: PuntoCal): PuntoCal => [x + (a - b.x) / 10, y + (c - b.y) / 10];
     for (const q of p.corte) primitiva(q, 'DISCO1', T);
     for (const q of [...p.marcas, ...p.ollaos]) primitiva(q, 'ROTULADOR', T);

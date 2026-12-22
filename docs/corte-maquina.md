@@ -27,11 +27,24 @@ La pestaña «Planos a corte» (antes «DXF a CMT») y la entrada del diálogo �
 | `corteMaquinaCmtDirectory` | `CORTE_MAQUINA_CMT_DIRECTORY` |
 | `corteDirectoEnabled` | `CORTE_DIRECTO_ENABLED=false` |
 
-Las dos carpetas deben ser absolutas y llevar `{YYYY}`, sin otras plantillas. Ejemplo: `/mnt/maqcorte/{YYYY}/ARCHIVOS DXF - MAQUINA NUEVA` y `/mnt/maqcorte/{YYYY}`. El año sale del pedido; en planos sueltos, del año actual. El nombre del plano suelto se sanea y no exige formato AR. Los nombres reservados de Windows también se evitan.
+Las dos carpetas deben ser absolutas y llevar `{YYYY}`, sin otras plantillas. Ejemplo: `/mnt/maqcorte/{YYYY}/ARCHIVOS DXF - MAQUINA NUEVA` y `/mnt/maqcorte/{YYYY}`. El año sale del pedido; en planos sueltos, de lo que se explica en «Carpeta de destino de los planos sueltos». El nombre del plano suelto se sanea y no exige formato AR. Los nombres reservados de Windows también se evitan.
 
 Para encenderlo: indicar ambas carpetas, activar «Enviar el corte directamente a la máquina (sin el bot)» y guardar Configuración. Se requiere también la generación de archivos habilitada. La configuración guardada prevalece sobre las variables iniciales. Si falta una carpeta, ni la interfaz ni el servidor permiten encenderlo. La web **no crea la raíz anterior a `{YYYY}`**; solo crea el año y sus subcarpetas. Las comprobaciones de Configuración y del despliegue tienen en cuenta esta regla. Las del despliegue solo leen, sin dejar sondas.
 
 Apagado, el destino de producción sigue siendo el bot con su piloto CMT. Encendido, ese destino pasa a máquina: DXF original sin recodificar y CMT convertido con `sinLeyenda: true`. No hay alternativa automática al bot. En el conversor suelto se conserva también la elección explícita «Sin textos» si el técnico la había utilizado.
+
+## Carpeta de destino de los planos sueltos (22/12/2026)
+
+En «Planos a corte» se ve y se puede cambiar la carpeta antes de mandar. Solo hay dos destinos (`src/cmtDestino.ts`), y la pregunta de confirmación dice cuál es:
+
+- **General:** las dos carpetas de Configuración.
+- **Combursa:** DXF y CMT juntos en `COMBURSA`, dentro del año de la carpeta del CMT (`maqcorte\{YYYY}\COMBURSA`). No necesita otro ajuste.
+
+La web propone Combursa si el plano se eligió de una carpeta `COMBURSA` o si su nombre lleva «LOTE» y un número. Al arrastrar un fichero el navegador solo da el nombre: un `AR…` de Combursa arrastrado se cambia a mano.
+
+El año sale de la fecha del lote: `LOTE 09-01` mandado en diciembre va al año siguiente. Una fecha a más de cuatro meses vista es de un lote pasado. Sin fecha, el año de la carpeta del buscador; si no la hay, el actual. El servidor solo admite esos dos destinos y un año arriba o abajo del actual.
+
+El buscador enseña también los planos del año siguiente en cuanto existe su carpeta.
 
 ## Confirmaciones, fallos y registro
 

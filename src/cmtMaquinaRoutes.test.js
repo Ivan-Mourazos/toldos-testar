@@ -45,6 +45,22 @@ it('los nombres manuales se sanean; conserva bytes, año actual y registro del t
   expect(convertir).toHaveBeenCalledWith('Aá\0\n', { sinLeyenda: true, sinTextos: true });
   expect(JSON.parse(await fs.readFile(path.join(raiz, 'registro', `${envio.id}.json`), 'utf8'))).toEqual(envio);
 });
+it('Combursa: DXF y CMT juntos en su carpeta y en el año del lote', async () => {
+  const res = await enviar({ nombre: 'LOTE 09-01.dxf', carpetaMaquina: 'combursa', anio: 2027 });
+  expect(res.status).toBe(200);
+  const { envio, mensaje } = await res.json();
+  expect(mensaje).toContain('maquina\\2027\\COMBURSA');
+  expect(envio.carpetaMaquina).toBe('combursa');
+  expect(await fs.readFile(path.join(raiz, 'maquina/2027/COMBURSA/LOTE 09-01.dxf'))).toEqual(bytes);
+  expect((await fs.readdir(path.join(raiz, 'maquina/2027/COMBURSA'))).sort()).toEqual(['LOTE 09-01.cmt', 'LOTE 09-01.dxf']);
+  expect(await fs.readdir(path.join(raiz, 'maquina'))).toEqual(['2027']);
+  const repetido = await enviar({ nombre: 'LOTE 09-01.dxf', carpetaMaquina: 'combursa', anio: 2027 });
+  expect(await repetido.json()).toMatchObject({ needsConfirmation: true, existing: ['LOTE 09-01.dxf', 'LOTE 09-01.cmt'] });
+});
+it.each([{ carpetaMaquina: '../fuera' }, { carpetaMaquina: 'toString' }, { carpetaMaquina: 3 }, { anio: 2030 }, { anio: '2026' }, { anio: 2026.5 }])('rechaza un destino que no es de la lista: %j', async extra => {
+  expect((await enviar(extra)).status).toBe(400);
+  expect(await fs.readdir(path.join(raiz, 'maquina'))).toEqual([]);
+});
 it('recoloca el DXF preparado sin volver a quitar la leyenda', async () => {
   expect((await enviar({ recolocar: 'true' })).status).toBe(400);
   expect((await enviar({ recolocar: true })).status).toBe(200);

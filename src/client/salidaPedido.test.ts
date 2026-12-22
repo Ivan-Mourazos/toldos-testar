@@ -61,6 +61,11 @@ it('en modo directo confirma la máquina, conserva la sustitución de ambos fich
   expect(JSON.parse(pedir.mock.calls[1][1].body)).toMatchObject({ confirmBot: true, confirmDxfOverwrite: true });
   expect(recibido).toHaveBeenCalledWith(expect.objectContaining({ envio }));
 });
+it('la pregunta de la máquina dice la carpeta de destino', async () => {
+  const preguntar = vi.fn().mockResolvedValue('cancel');
+  await ejecutarSalidaPedido({ ruta: '/api/cmt/enviar', usuario: 'IVÁN', preguntar, notify: vi.fn(), bot: true, maquina: true, carpeta: 'maqcorte\\2027\\COMBURSA', terminado: vi.fn() });
+  expect(preguntar.mock.calls[0][0].message).toContain('a la máquina de corte, en maqcorte\\2027\\COMBURSA.');
+});
 it('cancelar la confirmación de máquina no envía el fichero', async () => {
   const pedir = vi.fn(); vi.stubGlobal('fetch', pedir);
   await ejecutarSalidaPedido({ ruta: '/api/cmt/enviar', usuario: 'IVÁN', preguntar: vi.fn().mockResolvedValue('cancel'), notify: vi.fn(), bot: true, maquina: true, terminado: vi.fn() });

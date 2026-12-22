@@ -7,6 +7,7 @@ import { leerPlantilla } from './plantillas.js';
 import { ALTO_CAJETIN, SITIO_CAJETIN, anadirCajetin } from './cajetin.js';
 import { anchoArial } from './texto.js';
 import { encuadrarModelo, encuadrarPapel } from './vista.js';
+import { estiloImpresionDxf } from './estiloImpresion.js';
 
 const MODELO = '1F';   // *Model_Space en la plantilla
 // Capas del bot que no trae la plantilla.
@@ -391,7 +392,7 @@ export function escribirDxfPlano(plano, cabecera) {
   src = encuadrarPapel(encuadrarModelo(src));
 
   // La conversión a DWG queda para el servidor en la fase 2.
-  return { dxf: src.replace(/\n/g, '\r\n'), reparto: reparto.corte.x0 === A4.x0 ? 'debajo' : 'al lado', ventanas };
+  return { dxf: estiloImpresionDxf(src).replace(/\n/g, '\r\n'), reparto: reparto.corte.x0 === A4.x0 ? 'debajo' : 'al lado', ventanas };
 }
 
 /**

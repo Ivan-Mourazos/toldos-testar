@@ -1,5 +1,5 @@
 // A4 de ganado aprobada en 9d96d08. Solo se adaptan rótulos de «texto» y las cotas.
-import { escribirDxfPlano } from '../../domain/corteLona/presentacion.js';
+import { geometriaCota, escribirDxfPlano } from '../../domain/corteLona/presentacion.js';
 import { leerPlanoTexto } from '../../flujoDwg/planoDxf.js';
 
 import { PAPEL, cajaPuntos, limites, ejeCota, segmentos, prepararGrupo, colocar, escribirVistas } from '../../domain/corteLona/rotulosImpresion.js';
@@ -75,9 +75,76 @@ function anclarNotasGanado(g) {
   }
 }
 
+// En Cal las cotas vienen por parejas (ancho y alto), en el orden de los rótulos.
+function prepararCal(g, area, plano) {
+  const { textos, cotas, lineas } = g.entidades;
+  const rotulos = textos.filter(t => t.valor.includes(' · corte '));
+  const piezas = new Map();
+  for (const t of textos) Object.assign(t, { sinPlegar: true, alturaPapel: 2.25 });
+  for (const [i, t] of rotulos.entries()) {
+    const ancho = cotas[2 * i], alto = cotas[2 * i + 1];
+    const nombre = t.valor.split(' · corte ')[0];
+    piezas.set(nombre, { x0: ancho.x1, x1: ancho.x2, y0: alto.y1, y1: alto.y2 });
+    t.x = (ancho.x1 + ancho.x2) / 2;
+    t.encimaDe = alto.y2;
+    t.desplazamientoH = nombre === 'Morro' ? 2 : 1.65;
+    t.posicionFija = true;
+    if (nombre === 'Morro') {
+      // La cota va en el hueco entre piezas para dejar libre el lado de las marcas.
+      Object.assign(alto, { d: ancho.x1 - .15, fijaPapel: 1.8 });
+      Object.assign(t, { sinPlegar: false, anchoPieza: 1.65 });
+    }
+  }
+  const cuerpo = piezas.get('Cuerpo'), morro = piezas.get('Morro');
+  const centro = (cuerpo.x0 + morro.x1) / 2;
+  for (const c of cotas) Object.assign(c, { alturaPapel: 2.25, separacionPapel: c.fijaPapel ? undefined : 3.1, huecoTexto: true });
+  Object.assign(textos[0], { x: centro, encimaDe: Math.max(...rotulos.map(t => t.encimaDe)),
+    desplazamientoH: 5, alturaPapel: 2.7, posicionFija: true });
+  const flechas = [];
+  function indicar(t, x, y, lado, ancho) {
+    Object.assign(t, { x, y, ancla: lado < 0 ? 6 : 4, sinPlegar: false, anchoPieza: ancho,
+      anclaBorde: { eje: 'x', base: x, desplazamientoPapel: lado * 7 }, posicionFija: true });
+    flechas.push({ x, y, lado });
+  }
+  let fila = 0;
+  for (const t of textos.slice(1).filter(t => !rotulos.includes(t))) {
+    if (t.valor.startsWith('Ventana ') && piezas.has('Frente')) {
+      const b = piezas.get('Frente');
+      const lateral = lineas.find(l => l.capa === 'ROTULADOR' && l.x1 === l.x2 && l.x1 > b.x0 && l.x1 < b.x1
+        && l.y1 >= b.y0 && Math.abs(l.y2 - l.y1) > .05 && l.x1 < (b.x0 + b.x1) / 2);
+      if (lateral) { indicar(t, lateral.x1, (lateral.y1 + lateral.y2) / 2, -1, 1.5); continue; }
+    }
+    if (t.valor.startsWith('Bajos ')) {
+      indicar(t, cuerpo.x0, cuerpo.y0 + .04, -1, 1.625);
+      continue;
+    }
+    if (/^(Puerta |Refuerzo MFD de Cal)/.test(t.valor)) {
+      const marcas = lineas.filter(l => l.capa === 'ROTULADOR' && l.x1 >= morro.x0 && l.y1 <= morro.y1
+        && Math.hypot(l.x2 - l.x1, l.y2 - l.y1) > .04);
+      const marca = marcas.filter(l => t.valor.startsWith('Puerta MFI') ? l.y1 < (morro.y0 + morro.y1) / 2 : l.y1 > (morro.y0 + morro.y1) / 2)
+        .toSorted((a, b) => b.x1 - a.x1)[0];
+      if (marca) { indicar(t, marca.x1, marca.y1, 1, 1.55); continue; }
+    }
+    Object.assign(t, { x: centro, anclaBorde: { eje: 'y', base: cuerpo.y0, desplazamientoPapel: -12 - 5 * fila++ } });
+  }
+  const vista = prepararGrupo({ ...g, sinTitulo: true, cotasFijas: true, factoresTexto: [1], margenPapel: 3 }, area);
+  const mm = 1 / vista.escala;
+  for (const c of cotas) {
+    const geo = geometriaCota(c);
+    // En el refuerzo el número no cabe entre los extremos. Sigue en el mismo eje.
+    if (geo.bases.length === 1) c.posicionTexto = geo.xy(geo.a - (geo.v ? 3.5 : 6) * mm, c.d);
+  }
+  for (const { x, y, lado } of flechas) {
+    for (const [dx, dy] of [[6, 0], [1.6, .65], [1.6, -.65]]) {
+      plano.lineas.push({ capa: 'cotas', x1: x + lado * dx * mm, y1: y + dy * mm, x2: x, y2: y });
+    }
+  }
+  return vista;
+}
+
 export function presentarGanadoA4(plano, cabecera, grupos) {
-  // Las notas de Cal se sitúan en el borde de su pieza, dentro de la única vista del conjunto.
-  for (const g of grupos.filter(g => !g.corte && g.nombre.startsWith('GANADO'))) anclarNotasGanado(g);
+  // Las recogidas pueden añadir trasero, tiras y solapas. Conservan su distribución original.
+  for (const g of grupos.filter(g => !g.cal && !g.corte && g.nombre.startsWith('GANADO'))) anclarNotasGanado(g);
   const dibujos = grupos.filter(g => !g.corte), disponibles = grupos.filter(g => g.corte);
   const ofs = dibujos.map(d => /OF (\d{7})/.exec(d.nombre)?.[1]).filter(Boolean);
   const asociados = disponibles.filter(c => c.entidades.textos.some(t => ofs.some(of => t.valor.includes(of))));
@@ -100,7 +167,7 @@ export function presentarGanadoA4(plano, cabecera, grupos) {
     const n = Math.max(...parejas.filter(p => p.cortes.includes(c)).map(p => p.cortes.length), 1);
     return [c, prepararGrupo(c, areaCorte(0, n))];
   }));
-  const paginas = parejas.map(p => ({ nombre: p.dibujo.nombre, vistas: [{ vista: prepararGrupo(p.dibujo, areaDibujo), area: areaDibujo },
+  const paginas = parejas.map(p => ({ nombre: p.dibujo.nombre, vistas: [{ vista: p.dibujo.cal ? prepararCal(p.dibujo, areaDibujo, plano) : prepararGrupo(p.dibujo, areaDibujo), area: areaDibujo },
     ...p.cortes.map((c, i) => ({ vista: mapaCortes.get(c), area: areaCorte(i, p.cortes.length) }))] }));
   const vistas = [...new Set(paginas.flatMap(p => p.vistas.map(v => v.vista)))];
   escribirVistas(plano, cabecera, paginas);

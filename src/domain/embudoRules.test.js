@@ -48,7 +48,8 @@ describe('Embudo de descarga · dibujos de oficina del 28/10/2026', () => {
     const rot = p.geometria.lineas.filter(l => l.capa === 'ROTULADOR');
     expect(rot.filter(l => l.y1 === l.y2).map(l => l.y1).sort((a, b) => a - b)).toEqual(oficina.recto.medido.rotuladorDesdeAbajo.map(y => y * 10));
     expect(rot.filter(l => l.x1 === l.x2).map(l => l.x1)).toEqual([40]);
-    expect(p.geometria.textos.map(t => t.valor)).toEqual(expect.arrayContaining(['B.N (10)', 'E.CINTA (25)', 'MORDAZA (25) CON CINTA DE 95 CM METIDA EN ENTRADA']));
+    // Las notas de confección van solo en el dibujo (Iván, 22/12/2026).
+    expect(p.geometria.textos.map(t => t.valor)).toEqual(['DERECHO']);
   });
   it('AR2506008: en el recto el refuerzo es una B.N (10) en cada boca, sin tiras aparte (120 → 140)', () => {
     const piezas = piezasEmbudo({ embudo: { ...recto, alto: 120, contornoArriba: 63, remateArriba: 'REFUERZO 10', remateAbajo: 'REFUERZO 10' } });
@@ -122,8 +123,10 @@ describe('Embudo de descarga · dibujos de oficina del 28/10/2026', () => {
     const r = generarCorteLona(pedido(entrada, 1), { ofStockSacos: '2600001' });
     expect(r.avisos).toEqual([]);
     expect(r.plano[0].geometria.textos.map(t => t.valor)).toContain('BOCA MAYOR ABAJO');
-    const q = r.plano[0].geometria.polilineas[0].puntos;
-    expect(q[1][0] - q[0][0]).toBeGreaterThan(q[2][0] - q[3][0]);
+    // Los contornos del embudo montado: el de abajo es el mayor
+    const cotas = r.plano[0].geometria.textos.filter(t => /^CONTORNO /.test(t.valor)).sort((a, b) => a.y - b.y).map(t => t.valor);
+    expect(cotas[0]).toBe('CONTORNO 88 CM');
+    expect(cotas.at(-1)).toBe('CONTORNO 76 CM');
   });
 
   it('elige plantilla X2 solo a igual o menor gasto real y mantiene Barcala anidado', () => {

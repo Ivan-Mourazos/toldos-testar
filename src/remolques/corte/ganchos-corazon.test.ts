@@ -49,7 +49,7 @@ describe('ganchos corazón', () => {
 
   it('el plano lleva las notas de la plantilla', () => {
     const dxf = generarCorteRemolques(AR2605809).archivo!.plano.dxf;
-    const textos = registrosDxf(dxf).filter((r) => r.tipo === 'MTEXT').map((r) => valor(r, 1));
+    const textos = registrosDxf(dxf).filter((r) => r.tipo === 'MTEXT').map((r) => String(valor(r, 1)).replaceAll('\\P', ' '));
     for (const nota of ['C.S. POR REVÉS +', 'GANCHOS CORAZÓN POR DERECHO', 'POR DERECHO EN B.ENF.', 'B.N. (3) + OLLAOS', 'ENFUNDAR 1 CM', 'DERECHO']) {
       expect(textos.some((t) => t.includes(nota))).toBe(true);
     }

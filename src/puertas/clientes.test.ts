@@ -1,3 +1,4 @@
+import { sinEstiloImpresion } from '../domain/corteLona/dxfTestHelpers.js';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { pedidosCompatibilidadClientes } from './__fixtures__/compatibilidadClientes.ts';
@@ -17,9 +18,9 @@ const hash=(s:string)=>createHash('sha256').update(s).digest('hex');
 // 19/11/2026: el 5246 sale del ejemplo 4638, que ya lleva sus tres E.T. (60, 131 y 191); antes solo la de 60.
 // 20/11/2026: se actualizan el bot y el plano de AR2605035 por las medidas y posiciones de sus tiras de stock.
 const huellas:Record<string,string[]>={
- AR2605246:['59fcde4280e6cf8c534127defa01fd1c31c47776df1e6e7910b56f4a4cfb8527','1b185ef12a60d50204a74854496e4bffb82a11391ab039f957a5e1f6e127e753','cc1d5bec30dcd6fb98c7ae60ce2a3a9c8d2b372fb88b089e466e43a90a0787f5','e5b9d07bd4992e717e1d1e451e19dab16066c6be91878cdf63c019c4f8c80c7c'],
- AR2605220:['2d3805fca845c43338af3ed41ae1383a2a9fd78b16c87736019930d3b76d2e33','f404e03c7050d002944949bf369652a289a8ee31668bbfef6add86b62fada5c3','dd610b9c249ad0d177ec737ece6e351bcceebb4fa26b771eaa65e675f6a9851d','ab41da81c7a0bedec690e152708ff4211642ccb4a470e985c352cdfdd363857b'],
- AR2605035:['7a300790349ce58674f2b7412da91374b5ed904f67d19a24f7be7e9fd54ff932','4a34ddd7d8e82bc5c891fca4f12b655cf881f7997ee211d24c56d13b076a515c','738d06c94e73178ba6328fe8b4ce2bf89be53508cb590cb2eda8e0e0c245acfd','2a2c0f2af38035e4020dd872513b41eefee1148e2c25b1d8dfc7eda8665b7190'],
+ AR2605246:['59fcde4280e6cf8c534127defa01fd1c31c47776df1e6e7910b56f4a4cfb8527','1b185ef12a60d50204a74854496e4bffb82a11391ab039f957a5e1f6e127e753','cc1d5bec30dcd6fb98c7ae60ce2a3a9c8d2b372fb88b089e466e43a90a0787f5','4f7cfe9c808dee625d042d748f188138cca2a811841e916abf7b946b97c21c38'],
+ AR2605220:['2d3805fca845c43338af3ed41ae1383a2a9fd78b16c87736019930d3b76d2e33','f404e03c7050d002944949bf369652a289a8ee31668bbfef6add86b62fada5c3','dd610b9c249ad0d177ec737ece6e351bcceebb4fa26b771eaa65e675f6a9851d','c8e4ab6c213793fab6bb1bcfb806121692f21b433fff1fd4e0a69af8c666b689'],
+ AR2605035:['7a300790349ce58674f2b7412da91374b5ed904f67d19a24f7be7e9fd54ff932','4a34ddd7d8e82bc5c891fca4f12b655cf881f7997ee211d24c56d13b076a515c','738d06c94e73178ba6328fe8b4ce2bf89be53508cb590cb2eda8e0e0c245acfd','f3aa20ff9dab5f48ffcffdf397f81919e8d249c8f9b71fd6755e68b82892377e'],
 };
 describe('fichas de clientes de Puertas',()=>{
  it('rechaza una ficha de cálculo TGM sin los parámetros de enrolle',()=>{
@@ -82,6 +83,6 @@ describe('fichas de clientes de Puertas',()=>{
   const calculado=corteHistorico(generarCortePuertas(p,{ofStockSacos:'0230811'}));
   expect(fichaDePuerta(p.elementos[0].input).id).toBe('portanova');
   expect([hash(JSON.stringify(p)),hash(JSON.stringify(p.elementos.map(e=>calcularPuerta(e.input)))),
-   hash(calculado.archivo!.dxf),hash(escribirPlanoPuertas({pedido:p,calculado,ofStockSacos:'0230811',cabecera:{cliente:'PORTANOVA',tecnico:'IVÁN',revisor:'DAVID',fecha:'2026-10-23'}}))]).toEqual(huellas[p.orderCode]);
+   hash(calculado.archivo!.dxf),hash(sinEstiloImpresion(escribirPlanoPuertas({pedido:p,calculado,ofStockSacos:'0230811',cabecera:{cliente:'PORTANOVA',tecnico:'IVÁN',revisor:'DAVID',fecha:'2026-10-23'}})))]).toEqual(huellas[p.orderCode]);
  });
 });

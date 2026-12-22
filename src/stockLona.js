@@ -9,8 +9,10 @@ import { normalizeOf } from './reviewRules.js';
 export { textoAvisoStock } from './stockLonaAviso.js';
 export { esLonaAcrilica } from './domain/stockSinComprobar.js';
 
-/** @typedef {{ ofs: string[], codigo: string, descripcion?: string, ml: number, origen: 'corte' | 'reserva' }} LineaLona */
-/** @typedef {{ codigo: string, descripcion: string, ml: number, ofs: string[], origen: LineaLona['origen'] | 'manual' }} NecesidadLona */
+/** `enRollo`: es uno de los rollos en que se reparte la lona, porque se puso el largo que trae (Iván, 22/12/2026).
+ * @typedef {{ ofs: string[], codigo: string, descripcion?: string, ml: number, origen: 'corte' | 'reserva', enRollo?: boolean }} LineaLona */
+/** `tramos`: los metros de cada rollo; cada uno puede salir de una bobina distinta. Sin él, todo de una sola.
+ * @typedef {{ codigo: string, descripcion: string, ml: number, ofs: string[], origen: LineaLona['origen'] | 'manual', tramos?: number[] }} NecesidadLona */
 /** @typedef {{ codigo: string, descripcion: string, necesita: number, disponible: number, stock: number, reservado: number, reservadoPropio: number, ofs: string[], reservas?: { pedido: string, ml: number }[] }} FaltaLona */
 /** @typedef {Pick<ReturnType<typeof import('./remolques/corte/index.js').generarCorteRemolques>['cortes'][number], 'material' | 'largo' | 'opcion' | 'elementos'> & { apartes?: { w: number }[] }} CorteStockRemolque */
 
@@ -27,20 +29,22 @@ export const entregaStockLona = pedido =>
 /** @param {LineaLona[]} lineas @returns {NecesidadLona[]} */
 export function necesidadesLona(lineas) {
   const porCodigo = new Map();
-  for (const { ofs, origen, codigo, descripcion, ml } of lineas) {
+  for (const { ofs, origen, codigo, descripcion, ml, enRollo } of lineas) {
     if (!CODIGO_RPS.test(codigo) || !Number.isFinite(ml) || ml <= 0) continue;
-    if (!porCodigo.has(codigo)) porCodigo.set(codigo, { codigo, descripcion: '', ml: 0, ofs: new Set(), origen });
+    if (!porCodigo.has(codigo)) porCodigo.set(codigo, { codigo, descripcion: '', ml: 0, ofs: new Set(), origen, tramos: [], enRollos: false });
     const lona = porCodigo.get(codigo);
     lona.descripcion ||= descripcion || '';
     lona.ml += ml;
+    lona.tramos.push(redondear(ml));
+    lona.enRollos ||= Boolean(enRollo);
     for (const of of ofs.map(normalizeOf).filter(Boolean)) lona.ofs.add(of);
   }
-  return [...porCodigo.values()].map(lona => ({
-    ...lona, ml: redondear(lona.ml), ofs: [...lona.ofs].sort(),
+  return [...porCodigo.values()].map(({ tramos, enRollos, ...lona }) => ({
+    ...lona, ml: redondear(lona.ml), ofs: [...lona.ofs].sort(), ...(enRollos && { tramos }),
   }));
 }
 
-/** @typedef {{ code: string, metros?: number, reservado?: number, reservadoPropio?: number, disponible: number, mayorBobinaDisponible?: number, reservas?: { pedido: string, ml: number }[] }} StockCodigo */
+/** @typedef {{ code: string, metros?: number, reservado?: number, reservadoPropio?: number, disponible: number, mayorBobinaDisponible?: number, bobinasLibres?: number[], reservas?: { pedido: string, ml: number }[] }} StockCodigo */
 /** La misma lona de otras marcas (domain/lonaSimple.js `lonasDelGrupo`).
  * @typedef {{ nombre: string | null, mismoAncho: string[], masAnchas: { codigo: string, ancho: number }[] }} GrupoLona */
 /** @typedef {FaltaLona & { masAncha: { codigo: string, ancho: number, bobina: number } }} DudaAncho */
@@ -49,8 +53,31 @@ const soloElla = codigo => ({ nombre: null, mismoAncho: [codigo], masAnchas: [] 
 // Lo que queda libre en la bobina mayor. Sin el dato (pruebas antiguas), el total.
 const bobinaMayor = s => s?.mayorBobinaDisponible ?? s?.disponible ?? 0;
 
+/** ¿Salen todos los rollos de las bobinas de una lona? Cada rollo, entero de una bobina; de una bobina pueden salir varios.
+ * @param {number[]} tramos @param {number[]} bobinas */
+export function cabenEnBobinas(tramos, bobinas) {
+  const pendientes = [...tramos].sort((a, b) => b - a), libres = [...bobinas];
+  // Del rollo más largo al más corto, probando todas las bobinas. Con tope: si no se aclara, mejor avisar de más.
+  let intentos = 20000;
+  const poner = k => {
+    if (k === pendientes.length) return true;
+    const probadas = new Set();
+    for (const [i, libre] of libres.entries()) {
+      if (libre + .001 < pendientes[k] || probadas.has(libre)) continue;
+      if (intentos-- <= 0) return false;
+      probadas.add(libre);
+      libres[i] = libre - pendientes[k];
+      if (poner(k + 1)) return true;
+      libres[i] = libre;
+    }
+    return false;
+  };
+  return poner(0);
+}
+
 /** Cada lona del pedido tiene que salir de una sola bobina (Iván, 26/11/2026: «no se pueden
- * utilizar paños diferentes ni marcas diferentes en un mismo pedido»), de la marca que sea.
+ * utilizar paños diferentes ni marcas diferentes en un mismo pedido»), de la marca que sea. Si se puso el largo del
+ * rollo, de varias bobinas de la misma marca, una por cada rollo del corte (Iván, 22/12/2026).
  * Las lonas que son la misma (mismo nombre simple) se juntan antes de mirar.
  * - Llega si una bobina del mismo ancho tiene sitio para todo: no se avisa.
  * - Si no, pero llega una bobina más ancha: es una duda; quien pasa el pedido decide si avisar.
@@ -65,18 +92,21 @@ export function evaluarStockLona(necesidades, stock, grupos = []) {
     const clave = grupo.nombre ?? `código ${lona.codigo}`;
     const junta = juntas.get(clave);
     if (!junta) {
-      juntas.set(clave, { codigo: lona.codigo, descripcion: grupo.nombre ?? lona.descripcion, ml: lona.ml, ofs: new Set(lona.ofs), grupo });
+      juntas.set(clave, { codigo: lona.codigo, descripcion: grupo.nombre ?? lona.descripcion, ml: lona.ml, ofs: new Set(lona.ofs), grupo, tramos: lona.tramos });
       return;
     }
+    if (junta.tramos || lona.tramos) junta.tramos = [...junta.tramos ?? [junta.ml], ...lona.tramos ?? [lona.ml]];
     junta.ml = redondear(junta.ml + lona.ml);
     for (const of of lona.ofs) junta.ofs.add(of);
   });
   const faltas = [];
   const dudas = [];
-  for (const { codigo, descripcion, ml, ofs, grupo } of juntas.values()) {
+  for (const { codigo, descripcion, ml, ofs, grupo, tramos } of juntas.values()) {
     const mismas = grupo.mismoAncho.map(c => porCodigo.get(c)).filter(Boolean);
     const mayor = Math.max(0, ...mismas.map(bobinaMayor));
     if (mayor >= ml) continue;
+    const llegan = s => Boolean(tramos && s && cabenEnBobinas(tramos, s.bobinasLibres ?? [bobinaMayor(s)]));
+    if (mismas.some(llegan)) continue;
     const suma = clave => redondear(mismas.reduce((total, s) => total + (s[clave] ?? 0), 0));
     const disponible = suma('disponible');
     // Lo reservado por cada otro pedido, sumando todas las marcas (para el correo a Compras).
@@ -86,11 +116,11 @@ export function evaluarStockLona(necesidades, stock, grupos = []) {
       .sort((a, b) => b.ml - a.ml || a.pedido.localeCompare(b.pedido)).slice(0, 30);
     const falta = {
       codigo, descripcion, necesita: ml, stock: suma('metros'), reservado: suma('reservado'), reservadoPropio: suma('reservadoPropio'),
-      disponible, ...(disponible >= ml && { bobinaMayor: redondear(mayor) }), ...(reservas.length && { reservas }), ofs: [...ofs].sort(),
+      disponible, ...(disponible >= ml && { bobinaMayor: redondear(mayor) }), ...(tramos && { tramos }), ...(reservas.length && { reservas }), ofs: [...ofs].sort(),
     };
     const ancha = grupo.masAnchas
       .map(({ codigo: otro, ancho }) => ({ codigo: otro, ancho, bobina: bobinaMayor(porCodigo.get(otro)) }))
-      .filter(opcion => opcion.bobina >= ml)
+      .filter(opcion => opcion.bobina >= ml || llegan(porCodigo.get(opcion.codigo)))
       .sort((a, b) => a.ancho - b.ancho || b.bobina - a.bobina)[0];
     if (ancha) dudas.push({ ...falta, masAncha: { ...ancha, bobina: redondear(ancha.bobina) } });
     else faltas.push(falta);
@@ -103,8 +133,8 @@ export const faltasLona = (necesidades, stock, grupos) => evaluarStockLona(neces
 
 /** Lo que recibe CoordinaOT (desde el 26/11/2026 acepta `reservas` y `bobinaMayor`): con
  * `bobinaMayor`, sumando llega y `disponible` es el total; lo que falta es una bobina con el largo.
- * @param {FaltaLona & { bobinaMayor?: number, reservas?: { pedido: string, ml: number }[] }} falta */
-export function faltaParaCoordina(falta) {
+ * @param {FaltaLona & { bobinaMayor?: number, tramos?: number[], reservas?: { pedido: string, ml: number }[] }} falta */
+export function faltaParaCoordina({ tramos: _, ...falta }) {
   return { ...falta, descripcion: String(falta.descripcion ?? '').slice(0, 250) };
 }
 
@@ -210,7 +240,7 @@ function opcionesLonaCorte(nombre, anchoRollo) {
  * con el mismo nombre; si no, las de su grupo de lonas (Iván, 26/11/2026). */
 function rollosPuertas({ cortes }, ofsEntrega) {
   const seleccionadas = ofsEntrega && new Set(ofsEntrega);
-  return cortes.flatMap(({ material, opcion, anchoRollo, largo, largoConsumo, largoRestos, colocadas }) => {
+  return cortes.flatMap(({ material, opcion, anchoRollo, largo, largoConsumo, largoRestos, colocadas, tramoRollo }) => {
     if (opcion !== 'principal') return [];
     const ofs = colocadas.filter(t => t.pieza.clase !== 'cristal').map(t => normalizeOf(t.pieza.of))
       .filter(of => of && (!seleccionadas || seleccionadas.has(of)));
@@ -224,7 +254,7 @@ function rollosPuertas({ cortes }, ofsEntrega) {
       ? [{ codigo: catalogada.code, nombre: material }]
       : opcionesLonaCorte(nombre, anchoRollo);
     // System Dock dibuja cada tanda una vez: se gasta `largoConsumo` (todas las veces que se corta).
-    return [{ ofs: [...new Set(ofs)], material, ml: metrosDelCorte({ largo, largoMaterial: largoConsumo, largoRestos }), opciones }];
+    return [{ ofs: [...new Set(ofs)], material, ml: metrosDelCorte({ largo, largoMaterial: largoConsumo, largoRestos }), opciones, enRollo: Boolean(tramoRollo) }];
   });
 }
 
@@ -233,8 +263,8 @@ function rollosPuertas({ cortes }, ofsEntrega) {
  * @returns {LineaLona[]}
  */
 export function lineasLonaPuertas(resultadoCorte, ofsEntrega) {
-  return rollosPuertas(resultadoCorte, ofsEntrega).flatMap(({ ofs, material, ml, opciones }) =>
-    opciones.length === 1 ? [{ ofs, codigo: opciones[0].codigo, descripcion: material, ml, origen: 'corte' }] : []);
+  return rollosPuertas(resultadoCorte, ofsEntrega).flatMap(({ ofs, material, ml, opciones, enRollo }) =>
+    opciones.length === 1 ? [{ ofs, codigo: opciones[0].codigo, descripcion: material, ml, origen: 'corte', ...(enRollo && { enRollo }) }] : []);
 }
 
 /** Rollos cuya lona puede ser de varios grupos («LAC900 AZUL» sin RAL: 5002 o 5010): el técnico elige
