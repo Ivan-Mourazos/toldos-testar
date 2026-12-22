@@ -25,7 +25,8 @@ import { registrarRutaPuertas } from './puertas/rutas.js';
 import { crearPlanoPuertas } from './puertas/flujo/archivos.ts';
 import { crearServicioPedidosPuertas } from './puertas/flujo/servicio.ts';
 import { crearServicioBorradoresPuertas } from './puertas/flujo/borradores.ts';
-import { crearCarpetaPedidosPuertas, registrarRutasExtraPuertas } from './puertas/flujo/rutasPedidos.ts';
+import { crearCarpetaPedidosPuertas, registrarRutasExtraPuertas, registrarRutasPedidosPuertas, registrarRutasSalidaPuertas } from './puertas/flujo/rutasPedidos.ts';
+import { registrarRutasProduccion } from './flujoPedidos/rutasPedidos.ts';
 import { crearAlmacenConfirmaciones } from './flujoDwg/confirmaciones.js';
 import { registrarRutasCadPaginas } from './cadPaginas/rutas.ts';
 import { listarBorradoresCad } from './cadPaginas/servicioCadPaginas.ts';
@@ -1285,83 +1286,9 @@ app.get('/api/puertas/rps-pedido', async (req, res) => {
   }
 });
 
-// Pedidos de puertas (fase 2): las mismas rutas que remolques, sin hoja PDF (el documento es el plano).
-app.get('/api/puertas/pedidos', rutaRemolques(async (req, res) => {
-  const year = Number(req.query.year) || new Date().getFullYear();
-  if (year < 2000 || year > 2100) throw httpError(400, 'El año no es válido.');
-  res.set('Cache-Control', 'no-store').json(await pedidosPuertas.listar(year));
-}));
-
-app.post('/api/puertas/pedidos', rutaRemolques(async (req, res) => {
-  const { status, cuerpo } = await pedidosPuertas.guardar(req.body);
-  res.status(status).json(cuerpo);
-}));
-
-// Flujo del DWG, fase 1: el borrador del plano en su carpeta y el enlace para abrirlo en ZWCAD (tgm-pedidos).
-app.post('/api/puertas/borrador-corte', rutaRemolques(async (req, res) => {
-  const { status, cuerpo } = await pedidosPuertas.borradorCorte(req.body);
-  res.status(status).json(cuerpo);
-}));
-
-// En qué paso está el corte (borrador, confirmado, tocado después de confirmar): la pantalla pone los botones cuando tocan.
-app.get('/api/puertas/borrador-corte/estado', rutaRemolques(async (req, res) => {
-  res.set('Cache-Control', 'no-store').json(await pedidosPuertas.estadoCorte(req.query.orderCode));
-}));
-
-// «Abrir corte» en la revisión: el enlace del DWG revisado (Iván, 26/10/2026), en puertas, remolques y toldos.
-app.get('/api/puertas/pedidos/:orderCode/corte-dwg', rutaRemolques(async (req, res) => {
-  res.set('Cache-Control', 'no-store').json(await pedidosPuertas.enlacesCorte(req.params.orderCode));
-}));
-
-app.post('/api/puertas/borrador-corte/confirmar', rutaRemolques(async (req, res) => {
-  const { status, cuerpo } = await pedidosPuertas.confirmarCorte(req.body);
-  res.status(status).json(cuerpo);
-}));
-
-app.get('/api/puertas/pedidos/:orderCode', rutaRemolques(async (req, res) => {
-  res.set('Cache-Control', 'no-store').json(await pedidosPuertas.obtener(req.params.orderCode));
-}));
-
-app.get('/api/puertas/pedidos/:orderCode/corte', rutaRemolques(async (req, res) => {
-  res.set('Cache-Control', 'no-store').json(await pedidosPuertas.corte(req.params.orderCode));
-}));
-
-app.post('/api/puertas/pedidos/:orderCode/corte/enviar', rutaRemolques(async (req, res) => {
-  const { status, cuerpo } = await pedidosPuertas.enviarCorte(req.params.orderCode, req.body);
-  res.status(status).json(cuerpo);
-}));
-
-// «Rehacer el PDF»: solo las presentaciones del DWG actual, sin mandar nada al bot (Iván, 26/10/2026).
-app.post('/api/puertas/pedidos/:orderCode/corte/pdf', rutaRemolques(async (req, res) => {
-  const { status, cuerpo } = await pedidosPuertas.rehacerPdf(req.params.orderCode, req.body);
-  res.status(status).json(cuerpo);
-}));
-
-registrarDescargasCorte(app, { ruta: '/api/puertas/pedidos/:orderCode/corte', obtener: codigo => pedidosPuertas.obtener(codigo),
-  preparar: async pedido => [await pedidosPuertas.descargarCorte(pedido.orderCode)] });
-
-app.get('/api/puertas/pedidos/:orderCode/corte/dxf', rutaRemolques(async (req, res) => {
-  const { filename, contents } = await pedidosPuertas.descargarCorte(req.params.orderCode);
-  res.set('Cache-Control', 'no-store').type('application/dxf').attachment(filename).send(Buffer.from(contents));
-}));
-
-app.post('/api/puertas/pedidos/:orderCode/plano', rutaRemolques(async (req, res) => {
-  const { status, cuerpo } = await pedidosPuertas.planoRevision(req.params.orderCode, req.body);
-  res.status(status).json(cuerpo);
-}));
-
-app.get('/api/puertas/pedidos/:orderCode/destinos-entrega', rutaRemolques(async (req, res) => {
-  res.set('Cache-Control', 'no-store').json(await catalogoEntregas(await pedidosPuertas.obtener(req.params.orderCode), await workflowStore.getSettings()));
-}));
-
-app.get('/api/puertas/pedidos/:orderCode/stock-lona/propuesta', rutaRemolques(async (req, res) => {
-  res.set('Cache-Control', 'no-store').json(await sinOfsEnReservas(req.params.orderCode, await pedidosPuertas.propuestaStockLona(req.params.orderCode)));
-}));
-
-app.post('/api/puertas/pedidos/:orderCode/generar', rutaRemolques(async (req, res) => {
-  const { status, cuerpo } = await pedidosPuertas.generar(req.params.orderCode, req.body);
-  res.status(status).json(cuerpo);
-}));
+registrarRutasPedidosPuertas(app, {
+  pedidos: pedidosPuertas, ajustes: () => workflowStore.getSettings(), rutaRemolques, sinOfsEnReservas,
+});
 
 registrarRutasExtraPuertas(app, {
   pedidosPuertas,
@@ -2100,20 +2027,8 @@ app.post('/api/reviews/:orderCode/plano', async (req, res, next) => {
   } catch (error) { next(error); }
   finally { generationLocks.delete(codigo); }
 });
-for (const [familia, servicio] of [['remolques', pedidosRemolques], ['puertas', pedidosPuertas]]) {
-  app.post(`/api/${familia}/pedidos/:orderCode/guardar-plano`, rutaRemolques(async (req, res) => {
-    const r = await servicio.guardarPlano(req.params.orderCode, req.body); res.status(r.status).json(r.cuerpo);
-  }));
-  app.post(`/api/${familia}/pedidos/:orderCode/produccion`, rutaRemolques(async (req, res) => {
-    const r = await servicio.produccion(req.params.orderCode, req.body); res.status(r.status).json(r.cuerpo);
-  }));
-  app.post(`/api/${familia}/pedidos/:orderCode/stock-lona`, rutaRemolques(async (req, res) => {
-    const r = await servicio.actualizarStockLona(req.params.orderCode, req.body); res.status(r.status).json(r.cuerpo);
-  }));
-}
-app.post('/api/puertas/pedidos/:orderCode/pdf', rutaRemolques(async (req, res) => {
-  const r = await pedidosPuertas.pdfPedido(req.params.orderCode, req.body); res.status(r.status).json(r.cuerpo);
-}));
+registrarRutasProduccion(app, '/api/remolques', pedidosRemolques, rutaRemolques);
+registrarRutasSalidaPuertas(app, pedidosPuertas, rutaRemolques);
 
 app.post('/api/export/save', async (req, res, next) => {
   try {
