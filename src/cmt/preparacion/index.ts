@@ -13,7 +13,7 @@ import { buscarMarcos, cajaDe, clasificar, esBorde, marcosWeb, toleranciaDe, uni
 import { escribirDxfLimpio } from './salida.ts';
 import { aplicarSolapes, buscarSolapes, longitud, quitarRepetidos, type GrupoSolape } from './solapes.ts';
 import type { Caja, Herramienta, Pieza } from './tipos.ts';
-import { decidirEscala, LARGO_MAXIMO_MM } from './unidades.ts';
+import { decidirEscala } from './unidades.ts';
 
 export interface DecisionesPreparacion { marco?: number; cruces?: 'incluir' | 'excluir'; capas?: Record<string, Herramienta>; solapes?: Record<string, string> }
 export interface OpcionesPreparacion { origen: 'dwg' | 'dxf'; tabla: Record<string, Herramienta>; decisiones?: DecisionesPreparacion; rutaFuente?: string; sinTextos?: boolean; soloAnalisis?: boolean }
@@ -261,7 +261,7 @@ export function preparar(dxfTexto: string, o: OpcionesPreparacion): ResultadoPre
       const x = Number(q.pares.find(([c]) => c === 10)?.[1]), y = Number(q.pares.find(([c]) => c === 20)?.[1]);
       return Number.isFinite(x) && Number.isFinite(y) ? [{ x, y, texto: textoLimpio(q.pares) }] : [];
     }), cotasDelPlano(dimensiones, k));
-    if (Math.max(resultado.medidasMm?.ancho ?? 0, resultado.medidasMm?.alto ?? 0) > LARGO_MAXIMO_MM) {
+    if (Math.max(resultado.medidasMm?.ancho ?? 0, resultado.medidasMm?.alto ?? 0) > escala.maximo) {
       dudas.push({ motivo: 'Las piezas seleccionadas superan el tamaño máximo del corte. Revisa el marco y sus cruces.' });
       return resultado;
     }

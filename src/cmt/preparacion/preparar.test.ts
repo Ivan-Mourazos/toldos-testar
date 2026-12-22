@@ -419,3 +419,9 @@ describe('dudas fuera del marco (AR2605410, 17/12/2026)', () => {
     expect(r.medidasMm).toEqual({ ancho: 133400, alto: 0 });
   });
 });
+
+it('prepara un lote de Combursa de más de 250 m dibujado en mm, con su marco (LOTE 09-01, 22/12/2026)', () => {
+  const r = preparar(dxfPrueba({ insunits: 4, entidades: [marco(0, 0, 302418, 96206), L('DISCO1', 100, 200, 300000, 200)] }), { origen: 'dwg', tabla: {} });
+  expect(r.dudas).toEqual([]);
+  expect(r).toMatchObject({ listo: true, escala: 1, medidasMm: { ancho: 299900 } });
+});
