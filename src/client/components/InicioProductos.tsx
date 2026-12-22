@@ -28,25 +28,30 @@ export function InicioProductos({ producto, onChange, onModelo, pedidos, puertas
   const raiz=useRef<HTMLDivElement>(null), buscador=useRef<HTMLInputElement>(null), panel=useRef<HTMLElement>(null);
   const animando=useRef(false);
 
-  function cambiar(next:CategoriaConModelos|null) {
+  // Todos los pasos de la portada (categoría, cliente y tipo, y sus vueltas) cambian con el mismo efecto.
+  function transicionar(cambio:()=>void, foco:()=>void, preparar?:()=>void) {
     if (animando.current) return;
-    const actualizar=()=>flushSync(()=>{setCategoria(next);setClientePuertas(null);setBusqueda('');if(next)setAnterior(next);});
-    const foco=()=>next?(buscador.current??panel.current)?.focus({preventScroll:true}):raiz.current?.querySelector<HTMLButtonElement>(`[data-producto="${anterior}"]`)?.focus();
+    const actualizar=()=>flushSync(cambio);
     if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {actualizar();foco();return;}
-    if(next) {
-      raiz.current?.querySelectorAll<HTMLButtonElement>('[data-producto]').forEach(t=>{t.style.viewTransitionName='none';});
-      const tarjeta=raiz.current?.querySelector<HTMLButtonElement>(`[data-producto="${next}"]`);
-      if(tarjeta)tarjeta.style.viewTransitionName='categoria-inicio';
-    }
+    preparar?.();
     animando.current=true;
     const transicion=document.startViewTransition(actualizar);
     void transicion.finished.catch(()=>undefined).finally(()=>{animando.current=false;foco();});
   }
 
+  function cambiar(next:CategoriaConModelos|null) {
+    const foco=()=>next?(buscador.current??panel.current)?.focus({preventScroll:true}):raiz.current?.querySelector<HTMLButtonElement>(`[data-producto="${anterior}"]`)?.focus();
+    transicionar(()=>{setCategoria(next);setClientePuertas(null);setBusqueda('');if(next)setAnterior(next);},foco,()=>{
+      if(!next)return;
+      raiz.current?.querySelectorAll<HTMLButtonElement>('[data-producto]').forEach(t=>{t.style.viewTransitionName='none';});
+      const tarjeta=raiz.current?.querySelector<HTMLButtonElement>(`[data-producto="${next}"]`);
+      if(tarjeta)tarjeta.style.viewTransitionName='categoria-inicio';
+    });
+  }
+
   // Al pasar de cliente a tipo (y al volver) el foco sigue en el panel: Escape y el tabulador continúan desde ahí.
   function elegirCliente(id:string|null) {
-    flushSync(()=>{setClientePuertas(id);setBusqueda('');});
-    panel.current?.focus({preventScroll:true});
+    transicionar(()=>{setClientePuertas(id);setBusqueda('');},()=>panel.current?.focus({preventScroll:true}));
   }
 
   const eligiendoCliente=categoria==='puertas'&&!clientePuertas;
