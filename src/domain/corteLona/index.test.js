@@ -211,7 +211,9 @@ describe('Del pedido guardado al corte de lona', () => {
     expect(cristal.piezas[0].piezas.map((p) => [p.nombre, p.largo / 10, p.alto / 10])).toEqual([['A CRISTAL', 264, 140]]);
     expect(cristal.colocadas).toHaveLength(3);
     expect(cristal.sacos).toEqual([]);
-    expect(salida.cortes.trozoSeparado).toBeNull();
+    // Iván, 22/12/2026: también en la cortina, todo en el rollo (los 9,24 m del corte a mano) o con restos.
+    expect(lona.largo).toBe(9240);
+    expect(salida.cortes.trozoSeparado.map((c) => [c.material, c.largo])).toEqual([['PVC 580 MARFIL', 6160]]);
     // Como el corte a mano (Iván, 23/10/2026): solo el nombre en las piezas, y REVÉS y la OF una vez. Los laterales,
     // con su nombre (Iván, 27/10/2026, como AR2604988 a mano); el cristal, sin rótulo. Mininúmeros: cada esquina de la
     // ventana en sus dos piezas, en las tres cortinas (Iván, 27/10/2026, como AR2601829).
@@ -219,7 +221,8 @@ describe('Del pedido guardado al corte de lona', () => {
     expect(['A1', 'A2', 'A3', 'A4'].map((n) => minis.filter((v) => v === n).length)).toEqual([6, 6, 6, 6]);
     const rotulos = lona.dibujo.textos.filter((t) => t.capa === 'texto').map((t) => t.valor);
     expect(['REVÉS', '0233272', 'A1', 'A2', 'A', 'A3', 'A4'].map((v) => rotulos.filter((r) => r === v).length)).toEqual([1, 1, 3, 3, 3, 3, 3]);
-    expect(rotulos).toContain('CORTAR DE RESTOS');
+    expect(rotulos).not.toContain('CORTAR DE RESTOS');
+    expect(salida.cortes.trozoSeparado[0].dxf).toContain('CORTAR DE RESTOS');
     expect(lona.dxf).not.toContain('SI NO HAY RESTO');
     // El cristal, sin rótulos: solo su material y la OF, encima del corte.
     expect(cristal.dibujo.textos.filter((t) => t.capa === 'texto' && t.y < 1400)).toEqual([]);
@@ -243,8 +246,11 @@ describe('Del pedido guardado al corte de lona', () => {
       }
     }
     // Iván, 15/12/2026: el cristal, cerca de su lona en el recuadro CORTE; con 2,8 m de hueco el recuadro medía 8,6 m
-    // de alto y en el panel Corte de la web todo salía pequeño y separado.
-    const { corte: recuadro, cortes: [zonaLona, zonaCristal] } = salida.plano[0].geometria.zonas;
+    // de alto y en el panel Corte de la web todo salía pequeño y separado. Con un solo corte de lona; con dos opciones,
+    // cada rollo necesita su hueco.
+    const una = generar({ ...order, awnings: [{ ...order.awnings[0], units: 1 }] });
+    expect(una.cortes.trozoSeparado).toBeNull();
+    const { corte: recuadro, cortes: [zonaLona, zonaCristal] } = una.plano[0].geometria.zonas;
     expect(recuadro.y1 - recuadro.y0).toBeLessThan(7.5);
     expect(zonaLona.y0).toBeGreaterThanOrEqual(zonaCristal.y1 - 1e-6);
     // Iván, 22/10/2026: las cotas agarradas a las piezas, no en el aire, y los mininúmeros también en el dibujo.
@@ -294,17 +300,18 @@ describe('Del pedido guardado al corte de lona', () => {
     expect(cuerpos.map((p) => p.nombre)).toEqual(['A1', 'A2']);
     expect(cuerpos[0].largo).toBe(2475);
   });
-  // Iván, 26/11/2026 (AR2604784 con Soltis): con paño pequeño, nada de sacos; siempre la opción separada, sola.
-  it('con empate horizontal y paño pequeño, solo la opción separada y sin sacos', () => {
+  // Iván, 22/12/2026 (AR2606087): con paño pequeño, las dos opciones; los sacos, solo en la de todo en el rollo.
+  it('con empate horizontal y paño pequeño, todo en el rollo con sacos o con restos sin ellos', () => {
     const order = structuredClone(revision.order);
     order.awnings[0].projection = 350;
     order.awnings[0].width = 700;
     const salida = generar(order);
-    expect(salida.cortes.trozoSeparado).toBeNull();
-    const [corte] = salida.cortes.conSacos;
+    const [entero] = salida.cortes.conSacos, [corte] = salida.cortes.trozoSeparado;
+    expect(entero.colocadas.some((p) => p.aparte)).toBe(false);
+    expect(entero.colocadas.some((p) => p.saco)).toBe(true);
+    expect(entero.dxf).not.toContain('CORTAR DE RESTOS');
+    expect(entero.largo).toBeGreaterThan(corte.largo);
     expect(corte.dxf).toContain('CORTAR DE RESTOS');
-    expect(corte.dxf).toContain('SI NO HAY RESTO, CORTAR DEL ROLLO');
-    expect(corte.dxf).not.toContain('ELEGIR SOLO UNA');
     expect(corte.colocadas.some((p) => p.saco)).toBe(false);
     expect(corte.colocadas.some((p) => p.aparte)).toBe(true);
     expect(corte.dibujo.textos.filter((t) => t.x > corte.largo && t.valor === corte.material.toUpperCase())).toHaveLength(1);

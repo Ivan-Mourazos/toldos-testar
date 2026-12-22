@@ -54,8 +54,8 @@ describe('Rutas del corte de lona, sin escribir archivos de producción', () => 
     expect(Buffer.from(await guardado.arrayBuffer())).toEqual(contenido);
     const texto = contenido.toString('latin1');
     for (const valor of ['AZUL 5010', 'BLANCO 9016', 'A BAMBA', 'CORTAR DE RESTOS']) expect(texto).toContain(valor);
-    // Iván, 26/11/2026: con paño pequeño, solo la opción separada; nada que elegir.
-    expect(texto).not.toContain('ELEGIR SOLO UNA');
+    // Iván, 22/12/2026: con paño pequeño, las dos opciones en el mismo archivo.
+    for (const valor of ['OPCIÓN 1 · TODO EN EL ROLLO', 'OPCIÓN 2 · CON RESTOS']) expect(texto).toContain(valor);
     // Clientes antiguos que aún mandan «opcion»: el mismo archivo.
     const antiguo = await post('/api/corte-lona/dxf', { order, opcion: 'trozoSeparado' });
     expect(Buffer.from(await antiguo.arrayBuffer())).toEqual(contenido);
@@ -86,7 +86,9 @@ describe('Rutas del corte de lona, sin escribir archivos de producción', () => 
     const json = await (await post('/api/corte-lona', { order })).json();
     expect(json.cortes.conSacos[0].piezas.map((p) => p.letra)).toEqual(['A', 'B', 'C']);
     expect(json.corteLona.toldos.map((t) => t.of)).toEqual(['0232568', '0232569', '0232570']);
-    expect(json.cortes.trozoSeparado).toBeNull();
+    // Lo pequeño puede salir de un resto: opción 1, todo en el rollo; opción 2, con restos (Iván, 22/12/2026).
+    expect(json.cortes.conSacos[0].largoRestos).toBeUndefined();
+    expect(json.cortes.trozoSeparado).toHaveLength(1);
   });
   it('descarga el DXF del corte de un pedido guardado, como remolques', async () => {
     const res = await fetch(url + '/api/reviews/AR2604784/corte-lona/dxf?opcion=conSacos');

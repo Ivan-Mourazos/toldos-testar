@@ -9,13 +9,13 @@ it('apila en un solo DXF cada tela, sin pisar líneas ni textos ni alterar medid
   const originales = structuredClone(resultado.cortes);
   const archivo = archivoCorte(resultado.cortes, 'AR2604784');
   expect(archivo.filename).toBe('AR2604784.dxf');
-  // Orden: cada tela con sacos y, si tiene alternativa, su trozo separado justo después.
+  // Orden: cada tela con todo en el rollo y, si tiene alternativa, la de restos justo después.
   const grupos = originales.conSacos.flatMap(c => {
     const separado = originales.trozoSeparado?.find(o => o.codigoTela === c.codigoTela && o.anchoRollo === c.anchoRollo);
-    return separado ? [[c, 'OPCIÓN 1 · CON SACOS'], [separado, 'OPCIÓN 2 · TROZO SEPARADO']] : [[c, null]];
+    return separado ? [[c, 'OPCIÓN 1 · TODO EN EL ROLLO'], [separado, 'OPCIÓN 2 · CON RESTOS']] : [[c, null]];
   });
-  // Iván, 26/11/2026: con paño pequeño va solo la opción separada, así que ya no hay opciones que elegir.
-  expect(grupos.filter(([, etiqueta]) => etiqueta)).toHaveLength(0);
+  // Iván, 22/12/2026: el cuerpo tiene un paño que puede salir de un resto; la bamba blanca, sola, no tiene opciones.
+  expect(grupos.filter(([, etiqueta]) => etiqueta)).toHaveLength(2);
   const alcance = t => t.giro ? anchoArial(t.valor, t.h) : t.h;
   let linea = 0, texto = 0, techoAnterior = -1000;
   for (const [grupo, etiqueta] of grupos) {
@@ -30,11 +30,12 @@ it('apila en un solo DXF cada tela, sin pisar líneas ni textos ni alterar medid
     linea += ls.length;
     texto += ts.length;
     if (etiqueta) {
-      const rotulo = archivo.dibujo.textos[texto++];
-      expect(rotulo.valor).toContain(etiqueta);
-      expect(rotulo.valor).toContain('ELEGIR SOLO UNA');
-      expect(rotulo.y).toBeGreaterThan(techoAnterior);
-      techoAnterior = rotulo.y + rotulo.h;
+      for (const valor of [etiqueta, 'CORTAR SOLO UNA DE LAS DOS OPCIONES']) {
+        const rotulo = archivo.dibujo.textos[texto++];
+        expect(rotulo.valor).toContain(valor);
+        expect(rotulo.y).toBeGreaterThan(techoAnterior);
+        techoAnterior = rotulo.y + rotulo.h;
+      }
     }
   }
   expect(archivo.dibujo.lineas).toHaveLength(linea);

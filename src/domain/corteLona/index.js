@@ -197,14 +197,16 @@ export function generarCorteLona(order, { ajustes = {}, ofStockSacos } = {}) {
       : cortinas ? (grupo.toldos.every((t) => t.cortina?.cambio) ? 'CAMBIO DE TELA · CORTINA' : 'CORTINA')
       : grupo.toldos.every((t) => t.cambioTela) ? 'CAMBIO DE TELA'
       : grupo.toldos.some((t) => t.cambioTela) ? 'TOLDO Y CAMBIO DE TELA' : 'TOLDO DE FACHADA';
+    // Faldones y embudos colocan sus notas a su manera; los demás, con aire entre rótulos (Iván, 22/12/2026).
+    const rotulosConAire = !grupo.sinAnidar && !solapas && !grupo.toldos.some((t) => t.embudo);
     const datos = Object.fromEntries(Object.entries({ ...cabecera,
-      tituloCorte: grupo.manual ? 'CORTE A MANO' : grupo.sinAnidar ? `CORTE · ${grupo.material} · PIEZAS ENTERAS` : `CORTE · ${grupo.material} · ROLLO DE ${grupo.anchoRollo / 10} · ${((corte.largoMaterial ?? corte.largo) / 1000).toLocaleString('es-ES')} M${corte.repeticiones > 1 ? ` · REPETIR X${corte.repeticiones}` : ''}`,
+      tituloCorte: grupo.manual ? 'CORTE A MANO' : grupo.sinAnidar ? `CORTE · ${grupo.material} · PIEZAS ENTERAS` : `CORTE · ${grupo.material} · ROLLO DE ${grupo.anchoRollo / 10}${trozoSeparado ? '' : ` · ${((corte.largoMaterial ?? corte.largo) / 1000).toLocaleString('es-ES')} M${corte.repeticiones > 1 ? ` · REPETIR X${corte.repeticiones}` : ''}`}`,
       subtitulo: `MEDIDAS EN CM · ${/SOLTIS/i.test(grupo.codigoTela) ? 'SOLTIS' : grupo.sinAnidar && !grupo.toldos[0].esPvc ? 'ACRÍLICO' : 'LONA DE PVC'} · ${subtituloTipo}`
     }).map(([k, v]) => [k, textoSeguro(v)]));
     for (const h of geometria.hojas) h.cajetin.OF = textoSeguro(h.cajetin.OF);
     planos.push({ codigoTela: grupo.codigoTela, material: grupo.material, anchoRollo: grupo.anchoRollo, geometria,
       ...(grupo.manual ? { manual: true } : {}),
-      ...(grupo.sinAnidar ? { sinAnidar: true } : {}), ...escribirPlanoImpreso(geometria, datos, { cortinas }), codificacion: 'utf8', cristales: cristales.map((c) => c.codigoTela) });
+      ...(grupo.sinAnidar ? { sinAnidar: true } : {}), ...escribirPlanoImpreso(geometria, datos, { rotulosConAire, evitarEnlaces: rotulosConAire && (!cortinas || Boolean(trozoSeparado)) }), codificacion: 'utf8', cristales: cristales.map((c) => c.codigoTela) });
   }
   calculados.forEach(({ grupo, cristal }, i) => {
     if (!cristal) return;

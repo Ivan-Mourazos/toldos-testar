@@ -18,16 +18,16 @@ describe('El plano reúne todas las opciones del corte', () => {
     const titulos = plano.geometria.corte.textos.filter(t => t.valor.startsWith('CORTE ·') || t.valor.startsWith('OPCIÓN'));
     expect(titulos.map(t => t.valor)).toEqual([expect.stringMatching(/^CORTE · [\d,]+ M$/)]);
   });
-  // Iván, 26/11/2026: con paño pequeño, solo la opción separada; nada de sacos ni de «elegir».
-  it('con empate horizontal dibuja solo el corte con el trozo de restos y lo encuadra entero', () => {
+  // Iván, 22/12/2026: con paño pequeño, todo en el rollo (con sacos) o con restos.
+  it('con empate horizontal dibuja las dos opciones y las encuadra enteras', () => {
     const order = structuredClone(revision.order);
     order.awnings[0].width = 700;
     order.awnings[0].projection = 350;
     const resultado = generarCorteLona(order, { ofStockSacos: '0230811' });
-    expect(resultado.cortes.trozoSeparado).toBeNull();
+    expect(resultado.cortes.trozoSeparado).toHaveLength(1);
     const plano = resultado.plano[0];
-    expect(plano.dxf.includes('OPCIÓN')).toBe(false);
-    expect(plano.dxf.includes('STOCK')).toBe(false);
+    for (const v of ['OPCIÓN 1 · TODO EN EL ROLLO · CON SACOS', 'OPCIÓN 2 · CON RESTOS', 'CORTAR SOLO UNA DE LAS DOS OPCIONES']) expect(plano.dxf).toContain(v);
+    expect(plano.dxf.includes('STOCK')).toBe(true);
     expect(plano.dxf.includes('CORTAR DE RESTOS')).toBe(true);
     // Los recuadros del modelo se conservan: el encuadre de impresión está en las ventanas de cada hoja.
     const a = auditarDxf(plano.dxf, { capasTextosExcluidas: ['ROTULADOR'] });

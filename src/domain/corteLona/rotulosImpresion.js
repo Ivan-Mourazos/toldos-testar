@@ -275,7 +275,9 @@ function colocar(v, lineas, plano) {
       // Toldos (Iván, 26/11/2026): el rótulo va como en el corte y solo se gira si derecho no cabe a su tamaño
       // (una «A» sola cabía más grande girada y salía de lado). Si gira la vista entera, gira con ella.
       // En las cortinas, derecho aunque salga algo menor: la letra de una bamba baja se tumbaba.
-      const elegida = v.giroSoloSiHaceFalta && opciones[0].cabe * .92 >= base.h * (v.aireFueraDePiezas ? .6 : 1) ? opciones[0]
+      // La letra sola, nunca tumbada: con dos opciones el corte sale más pequeño y volvía a girarse.
+      const derecha = v.aireFueraDePiezas && v.corte && /^[A-Z]$/.test(t.valor);
+      const elegida = v.giroSoloSiHaceFalta && (derecha || opciones[0].cabe * .92 >= base.h * (v.aireFueraDePiezas ? .6 : 1)) ? opciones[0]
         : opciones.toSorted((a, b) => b.cabe - a.cabe)[0];
       base.giro = elegida.giro;
       base.h = Math.min(base.h, elegida.cabe * .92);

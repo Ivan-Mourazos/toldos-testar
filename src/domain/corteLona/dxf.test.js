@@ -31,16 +31,20 @@ describe('DXF del bot', () => {
   it.each(fixtures)('$pedido mantiene o reduce el consumo del corte completo', f => {
     const toldos = f.toldos.map(t => f.verticales.includes(t.letra)
       ? { ...t, ajustes: { ...t.ajustes, empate: 'vertical' } } : t);
-    const corte = opcionesCorte(toldos, '0230811').conSacos;
-    // Iván, 26/11/2026: con paño pequeño va solo la opción separada; el rollo baja y el paño sale de restos.
+    // Iván, 22/12/2026: la opción 1 lleva todo en el rollo y la 2, si la hay, aparta a restos y baja el rollo.
+    const { conSacos, trozoSeparado } = opcionesCorte(toldos, '0230811');
+    expect(conSacos.colocadas.some(p => p.aparte)).toBe(false);
+    expect(conSacos.largo).toBeLessThanOrEqual(f.esperado.largoRolloMm);
+    if (trozoSeparado) expect(trozoSeparado.largo).toBeLessThanOrEqual(conSacos.largo - 300);
+    const corte = trozoSeparado ?? conSacos;
     const panoDeRestos = corte.colocadas.some(p => p.aparte && !p.nombre.includes('BAMBA'));
     if (!panoDeRestos) expect(corte.largo).toBe(f.largoConBambalinasDeRestosMm ?? f.esperado.largoRolloMm);
     else expect(corte.colocadas.some(p => p.saco)).toBe(false);
     expect(corte.largo).toBeLessThanOrEqual(f.esperado.largoRolloMm);
   });
-  it('AR2505753 consume 5,36 m y dibuja las dos bambalinas de restos en el mismo corte', () => {
+  it('AR2505753 con restos consume 5,36 m y dibuja las dos bambalinas en el mismo corte', () => {
     const { toldos } = fixtures.find(f => f.pedido === 'AR2505753');
-    const corte = opcionesCorte(toldos, '0230811').conSacos;
+    const corte = opcionesCorte(toldos, '0230811').trozoSeparado;
     expect(corte.largo).toBe(5360);
     const aparte = corte.colocadas.filter(p => p.aparte);
     expect(aparte.map(p => p.nombre).sort()).toEqual(['A BAMBA', 'B BAMBA']);
@@ -65,7 +69,7 @@ describe('DXF del bot', () => {
     const [a, b] = fixtures.find(f => f.pedido === 'AR2505753').toldos;
     const t = { ...a, onda: 'NORMAL',
       ajustes: { bambaPuntaIzqCm: 0, bambaPuntaDerCm: 5, bambaArribaCm: 4 } };
-    const corte = opcionesCorte([t, b], '0230811').conSacos;
+    const corte = opcionesCorte([t, b], '0230811').trozoSeparado;
     const aparte = corte.colocadas.find(p => p.aparte && p.onda);
     const tira = corte.piezas[0].piezas.find(p => p.onda);
     expect(aparte).toMatchObject({ ...tira, onda: 'NORMAL', margenOnda: [0, 50] });
@@ -111,9 +115,11 @@ describe('DXF del bot', () => {
   });
   it('separa el paño pequeño, lo cierra por los cuatro lados (abajo, suelto) y rotula las dos partes', () => {
     const t = fixtures.find((f) => f.pedido === 'AR2502093').toldos;
-    // Iván, 26/11/2026: es el único corte, sin la opción con sacos (antes 7,96 m de rollo).
-    const { conSacos: resto, trozoSeparado } = opcionesCorte(t, '0230811');
-    expect(trozoSeparado).toBeNull();
+    // Iván, 22/12/2026: la opción 2; la 1 lleva todo en 7,96 m de rollo, con sacos en lo que sobra.
+    const { conSacos: entero, trozoSeparado: resto } = opcionesCorte(t, '0230811');
+    expect(entero.largo).toBe(7960);
+    expect(entero.colocadas.some((p) => p.aparte)).toBe(false);
+    expect(entero.colocadas.some((p) => p.saco)).toBe(true);
     expect(resto.largo).toBe(3980);
     expect(resto.largoRestos).toBe(3980);
     expect(resto.colocadas.some((p) => p.saco)).toBe(false);
@@ -124,7 +130,6 @@ describe('DXF del bot', () => {
     expect(d.lineas).toContainEqual({ capa: 'DISCO1', x1: aparte.x + 5, y1: 0, x2: aparte.x + aparte.ancho - 5, y2: 0 });
     expect(d.lineas.some((l) => l.capa === 'DISCO1' && l.y1 === 0 && l.y2 === 0 && Math.min(l.x1, l.x2) <= aparte.x)).toBe(false);
     const dxf = escribirDxf2004({ ...d, textos: [...d.textos, ...resto.textosExtra] });
-    expect(dxf).toContain('CORTE PRINCIPAL');
     expect(dxf).toContain('CORTAR DE RESTOS');
     comprobarHandles(dxf);
   });

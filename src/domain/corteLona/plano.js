@@ -3,7 +3,8 @@
 // (DISCO1), rotulador (ROTULADOR), anotaciones y cotas; debajo el corte en el rollo.
 // Se escribe en metros sobre la presentación A4. La conversión a DWG se hará en la fase 2.
 import { AJUSTES_POR_DEFECTO } from './despiece.js';
-import { altoTiraCm, bastillasTira, bordeOndulado, largoTiraCm } from './bambalina.js';
+import { altoTiraCm, bastillasTira, bordeOndulado, HOLGURA_ONDA_MM, largoTiraCm } from './bambalina.js';
+import { PASO_ROTULO_OPCION, rotulosOpcion } from './opcionesArchivo.js';
 import { dibujo } from './dibujoCorte.js';
 import { anchoArial } from './texto.js';
 import { piezasCortina, REGLAS_CORTINA } from './cortina.js';
@@ -32,6 +33,8 @@ const HUECO_TIRA = 45;      // cm entre el cuerpo y la tira: caben las dos «VAR
 const RADIO_GLOBO = 6.5;     // cm de los globos numerados: impresos, unos 4 mm de diámetro
 const HUECO_TIRA_ET = 77;   // en la cortina con E.T.: caben «E.TØ40» y los dos pasos de la soldadura
 const HUECO_CRISTAL = 165;  // cm entre el rollo de la lona de una cortina y el de su cristal, en el recuadro CORTE
+const AIRE_CABECERA = 45;   // cm del rollo a la primera línea de encima del corte de un toldo
+const PASO_CABECERA = 55;   // y de cada línea a la siguiente
 const TAMANO_HOJA = 585;    // tamaño de dibujo a partir del cual los textos ya no crecen: más, en otra presentación
 const ENTRE_HOJAS = 300;    // cm entre toldos de presentaciones distintas, para que no asome uno en la del otro
 
@@ -170,12 +173,14 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
       // Cada borde dice su bastilla o AL CORTE (Iván, 19/11/2026).
       const rotuloBorde = (cm) => (cm > 0 ? `B.N(${String(cm).replace('.', ',')})` : 'AL CORTE');
       texto(b.arriba > 0 ? VARILLA_ABAJO : 'AL CORTE', cx, tiraCm + 10, 10, 0, 'texto', F * 0.9);
-      texto(t.onda ? `ONDA ${t.onda} · REMATE APARTE` : rotuloBorde(b.abajo), cx, -12, 10, 0, 'texto', F * 0.9);
-      for (const [cm, xl] of [[b.izq, tx0 - 10], [b.der, tx1 + 10]]) {
-        if (cm > 0) texto(rotuloBorde(cm), xl, tc, 10, 90);
+      texto(t.onda ? `ONDA ${t.onda} · REMATE APARTE` : rotuloBorde(b.abajo), cx, -12, 10, 0, 'texto', F * 0.9, false, { anchoPieza: F });
+      // Las bastillas de las puntas, tumbadas entre las dos líneas de la cota, como en la cortina: de pie no caben en lo
+      // alto de la bamba y saltaban fuera con un enlace (AR2606087).
+      for (const [cm, xl] of [[b.izq, tx0 - 22], [b.der, tx1 + 22]]) {
+        if (cm > 0) texto(rotuloBorde(cm), xl, (h0 + h1) / 2, 10);
         else texto('AL CORTE', xl, tc, 10, 90, 'texto', tiraCm * 0.9);
       }
-      cota('cotas', fx1, h0, fx1, h1, t.bamba, xDer - fx1);
+      cota('cotas', fx1, h0, fx1, h1, t.bamba, xDer + (b.der > 0 ? 14 : 0) - fx1);
       cota('vent-pre-noimpr', tx0, 0, tx0, tiraCm, tiraCm, xIzq - tx0);
     }
 
@@ -206,7 +211,7 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
       let y = ym + total / 2;
       lineas.forEach(([valor], k) => {
         y -= alturas[k] * 0.85;
-        T.push({ capa: 'texto', x: xm, y, h: alturas[k], valor, giro: 0, centrado: true });   // ya ajustada
+        T.push({ capa: 'texto', x: xm, y, h: alturas[k], valor, giro: 0, centrado: true, anchoPieza: max });   // ya ajustada
         y -= alturas[k] * 0.85;
       });
     };
@@ -251,7 +256,7 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
     // cambian (Iván: medidas reales, sin repetir).
     cota('cotas', fx0, yc1 - 3.5, fx1, yc1 - 3.5, F, 33.5);
     if (anchoCorte !== F) cota('vent-pre-noimpr', cx0, yc1, cx1, yc1, anchoCorte, 50);
-    cota('cotas', fx1, yc0 + 3.5, fx1, yc1 - 3.5, yc1 - yc0 - 7, xDer - fx1);
+    cota('cotas', fx1, yc0 + 3.5, fx1, yc1 - 3.5, yc1 - yc0 - 7, xDer + (tiraCm && b.der > 0 ? 14 : 0) - fx1);
     cota('vent-pre-noimpr', cx0, yc0, cx0, yc1, yc1 - yc0, xIzq - cx0);
     x += ancho + ENTRE_TOLDOS;
   }
@@ -291,25 +296,46 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
       // Como lo apila el DXF del bot (opcionesArchivo.js): encima de todo lo del rollo.
       const alcance = (t) => t.giro ? anchoArial(t.valor, t.h) : t.h;
       const techo = Math.max(anchoRollo * 10, ...corte.lineas.flatMap(l => [l.y1, l.y2]), ...corte.textos.map(t => t.y + alcance(t)));
-      textosCorte.push({ capa: 'texto', x: 0, y: techo + 250, h: 150,
-        valor: `${String(opcion.material ?? '').toUpperCase()} · OPCIÓN ${i + 1} · ${i === 0 ? 'CON SACOS' : 'TROZO SEPARADO'} · ELEGIR SOLO UNA` });
+      rotulosOpcion(opcion, i).forEach((valor, k) => textosCorte.push({ capa: 'texto', x: 0, y: techo + (k + 1) * PASO_ROTULO_OPCION, h: 150, valor, deOpcion: true }));
       // El título del plano, por encima de ese rótulo.
-      altoTitulo = Math.max(altoTitulo, (techo + 400) / 10 + 30);
+      altoTitulo = Math.max(altoTitulo, (techo + 2 * PASO_ROTULO_OPCION + 150) / 10 + 30);
+    }
+    const piezasEnteras = opcion.sinAnidar && !opcion.manual;
+    // Lo de encima del corte (tela, OF, «CORTAR DE RESTOS», la opción), en una línea a lo ancho de su lona, en la
+    // cortina y en los toldos (Iván, 22/12/2026, AR2606087): en columna estrecha se partía y se montaba.
+    // Las solapas sueltas siguen con su plano aprobado: así su dibujo encogía y un velcro no se leía.
+    const conCabecera = !opcion.sinAnidar && !datos.toldos.some((t) => t.embudo) && !datos.toldos.every((t) => t.solapas);
+    // La cortina con un solo corte conserva su plano aprobado.
+    const conAire = conCabecera && (!conCortina || Boolean(trozoSeparado));
+    // El cristal puede ser corto y a sus lados no hay nada: su rótulo, a lo ancho de su lona.
+    const anchoRotulo = conAire && tituloCristal ? Math.max(largoTotal, corteRollo.largo / 10) : largoTotal;
+    const cabecera = (t) => (!conCabecera || t.giro || t.y < anchoRollo * 10 ? {}
+      : { anchoPieza: !conAire || !t.centrado || !opcion.largoRestos ? anchoRotulo : (t.x > opcion.largo ? opcion.largoRestos : opcion.largo) / 10 });
+    // En el papel la letra es mayor que la del bot: las líneas de encima del corte se separan para que quepan sin
+    // montarse ni meterse en la lona. Mismo orden y mismo texto.
+    const altura = new Map();
+    if (conAire) {
+      const encima = textosCorte.filter((t) => !t.giro && t.y >= anchoRollo * 10);
+      for (const deRestos of [false, true]) encima.filter((t) => !t.deOpcion && (Boolean(opcion.largoRestos) && t.x > opcion.largo) === deRestos)
+        .sort((a, b) => a.y - b.y).forEach((t, k) => altura.set(t, AIRE_CABECERA + k * PASO_CABECERA));
+      const techo = Math.max(...altura.values(), 0);
+      encima.filter((t) => t.deOpcion).forEach((t, k) => altura.set(t, techo + (k + 1) * PASO_CABECERA));
+      altoTitulo = Math.max(altoTitulo, anchoRollo + Math.max(...altura.values(), 0) + PASO_CABECERA);
     }
     // Lo que sube el título, más hueco con el rollo de encima: el mismo aire hasta su cota que sin rótulo.
     yRollo -= altoTitulo - (anchoRollo + 85);
     for (const l of corte.lineas) linea(l.capa, l.x1 / 10, yRollo + l.y1 / 10, l.x2 / 10, yRollo + l.y2 / 10);
     for (const a of corte.arcos ?? []) A.push({ ...a, x: a.x / 10, y: yRollo + a.y / 10, r: a.r / 10 });
     for (const c of corte.circulos ?? []) circulosRollo.push({ ...c, x: c.x / 10, y: yRollo + c.y / 10, r: c.r / 10 });
-    const piezasEnteras = opcion.sinAnidar && !opcion.manual;
-    // Cortinas (Iván, 22/12/2026): lo de encima del corte (tela y OF), en una línea a lo ancho del corte.
-    const cabecera = (t) => (conCortina && !t.giro && t.y >= anchoRollo * 10 ? { anchoPieza: largoTotal } : {});
-    for (const t of textosCorte) {
+    for (const original of textosCorte) {
+      const t = { ...original };
+      delete t.deOpcion;
       // En faldones, el rótulo común va arriba y dentro de cada pieza queda su letra.
       if (piezasEnteras && [opcion.material, NOMBRE_CRISTAL_FALDON].includes(t.valor)) continue;
       // Los números de unión van en ROTULADOR y de 1 cm, como en el DXF del bot. Los rótulos, del tamaño del bot,
       // que ya los ajusta a su pieza (Iván, 24/10/2026: más grandes).
-      T.push({ ...t, capa: t.capa === 'ROTULADOR' ? 'ROTULADOR' : 'texto', x: t.x / 10, y: yRollo + t.y / 10, h: t.h / 10, ...cabecera(t) });
+      T.push({ ...t, capa: t.capa === 'ROTULADOR' ? 'ROTULADOR' : 'texto', x: t.x / 10,
+        y: yRollo + (altura.has(original) ? anchoRollo + altura.get(original) : t.y / 10), h: t.h / 10, ...cabecera(t) });
     }
     // Solo se habla de opciones cuando hay dos; "con sacos" solo si de verdad lleva sacos.
     const conSacos = sacosStock.length ? ' · CON SACOS' : '';
@@ -317,13 +343,14 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
       ? (tituloCristal ? `CRISTAL · ROLLO ${anchoRollo}` : opcion.material)
       : tituloCristal ? `${tituloCristal} · ${metros(opcion.largo)} M`
       : !trozoSeparado ? `CORTE${conSacos} · ${metros(opcion.largoMaterial ?? opcion.largo)} M${opcion.repeticiones > 1 ? ` · REPETIR X${opcion.repeticiones}` : ''}`
-      : i === 0 ? `OPCIÓN 1${opcion.largoRestos ? ' · BAMBALINAS DE RESTOS' : conSacos || ' · TODO SEGUIDO'} · ${metros(opcion.largo)} M`
-        : `OPCIÓN 2 · TROZO SEPARADO · ${metros(opcion.largo)} M + RESTOS ${metros(opcion.largoRestos)} M`;
-    // En «cotas»: se imprime, pero no va al bot.
-    texto(titulo, largoTotal / 2, yRollo + altoTitulo, 14, 0, piezasEnteras ? 'texto' : 'cotas', largoTotal * 0.98);
-    const usadoOpcion = (opcion.sinAnidar ? opcion.altoTrazado : Math.max(...opcion.colocadas.map(p => p.y + p.hueco))) / 10;
+      : opcion.dibujo ? null : rotulosOpcion(opcion, i)[0];
+    // En «cotas»: se imprime, pero no va al bot. Con dos opciones, el rótulo de arriba ya dice cuál es y sus metros.
+    if (titulo) texto(titulo, largoTotal / 2, yRollo + altoTitulo, 14, 0, piezasEnteras ? 'texto' : 'cotas', anchoRotulo * 0.98);
+    // Hasta la onda de la bamba, sin el centímetro que se tira por encima.
+    const tope = (p) => p.y + p.hueco - (p.onda && p.volteada && !p.girada ? HOLGURA_ONDA_MM : 0);
+    const usadoOpcion = (opcion.sinAnidar ? opcion.altoTrazado : Math.max(...opcion.colocadas.map(tope))) / 10;
     // Agarrada a la columna de la pieza que llega más arriba, para medir bordes de verdad.
-    const alta = opcion.sinAnidar ? 0 : opcion.colocadas.reduce((p, q) => (q.y + q.hueco > p.y + p.hueco ? q : p)).x / 10;
+    const alta = opcion.sinAnidar ? 0 : opcion.colocadas.reduce((p, q) => (tope(q) > tope(p) ? q : p)).x / 10;
     // Cotas del corte grandes, que se lean al imprimir (Iván, 22/10/2026, como en las puertas).
     if (piezasEnteras) {
       for (const p of opcion.posiciones) {
@@ -332,13 +359,14 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
         cota('cotas', x, yRollo, x, yRollo + alto, alto, -23, 'XERA 20');
       }
     } else if (!opcion.manual) {
-      cota('cotas', alta, yRollo, alta, yRollo + usadoOpcion, usadoOpcion, -30 - alta, 'XERA 20');
-      cota('cotas', 0, yRollo, opcion.largo / 10, yRollo, opcion.largo / 10, -25, 'XERA 20');
+      cota('cotas', alta, yRollo, alta, yRollo + usadoOpcion, usadoOpcion, (conAire ? -45 : -30) - alta, 'XERA 20');
+      cota('cotas', 0, yRollo, opcion.largo / 10, yRollo, opcion.largo / 10, conAire ? -45 : -25, 'XERA 20');
     }
     // El cristal de la cortina, cerca de su lona: con 2,8 m el recuadro CORTE quedaba casi vacío y en el panel Corte
     // de la web todo salía pequeño y separado (Iván, 15/12/2026).
     const siguiente = rollos[i + 1];
-    yRollo -= siguiente?.titulo && !piezasEnteras ? siguiente.anchoRollo + HUECO_CRISTAL : anchoRollo + 280;
+    // Con dos opciones, cada rollo va en su ventana de la hoja y el cristal necesita el hueco entero.
+    yRollo -= siguiente?.titulo && !piezasEnteras && !trozoSeparado ? siguiente.anchoRollo + HUECO_CRISTAL : anchoRollo + 280;
   }
   const largoRollo = corteRollo.largo / 10;
   // Ancho real que ocupan las piezas, no el del rollo (Iván).

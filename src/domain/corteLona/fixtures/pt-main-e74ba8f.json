@@ -186,14 +186,14 @@
       "modelos": [
         "BAMBALINA"
       ],
-      "corte": "2aa4ee22d2ffc644ae67bf5c0db9a7326fe932fdde501cd4ba9dc709a5e31169"
+      "corte": "8918b61d83c0ee323e9ab63390cd45140199b259f365a0d32fba6a60fc1d6b50"
     },
     {
       "pedido": "AR2604784",
       "modelos": [
         "GALICIA"
       ],
-      "corte": "d22cab31997feccf299bb3ca59a925ae909e92a4b0c42966d31b9d72bfc5c1c1"
+      "corte": "1bcf7de70a0135b42768a1557a6f9762dcd75b86120fed3bd89086e1c1134184"
     }
   ],
   "integridadPuertas": [
@@ -282,11 +282,11 @@
     {
       "familia": "Toldos / ARZUA PRO",
       "ejemplo": "AR2604784 adaptado como en index.test.js",
-      "dxf": "9ef8c7266ac9da02058e7aa69c56285d601732c8535a2a4604141231558499b5",
-      "geometria": "e1eaa4ffc47a92511dca9ee8010168627b31eded910e830bc49ac8b7d7c7f695",
-      "textosFijos": "33d934473593e0a3cf523829b7383bbd740989b10bab78e43a1822f002b7305d",
+      "dxf": "8d6bb20dae4bdcf7b2b6961bb2072d279404908a79cd7c6dd545a232dc51605f",
+      "geometria": "bf92e1395dac023128a87d2d0db4938c00a2abcf88b324cbc770ef92b1c94413",
+      "textosFijos": "a24e6638954723c2a41e50911c09d20bf3c57c0742752348ca4213ed73a333aa",
       "textos": "cb26988f257e098d1bea620b3cf2f3d3af89cad49436605af6f4e636a7d17ded",
-      "cotas": "56aad3d03c04b5c41b04ee501979cd404a94abcc3659afaa114230afdd440d34",
+      "cotas": "29d6651a6d7a5c638241f9cb77e5df09e0f54f201374f56a1eeb4756e3fce052",
       "cotasPosicionHash": "3958afd624a3d8cf94d3f4f48a7bafcc9ae735be67f1d0cb2c2d5543340667e1",
       "ordenTextos": "911d4888bf2e000b1103c58daebbc5ee108847485d0436b76fe54b76253f9623",
       "textosEnHoja": [
@@ -314,11 +314,11 @@
     {
       "familia": "Toldos / GALICIA",
       "ejemplo": "AR2604784 adaptado como en index.test.js",
-      "dxf": "636494588d5bd35d7dc467a722e40599b633ef7802b42e6647e2208b6a4c0d31",
-      "geometria": "6fdec0644fc354079c9da056f8a4ea88c25b94d0f8723b454cbf2e8625b412bd",
-      "textosFijos": "d812da2f8e12729fe5858561e9f6ce14ec35abffba3282acf958d12e6f3d8574",
+      "dxf": "48db7b330a806ad2a5513636f70ecbda75ef2c97a093ea67a09e29d153ce4f6b",
+      "geometria": "8d1cce9355413fddbf5a048f230c27dab8aa088c868bdcf9e85c41f368098e9c",
+      "textosFijos": "e41bb38140c163d2e3195a7ed2a1d805afa13fb1f9921b39e1165873589d0584",
       "textos": "cb26988f257e098d1bea620b3cf2f3d3af89cad49436605af6f4e636a7d17ded",
-      "cotas": "e043b074ce72fb1b058cb25e04758db94301381c554aa06aafccd306ecc14bcc",
+      "cotas": "52a8846ece41d78828cd2df1336ab62d7847eeb67bbbb19140cd1955f325c24a",
       "cotasPosicionHash": "3fd872afa285c9ff6f4f2ea957680de6301c123918ce86d2a59c0756cf715707",
       "ordenTextos": "674ad9b37816d553b22183932f41a3bf1d363750bdecd3d2c194553fd3454926",
       "textosEnHoja": [
@@ -346,11 +346,11 @@
     {
       "familia": "Toldos / MONOBLOCK 350",
       "ejemplo": "AR2604784 adaptado como en index.test.js",
-      "dxf": "5412774ea47bdf559790085a8d1746bddae73bb378436e0e759a2e0636d34115",
-      "geometria": "ea8b6307f80e554ec357d83b9d2663d605a1562e37e8d6ff0f97c8e3f384b870",
-      "textosFijos": "e2315eb88a970c6b26ebc8ff7ceb3059051a31a1e4daf96c102e0d8ecbf72957",
+      "dxf": "0fa9eac3a1ce254f9e66fc7072cb3712262ce658b9f0d7c718152547bb489a89",
+      "geometria": "699f54fc683a07fe2cb8aaba984d9b9f3b1fe8ec7a255fa93ff087cbe3cbe7c3",
+      "textosFijos": "11d5836971dab510fa195fc19e2e3aa8fd73a6801946b837cdbd3f8f9baefefa",
       "textos": "cb26988f257e098d1bea620b3cf2f3d3af89cad49436605af6f4e636a7d17ded",
-      "cotas": "7d0db31168d573473330d3f5d9c62c53be39ca08fa4343504a0403ed5d821bdf",
+      "cotas": "fcf3e86004b0df2c7ee0a0710399ad2f09e7c9adbc26d1dd036ffbabcd4f5629",
       "cotasPosicionHash": "c4129728239804a71daaffde32d5e9b59d9e9726c579d40a4824c068215b1f8e",
       "ordenTextos": "ea428010988470c48a9e227d5c85d2d6cb2d53dbdf4b091007d2f99c678f0f23",
       "textosEnHoja": [
@@ -378,11 +378,11 @@
     {
       "familia": "Toldos / CAMBIO TELA",
       "ejemplo": "AR2604784 adaptado como en index.test.js",
-      "dxf": "24998aca32576bb91748b38f9e7b22a58037cca9e1507e548c7ebe3c6e5a7862",
-      "geometria": "73509cb117989989b9defcefc6245b8c952693898688cfad693e7fc8b454b3aa",
-      "textosFijos": "5d393460f5c2fb41f88c4e7e7041dec3f2e92792896c7091735eeb5fc4d02d3c",
+      "dxf": "1c4fed4b35204cd692a084500bb86f3f43e43333994d321aa631f63c1a7154eb",
+      "geometria": "48febfe9a5ee1eb9a989df1380d7998ef5e02d1013e06ec6f2caa1ae05f4ccef",
+      "textosFijos": "0ad611cf00f93da9cbf7f6dd47bfc55d6478e842fb7fa5a8661496074a9e2b29",
       "textos": "8f75046ef2b39c5646605b42c6810a2fc4d65faf9fe159da58f9628435676797",
-      "cotas": "62cb47b04bd741e60256cabfb32cd0089fde41f4ce87c83fb54dae36c2ff4900",
+      "cotas": "9759284156dc79cce0bebd3cebdf0869ab009aaa0ec05845a09943429b694f3c",
       "cotasPosicionHash": "9dcbe118afdc1a138923c4fcb7b66db31522a89c09f712561aa03e4dfaec41ad",
       "ordenTextos": "700a93bea5cbcc3cdc66b13e3762d6294d16e17157cedc52330fa57da9b55437",
       "textosEnHoja": [
@@ -714,13 +714,13 @@
     {
       "familia": "Toldos / BAMBALINAS",
       "ejemplo": "Bamba separada por material / material 1",
-      "dxf": "4ebae8e599f91eb7aefeebd6472f737eb817846725e8b74194e7daf3615b9958",
-      "geometria": "0dcd5bacbbaff7e4f600109831cd04cfc30c0db734d4a20f400431ee25039130",
-      "textosFijos": "27fbf88255238355d27f3e98ce9f8653a15ad09d1df4a662d0156ce549847a8f",
-      "textos": "2cb8469e0b655fe77e4b69abaf4f268124c3fc30ba0dd202ddec189d22211ff0",
-      "cotas": "8ef769cd36317b8b92b1236e9147234201b9ebd78b59f955b2c6d7817e80ca02",
+      "dxf": "ec88d54864c89b83b685a987fc7b1ee69b0c3fe839f23edac56838b77f13dd25",
+      "geometria": "3c2de1051f40b8562162370e8964ff86cbccdc1702c0d87a8f41fc864b6ae4a1",
+      "textosFijos": "bdc1ea2d91dd641b421b34d5641214ca14394b73af7842b031f633f678d7abc6",
+      "textos": "cfc103f12e853f6228903b020e42d69a9600bab4fdae32a0ea6027d81dabe5ab",
+      "cotas": "863008dd5276830e496782fd46c8d0b037ad387bd7189f144076921fa7b14bac",
       "cotasPosicionHash": "b4c0a37a65c32508c71b9f1e363a845bd3bc8c02ddb215edbbc98e39977658ac",
-      "ordenTextos": "0f9bfffbf58e7f7514d7b8fceccf5711aba4fb31b4f70b9bb979219d74052b62",
+      "ordenTextos": "87a1eff2d2c51f4913405b8eed99f558236f99c3d341464a98eb182dd054dd28",
       "textosEnHoja": [
         0,
         1,
@@ -749,17 +749,38 @@
         24,
         25,
         26,
-        27
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48
       ]
     },
     {
       "familia": "Toldos / BAMBALINAS",
       "ejemplo": "Bamba separada por material / material 2",
-      "dxf": "77df29f9c5552660d16a8a90ff9cba9324d3cb60a86350cf7cee14d1d3827295",
-      "geometria": "2b91a1f44c4452c5326789dcf048fdbc222e25029ba75dc23a033c49b6d960b8",
-      "textosFijos": "790e2b4fbc5ab4fbc3d713c9322f57b030fbea239d33be4a16c75ba551c0118f",
+      "dxf": "3da3d9d679b58134ef52e4498f12fbdb35ea451f6ef0d5ad27607f5ece1a8b94",
+      "geometria": "9ebda09be9e495603aff30f67a167fba16f18ca2d62ce3772317aac9a0032d5f",
+      "textosFijos": "49325d3f137520766503a4d6d6a4857a59ea8d385940fd03a25449ef219c21d7",
       "textos": "4924c962ca1427f92d964a09b3c47069188f7ccd83c9896efc520a6b1139180f",
-      "cotas": "7a03119815dd2997ebff127bbf75347cb62d850c32d06510c80975ea7da0d1c7",
+      "cotas": "6127f7b1689057d1f52d681ee139a5b2e9da12f514a9a28fa18807f5f0e4fff6",
       "cotasPosicionHash": "d5be50dbaf015733d3d93b6ab7ea4033a7d6c5f2d42a7184e820b510b8000acb",
       "ordenTextos": "c8f07325778dd2fb473c77694b0833fb3ead01c456a5dace0cea795399f5e150",
       "textosEnHoja": [

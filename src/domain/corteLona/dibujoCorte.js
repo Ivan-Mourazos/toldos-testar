@@ -6,6 +6,8 @@ import { rayaAbajoDeResto } from './rayaRestos.js';
 
 // La tira lleva B.N(2) en cada punta (tiraExtraLargoCm): las ondas, enteras, entre los dos. Si las bastillas de las
 // puntas se han cambiado, la pieza trae las suyas en `margenOnda` (despiece.js).
+/** Por debajo de este alto, los rótulos de un paño de toldo van en la franja que deja libre la raya de rotulador. */
+const PANO_BAJO_MM = 700;
 const MARGEN_ONDA = (AJUSTES_POR_DEFECTO.tiraExtraLargoCm / 2) * 10;
 
 /** Líneas de corte (DISCO1), del rotulador y textos de las piezas ya colocadas. */
@@ -55,7 +57,9 @@ export function dibujo(colocadas, anchoRolloMm, { of, tela }) {
       // Bambalina con onda (bambalina.js): el borde de abajo, con su forma y con la cuchilla, aunque vaya en el orillo;
       // las ondas enteras entre los B.N(2) de las puntas. Girada, el de abajo queda a la derecha.
       const onda = bordeOndulado(p.onda, p.largo, p.margenOnda ?? MARGEN_ONDA).map(([u, v]) => [u, v + HOLGURA_ONDA_MM]);
-      const enRollo = ([u, v]) => (p.girada ? [x0 + p.alto - v, y0 + u] : [x0 + u, y0 + v]);
+      // Volteada (colocacion.js), media vuelta: la onda queda arriba; girada, a la izquierda.
+      const vuelta = ([u, v]) => (p.volteada ? [p.largo - u, p.alto - v] : [u, v]);
+      const enRollo = (punto) => { const [u, v] = vuelta(punto); return p.girada ? [x0 + p.alto - v, y0 + u] : [x0 + u, y0 + v]; };
       for (let k = 0; k < onda.length - 1; k++) {
         const [[a, b], [c, d]] = [enRollo(onda[k]), enRollo(onda[k + 1])];
         oblicuas.push({ capa: 'CUTTER', x1: a, y1: b, x2: c, y2: d });
@@ -63,12 +67,15 @@ export function dibujo(colocadas, anchoRolloMm, { of, tela }) {
       // Los lados, del arranque de la onda en las puntas hasta arriba; y arriba.
       const nivel = onda[0][1];
       if (p.girada) {
-        if (y0 > 0 || p.aparte) abajo(y0, x0, x1 - nivel);
-        if (y1 < anchoRolloMm || p.aparte) horizontales.push([y1, x0, x1 - nivel]);
-        verticales.push([x0, y0, y1]);
+        const [a, b] = p.volteada ? [x0 + nivel, x1] : [x0, x1 - nivel];
+        if (y0 > 0 || p.aparte) abajo(y0, a, b);
+        if (y1 < anchoRolloMm || p.aparte) horizontales.push([y1, a, b]);
+        verticales.push([p.volteada ? x1 : x0, y0, y1]);
       } else {
-        verticales.push([x0, y0 + nivel, y1], [x1, y0 + nivel, y1]);
-        if (y1 < anchoRolloMm || p.aparte) horizontales.push([y1, x0, x1]);
+        const [a, b] = p.volteada ? [y0, y1 - nivel] : [y0 + nivel, y1];
+        verticales.push([x0, a, b], [x1, a, b]);
+        if (p.volteada) { if (y0 > 0 || p.aparte) abajo(y0, x0, x1); }
+        else if (y1 < anchoRolloMm || p.aparte) horizontales.push([y1, x0, x1]);
       }
       continue;
     }
@@ -107,7 +114,7 @@ export function dibujo(colocadas, anchoRolloMm, { of, tela }) {
     // Marca a `d` del borde de arriba (d > 0) o de abajo (d < 0) de la pieza, metida `m` en los
     // laterales. Girada, el borde de arriba de la pieza queda a la izquierda (como AR2405992).
     const marca = (d, m) => {
-      const v = d > 0 ? p.alto - d : -d;
+      const deAbajo = d > 0 ? p.alto - d : -d, v = p.volteada ? p.alto - deAbajo : deAbajo;
       lineas.push(p.girada
         ? { capa: 'ROTULADOR', x1: x0 + p.alto - v, y1: y0 + m, x2: x0 + p.alto - v, y2: y0 + p.largo - m }
         : { capa: 'ROTULADOR', x1: x0 + m, y1: y0 + v, x2: x0 + p.largo - m, y2: y0 + v });
@@ -125,9 +132,12 @@ export function dibujo(colocadas, anchoRolloMm, { of, tela }) {
       // Tira con onda: nombre y OF en fila a lo largo, en la franja que queda entre lo más alto de la onda y el borde
       // de arriba, sin pisar la onda.
       const fondo = HOLGURA_ONDA_MM + Math.max(...bordeOndulado(p.onda, p.largo, p.margenOnda ?? MARGEN_ONDA).map(([, v]) => v));
-      const franja = Math.max(1, p.alto - fondo), lineasTexto = [p.nombre, ...(p.of ? [p.of] : [])];
+      // Y sin pisar la raya de la varilla: en la parte más ancha de las dos que deja.
+      const raya = p.marcas.includes('tira') ? p.alto - ajustes.varillaTiraMm : p.alto;
+      const [f0, f1] = raya - fondo >= p.alto - raya ? [fondo, raya] : [raya, p.alto];
+      const franja = Math.max(1, f1 - f0), lineasTexto = [p.nombre, ...(p.of ? [p.of] : [])];
       const h = Math.min(300, franja * 0.6, ...lineasTexto.map((v) => (p.largo / lineasTexto.length) * 0.8 / anchoArial(v, 1)));
-      const v = fondo + franja / 2;
+      const v = p.volteada ? p.alto - (f0 + f1) / 2 : (f0 + f1) / 2;
       lineasTexto.forEach((valor, i) => {
         const u = (p.largo * (i + 0.5)) / lineasTexto.length;
         textos.push(p.girada
@@ -143,8 +153,11 @@ export function dibujo(colocadas, anchoRolloMm, { of, tela }) {
     // En la oblicua cuenta su ancho estrecho: con los textos en su centro, lo que cabe sin salirse por la punta estrecha.
     // Cortina: los rótulos van en la franja más ancha que dejan las rayas de rotulador, sin pisarlas (Iván, 22/12/2026,
     // con E.T. abajo «REVÉS» caía encima de la raya). `v`: desde el borde de abajo de la pieza.
-    const cortes = p.rotuloCortina && !p.oblicua
-      ? [0, ...p.marcas.filter((m) => typeof m === 'object').map((m) => (m.lado === 'arriba' ? p.alto - m.mm : m.mm)), p.alto].sort((a, b) => a - b)
+    // Los paños bajos de toldo, igual: en uno alto la raya queda lejos de los rótulos (AR2606087). La bamba de toldo, en
+    // toda la pieza, aunque pise el rotulador, sin llegar a las líneas de corte (Iván, 23/10/2026: «pueden ir más grandes»).
+    const rayas = p.marcas.flatMap((m) => typeof m === 'object' ? [m.lado === 'arriba' ? p.alto - m.mm : m.mm]
+      : m === 'arriba' ? [p.alto - ajustes.varillaArribaMm] : m === 'abajo' ? [ajustes.varillaArribaMm] : m === 'tira' ? [p.alto - ajustes.varillaTiraMm] : []);
+    const cortes = !p.oblicua && (p.rotuloCortina || (p.alto < PANO_BAJO_MM && !esBamba(p))) ? [0, ...rayas.filter((v) => v > 0 && v < p.alto), p.alto].sort((a, b) => a - b)
       : [0, p.alto];
     const [v0, v1] = cortes.slice(1).map((v, i) => [cortes[i], v]).reduce((a, b) => (b[1] - b[0] > a[1] - a[0] ? b : a));
     const conRaya = v1 - v0 < p.alto;
@@ -155,8 +168,6 @@ export function dibujo(colocadas, anchoRolloMm, { of, tela }) {
       ? Math.max(1, 2 * Math.min(p.oblicua.altoIzq, p.oblicua.altoDer) - (p.oblicua.altoIzq + p.oblicua.altoDer) / 2)
       : Math.min(libre.ancho, libre.hueco);
     let alto = p.saco ? Math.min(150, menor / 8) : p.rotuloCortina ? Math.min(250, menor * 0.7) : Math.min(300, menor / 4);
-    // La bamba de toldo, en toda la pieza, aunque pise el rotulador, sin llegar a las líneas de corte (Iván,
-    // 23/10/2026: «pueden ir más grandes»).
     const [cx, cy] = p.oblicua
       ? (p.girada ? [x0 + p.ancho - (p.oblicua.altoIzq + p.oblicua.altoDer) / 4, y0 + p.hueco / 2] : [x0 + p.ancho / 2, y0 + (p.oblicua.altoIzq + p.oblicua.altoDer) / 4])
       : [libre.x, libre.y];

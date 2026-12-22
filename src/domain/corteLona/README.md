@@ -13,7 +13,11 @@ const resultado = generarCorteLona(order, {
 
 - `modelos`: modelos con toldos incluidos en el corte.
 - `cortes.conSacos`: lista de cortes por código de tela y ancho de rollo.
-- `cortes.trozoSeparado`: lista de los materiales con paño pequeño, o `null`.
+- `cortes.trozoSeparado`: la opción 2, «con restos», de los materiales con paño pequeño o bambalinas que se pueden
+  cortar de un resto si así el rollo baja al menos 30 cm, o `null`. Entonces `conSacos` es la opción 1, «todo en el
+  rollo», con sacos o tiras de stock en lo que sobra; la 2 no lleva sacos. En la
+  cortina con ventana, de restos solo salen los laterales y la bamba (Iván, 22/12/2026, AR2606087).
+- La bamba con onda va la última de su columna y con la onda hacia arriba (`volteada`), nunca contra otra pieza.
 - `plano`: lista por material con geometría en metros, DXF 2018, reparto y ventanas A4.
 - `avisos`: toldos excluidos y bambas de otra tela pendientes.
 

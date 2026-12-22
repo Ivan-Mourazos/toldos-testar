@@ -131,7 +131,8 @@ it('impreso, el corte de la cortina deja aire entre rótulos y rayas y pone la O
     expect(rayas.filter(l => Math.min(l.a[0], l.b[0]) < of.x0 && Math.max(l.a[0], l.b[0]) > of.x1
       && l.a[1] < Math.max(of.y1, reves.y1) && l.a[1] > Math.min(of.y0, reves.y0))).toEqual([]);
     const ofs = hoja.textos.filter(t => t.texto.startsWith('OF 0239991 / 0239992'));
-    expect(ofs).toHaveLength(2);
+    // Una por rollo: las dos opciones de la lona y el cristal.
+    expect(ofs).toHaveLength(3);
     for (const t of ofs) expect((t.caja.y1 - t.caja.y0) / t.alturaMm).toBeLessThan(1.6);
   }
 });

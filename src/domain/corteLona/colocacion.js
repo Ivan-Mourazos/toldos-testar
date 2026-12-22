@@ -285,7 +285,7 @@ export function cortePedido(toldos, verticales = [], { presupuesto = { restantes
     });
     const colocadas = colocar(todas, anchoRollo * 10, { presupuesto, aprovechamiento });
     const largo = Math.max(...colocadas.map((p) => p.x + p.ancho));
-    if (!mejor || largo < mejor.largo) mejor = { piezas: porToldo, colocadas, largo };
+    if (!mejor || largo < mejor.largo) mejor = { piezas: porToldo, colocadas: orientarOndas(colocadas), largo };
     // Iván, 28/10/2026: una plantilla Xn solo si su gasto real (n cortes) no supera el de todas anidadas.
     if (toldos.length === 1 && toldos[0].embudo && toldos[0].unidades > 1) {
       const n = toldos[0].unidades;
@@ -298,7 +298,61 @@ export function cortePedido(toldos, verticales = [], { presupuesto = { restantes
   return mejor;
 }
 
-/** Dos opciones de taller: aprovechar huecos con sacos o reservar el paño pequeño para restos. */
+/**
+ * Iván, 22/12/2026 (AR2606087): la bamba con onda va con el remate hacia arriba «para cortar limpio y no contra el
+ * corte del otro trozo». Va la última de su columna, con la onda hacia el lado libre. `volteada`: media vuelta en el
+ * rollo respecto a como se dibuja siempre (onda abajo; girada, a la derecha).
+ */
+export function orientarOndas(colocadas) {
+  if (!colocadas.some((p) => p.onda)) return colocadas;
+  const piezas = colocadas.map((p) => ({ ...p }));
+  const seCruzan = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) > 0.01;
+  // Columnas: las piezas que empiezan en el mismo sitio del rollo, si ninguna otra se mete en su largo.
+  for (const x of new Set(piezas.filter((p) => p.onda && !p.girada).map((p) => p.x))) {
+    const columna = piezas.filter((p) => p.x === x).sort((a, b) => a.y - b.y);
+    const fin = x + Math.max(...columna.map((p) => p.ancho));
+    if (piezas.some((p) => p.x !== x && seCruzan(p.x, p.x + p.ancho, x, fin))) continue;
+    let y = columna[0].y;
+    for (const p of [...columna.filter((q) => !q.onda || q.girada), ...columna.filter((q) => q.onda && !q.girada)]) {
+      p.y = y;
+      y += p.hueco;
+    }
+  }
+  const pegada = (p, eje, borde) => piezas.some((q) => q !== p && (eje === 'y'
+    ? seCruzan(q.x, q.x + q.ancho, p.x, p.x + p.ancho) && Math.abs((borde === 'fin' ? q.y : q.y + q.hueco) - (borde === 'fin' ? p.y + p.hueco : p.y)) < 1
+    : seCruzan(q.y, q.y + q.hueco, p.y, p.y + p.hueco) && Math.abs((borde === 'fin' ? q.x : q.x + q.ancho) - (borde === 'fin' ? p.x + p.ancho : p.x)) < 1));
+  return piezas.map((p) => {
+    if (!p.onda) return p;
+    const eje = p.girada ? 'x' : 'y', despues = pegada(p, eje, 'fin'), antes = pegada(p, eje, 'inicio');
+    const volteada = p.girada ? despues && !antes : !(despues && !antes);
+    return volteada ? { ...p, volteada } : p;
+  });
+}
+
+/**
+ * Los sacos de stock iban encima de la bamba, contra su onda. Si se puede, la bamba sube hasta el orillo y los sacos
+ * van debajo, contra su borde recto; solo si no se pierde ningún saco.
+ */
+function conSacosDeStock(colocadas, anchoRollo, ofStock) {
+  const sacos = sacosEnRetales(colocadas, anchoRollo, ofStock);
+  const cruza = (p, q) => q !== p && q.x < p.x + p.ancho - 0.01 && q.x + q.ancho > p.x + 0.01;
+  const sube = (p) => p.onda && p.volteada && !p.girada && p.y + p.hueco < anchoRollo
+    && !colocadas.some((q) => cruza(p, q) && q.y >= p.y);
+  if (!sacos.length || !colocadas.some(sube)) return { colocadas, sacos };
+  const arriba = colocadas.map((p) => (sube(p) ? { ...p, y: anchoRollo - p.hueco } : p));
+  const otros = sacosEnRetales(arriba, anchoRollo, ofStock);
+  return valorarSacos(otros).sacos >= valorarSacos(sacos).sacos
+    ? { colocadas: arriba, sacos: otros } : { colocadas, sacos };
+}
+
+// Iván 20/11: solo compensa buscar un resto si el rollo baja al menos 30 cm.
+const AHORRO_MINIMO_MM = 300;
+
+/**
+ * Las opciones del corte. Iván, 22/12/2026 (AR2606087): en toldos, si algo se puede cortar de un resto, salen las dos,
+ * como en puertas desde el 16/12 («no se puede dar por hecho que existe el resto»): la 1, todo en el rollo
+ * (`conSacos`), y la 2, con restos (`trozoSeparado`). También en la cortina (Iván, 22/12/2026).
+ */
 export function opcionesCorte(toldos, ofStockSacos, presupuesto = { restantes: PRESUPUESTO_TETRIS }) {
   // La tela reservada solo para bambas, y el cristal de las cortinas, no se completan con stock ni tienen
   // alternativa de restos.
@@ -308,27 +362,34 @@ export function opcionesCorte(toldos, ofStockSacos, presupuesto = { restantes: P
   if (sinStock) return { conSacos: { ...corte, sacos: [] }, trozoSeparado: null };
   const deToldo = new Set(toldos.filter(t => !t.soloBamba && !t.soloCristal).map(t => t.letra));
   const esBamba = p => deToldo.has(p.letra) && p.nombre.includes('BAMBA');
-  const principalConRestos = separarBambalinas(corte, esBamba, anchoRollo, toldos.every(t => t.cortina));
-  const dentro = principalConRestos.colocadas.filter(p => !p.aparte);
-  const sacos = sacosEnRetales(dentro, anchoRollo, ofStockSacos);
-  const conSacos = { ...principalConRestos, colocadas: [...principalConRestos.colocadas, ...sacos], sacos };
-  // La cortina no: sus piezas pequeñas son los laterales de la ventana, que se sueldan a las bandas.
+  const principalConRestos = separarBambalinas(corte, esBamba, anchoRollo);
+  const { colocadas: dentro, sacos } = conSacosDeStock(principalConRestos.colocadas.filter(p => !p.aparte), anchoRollo, ofStockSacos);
+  const conSacos = { ...principalConRestos, colocadas: [...dentro, ...principalConRestos.colocadas.filter(p => p.aparte), ...sacos], sacos };
+  // Cortina con ventana: las bandas van siempre en el rollo; de un resto, los laterales de la ventana y la bamba.
+  const conVentana = new Set(corte.piezas.filter((_, i) => toldos[i].cortina?.ventana).map((p) => p.letra));
   const letras = new Set(corte.piezas.filter((p, i) =>
-    !toldos[i].cortina && !toldos[i].solapas && !toldos[i].embudo && (toldos[i].ajustes?.empate || 'horizontal') === 'horizontal' &&
+    !toldos[i].solapas && !toldos[i].embudo && (toldos[i].ajustes?.empate || 'horizontal') === 'horizontal' &&
     p.piezas.filter((q) => !q.nombre.includes('BAMBA')).length > 1).map((p) => p.letra));
-  const pequena = (p) => letras.has(p.letra) && (p.nombre.includes('BAMBA') || p.alto < anchoRollo);
-  const todas = corte.colocadas.map(({ girada: _g, ancho: _a, hueco: _h, x: _x, y: _y, ...p }) => p);
-  if (!todas.some(pequena)) return { conSacos, trozoSeparado: null };
+  const pequena = (p) => letras.has(p.letra) && (p.nombre.includes('BAMBA') || (conVentana.has(p.letra) ? Boolean(p.soloNombre) : p.alto < anchoRollo));
+  const todas = corte.colocadas.map(({ volteada: _v, girada: _g, ancho: _a, hueco: _h, x: _x, y: _y, ...p }) => p);
+  // Todo en el rollo, con sacos o tiras de stock en lo que sobra: si lo pequeño no sale de un resto, esa lona se
+  // aprovecha (Iván, 22/12/2026; cambia el «nada de sacos» con paño pequeño del 26/11).
+  const enRollo = () => {
+    const { colocadas, sacos: stock } = conSacosDeStock(corte.colocadas, anchoRollo, ofStockSacos);
+    return { ...corte, colocadas: [...colocadas, ...stock], sacos: stock };
+  };
+  if (!todas.some(pequena)) {
+    if (!conSacos.largoRestos) return { conSacos, trozoSeparado: null };
+    return { conSacos: enRollo(), trozoSeparado: conSacos };
+  }
   const principal = colocar(todas.filter((p) => !pequena(p)), anchoRollo, { presupuesto });
   const restos = colocar(todas.filter(pequena), anchoRollo, { presupuesto });
-  // Iván, 26/11/2026 (AR2604784 con Soltis): con paño pequeño, nada de sacos; siempre la opción separada, sola,
-  // sin «elegir solo una». Se devuelve como el único corte; `trozoSeparado` queda para pedidos guardados antes.
-  return { conSacos: corteConRestos(corte, principal, restos, anchoRollo), trozoSeparado: null };
+  const entero = enRollo();
+  if (!principal.length || corte.largo - Math.max(...principal.map((p) => p.x + p.ancho)) < AHORRO_MINIMO_MM) return { conSacos: entero, trozoSeparado: null };
+  return { conSacos: entero, trozoSeparado: corteConRestos(corte, principal, restos, anchoRollo) };
 }
 
-function separarBambalinas(corte, esBamba, anchoRollo, cortinas) {
-  // Iván 20/11: solo compensa buscar un resto si el rollo baja al menos 30 cm.
-  const AHORRO_MINIMO_MM = 300;
+function separarBambalinas(corte, esBamba, anchoRollo) {
   const bambas = corte.colocadas.filter(esBamba);
   if (!bambas.length) return corte;
   const otras = corte.colocadas.filter(p => !esBamba(p));
@@ -357,24 +418,20 @@ function separarBambalinas(corte, esBamba, anchoRollo, cortinas) {
       restos.push(bamba);
     }
   }
-  return restos.length ? corteConRestos(corte, principal, colocarEnColumnas(restos, anchoRollo), anchoRollo, { rotularPrincipal: false, cortinas })
-    : { ...corte, largo: limite, colocadas: principal };
+  return restos.length ? corteConRestos(corte, principal, colocarEnColumnas(restos, anchoRollo), anchoRollo)
+    : { ...corte, largo: limite, colocadas: orientarOndas(principal) };
 }
 
-function corteConRestos(corte, principal, restos, anchoRollo, { rotularPrincipal = true, cortinas = false } = {}) {
+function corteConRestos(corte, principal, restos, anchoRollo) {
   const largoPrincipal = Math.max(...principal.map((p) => p.x + p.ancho));
   const largoRestos = Math.max(...restos.map((p) => p.x + p.ancho));
   const xRestos = largoPrincipal + 1500;
   const aparte = restos.map((p) => ({ ...p, x: p.x + xRestos, aparte: true }));
   const texto = (valor, x, y, h) => ({ capa: 'texto', valor, x, y, h, centrado: true });
   return {
-    piezas: corte.piezas, colocadas: [...principal, ...aparte], sacos: [],
+    piezas: corte.piezas, colocadas: orientarOndas([...principal, ...aparte]), sacos: [],
     largo: largoPrincipal, largoRestos, extensionDibujo: xRestos + largoRestos,
-    textosExtra: [
-      ...(rotularPrincipal ? [texto('CORTE PRINCIPAL', largoPrincipal / 2, anchoRollo + 350, 150)] : []),
-      texto('CORTAR DE RESTOS', xRestos + largoRestos / 2, anchoRollo + 500, 150),
-      // En cortinas la segunda nota se partía en cuatro líneas y tapaba el nombre de la tela.
-      ...(cortinas ? [] : [texto('SI NO HAY RESTO, CORTAR DEL ROLLO', xRestos + largoRestos / 2, anchoRollo + 300, 100)])
-    ]
+    // Sin «si no hay resto, cortar del rollo»: eso es la opción 1.
+    textosExtra: [texto('CORTAR DE RESTOS', xRestos + largoRestos / 2, anchoRollo + 500, 150)]
   };
 }

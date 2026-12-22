@@ -93,9 +93,10 @@ describe('Vista compartida del corte de lona', () => {
     for (const texto of ['4,875', 'PVC verde', 'Con sacos', 'Toldo A', 'Piezas para sacos', 'bamba con onda', 'REVÉS']) expect(html).toContain(texto);
     expect(html).not.toMatch(/download|Descargar/);
   });
-  it('pinta las dos capas y distingue el trozo separado del rollo principal', () => {
+  it('pinta las dos capas y distingue las dos opciones del corte', () => {
     const html = renderToStaticMarkup(<CorteLonaVista datos={{ ...vista, cortes: { conSacos: [corte], trozoSeparado: [{ ...corte, largoRestos: 1250 }] } }} />);
-    expect(html).toContain('Trozo separado');
+    expect(html).toContain('Opción 1 · Todo en el rollo');
+    expect(html).toContain('Opción 2 · Con restos');
     expect(html).toContain('1,25');
     expect(html).toContain('aparte');
     const svg = renderToStaticMarkup(<DibujoCorte corte={corte} />);

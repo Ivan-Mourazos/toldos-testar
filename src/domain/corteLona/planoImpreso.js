@@ -82,14 +82,21 @@ export function escribirPlanoImpreso(plano, cabecera, opciones = {}) {
       const minimo = Math.min(...ts.map(t => t.alturaMm)), media = ts.reduce((s, t) => s + Math.min(3, t.alturaMm), 0) / ts.length;
       const limiteCorte = (copia.zonas.corte.x0 + copia.zonas.toldos.x1) / 2;
       const dibujo = Math.min(...copia.hojas.flatMap(h => Object.values(h.ventanas)).filter(v => (v.z.x0 + v.z.x1) / 2 < limiteCorte).map(v => v.escala));
-      candidatos.push({ copia, resultado, minimo, media, dibujo });
-      if (minimo >= 2.15) break;
+      // Rótulos que no cupieron en su sitio y salieron con una línea de enlace.
+      const enlaces = opciones.evitarEnlaces ? copia.lineas.length - plano.lineas.length : 0;
+      candidatos.push({ copia, resultado, minimo, media, dibujo, enlaces });
+      if (minimo >= 2.15 && !enlaces) break;
     } catch (e) { error = e; }
   }
   if (!candidatos.length) throw error ?? Error('No hay una disposición A4 sin colisiones');
   // Una ganancia marginal de letra no justifica reducir el alzado a una miniatura.
-  const maxDibujo = Math.max(...candidatos.map(c => c.dibujo));
-  const mejor = candidatos.filter(c => c.dibujo >= .8 * maxDibujo).sort((a, b) => Math.abs(b.minimo - a.minimo) > .1
+  const mayor = cs => Math.max(...cs.map(c => c.dibujo));
+  // Toldos (AR2606087): primero las que llevan cada rótulo en su sitio, sin líneas de enlace, si el dibujo no encoge mucho.
+  const legibles = candidatos.filter(c => c.dibujo >= .65 * mayor(candidatos)), menosEnlaces = Math.min(...legibles.map(c => c.enlaces));
+  const elegibles = opciones.evitarEnlaces ? legibles.filter(c => c.enlaces === menosEnlaces) : candidatos;
+  // En toldos se cede algo más de dibujo: si no, el corte y sus letras quedaban en miniatura.
+  const minDibujo = (opciones.evitarEnlaces ? .7 : .8) * mayor(elegibles);
+  const mejor = elegibles.filter(c => c.dibujo >= minDibujo).sort((a, b) => Math.abs(b.minimo - a.minimo) > .1
     ? b.minimo - a.minimo : b.dibujo - a.dibujo || b.media - a.media)[0];
   recientes.set(clave, structuredClone({ copia: mejor.copia, resultado: mejor.resultado }));
   if (recientes.size > 8) recientes.delete(recientes.keys().next().value);
@@ -109,7 +116,7 @@ function prepararPlanoInicial(plano, cabecera) {
   return { dxf, modelo, originales, bandasCorte };
 }
 
-function resolverPlano(plano, cabecera, { familia = 'toldos', cortinas = false, conservarDisposicion = false, variante = 'auto', usarHojaCompleta = false }, inicial = prepararPlanoInicial(plano, cabecera)) {
+function resolverPlano(plano, cabecera, { familia = 'toldos', rotulosConAire = false, conservarDisposicion = false, variante = 'auto', usarHojaCompleta = false }, inicial = prepararPlanoInicial(plano, cabecera)) {
   const { modelo, originales, bandasCorte } = inicial;
   const textos = [...plano.textos ?? [], ...plano.corte.textos ?? []];
   const cotas = [...plano.cotas ?? [], ...plano.corte.cotas ?? []];
@@ -161,7 +168,7 @@ function resolverPlano(plano, cabecera, { familia = 'toldos', cortinas = false, 
         const lineas = visibles.flatMap(p => segmentos(p, .0002)).map(p => ({ capa: p.capa, x1: p.a[0], y1: p.a[1], x2: p.b[0], y2: p.b[1] }));
         const entidades = { lineas, polilineas: [], arcos: [], circulos: [], textos: ts, cotas: qs, fijos };
         g = { nombre: `${h.nombre} · ${v.id}`, corte, sinTitulo: true, interiores: corte, cabecerasAmpliadas: true, cotasFijas: familia === 'puertas', margenPapel: 6,
-          ...(familia === 'toldos' ? { cercaPrimero: true, enlacesSinCruces: true, interioresObligatorios: corte, giroSoloSiHaceFalta: true, aireFueraDePiezas: cortinas, interlineaCad: cortinas,
+          ...(familia === 'toldos' ? { cercaPrimero: true, enlacesSinCruces: true, interioresObligatorios: corte, giroSoloSiHaceFalta: true, aireFueraDePiezas: rotulosConAire, interlineaCad: rotulosConAire,
             factoresTexto: [1, .92, .84, .76, .68, .6, .52, .44, .36, .28, .2, .15, .1, .075, .05, .03, .02, .01] } : {}),
           ...(familia === 'puertas' ? { cotasRecolocables: qs.filter(c => moviles.has(c)), interioresObligatorios: corte,
             factoresTexto: [1, .92, .84, .76, .68, .6, .52, .44, .36, .28, .2, .15, .1, .075, .05, .03, .02, .01] } : {}),
