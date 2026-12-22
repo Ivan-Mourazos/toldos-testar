@@ -48,6 +48,36 @@ function alCorteLados(formas: FormaAlzado[], F: number, H: number, p: Puerta, tu
 }
 /** Dos notas en la misma línea, una a cada lado, sin pisarse. */
 const letraDosNotas = (a: string, b: string, ancho: number) => Math.min(LETRA_NOTA, (ancho * 0.9) / (anchoArial(a, 1) + anchoArial(b, 1)));
+/** Flecha que lleva una nota a su raya o borde (Iván, 22/12/2026): fina y rellena, distinta de la FLECHA2 que se pinta
+ * en la lona. Solo va en el dibujo: en el plano sale con las cotas y nunca en el corte. El último punto es la punta. */
+export const CLASE_INDICACION = 'puerta-indicacion';
+function indicacion(formas: FormaAlzado[], ...puntos: Array<[number, number]>) {
+  const [[ax, ay], [bx, by]] = puntos.slice(-2);
+  const d = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / d, uy = (by - ay) / d;
+  const largo = Math.min(4.5, d * 0.7), base: [number, number] = [bx - ux * largo, by - uy * largo];
+  const camino = [...puntos.slice(0, -1), base];
+  camino.slice(1).forEach(([x2, y2], i) => formas.push({ tipo: 'linea', clase: CLASE_INDICACION, x1: camino[i][0], y1: camino[i][1], x2, y2 }));
+  formas.push({ tipo: 'poligono', clase: CLASE_INDICACION, puntos: [
+    [base[0] - uy * largo * 0.24, base[1] + ux * largo * 0.24], [base[0] + uy * largo * 0.24, base[1] - ux * largo * 0.24], [bx, by]] });
+}
+/** Nota centrada encima de una raya, con la flecha saliendo de su derecha y bajando a la raya. */
+function notaSobreRaya(formas: FormaAlzado[], valor: string, centro: number, y: number, ancho: number, tamano: number, yRaya: number) {
+  const salida = 9, tam = Math.min(tamano, (ancho - 2 * salida - 8) / anchoArial(valor, 1)), fin = centro + anchoArial(valor, tam) / 2;
+  formas.push({ tipo: 'texto', x: centro, y, lineas: [valor], ancla: 'middle', tamano: tam });
+  indicacion(formas, [fin + 2, y - tam / 2], [fin + salida, y - tam / 2], [fin + salida, yRaya]);
+}
+/** Bajo el paño: el hueco entre su borde y las notas deja sitio a las flechas. */
+const BAJO_NOTAS = 16;
+const DEJAR_PESTANA = 'DEJAR 3 CM MÁS PARA CERRAR DESPUÉS E.T';
+const CERRAR_ET = 'CERRAR E.T · 2 CM MÁXIMO';
+/** Las dos notas del bajo, una a cada lado: la pestaña de 3 cm (borde `pie`) y la raya donde se cierra la E.T. */
+function notasDelBajo(formas: FormaAlzado[], F: number, y: number, x0: number, x1: number, pie: number | null, raya: number | null) {
+  const tamano = letraDosNotas(DEJAR_PESTANA, CERRAR_ET, x1 - x0), techo = y - tamano - 1.2;
+  formas.push({ tipo: 'texto', x: x0, y, lineas: [DEJAR_PESTANA], ancla: 'start', tamano });
+  formas.push({ tipo: 'texto', x: x1 - anchoArial(CERRAR_ET, tamano), y, lineas: [CERRAR_ET], ancla: 'start', tamano });
+  if (pie !== null) indicacion(formas, [-1.5, techo], [-1.5, pie]);
+  if (raya !== null) indicacion(formas, [F - 12, techo], [F - 12, raya]);
+}
 function cotaH(x1: number, x2: number, y: number, linea: number, estiloBase: CotaAlzado['estilo'] = 'XERAL', sufijo?: string): CotaAlzado {
   const valor = Math.abs(x2 - x1);
   const estilo = mayor(estiloBase);
@@ -148,11 +178,7 @@ export function alzadoBelts(p: Puerta, r: ResultadoPuerta, letra = 'A'): Geometr
   if (b.bajoEt > 0) {
     formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: b.pestana3 ? -3 : 0, y1: H - b.bajoEt, x2: F, y2: H - b.bajoEt });
     formas.push({ tipo: 'texto', x: F / 2, y: H - b.bajoEt / 2 + 2, lineas: [b.etiquetaEtInferior || 'E.T. INFERIOR'], ancla: 'middle', tamano: Math.min(LETRA_NOTA, b.bajoEt * 0.55) });
-    if (b.pestana3) {
-      const t = letraDosNotas('DEJAR 3 CM MÁS PARA CERRAR DESPUÉS E.T', 'CERRAR E.T · 2 CM MÁXIMO', F);
-      formas.push({ tipo: 'texto', x: -3, y: H + 13, lineas: ['DEJAR 3 CM MÁS PARA CERRAR DESPUÉS E.T'], ancla: 'start', tamano: t });
-      formas.push({ tipo: 'texto', x: F + 2, y: H + 13, lineas: ['CERRAR E.T · 2 CM MÁXIMO'], ancla: 'end', tamano: t });
-    }
+    if (b.pestana3) notasDelBajo(formas, F, H + BAJO_NOTAS, -3, F + 2, H, H - b.bajoEt);
   }
 
   // Cabecera
@@ -321,7 +347,7 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
     const xPestana = pl.pestana3 ? -REGLAS_PUERTAS_LUZ.pestanaAncho : 0;
     bordesComoPortanova(formas, F, yCorte, pl.pestana3 && bajoEt ? Math.max(4, yCorte - yMarca) : 0);
     formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: xPestana, y1: yMarca, x2: F, y2: yMarca });
-    formas.push({ tipo: 'texto', x: F / 2, y: yMarca - 4, lineas: ['SOLDAR SACO 2CM'], ancla: 'middle', tamano: LETRA_NOTA });
+    notaSobreRaya(formas, 'SOLDAR SACO 2CM', F / 2, yMarca - 4, F, LETRA_NOTA, yMarca);
     formas.push(cotaV(xPestana, yMarca, yCorte, -16, 'XERAL 5'));
     if (bajoEt) {
       formas.push({ tipo: 'linea', clase: 'puerta-eje', x1: xPestana, y1: H, x2: F, y2: H });
@@ -335,10 +361,9 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
       const tSaco = Math.min(LETRA_NOTA, (yMarca + pl.altoFaldon - yCorte) * 0.55);
       formas.push({ tipo: 'texto', x: F / 2, y: (yCorte + yMarca + pl.altoFaldon) / 2 + tSaco * 0.35, lineas: [`SACO DE ${Math.round(pl.altoFaldon * 10)}`], ancla: 'middle', tamano: tSaco });
     }
-    const yNotas = Math.max(yCorte, H) + 13;
-    const tNotas = letraDosNotas('DEJAR 3 CM MÁS PARA CERRAR DESPUÉS E.T', 'CERRAR E.T · 2 CM MÁXIMO', F + 8);
-    formas.push({ tipo: 'texto', x: -4, y: yNotas, lineas: ['DEJAR 3 CM MÁS PARA CERRAR DESPUÉS E.T'], ancla: 'start', tamano: tNotas });
-    formas.push({ tipo: 'texto', x: F + 4, y: yNotas, lineas: ['CERRAR E.T · 2 CM MÁXIMO'], ancla: 'end', tamano: tNotas });
+    // Sin tubo no hay E.T. en el bajo: la pestaña es la del saco y la nota de cerrar no tiene raya que señalar.
+    notasDelBajo(formas, F, Math.max(yCorte, H) + BAJO_NOTAS, -4, F + 4,
+      xPestana ? (bajoEt ? yCorte : yMarca + pl.altoFaldon) : null, bajoEt ? yMarca : null);
 
     if (ple) {
       formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: p.margenMarcas, y1: sobreAlto, x2: F - p.margenMarcas, y2: sobreAlto });
@@ -423,10 +448,15 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
     const mR = REGLAS_PUERTAS_LUZ.margenRayasSacoArena;
     formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: mR, y1: yArena + pl.soldaduraSacoArena, x2: wArena - mR, y2: yArena + pl.soldaduraSacoArena });
     formas.push({ tipo: 'linea', clase: 'puerta-marca', x1: REGLAS_PUERTAS_LUZ.pisarSacoArena, y1: yArena + mR, x2: REGLAS_PUERTAS_LUZ.pisarSacoArena, y2: yArena + hArena - mR });
-    formas.push({ tipo: 'texto', x: wArena / 2, y: yArena - 5, lineas: [`SOLDAR ${solTxt}CM PARA CERRAR EL CILINDRO`], ancla: 'middle', tamano: 7 });
+    notaSobreRaya(formas, `SOLDAR ${solTxt}CM PARA CERRAR EL CILINDRO`, wArena / 2, yArena - 5, wArena, 7, yArena + pl.soldaduraSacoArena);
     formas.push({ tipo: 'texto', x: wArena / 2, y: yArena + hArena / 2 + 3, lineas: [(pl.materialSacoArena || `${p.material} ${p.color}`).replace(/^LAC\s*900\s*/i, 'SACO 900 GR ')], ancla: 'middle', tamano: Math.min(9, hArena * 0.4) });
-    formas.push({ tipo: 'texto', x: wArena / 2, y: yArena + hArena + 10, lineas: ['SACO PARA CLIENTE RELLENE DE ARENA'], ancla: 'middle', tamano: 7 });
-    formas.push({ tipo: 'texto', x: -4, y: yArena + hArena + 10, lineas: ['PISAR 3CM'], ancla: 'start', tamano: 7 });
+    // En las puertas estrechas las dos notas se pisaban y «PISAR 3CM» acababa lejos del saco (AR2604660).
+    const relleno = 'SACO PARA CLIENTE RELLENE DE ARENA', pisar = 'PISAR 3CM', yPie = yArena + hArena;
+    const tArena = Math.min(7, (wArena - 13) / (anchoArial(relleno, 1) + anchoArial(pisar, 1)));
+    const xRelleno = Math.max(wArena / 2, 11 + anchoArial(pisar, tArena) + anchoArial(relleno, tArena) / 2);
+    formas.push({ tipo: 'texto', x: xRelleno, y: yPie + 10, lineas: [relleno], ancla: 'middle', tamano: tArena });
+    formas.push({ tipo: 'texto', x: 3, y: yPie + 10, lineas: [pisar], ancla: 'start', tamano: tArena });
+    indicacion(formas, [14, yPie + 10 - tArena - 1.2], [REGLAS_PUERTAS_LUZ.pisarSacoArena, yPie - 7]);
     formas.push(cotaH(0, wArena, yArena + hArena, yArena + hArena + 26, 'XERAL 5'));
     formas.push(cotaV(0, yArena, yArena + hArena, -18, 'XERAL 5'));
     yFondo = yArena + hArena + 38;

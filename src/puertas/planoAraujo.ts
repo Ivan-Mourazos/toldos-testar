@@ -2,6 +2,7 @@ import { COLOR_OPCIONES } from './opcionesRestos.ts';
 import { corregirRotulosPuertas } from './presentacionImpresion.js';
 import { anchoArial, textoSeguro } from '../domain/corteLona/texto.js';
 import { geometriaAlzado } from './alzado.ts';
+import { CLASE_INDICACION } from './alzadoBeltsLuz.ts';
 import { calcularPuerta } from './calcular.ts';
 import { cotasImpresionAraujo, esImpresionAraujo, presentarImpresionAraujo } from './cotasImpresionAraujo.ts';
 import { cajaRestos, corteEnPlano, cotasRestos, entidadesDePieza, textosFuera } from './corteEnPlano.ts';
@@ -11,7 +12,7 @@ import { bloqueFlechaEnrollable, dibujarCorte, hojasPuertas, lienzoAMetros, orig
 import type { CortePuertas, PedidoPuertas, Punto } from './tipos.ts';
 
 const vacio=():LienzoEnrollable=>({lineas:[],polilineas:[],textos:[],cotas:[],inserciones:[],sombreados:[],arcos:[],circulos:[]});
-const capa=(clase:string)=>clase.includes('marca')?'ROTULADOR':clase.includes('referencia')?'referencias':clase.includes('eje')?'ejes':clase.includes('borrar')?'borrar':clase.includes('cristal')?'corte (vent)':clase.includes('ventana')?'curv':'DISCO1';
+const capa=(clase:string)=>clase===CLASE_INDICACION?'cotas':clase.includes('marca')?'ROTULADOR':clase.includes('referencia')?'referencias':clase.includes('eje')?'ejes':clase.includes('borrar')?'borrar':clase.includes('cristal')?'corte (vent)':clase.includes('ventana')?'curv':'DISCO1';
 function rect(l:LienzoEnrollable,c:string,x:number,y:number,w:number,h:number,r=0){
   if(!r){l.polilineas.push({capa:c,puntos:[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],cerrada:true});return;}
   const b=Math.tan(Math.PI/8);
@@ -49,6 +50,7 @@ export function escribirPlanoAraujo(pedido:PedidoPuertas,cortes:CortePuertas[],c
       else if(f.tipo==='linea')l.lineas.push({capa:capa(f.clase),x1:f.x1,x2:f.x2,y1:dy-f.y1,y2:dy-f.y2});
       else if(f.tipo==='texto')l.textos.push({capa:'texto',valor:textoSeguro(f.lineas.join(' · ')),x:f.x,y:dy-f.y,h:f.tamano??g.letraBase,centrado:f.ancla==='middle',...(f.ancla==='end'?{ancla:6}:{}),giro:-(f.giro??0)});
       else if(f.tipo==='cota')l.cotas.push({capa:'cotas',estilo:f.estilo??'XERAL',x1:f.x1,x2:f.x2,y1:dy-f.y1,y2:dy-f.y2,d:f.x1===f.x2?f.linea:dy-f.linea,giro:f.x1===f.x2?90:0,valor:f.valor,textoHorizontal:f.x1===f.x2&&!f.texto.giro,...(f.texto.fijar?{posicionTexto:[f.texto.x,dy-f.texto.y] as Punto}:{})});
+      else if(f.clase===CLASE_INDICACION)l.sombreados.push({capa:'cotas',solido:true,puntos:f.puntos.map(([x,y]):Punto=>[x,dy-y])});
       else l.polilineas.push({capa:capa(f.clase),puntos:f.puntos.map(([x,y]):Punto=>[x,dy-y]),cerrada:f.tipo==='poligono'});
     }
     zonasPuertas.push({x0:100+g.vista.xMin/100,x1:100+(g.vista.xMin+g.vista.ancho)/100,y0:100+(dy-g.vista.yMin-g.vista.alto)/100,y1:100+(dy-g.vista.yMin)/100});
@@ -96,11 +98,16 @@ export function escribirPlanoAraujo(pedido:PedidoPuertas,cortes:CortePuertas[],c
     const restos=impresa?null:cajaRestos(c,yc);
     // «CORTAR DE RESTOS» en su propia ventana, como en Portanova: dentro de la del rollo la ensanchaba y todo el corte
     // salía pequeño (Iván, 03/12/2026, AR2605862).
-    zonasCorte.push({x0:Math.min(impresa?Math.min(-100,...lc.cotas.filter(q=>q.giro===90).map(q=>q.d-15)):-75,c.largo/20-anchoArial(titulo,hTitulo)/2-5),y0:yc-80,
-      x1:Math.max(anchoAvisos,(restos?c.largo:c.extensionDibujo??c.largo)/10+40,restos?-Infinity:(cajaRestos(c,yc)?.x1??-Infinity)+85,c.largo/20+anchoArial(titulo,hTitulo)/2+5),y1:yc+altoFila+50});
     const cotasR=restos?cotasRestos(restos,45,35):null;
+    const zonaRestos=restos&&cotasR?{x0:restos.x0-20,x1:cotasR.hasta+25,y0:restos.y0-64,y1:restos.y1+65}:null;
+    const zonaRollo={x0:Math.min(impresa?Math.min(-100,...lc.cotas.filter(q=>q.giro===90).map(q=>q.d-15)):-75,c.largo/20-anchoArial(titulo,hTitulo)/2-5),y0:yc-80,
+      x1:Math.max(anchoAvisos,(restos?c.largo:c.extensionDibujo??c.largo)/10+40,restos?-Infinity:(cajaRestos(c,yc)?.x1??-Infinity)+85,c.largo/20+anchoArial(titulo,hTitulo)/2+5),y1:yc+altoFila+50};
+    zonasCorte.push(zonaRollo);
     if(cotasR)lc.cotas.push(...cotasR.cotas);
-    if(restos&&cotasR)zonasCorte.push({x0:restos.x0-20,x1:cotasR.hasta+25,y0:restos.y0-64,y1:restos.y1+65});
+    // Con dos opciones, sus avisos ensanchan la ventana del rollo hasta los restos: salían repetidos y a veces cortados
+    // (AR2602927, AR2604762). Entonces van enteros junto a su rollo, como en Portanova, y sin otra ventana.
+    if(zonaRestos&&zonaRollo.x1>zonaRestos.x0){zonaRollo.x1=Math.max(zonaRollo.x1,zonaRestos.x1);zonaRollo.y0=Math.min(zonaRollo.y0,zonaRestos.y0);}
+    else if(zonaRestos)zonasCorte.push(zonaRestos);
     wc=Math.max(wc,anchoAvisos,(c.extensionDibujo??c.largo)/10,cotasR?cotasR.hasta:0);yc-=140;
   }
   const santaPau=pedido.elementos.every(e=>e.input.santapau),corteSanta=santaPau?dibujarCorte(cortes,pedido):null;

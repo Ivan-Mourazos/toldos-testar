@@ -2,8 +2,11 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { nuevaPuertaDeCliente } from '../../puertas/nuevaPuertaCliente.ts';
-import { pedidoBelts4762, pedidoLuz2927, pedidoLuz4660 } from '../../puertas/__fixtures__/beltsLuz.ts';
+import { anchoArial } from '../../domain/corteLona/texto.js';
+import { calcularPuerta } from '../../puertas/calcular.ts';
+import { pedidoBelts3480, pedidoLuz0374, pedidoBelts4762, pedidoLuz2927, pedidoLuz4660 } from '../../puertas/__fixtures__/beltsLuz.ts';
 import { modelosInicio } from '../modelosInicio';
+import { AlzadoPuerta } from './AlzadoPuerta';
 import { ConfigurarBelts } from './ConfigurarBelts';
 import { ConfigurarPuertasLuz } from './ConfigurarPuertasLuz';
 
@@ -52,4 +55,22 @@ describe('Pantallas de Puertas · Belts Vigo y Puertas Luz (en mm)', () => {
     expect(htmlB).toContain('pendientes');
     expect(htmlL).toContain('pendientes');
   });
+
+  // En mm las notas ocupan más que en el plano y en las puertas estrechas se montaban (AR2604660, AR2604762).
+  it.each([['Luz 2927', pedidoLuz2927], ['Luz 4660', pedidoLuz4660], ['Luz 0374', pedidoLuz0374], ['Belts 4762', pedidoBelts4762], ['Belts 3480', pedidoBelts3480]])(
+    '%s: las notas de una misma línea no se pisan', (_n, pedido) => {
+      const puerta = pedido().elementos[0].input;
+      const html = renderToStaticMarkup(<AlzadoPuerta puerta={puerta} resultado={calcularPuerta(puerta)} />);
+      const notas = [...html.matchAll(/<text x="([-\d.]+)" y="([-\d.]+)"([^>]*)>([^<]+)</g)]
+        .filter(m => /DEJAR 30|CERRAR E|PISAR 30 mm|RELLENE|HUECOS|VELCRO/.test(m[4]) && !m[3].includes('rotate'))
+        .map(m => {
+          const letra = Number(/font-size:([\d.]+)px/.exec(m[3])![1]), ancho = anchoArial(m[4], letra * 0.716);
+          const x = Number(m[1]) - (m[3].includes('"end"') ? ancho : m[3].includes('"middle"') ? ancho / 2 : 0);
+          return { texto: m[4], x0: x, x1: x + ancho, y0: Number(m[2]) - letra * 0.716, y1: Number(m[2]) };
+        });
+      expect(notas.length).toBeGreaterThan(1);
+      const pisadas = notas.flatMap((a, i) => notas.slice(i + 1)
+        .filter(b => Math.min(a.x1, b.x1) > Math.max(a.x0, b.x0) && Math.min(a.y1, b.y1) > Math.max(a.y0, b.y0)).map(b => [a.texto, b.texto]));
+      expect(pisadas).toEqual([]);
+    });
 });
