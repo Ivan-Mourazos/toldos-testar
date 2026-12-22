@@ -1,4 +1,4 @@
-import { puntosAmarre } from './amarres.ts';
+import { cabeEnLado, ladoAMedida, puntosAmarre } from './amarres.ts';
 import { caja, contornoForma, desplazar, girar, largosLados, letraEsquina, superficie } from './geometria.ts';
 import { repartosPanos } from './panos.ts';
 import type { AvisoPiscina, CalculoPiscina, FichaPiscina, Punto } from './tipos.ts';
@@ -25,6 +25,9 @@ function dentro([x, y]: Punto, forma: Punto[]) {
   return si;
 }
 
+/** Dos mordazas más juntas que esto son casi seguro una medida repetida o mal escrita. */
+const SEPARACION_MINIMA = 10;
+
 export function calcularPiscina(ficha: FichaPiscina): CalculoPiscina {
   const { puntos, avisos } = contornoForma(ficha.forma);
   const nada: CalculoPiscina = { hueco: null, hecha: [], corte: [], refuerzo: null, lados: [], perimetro: 0,
@@ -40,8 +43,18 @@ export function calcularPiscina(ficha: FichaPiscina): CalculoPiscina {
     ? puntosAmarre(hecha, ficha.amarre) : { esquinas: [], intermedias: [] };
 
   if (ficha.amarre.tipo === 'mordaza') {
-    const { distancia, porLado } = ficha.amarre;
+    const { amarre } = ficha, { distancia, porLado } = amarre;
+    const cm = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 2 });
     lados.forEach((lado, i) => {
+      const escrito = ladoAMedida(amarre, i);
+      if (escrito) {
+        const nombre = `${letraEsquina(i)}${letraEsquina((i + 1) % lados.length)}`;
+        const fuera = escrito.medidas.filter(m => !cabeEnLado(m, lado));
+        if (fuera.length) falla('mordaza-fuera', 'error', `En el lado ${nombre}, que mide ${cm(lado)} cm, no cabe una mordaza a ${fuera.map(cm).join(' ni a ')}. Revisa la medida.`);
+        const junta = escrito.medidas.findIndex((m, k) => k > 0 && m - escrito.medidas[k - 1] < SEPARACION_MINIMA);
+        if (junta > 0) falla('mordazas-juntas', 'aviso', `En el lado ${nombre} hay dos mordazas casi juntas: a ${cm(escrito.medidas[junta - 1])} y a ${cm(escrito.medidas[junta])}. Comprueba que no sobre una.`);
+        return;
+      }
       if (lado >= 2 * distancia || porLado[i] != null) return;
       const n = intermedias[i].length;
       falla('lado-corto', 'aviso', `El lado ${letraEsquina(i)}${letraEsquina((i + 1) % lados.length)} es corto y lleva ${n === 1 ? '1 mordaza' : `${n} mordazas`} entre esquinas. Si quieres otro número, escríbelo en ese lado.`);

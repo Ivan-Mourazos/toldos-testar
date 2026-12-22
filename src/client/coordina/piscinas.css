@@ -165,7 +165,21 @@ fieldset.piscina-ficha {
   background: var(--zone);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
+  display: grid;
+  gap: 10px;
   padding: 10px;
+}
+
+.piscina-medidas-lado {
+  align-items: end;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) 96px;
+}
+
+.piscina-medidas-lado input {
+  font-variant-numeric: tabular-nums;
+  width: 100%;
 }
 
 .piscina-mordazas-rejilla {

@@ -1,7 +1,7 @@
 import { geometriaCota } from '../domain/corteLona/presentacion.js';
 import { anchoArial, textoSeguro } from '../domain/corteLona/texto.js';
 import type { LienzoEnrollable } from '../puertas/planoEnrollable.ts';
-import { DISTANCIA_AL_BORDE, RADIO_MARCA } from './amarres.ts';
+import { DISTANCIA_AL_BORDE, ladoAMedida, RADIO_MARCA } from './amarres.ts';
 import { contornoRejilla } from './calcular.ts';
 import { ANCHO_RANURA, ranurasDesague, trazoRanura } from './desagues.ts';
 import { caja, distancia, girar, letraEsquina } from './geometria.ts';
@@ -460,13 +460,17 @@ export function dibujarAlzadoPiscina(
     }
   }
 
+  const { amarre } = ficha;
+  const aMedida = hecha.map((_, i) => amarre.tipo === 'mordaza' && ladoAMedida(amarre, i) !== null);
+
   // 6b. Cotas exteriores: separación de mordazas y cada lado de la lona hecha.
   const baseCinta = tieneMordazas ? SALIDA_CINTA : 0;
   const llevaCotaMordaza = hecha.map((_, i) => {
-    if (!tieneMordazas) return false;
+    // Las puestas a medida no llevan una separación común: sus medidas van en la nota.
+    if (!tieneMordazas || aMedida[i]) return false;
     if (!esRect) return true;
     // En lados iguales y opuestos del rectángulo basta una cota de mordazas.
-    if (i >= 2 && intermedias[i].length === intermedias[i - 2].length) return false;
+    if (i >= 2 && !aMedida[i - 2] && intermedias[i].length === intermedias[i - 2].length) return false;
     return true;
   });
 
@@ -505,8 +509,8 @@ export function dibujarAlzadoPiscina(
     agregarCota(ajustada);
   }
 
-  // 7. Letras de esquinas (A, B, C…) por fuera en polígonos.
-  if (!esRect) {
+  // 7. Letras de esquinas (A, B, C…) por fuera en polígonos y cuando la nota nombra los lados.
+  if (!esRect || aMedida.some(Boolean)) {
     const radios = [baseCinta + 0.95 * T, baseCinta + 1.5 * T, baseCinta + 2.2 * T, baseCinta + 3.0 * T, baseCinta + 4.0 * T];
     const angulos = [0, 18, -18, 36, -36, 54, -54, 72, -72];
     for (let i = 0; i < n; i++) {

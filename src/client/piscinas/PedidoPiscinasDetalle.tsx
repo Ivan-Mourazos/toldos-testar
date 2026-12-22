@@ -6,6 +6,7 @@ import { roundFabricMeters } from '../../domain/reservationFabrics.js';
 import { pedidoEntrega } from '../../entregas.js';
 import type { DestinoEntrega } from '../../entregasTipos';
 import { elementosAprobacion } from '../../flujoPedidos/pedido.ts';
+import { ladoAMedida } from '../../piscinas/amarres.ts';
 import { calcularPiscina } from '../../piscinas/calcular.ts';
 import type { PedidoPiscinasGuardado } from '../../piscinas/flujo/tipos.ts';
 import { materialesPiscina } from '../../piscinas/materiales.ts';
@@ -151,6 +152,8 @@ function FichaLecturaPiscina({ ficha }: { ficha: FichaPiscina }) {
               <dd>
                 {Array.from({ length: nLados }, (_, i) => {
                   const lado = nombreLadoPoligono(i, nLados);
+                  const medida = ficha.amarre.tipo === 'mordaza' ? ladoAMedida(ficha.amarre, i) : null;
+                  if (medida) return `${lado}: ${num(medida.medidas.length)} a medida desde ${lado[medida.desde === 'inicio' ? 0 : 1]} (${medida.medidas.map(num).join(' - ')})`;
                   const manual = ficha.amarre.tipo === 'mordaza' ? ficha.amarre.porLado[i] : null;
                   const total = manual ?? calculo.intermedias[i]?.length;
                   return `${lado}: ${total != null ? num(total) : '—'}${manual != null ? ' (a mano)' : ''}`;

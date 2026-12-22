@@ -1,3 +1,5 @@
+import { ladoAMedida } from './amarres.ts';
+import { letraEsquina } from './geometria.ts';
 import type { CalculoPiscina, FichaPiscina } from './tipos.ts';
 
 const numero = (valor: number) => valor.toLocaleString('es-ES');
@@ -18,6 +20,13 @@ export function notaFabricacion(ficha: FichaPiscina, calculo: CalculoPiscina): s
       nota.push(`- CINTAS NEGRAS CON PIQUETE DE ${numero(amarre.largoCinta)} CM DE LARGO`);
       nota.push(amarre.reutilizaAnclajes ? '- REUTILIZAR ANCLAJES' : `- TACOS PISCINA (${amarre.rosca})`);
     }
+    const aMedida = calculo.intermedias.flatMap((_, i) => {
+      const lado = ladoAMedida(amarre, i);
+      if (!lado) return [];
+      const extremos = [letraEsquina(i), letraEsquina((i + 1) % calculo.intermedias.length)];
+      return [`${extremos.join('')} DESDE ${extremos[lado.desde === 'inicio' ? 0 : 1]}: ${lado.medidas.map(numero).join(' - ')}`];
+    });
+    if (aMedida.length) nota.push('- MORDAZAS A MEDIDA, EN CM DESDE LA ESQUINA DE LA LONA HECHA:', ...aMedida);
     if (amarre.cintasTensado > 0) {
       const cintas = amarre.cintasTensado === 1 ? 'CINTA' : `${numero(amarre.cintasTensado)} CINTAS`;
       nota.push(`- ${cintas} (2,5) CON MORDAZA PARA TENSADO LONA 200 CM`);

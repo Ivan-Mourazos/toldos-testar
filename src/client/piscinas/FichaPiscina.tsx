@@ -6,6 +6,7 @@ import type {
   AmarreMordaza,
   FichaPiscina as FichaPiscinaTipo,
   FormaPiscina,
+  MordazasAMedida,
   RejillaPiscina,
 } from '../../piscinas/tipos.ts';
 import { NumberField } from '../components/NumberField';
@@ -15,12 +16,14 @@ import { TextField } from '../components/TextField';
 import { InputDecimal } from '../remolques/InputDecimal';
 import { formatearNumeroEs } from '../remolques/numeroEs';
 import { MaterialesPiscina } from './MaterialesPiscina';
+import { MordazasMedidas } from './MordazasMedidas';
 import { CamposPoligono, nombreLadoPoligono, poligonoPorDefecto } from './CamposPoligono';
 
 export interface MemoriaLona {
   rectangulo?: Extract<FormaPiscina, { tipo: 'rectangulo' }>;
   poligono?: Extract<FormaPiscina, { tipo: 'poligono' }>;
   mordaza?: AmarreMordaza;
+  aMedida?: (MordazasAMedida | null)[];
   goma?: AmarreGoma;
   rejilla?: RejillaPiscina;
 }
@@ -65,8 +68,9 @@ function ajustarIndicesAlContorno(ficha: FichaPiscinaTipo, totalLados: number): 
   const rejilla = ficha.rejilla
     ? { ...ficha.rejilla, lado: ficha.rejilla.lado < totalLados ? ficha.rejilla.lado : 0 }
     : null;
-  const amarre = ficha.amarre.tipo === 'mordaza' && ficha.amarre.porLado.length > totalLados
-    ? { ...ficha.amarre, porLado: ficha.amarre.porLado.slice(0, totalLados) }
+  const amarre = ficha.amarre.tipo === 'mordaza'
+    ? { ...ficha.amarre, porLado: ficha.amarre.porLado.slice(0, totalLados),
+      ...(ficha.amarre.aMedida && { aMedida: ficha.amarre.aMedida.slice(0, totalLados) }) }
     : ficha.amarre;
   return { ...ficha, ladoCasa, rejilla, amarre };
 }
@@ -143,6 +147,22 @@ export function actualizarMordazaLado(
     return ficha.amarre.tipo === 'mordaza' ? (ficha.amarre.porLado[i] ?? null) : null;
   });
   return { ...ficha, amarre: { ...ficha.amarre, porLado } };
+}
+
+/** «Por igual» o «A medida». Lo escrito a medida se recuerda por si se vuelve. */
+export function cambiarPosicionMordazas(ficha: FichaPiscinaTipo, memoria: MemoriaLona, aMedida: boolean): { ficha: FichaPiscinaTipo; memoria: MemoriaLona } {
+  if (ficha.amarre.tipo !== 'mordaza' || aMedida === (ficha.amarre.aMedida !== undefined)) return { ficha, memoria };
+  const { aMedida: escritas, ...amarre } = ficha.amarre;
+  if (!aMedida) return { ficha: { ...ficha, amarre }, memoria: { ...memoria, aMedida: escritas } };
+  const lados = Array.from({ length: numeroLadosForma(ficha.forma) }, (_, i) => memoria.aMedida?.[i] ?? null);
+  return { ficha: { ...ficha, amarre: { ...amarre, aMedida: lados } }, memoria };
+}
+
+export function actualizarMordazasAMedida(ficha: FichaPiscinaTipo, indice: number, valor: MordazasAMedida): FichaPiscinaTipo {
+  if (ficha.amarre.tipo !== 'mordaza') return ficha;
+  const escritas = ficha.amarre.aMedida ?? [];
+  const aMedida = Array.from({ length: numeroLadosForma(ficha.forma) }, (_, i) => i === indice ? valor : escritas[i] ?? null);
+  return { ...ficha, amarre: { ...ficha.amarre, aMedida } };
 }
 
 export function formatearMlPiscina(ml: number): string {
@@ -442,8 +462,24 @@ export function FichaPiscina({ ficha, lonas, vista, memoria, onChange, soloLectu
             </div>
 
             <div className="piscina-mordazas-lado">
-              <span className="piscina-subtitulo">Mordazas por lado</span>
-              <div className="form-rejilla piscina-mordazas-rejilla">
+              <SegmentedField
+                label="Mordazas por lado"
+                value={ficha.amarre.aMedida ? 'A medida' : 'Por igual'}
+                options={['Por igual', 'A medida']}
+                onChange={v => {
+                  if (soloLectura) return;
+                  const { ficha: nueva, memoria: mem } = cambiarPosicionMordazas(ficha, memoria, v === 'A medida');
+                  onChange(nueva, mem);
+                }}
+              />
+              {ficha.amarre.aMedida ? (
+                <MordazasMedidas
+                  aMedida={ficha.amarre.aMedida}
+                  totalLados={totalLados}
+                  vista={vista}
+                  onChange={(i, valor) => { if (!soloLectura) onChange(actualizarMordazasAMedida(ficha, i, valor), memoria); }}
+                />
+              ) : <div className="form-rejilla piscina-mordazas-rejilla">
                 {Array.from({ length: totalLados }, (_, i) => {
                   const lado = nombreLadoPoligono(i, totalLados);
                   const calculada = vista?.intermedias[i];
@@ -465,7 +501,7 @@ export function FichaPiscina({ ficha, lonas, vista, memoria, onChange, soloLectu
                     </label>
                   );
                 })}
-              </div>
+              </div>}
             </div>
           </>
         ) : (

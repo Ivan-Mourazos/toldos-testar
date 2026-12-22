@@ -18,6 +18,9 @@ export type FormaPiscina =
   /** Lados AB, BC… y el último, que vuelve a A. Hacen falta las diagonales desde A; las demás se comprueban. */
   | { tipo: 'poligono'; lados: number[]; diagonales: Diagonal[] };
 
+/** Dónde va cada mordaza de un lado, en cm desde una de sus esquinas de la lona hecha (en AB, inicio = A y fin = B). */
+export interface MordazasAMedida { desde: 'inicio' | 'fin'; medidas: number[] }
+
 export interface AmarreMordaza {
   tipo: 'mordaza';
   rosca: 'M8' | 'M10';
@@ -27,6 +30,8 @@ export interface AmarreMordaza {
   esquinas: 'carraca' | 'mordaza';
   /** Intermedias escritas a mano en cada lado; null o sin valor = las calculadas. */
   porLado: (number | null)[];
+  /** Con anclajes ya puestos: las medidas de cada lado, como en la hoja. Un lado a null o sin medidas se reparte por igual. */
+  aMedida?: (MordazasAMedida | null)[];
   cintasTensado: number;
   carracas35: { cantidad: number; largo: number };
   reutilizaAnclajes: boolean;

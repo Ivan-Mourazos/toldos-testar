@@ -116,6 +116,14 @@ function leerFicha(valor: unknown, error: (campo: string) => never): FichaPiscin
         largo: medida(carracas35.largo, 'el largo de cinta de las carracas de 35 mm'),
       },
       reutilizaAnclajes: opcionBinaria(amarre.reutilizaAnclajes, 'la opción de reutilizar anclajes'),
+      ...(amarre.aMedida !== undefined && { aMedida: lista(amarre.aMedida, 'las mordazas a medida', valor => {
+        if (valor === null) return null;
+        const lado = objeto(valor, 'las mordazas a medida');
+        return {
+          desde: opcion(lado.desde, ['inicio', 'fin'], 'la esquina desde la que se miden las mordazas'),
+          medidas: lista(lado.medidas, 'las mordazas a medida', m => medida(m, 'las mordazas a medida')),
+        };
+      }) }),
     };
   }
 
