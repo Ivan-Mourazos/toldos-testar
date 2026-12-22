@@ -73,45 +73,45 @@ Antes de lanzar se consultan cuotas y perfiles. La tarea 1 va primero y sola: to
 **Archivos:** crear `src/flujoPedidos/{producto,servicio}.ts`; dejar `src/puertas/flujo/servicio.ts` como envoltorio
 (`crearServicioPedidosPuertas(deps) = crearServicioPedidos(productoPuertas, deps)`); crear `src/puertas/flujo/producto.ts`.
 
-- [ ] Ejecutar `pnpm exec vitest run src/puertas/flujo` y anotar el número de pruebas: es la referencia.
-- [ ] Prueba nueva `src/flujoPedidos/servicio.test.ts`: con un producto de mentira cuyo `calcular` da un error, `guardar` responde
+- [x] Ejecutar `pnpm exec vitest run src/puertas/flujo` y anotar el número de pruebas: es la referencia.
+- [x] Prueba nueva `src/flujoPedidos/servicio.test.ts`: con un producto de mentira cuyo `calcular` da un error, `guardar` responde
   «Antes de guardar, resuelve las comprobaciones: …» y no llama a `almacen.guardar`; sin error, guarda con `kind` del producto.
-- [ ] Mover el servicio y sustituir los usos de `leerPedidoPuertas`, `generarCortePuertas`, `escribirPlanoPuertas`, `materialesPuertas`,
+- [x] Mover el servicio y sustituir los usos de `leerPedidoPuertas`, `generarCortePuertas`, `escribirPlanoPuertas`, `materialesPuertas`,
   `lineasLonaPuertas`, `lonasPorElegirPuertas`, `elementosAprobacion`, `ofsStockPuertas` y `nombresElementosPuertas` por los del producto.
-- [ ] Igual con `archivos.ts` (plano), `cadPaginas.ts`, `borradores.ts` y `rutasPedidos.ts`: la ruta base y el tipo, por parámetro.
-- [ ] Mismas pruebas de Puertas que al principio, en verde y sin cambiarlas. Commit.
+- [x] Igual con `archivos.ts` (plano), `cadPaginas.ts`, `borradores.ts` y `rutasPedidos.ts`: la ruta base y el tipo, por parámetro.
+- [x] Mismas pruebas de Puertas que al principio, en verde y sin cambiarlas. Commit.
 
 ## Tarea 2 · Piscinas en el servidor
 
 **Archivos:** crear `src/piscinas/flujo/{tipos,producto,rutas}.ts` y sus pruebas; modificar `src/server.js`, `src/config.js`,
 `src/deploymentFeatures.js`, `src/entregas.js`, `src/entregasRps.js`, `.claude/skills/running-toldos-testar/start-isolated.sh`.
 
-- [ ] `productoPiscinas` sobre `leerPedidoPiscinas`, `generarCortePiscinas`, `escribirPlanoPiscinas` y `materialesPiscina`.
-- [ ] Pedidos en la subcarpeta `piscinas` de la carpeta interna, como Puertas. Series de entrega como Puertas (-10):
+- [x] `productoPiscinas` sobre `leerPedidoPiscinas`, `generarCortePiscinas`, `escribirPlanoPiscinas` y `materialesPiscina`.
+- [x] Pedidos en la subcarpeta `piscinas` de la carpeta interna, como Puertas. Series de entrega como Puertas (-10):
   `inicioSerie` y el patrón de adjuntos reconocen `piscinas`.
-- [ ] Un número es de un solo producto: toldos, remolques, puertas y piscinas se comprueban entre sí en los dos sentidos.
-- [ ] Apagado: la lista responde vacía y lo demás 404 «Las piscinas están en pausa: todavía se están preparando.»
-- [ ] Prueba de punta a punta con el AR.26.05269: guardar → borrador → confirmar → producción en `tmp/`; el DXF que sale tiene
+- [x] Un número es de un solo producto: toldos, remolques, puertas y piscinas se comprueban entre sí en los dos sentidos.
+- [x] Apagado: la lista responde vacía y lo demás 404 «Las piscinas están en pausa: todavía se están preparando.»
+- [x] Prueba de punta a punta con el AR.26.05269: guardar → borrador → confirmar → producción en `tmp/`; el DXF que sale tiene
   las 152 medias vueltas de CUTTER y mide 17,52 ML en la opción 1.
-- [ ] Commit.
+- [x] Commit.
 
 ## Tarea 3 · Leer el pedido de RPS y las lonas
 
 **Archivos:** crear `src/piscinas/rps.ts` y `src/piscinas/lonas.ts` con pruebas; rutas en `src/piscinas/flujo/rutas.ts`.
 
-- [ ] `piscinasDesdeRps(lineas): { lonas: FichaPiscina[]; avisos: string[] }`. Solo `PISCINARECOVER` y `PISCINARECORD`: OF, cantidad
+- [x] `piscinasDesdeRps(lineas): { lonas: FichaPiscina[]; avisos: string[] }`. Solo `PISCINARECOVER` y `PISCINARECORD`: OF, cantidad
   y texto a las notas. Medidas solo si el texto trae un único par claro; si no, a cero y aviso «Escribe las medidas de la hoja».
   Pruebas con textos reales de `docs/modelos/piscinas-casos.md`.
-- [ ] `lonasPiscina(filas)`: Recover, NS86 de piscina y Pool, con su ancho leído del código y la descripción; sin ancho no se ofrece.
-- [ ] `POST /api/piscinas/vista`: hojas con `htmlPresentaciones` sobre el DXF de `escribirPlanoPiscinas`. Con medidas a medias responde
+- [x] `lonasPiscina(filas)`: Recover, NS86 de piscina y Pool, con su ancho leído del código y la descripción; sin ancho no se ofrece.
+- [x] `POST /api/piscinas/vista`: hojas con `htmlPresentaciones` sobre el DXF de `escribirPlanoPiscinas`. Con medidas a medias responde
   200 con los avisos y sin hojas; nunca 500.
-- [ ] Commit.
+- [x] Commit.
 
 ## Tarea 4 · Stock de lona
 
-- [ ] `lineasLona`: los ML de la opción elegida o, si no se eligió, de la que menos gasta; nunca la suma de las dos.
+- [x] `lineasLona`: los ML de la opción elegida o, si no se eligió, de la que menos gasta; nunca la suma de las dos.
   Prueba: 5434 pide 38,91 ML, no 83,01.
-- [ ] «Sin stock» y «Comprobar de nuevo» con la mecánica de siempre. Commit.
+- [x] «Sin stock» y «Comprobar de nuevo» con la mecánica de siempre. Commit.
 
 ## Tarea 5 · Ficha
 
@@ -119,13 +119,13 @@ Antes de lanzar se consultan cuotas y perfiles. La tarea 1 va primero y sola: to
 
 Quién la usa: el técnico con la hoja «LONA PISCINA» delante. Acción principal: Guardar. Primero ve la hoja del DWG.
 
-- [ ] Ficha a la izquierda en el orden del papel (Lona y medidas · Amarre · Extras · Notas) y hoja a la derecha. Una pestaña por lona.
-- [ ] Polígono: tabla de lados AB, BC… y diagonales desde A, con el dibujo al lado para ver que la forma es la buena. Con más de una
+- [x] Ficha a la izquierda en el orden del papel (Lona y medidas · Amarre · Extras · Notas) y hoja a la derecha. Una pestaña por lona.
+- [x] Polígono: tabla de lados AB, BC… y diagonales desde A, con el dibujo al lado para ver que la forma es la buena. Con más de una
   esquina hacia dentro pide una diagonal de comprobación. Mordazas por lado: la calculada en gris, editable.
-- [ ] Reparto: «Menos lona · 17,52 ML» y «Paños al lado corto · 19,04 ML», o las dos en el DWG.
-- [ ] Errores junto a su campo; los avisos, solo los que piden algo. Pruebas con Testing Library: coma decimal, cambio de forma sin perder
+- [x] Reparto: «Menos lona · 17,52 ML» y «Paños al lado corto · 19,04 ML», o las dos en el DWG.
+- [x] Errores junto a su campo; los avisos, solo los que piden algo. Pruebas con Testing Library: coma decimal, cambio de forma sin perder
   lo escrito, y mensaje de diagonal que no cuadra.
-- [ ] Commit.
+- [x] Commit.
 
 ## Tarea 6 · Menú, bandeja y pedido guardado
 
@@ -140,13 +140,13 @@ Quién la usa: el técnico con la hoja «LONA PISCINA» delante. Acción princip
 
 **Archivos:** crear `src/piscinas/flujo/reserva.ts` y prueba; `src/client/piscinas/MaterialesPiscina.tsx`.
 
-- [ ] `reservaPiscinas(pedido)`: un bloque por OF con `materialesPiscina`, sumando códigos repetidos, y el XLS con `buildOfWorkbook`,
+- [x] `reservaPiscinas(pedido)`: un bloque por OF con `materialesPiscina`, sumando códigos repetidos, y el XLS con `buildOfWorkbook`,
   el mismo de toldos. Prueba: 5269 da 40 piquetes, 26,68 m de tira y 17,52 m de lona.
-- [ ] Lo que no tiene código (gancho San Cristóbal, goma que no es de 8) no va al XLS: sale en la lista como «Resérvalo a mano en RPS».
-- [ ] Tabla de materiales con la cantidad editable (`materialesAMano`) y vuelta a la calculada.
-- [ ] Al pasar a producción con `ENABLE_PISCINAS_RESERVA` apagado, la respuesta dice «Reserva en simulación: no se ha escrito en RPS» y
+- [x] Lo que no tiene código (gancho San Cristóbal, goma que no es de 8) no va al XLS: sale en la lista como «Resérvalo a mano en RPS».
+- [x] Tabla de materiales con la cantidad editable (`materialesAMano`) y vuelta a la calculada.
+- [x] Al pasar a producción con `ENABLE_PISCINAS_RESERVA` apagado, la respuesta dice «Reserva en simulación: no se ha escrito en RPS» y
   **la carpeta de RPS queda vacía** (prueba). Encendido, escribe un XLS por OF y pregunta antes de sustituir.
-- [ ] Commit.
+- [x] Commit.
 
 ## Tarea 8 · Cierre
 
