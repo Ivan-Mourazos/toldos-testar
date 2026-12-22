@@ -61,7 +61,9 @@ describe('flechas de las notas', () => {
     const p0 = fixtures.pedidoLuz2927().elementos[0].input, p = { ...p0, puertasluz: { ...p0.puertasluz!, bajoEt: 0 } };
     const formas = alzadoPuertasLuz(p, calcularPuerta(p)).formas;
     expect(puntas(formas)).toHaveLength(4);
-    expect(formas.some(f => f.tipo === 'texto' && f.lineas[0].startsWith('CERRAR E.T'))).toBe(false);
+    const notas = formas.flatMap(f => (f.tipo === 'texto' ? [f.lineas[0]] : []));
+    expect(notas.filter(n => /CERRAR (DESPUÉS )?E\.T/.test(n))).toEqual([]);
+    expect(notas).toContain('DEJAR 3 CM MÁS PARA CERRAR EL SACO');
   });
 
   it('Belts: la pestaña de 3 cm en su borde y la E.T. del bajo en su extremo derecho, por donde se cierra (planos de la oficina)', () => {

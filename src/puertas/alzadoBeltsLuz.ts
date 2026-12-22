@@ -73,12 +73,14 @@ function notaSobreRaya(formas: FormaAlzado[], valor: string, centro: number, y: 
 /** Bajo el paño: el hueco entre su borde y las notas deja sitio a las flechas. */
 const BAJO_NOTAS = 16;
 const DEJAR_PESTANA = 'DEJAR 3 CM MÁS PARA CERRAR DESPUÉS E.T';
+/** Sin E.T. en el bajo, los 3 cm son del saco (Iván, 22/12/2026). */
+const DEJAR_PESTANA_SACO = 'DEJAR 3 CM MÁS PARA CERRAR EL SACO';
 const CERRAR_ET = 'CERRAR E.T · 2 CM MÁXIMO';
 /** Las dos notas del bajo, una a cada lado: la pestaña de 3 cm (borde `pie`) y la E.T., que se cierra por su extremo
  * derecho (`et`, de arriba abajo), como en los planos de la oficina. Sin E.T. no hay nada que cerrar (Iván, 22/12/2026). */
 function notasDelBajo(formas: FormaAlzado[], F: number, y: number, x0: number, x1: number, pie: number | null, et: [number, number] | null) {
   const tamano = letraDosNotas(DEJAR_PESTANA, CERRAR_ET, x1 - x0), techo = y - tamano - 1.2;
-  formas.push({ tipo: 'texto', x: x0, y, lineas: [DEJAR_PESTANA], ancla: 'start', tamano });
+  formas.push({ tipo: 'texto', x: x0, y, lineas: [et ? DEJAR_PESTANA : DEJAR_PESTANA_SACO], ancla: 'start', tamano });
   if (pie !== null) indicacion(formas, [-1.5, techo], [-1.5, pie]);
   if (!et) return;
   formas.push({ tipo: 'texto', x: x1 - anchoArial(CERRAR_ET, tamano), y, lineas: [CERRAR_ET], ancla: 'start', tamano });
