@@ -33,6 +33,11 @@ Las puertas están activas también en producción desde el 24/10/2026 (PM2 defi
 `ENABLE_PUERTAS=true`). Con `ENABLE_PUERTAS=false` se pausan: no sale su pestaña
 ni su filtro en Pedidos y el servidor no atiende `/api/puertas`.
 
+Las piscinas están activas desde el 22/12/2026, también en producción. Con
+`ENABLE_PISCINAS=false` se pausan igual que las puertas. Al pasar a producción
+dejan un XLS por OF en la carpeta de subida de RPS, como los toldos; con
+`ENABLE_PISCINAS_RESERVA=false` la reserva solo se simula y la web lo avisa.
+
 Las rutas antiguas `/api/export` y `/api/export/save` se conservan para pruebas
 de desarrollo, pero PM2 las desactiva. La aprobación de una revisión no genera
 archivos: la generación se ejecuta después, mediante un botón separado.

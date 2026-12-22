@@ -4,11 +4,11 @@ import { applyDeploymentFeaturesToCatalog, respuestaPiscinasEnPausa } from '../.
 vi.mock('dotenv', () => ({ default: { config: () => ({}) } }));
 afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
 
-it.each([false, true])('el catálogo indica si se permiten piscinas (%s) sin activar la reserva', async activo => {
-  vi.stubEnv('ENABLE_PISCINAS', activo ? 'true' : undefined);
-  vi.stubEnv('ENABLE_PISCINAS_RESERVA', undefined);
+it.each([[undefined, true], ['true', true], ['false', false]])('piscinas y su reserva: con %s en el entorno, activas = %s', async (valor, activo) => {
+  vi.stubEnv('ENABLE_PISCINAS', valor);
+  vi.stubEnv('ENABLE_PISCINAS_RESERVA', valor);
   const { config } = await import('../../config.js');
-  expect(config).toMatchObject({ piscinasEnabled: activo, piscinasReservaEnabled: false });
+  expect(config).toMatchObject({ piscinasEnabled: activo, piscinasReservaEnabled: activo });
   expect(applyDeploymentFeaturesToCatalog({ models: [] }, config).features).toMatchObject({ piscinasEnabled: activo });
 });
 
