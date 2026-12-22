@@ -28,9 +28,9 @@ function calcularConHistorico(l, certificados, fecha) {
   return { ...g, motivos, canalon };
 }
 
-/** Los datos enviados por el navegador son solo opciones: las líneas siempre vienen del SELECT. */
-export function prepararLote(fecha, lineasRps, sueltas = {}, certificados, { palets = {} } = {}) {
-  const nombre = fechaLote(fecha);
+/** Las líneas manuales ya llegan validadas y numeradas. */
+export function prepararLote(fecha, lineasRps, sueltas = {}, certificados, { palets = {}, pedido } = {}) {
+  const nombre = pedido?.nombre ?? fechaLote(fecha);
   if (new Set(lineasRps.map(l => l.IDOrderLine)).size !== lineasRps.length) throw new Error('Hay líneas duplicadas en el lote.');
   if (lineasRps.some(l => l.entregaSolicitada !== fecha)) throw new Error('Hay líneas de otra fecha de entrega.');
   const lineas = lineasRps.map(l => {
@@ -48,7 +48,7 @@ export function prepararLote(fecha, lineasRps, sueltas = {}, certificados, { pal
   for (const [, ls] of Map.groupBy(lineas.filter(l => l.estado === 'validado'), l => l.codigo)) {
     const firma = l => JSON.stringify([l.calculo.pieza, l.calculo.unidos, l.calculo.grupos, firmaCanalon(l.canalon)]);
     if (new Set(ls.map(firma)).size === 1) continue;
-    for (const l of ls) { l.estado = 'a-mano'; l.motivos.push('La referencia tiene dibujos de corte distintos en el mismo lote.'); }
+    for (const l of ls) { l.estado = 'a-mano'; l.motivos.push(`La referencia tiene dibujos de corte distintos en el mismo ${pedido ? 'pedido' : 'lote'}.`); }
   }
   const validadas = lineas.filter(l => l.estado === 'validado');
   const reparto = validadas.map(l => ({ pedido: l.CodOrder, numeroLinea: l.NumLine, linea: l.IDOrderLine, referencia: l.CodArticle, of: l.of_, cantidad: l.cantidad, palet: l.palet }));
@@ -56,9 +56,11 @@ export function prepararLote(fecha, lineasRps, sueltas = {}, certificados, { pal
     String(a.NumLine ?? 0).localeCompare(String(b.NumLine ?? 0), 'es', { numeric: true });
   const programas = [], entidades = entidadesVacias();
   const ofConMuestra = new Set();
-  let x0 = 0;
+  // Aunque se oculte el número, se reserva el mismo margen para no desplazar el corte.
+  let x0 = 0, margenIzquierdo = 0;
   // Una zona por palet con «PALET n» enorme, los números de línea junto a cada fila y debajo el listado del palet.
-  for (const [palet, ls] of [...Map.groupBy(lineas.filter(l => l.estado === 'validado' || l.palet), l => l.palet ?? 0)].sort((a, b) => (a[0] || 1e9) - (b[0] || 1e9))) {
+  const porPalet = Map.groupBy(lineas.filter(l => l.estado === 'validado' || l.palet), l => l.palet ?? 0);
+  for (const [palet, ls] of [...porPalet].sort((a, b) => (a[0] || 1e9) - (b[0] || 1e9))) {
     const materialDe = l => l.calculo.material?.nombre ?? '';
     const deCorte = ls.filter(l => l.estado === 'validado')
       .sort((a, b) => materialDe(a).localeCompare(materialDe(b), 'es') || orden(a, b));
@@ -131,10 +133,12 @@ export function prepararLote(fecha, lineasRps, sueltas = {}, certificados, { pal
       }
       ancho = Math.max(ancho, x - x0);
       const numeros = [...new Set(fila.grupo.map(l => l.NumLine))].join(' · ');
-      entidades.textos.push({ capa: 'texto', x: x0 - 1500 - GRANDE * 0.6 * numeros.length, y: y + 400, h: GRANDE, literal: true, valor: numeros });
+      const xNumero = x0 - 1500 - GRANDE * 0.6 * numeros.length;
+      margenIzquierdo = Math.min(margenIzquierdo, xNumero);
+      if (!pedido || lineas.length > 1) entidades.textos.push({ capa: 'texto', x: xNumero, y: y + 400, h: GRANDE, literal: true, valor: numeros });
     });
-    entidades.textos.push({ capa: 'texto', x: x0, y: 2040 + 2500, h: GRANDE, literal: true, valor: palet ? `PALET ${palet}` : 'SIN PALET' });
-    const listado = ls.sort(orden).map(l => [l.manual ? l.NumLine : `L${l.NumLine ?? '—'}`, l.CodArticle, `${l.cantidad} UDS`, l.CodOrder, `OF ${l.of_ || '—'}`,
+    if (!pedido || porPalet.size > 1) entidades.textos.push({ capa: 'texto', x: x0, y: 2040 + 2500, h: GRANDE, literal: true, valor: palet ? `PALET ${palet}` : 'SIN PALET' });
+    const listado = ls.sort(orden).map(l => [l.manual && !pedido ? l.NumLine : `L${l.NumLine ?? '—'}`, l.CodArticle, `${l.cantidad} UDS`, l.CodOrder, `OF ${l.of_ || '—'}`,
       l.estado === 'validado' ? '' : 'A MANO'].filter(Boolean).join('   '));
     const yLista = -(Math.max(filasConCorte.length, 1) - 1) * PASO_FILA - 2500;
     listado.forEach((valor, i) => entidades.textos.push({ capa: 'texto', x: x0, y: yLista - i * LISTA * 1.8, h: LISTA, literal: true, valor }));
@@ -145,7 +149,7 @@ export function prepararLote(fecha, lineasRps, sueltas = {}, certificados, { pal
   entidades.textos.push({ capa: 'texto', x: 0, y: 2040 + 6500, h: 1000, valor: nombre, literal: true });
   // Todo el corte en el cuadrante positivo, como los mandados (Iván, 28/10/2026: «dentro del eje X Y»): el número de
   // línea más a la izquierda y el listado más bajo quedan en x = 0 e y = 0.
-  const dx = -Math.min(0, ...entidades.lineas.flatMap(l => [l.x1, l.x2]), ...entidades.textos.map(t => t.x));
+  const dx = -Math.min(margenIzquierdo, ...entidades.lineas.flatMap(l => [l.x1, l.x2]), ...entidades.textos.map(t => t.x));
   const dy = -Math.min(0, ...entidades.lineas.flatMap(l => [l.y1, l.y2]), ...entidades.textos.map(t => t.y));
   const movidas = desplazarEntidades(entidades, dx, dy);
   for (const clave of ['lineas', 'arcos', 'circulos', 'textos']) entidades[clave] = movidas[clave];
@@ -173,7 +177,7 @@ export function prepararLote(fecha, lineasRps, sueltas = {}, certificados, { pal
       referencias: canalon ? p0.referencias : undefined, material: p0.material, ...(cortina && { porPiezas: true }),
       unidades, como, pedidas, cuadra: unidades === pedidas };
   }).sort((a, b) => (a.palet ?? 1e9) - (b.palet ?? 1e9) || String(a.referencia).localeCompare(String(b.referencia)));
-  return { nombre, fecha, sueltas: { ...sueltas }, lineas: lineas.map(({ calculo: _calculo, ...l }) => l), programas, reparto, entidades, cortador,
+  return { nombre, fecha, ...(pedido && { pedido: pedido.codigo, variosPalets: porPalet.size > 1 }), sueltas: { ...sueltas }, lineas: lineas.map(({ calculo: _calculo, ...l }) => l), programas, reparto, entidades, cortador,
     avisos: sinPalet ? [`Falta el palet de ${sinPalet} ${sinPalet === 1 ? 'línea' : 'líneas'}: ponlo del correo de Producción.`] : [],
     paletsCompletos: !sinPalet,
     totalUnidades: lineas.reduce((n, l) => n + Number(l.cantidad || 0), 0),

@@ -28,7 +28,7 @@ export function referenciasConocidas() {
 }
 
 /** Convierte lo que manda el navegador en líneas con la misma forma que las del SELECT de RPS. */
-export function lineasManuales(entrada, fecha) {
+export function lineasManuales(entrada, fecha, pedido) {
   if (entrada == null) return [];
   if (!Array.isArray(entrada) || entrada.length > MAXIMO_LINEAS_MANUALES) throw error('Las líneas a mano no son válidas.');
   const ids = new Set();
@@ -45,7 +45,7 @@ export function lineasManuales(entrada, fecha) {
     if (typeof m.descripcion !== 'string' || m.descripcion.length > 300) throw error(`La descripción de la línea a mano ${n} no es válida.`);
     if (!Number.isSafeInteger(m.cantidad) || m.cantidad < 1 || m.cantidad > 9999) throw error(`La cantidad de la línea a mano ${n} debe ser un número entero.`);
     if (m.of != null && (typeof m.of !== 'string' || m.of.length > 20)) throw error(`La OF de la línea a mano ${n} no es válida.`);
-    return { IDOrderLine: `manual-${m.id}`, CodOrder: SIN_RPS, NumLine: `M${n}`, CodArticle: referencia,
+    return { IDOrderLine: `manual-${m.id}`, CodOrder: pedido ?? SIN_RPS, NumLine: pedido ? n : `M${n}`, CodArticle: referencia,
       descripcion: m.descripcion.trim(), comentarioLinea: null, cantidad: m.cantidad, of_: m.of?.trim() || null,
       entregaSolicitada: fecha, manual: true };
   });

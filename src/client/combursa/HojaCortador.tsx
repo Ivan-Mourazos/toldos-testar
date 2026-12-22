@@ -20,12 +20,13 @@ export function HojaCortador({ lote }: { lote: Lote }) {
       <table><thead><tr><th>Palet</th><th>Referencia</th><th>Material</th><th>Cantidad</th><th>Cómo va en el corte</th></tr></thead><tbody>${filas}</tbody></table></body></html>`);
     w.document.close(); w.focus(); w.print();
   };
+  const origen = lote.pedido ?? 'RPS';
   const descuadres = lote.cortador.filter(f => !f.cuadra).length;
   return <section className="glass-panel combursa-listado" aria-label="Papel del cortador">
-    <header><h2>Papel del cortador</h2><span>{descuadres ? `${descuadres} sin cuadrar con RPS` : 'Cuadra con RPS'}</span>
+    <header><h2>Papel del cortador</h2><span>{descuadres ? `${descuadres} sin cuadrar con ${origen}` : `Cuadra con ${origen}`}</span>
       <button type="button" className="ghost-button" onClick={imprimir}><Printer size={16} aria-hidden="true" /> Imprimir</button></header>
     <div className="combursa-tabla-scroll"><table className="combursa-cortador">
-      <thead><tr><th>Palet</th><th>Referencia</th><th>Material</th><th>Cantidad</th><th>Cómo va en el corte</th><th>Pedido en RPS</th></tr></thead>
+      <thead><tr><th>Palet</th><th>Referencia</th><th>Material</th><th>Cantidad</th><th>Cómo va en el corte</th><th>{lote.pedido ? 'Cantidad pedida' : 'Pedido en RPS'}</th></tr></thead>
       <tbody>{lote.cortador.map(f => <tr key={JSON.stringify([f.palet, f.referencia, f.referencias, f.material])}>
         <td>{f.palet ?? 'Sin palet'}</td>
         <td className="combursa-referencia">{f.referencia.replace(/^CANALÓN /, 'Canalón ')}{f.referencias && <small>{f.referencias.join(' · ')}</small>}</td>

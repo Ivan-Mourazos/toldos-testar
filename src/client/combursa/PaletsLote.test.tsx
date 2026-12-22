@@ -34,6 +34,17 @@ const loteMultiPalet: Lote = {
 };
 
 describe('PaletsLote', () => {
+  it('abre la primera línea del pedido con palet 1 y muestra el AR en la tabla', () => {
+    const pedido = 'AR.26.06013';
+    const pintar = (lineas: Lote['lineas']) => renderToStaticMarkup(
+      <PaletsLote lote={{ ...loteMultiPalet, pedido, lineas, paletsOficina: null }} ocupado={false}
+        sueltas={{}} onPalet={() => {}} onSueltas={() => {}} onAnadirManual={() => {}} />);
+    expect(pintar([])).toMatch(/name="palet"[^>]+value="1"/);
+    const html = pintar([{ ...loteMultiPalet.lineas[0], CodOrder: pedido, NumLine: 1, manual: true }]);
+    expect(html).toContain('AR.26.06013<small>Línea 1');
+    expect(html).not.toMatch(/Sin RPS|del lote|Todo el lote/);
+  });
+
   it('indica que los grupos con varios palets se cortan juntos y los bultos se reparten en expedición', () => {
     const html = renderToStaticMarkup(
       <PaletsLote lote={loteMultiPalet} ocupado={false} sueltas={{}} onPalet={() => {}} onSueltas={() => {}} />,

@@ -19,7 +19,8 @@ export function codigoDe(referencia: string) {
  * Línea del lote metida a mano (Iván, 10/12/2026): por si RPS falla o le falta una línea al lote.
  * Las medidas salen de la descripción, como en RPS; se propone la última conocida de la referencia.
  */
-export function LineaManual({ ocupado, onAnadir, onCancelar }: {
+export function LineaManual({ ocupado, onAnadir, onCancelar, pedido }: {
+  pedido?: string;
   ocupado: boolean; onAnadir: (linea: NuevaLineaManual) => void; onCancelar: () => void;
 }) {
   const id = useId();
@@ -60,7 +61,7 @@ export function LineaManual({ ocupado, onAnadir, onCancelar }: {
         <input id={`${id}-uds`} name="cantidad" type="number" required min={1} max={9999} step={1} inputMode="numeric" />
       </label>
       <label htmlFor={`${id}-palet`}>Palet
-        <input id={`${id}-palet`} name="palet" type="number" required min={1} max={99} step={1} inputMode="numeric" />
+        <input id={`${id}-palet`} name="palet" defaultValue={pedido ? 1 : undefined} type="number" required min={1} max={99} step={1} inputMode="numeric" />
       </label>
       <label htmlFor={`${id}-of`}>OF (si se sabe)
         <input id={`${id}-of`} name="of" maxLength={20} inputMode="numeric" autoComplete="off" spellCheck={false} />
@@ -70,6 +71,6 @@ export function LineaManual({ ocupado, onAnadir, onCancelar }: {
         <button className="ghost-button" type="button" onClick={onCancelar}>Cancelar</button>
       </div>
     </div>
-    <small id={`${id}-ayuda`}>Como en RPS: NT, NB y NH en mm. Si la referencia ya ha salido antes, se rellena con la última.</small>
+    <small id={`${id}-ayuda`}>{!pedido && 'Como en RPS: '}NT, NB y NH en mm. Si la referencia ya ha salido antes, se rellena con la última.</small>
   </form>;
 }

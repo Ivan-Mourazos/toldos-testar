@@ -13,7 +13,7 @@ const lote = () => prepararLote('2026-11-07', [linea], {}, certificado, { palets
 
 it('genera presentaciones con el pedido, el corte y el papel del cortador, cada una con cajetín', () => {
   const src = planoDelLote(lote()), plano = leerPlanoTexto(src), hojas = presentacionesDxf(src);
-  expect(hojas.map(h => h.nombre)).toEqual(expect.arrayContaining(['Conjunto', 'AR2605234 - 1', 'Cortador']));
+  expect(hojas.map(h => h.nombre)).toEqual(['Conjunto', 'AR2605234 - 1', 'Corte - PALET 1', 'Cortador', 'Cortador - 2']);
   expect(hojas.every(h => h.primitivas.some(p => p.tipo === 'texto' && p.valor === 'Nº PEDIDO'))).toBe(true);
   expect(plano.modelo.some(p => p.tipo === 'texto' && p.valor.includes('PAPEL DEL CORTADOR'))).toBe(true);
   expect(plano.bloques.has('CAJETIN TGM')).toBe(true);

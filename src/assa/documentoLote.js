@@ -1,6 +1,7 @@
 import { hojasPedidos, CAPAS_HOJAS } from './hojasLote.js';
 import { leerPlantilla } from '../domain/corteLona/plantillas.js';
 import { escribirDxfPlano } from '../domain/corteLona/presentacion.js';
+import { SITIO_CAJETIN, ALTO_CAJETIN } from '../domain/corteLona/cajetin.js';
 import { anchoArial } from '../domain/corteLona/texto.js';
 import { cajaPrimitiva, transformarPrimitiva } from '../flujoDwg/planoDxf.js';
 import { dibujoConfeccionCortina } from './revisionesOficina.js';
@@ -46,6 +47,61 @@ function dibujoDe(l) {
   return mover(ps, -b.x0, -b.y0);
 }
 
+const ANCHO_HOJA = 281.1, CENTRO_HOJA = 148.5, HOLGURA = 1.03;
+
+function ventana(zona, y, alto) {
+  const escala = Math.min(ANCHO_HOJA / (zona.x1 - zona.x0), alto / (zona.y1 - zona.y0)) / HOLGURA;
+  return { centro: [CENTRO_HOJA, y], ancho: ANCHO_HOJA, alto, z: zona, altoVista: alto / escala };
+}
+
+/**
+ * El corte, a la mayor escala con la que ninguna pieza ni rótulo pisa el cajetín (así dejó Iván el AR2606013: a todo
+ * el ancho y con el listado a su izquierda). Va pegado arriba, para que no asome lo que queda encima en el modelo.
+ */
+function ventanaCorte(ps, y, alto) {
+  const cajas = ps.map(cajaDocumento), z = juntarCajas(cajas), arriba = y + alto / 2, izquierda = CENTRO_HOJA - ANCHO_HOJA / 2;
+  const [cx, cy] = SITIO_CAJETIN, techo = cy + ALTO_CAJETIN + 1;
+  for (let escala = Math.min(ANCHO_HOJA / (z.x1 - z.x0), alto / (z.y1 - z.y0)) / HOLGURA; ; escala *= .98) {
+    const margen = alto * (1 - 1 / HOLGURA) / 2 / escala, y1 = z.y1 + margen, ancho = ANCHO_HOJA / escala;
+    const centrado = (z.x0 + z.x1 - ancho) / 2, pegado = z.x0 - ANCHO_HOJA * (1 - 1 / HOLGURA) / 2 / escala;
+    for (const x0 of [centrado, pegado]) {
+      const pisa = cajas.some(c => izquierda + (c.x1 - x0) * escala > cx - 1 && arriba - (y1 - c.y0) * escala < techo);
+      if (!pisa) return { centro: [CENTRO_HOJA, y], ancho: ANCHO_HOJA, alto, altoVista: alto / escala,
+        z: { x0, x1: x0 + ancho, y0: y1 - alto / escala, y1 } };
+    }
+  }
+}
+
+function hojasSueltas(lote, filas, corte, techoCorte, dibujos) {
+  const hojas = [];
+  // Se separan por la altura visible completa para que no asome otra hoja al imprimir.
+  let base = Math.max(corte.z.y1, techoCorte) + 10;
+  for (let i = 0; i < filas.length; i += 3) {
+    const parte = filas.slice(i, i + 3), ps = [];
+    let y = 0;
+    for (const { l, dibujo } of parte) {
+      const b = caja(dibujo);
+      if (filas.length > 1) ps.push(texto(-3, y - 1, .8, String(l.NumLine)));
+      ps.push(...mover(dibujo.map(p => ({ ...p, capa: capaHoja(p.capa) })), 0, y - b.y1));
+      y -= b.y1 - b.y0 + 1;
+      const palet = lote.variosPalets ? ` · PALET ${l.palet ?? '—'}` : '';
+      ps.push(texto(0, y, .35, `${l.CodArticle} · ${l.cantidad} UDS · OF ${l.of_ || '—'}${palet}`));
+      if (l.estado !== 'validado') ps.push(texto(0, y - .7, .3, 'A MANO: falta validar el corte.'));
+      y -= 2;
+    }
+    const limites = juntarCajas(ps.map(cajaDocumento));
+    const encuadrar = z => i ? ventana(z, 119, 166) : ventana(z, 153.4, 96.9);
+    const dy = base + encuadrar(limites).altoVista / 2 - (limites.y0 + limites.y1) / 2;
+    dibujos.push(...mover(ps, 0, dy));
+    const zona = { ...limites, y0: limites.y0 + dy, y1: limites.y1 + dy };
+    const superior = encuadrar(zona);
+    base += superior.altoVista + 5;
+    hojas.push({ nombre: i ? `${lote.nombre} - ${hojas.length + 1}` : lote.nombre,
+      zona, lineas: parte.map(f => f.l.NumLine), ventanas: i ? { 2: superior } : { 2: superior, 3: corte } });
+  }
+  return hojas;
+}
+
 /** Modelo en metros. La cuadrícula ordena las hojas; el corte conserva sus coordenadas y sus repeticiones. */
 export function maquetarLote(lote, revision = null) {
   const corte = revision?.corte ?? primitivasDeEntidades(lote.entidades);
@@ -55,7 +111,17 @@ export function maquetarLote(lote, revision = null) {
   const altoDibujo = Math.max(3, ...filas.map(f => caja(f.dibujo).y1));
   const paso = altoDibujo + 2.4, ancho = Math.max(anchoDibujo + 7, (3 * paso + 5) * 1.414), alto = 3 * paso + 5;
   const hojasPedido = [], dibujos = [], baseY = zonaCorte.y1 + 10;
-  const orden = [...Map.groupBy(filas, f => f.l.CodOrder)];
+  let derecha = zonaCorte.x1;
+  if (lote.pedido) {
+    // El número del pedido ya está en el cajetín: encima del corte solo le quitaría sitio en la hoja.
+    const inferior = ventanaCorte(corte.filter(p => p.valor !== lote.nombre), 55.1, 62.1);
+    hojasPedido.push(...hojasSueltas(lote, filas, inferior, zonaCorte.y1, dibujos));
+    // El papel queda a la derecha, fuera del campo visible incluso en cortes estrechos.
+    for (const v of hojasPedido.flatMap(h => Object.values(h.ventanas))) {
+      derecha = Math.max(derecha, (v.z.x0 + v.z.x1 + v.altoVista * v.ancho / v.alto) / 2);
+    }
+  }
+  const orden = lote.pedido ? [] : [...Map.groupBy(filas, f => f.l.CodOrder)];
   const filasDeHojas = Math.ceil(orden.reduce((n, [, fs]) => n + Math.ceil(fs.length / 3), 0) / 4);
   for (const [pedido, fs] of orden) for (let inicio = 0; inicio < fs.length; inicio += 3) {
     const i = hojasPedido.length, x = (i % 4) * (ancho + 3), y = baseY + (filasDeHojas - 1 - Math.floor(i / 4)) * (alto + 3);
@@ -73,7 +139,7 @@ export function maquetarLote(lote, revision = null) {
       cajetin: { PEDIDO: pedido, OF: parte.map(f => f.l.of_ || '—').join(' / '), SUBTITULO: 'COMBURSA · Confección' } });
   }
   // Un renglón por línea real, además de las instrucciones de los programas. No se cuentan dibujos como unidades.
-  const px = zonaCorte.x1 + 8, papel = [], renglones = [];
+  const px = derecha + 8, papel = [], renglones = [];
   for (const f of filas) {
     const palets = revision?.lineas.find(l => l.CodOrder === f.l.CodOrder && l.NumLine === f.l.NumLine)?.palets;
     renglones.push(`${f.l.CodOrder} / ${f.l.NumLine} · ${f.l.CodArticle} · ${f.l.cantidad} UDS · ${f.l.of_ || '—'} · P${palets?.join(' y ') ?? f.l.palet ?? '—'}`);
@@ -92,7 +158,7 @@ export function maquetarLote(lote, revision = null) {
     const material = c.material ? ` · ${c.material}` : '';
     instrucciones.push(`P${c.palet ?? '—'} · ${c.referencia}${material} · ${c.unidades}/${c.pedidas} ${c.porPiezas ? 'PIEZAS' : 'UDS'} · ${c.como.join(' + ')}`);
   }
-  const hojasCortador = [], series = [['Cantidades RPS', renglones], ['Repeticiones del corte', instrucciones]];
+  const hojasCortador = [], series = [[lote.pedido ? 'Cantidades del pedido' : 'Cantidades RPS', renglones], ['Repeticiones del corte', instrucciones]];
   const paginasPapel = series.reduce((n, [, rs]) => n + Math.ceil(rs.length / 13), 0);
   for (const [titulo, rs] of series) for (let k = 0; k < rs.length; k += 13) {
     const i = hojasCortador.length, x = px + (i % 2) * 45, y = zonaCorte.y0 + (Math.ceil(paginasPapel / 2) - 1 - Math.floor(i / 2)) * 27;
@@ -107,6 +173,7 @@ export function maquetarLote(lote, revision = null) {
   }
   const zonaCortador = juntarCajas(hojasCortador.map(h => h.zona));
   const primitivas = [...corte, ...dibujos, ...papel], zonaConjunto = juntarCajas([zonaCorte, zonaCortador, ...hojasPedido.map(h => h.zona)]);
+  if (lote.pedido) return { primitivas, zonaConjunto, zonaCorte, zonaCortador, hojasPedido, presentaciones: hojasPedido };
   const palets = corte.filter(p => p.tipo === 'texto' && /^PALET\s/i.test(p.valor));
   const hojasCorte = palets.map(p => {
     const siguiente = palets.filter(q => q.punto[0] > p.punto[0] + 1).sort((a, b) => a.punto[0] - b.punto[0])[0];
@@ -129,7 +196,7 @@ function plantillaConCapas() {
   return src.replace(/(\$HANDSEED\n\s*5\n)[0-9A-F]+/, `$1${h.toString(16).toUpperCase()}`);
 }
 
-export function escribirDocumentoLote(lote, revision = null) {
+export function escribirDocumentoLote(lote, revision = null, { tecnico = '' } = {}) {
   const d = maquetarLote(lote, revision), e = vacio();
   for (const p of d.primitivas) {
     if (p.tipo === 'raya') {
@@ -146,9 +213,12 @@ export function escribirDocumentoLote(lote, revision = null) {
   const z = d.zonaCorte;
   e.polilineas.push({ capa: 'RECUADROS', cerrada: true, puntos: [[z.x0 - 1, z.y0 - 1], [z.x1 + 1, z.y0 - 1], [z.x1 + 1, z.y1 + 1], [z.x0 - 1, z.y1 + 1]] });
   e.textos.push({ capa: 'RECUADROS', x: z.x0 - 1, y: z.y1 + 1.2, h: .2, valor: 'CORTE' });
+  // Solo el cajetín lleva la fecha de generación. La firma usa las líneas y el corte.
+  const fecha = lote.pedido ? new Date().toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', year: '2-digit' }) : lote.fecha;
+  const of = lote.pedido ? [...new Set(lote.lineas.map(l => l.of_).filter(Boolean))].join(' / ') || '—' : 'VARIAS';
   return escribirDxfPlano({ ...e, plantilla: plantillaConCapas(), papel: 'E4D4', corte: vacio(), materiales: '', recuadros: [],
     zonas: { toldos: d.zonaConjunto, corte: d.zonaCorte }, hojas: d.presentaciones.map((h, i) => ({ ...h, cajetin: { HOJA: `${i + 1}/${d.presentaciones.length}`, ...h.cajetin } })),
     soloVentanasDeclaradas: true, ajustarVentanaALaZona: true,
     presentacion: { ventanas: { 2: { z: d.zonaConjunto, centro: [148.5, 120], ancho: 276, alto: 155 } }, textos: [] } },
-  { pedido: lote.nombre, of: 'VARIAS', cliente: 'COMBURSA / ASSA ABLOY', fecha: lote.fecha, tecnico: '', revisor: '', material: 'SEGÚN REFERENCIA', subtitulo: 'COMBURSA' }).dxf;
+  { pedido: lote.pedido ?? lote.nombre, of, cliente: 'COMBURSA / ASSA ABLOY', fecha, tecnico, revisor: '', material: 'SEGÚN REFERENCIA', subtitulo: 'COMBURSA' }).dxf;
 }

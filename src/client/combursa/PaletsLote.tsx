@@ -19,7 +19,7 @@ type Props = {
 
 export function PaletsLote({ lote, ocupado, sueltas, onPalet, onSueltas, onAnadirManual, onQuitarManual }: Props) {
   const [pedido, setPedido] = useState('');
-  const [anadiendo, setAnadiendo] = useState(false);
+  const [anadiendo, setAnadiendo] = useState(Boolean(lote.pedido && !lote.lineas.length));
   const [grupo, setGrupo] = useState('todos');
   const desplazamiento = useRef<HTMLDivElement>(null);
   const pedidos = [...new Set(lote.lineas.map(l => l.CodOrder))];
@@ -43,30 +43,30 @@ export function PaletsLote({ lote, ocupado, sueltas, onPalet, onSueltas, onAnadi
     if (desplazamiento.current) desplazamiento.current.scrollTop = 0;
   };
 
-  const formulario = onAnadirManual && anadiendo && <LineaManual ocupado={ocupado} onCancelar={() => setAnadiendo(false)}
+  const formulario = onAnadirManual && anadiendo && <LineaManual pedido={lote.pedido} ocupado={ocupado} onCancelar={() => setAnadiendo(false)}
     onAnadir={l => { onAnadirManual(l); setAnadiendo(false); }} />;
   const botonAnadir = onAnadirManual && !anadiendo && <button type="button" className="ghost-button" disabled={ocupado}
     onClick={() => setAnadiendo(true)}>Añadir línea a mano</button>;
 
   if (!lote.lineas.length) return <section className="glass-panel combursa-vacio">
-    <h2>Sin líneas para esta entrega</h2>
-    <p>Elige otra fecha para consultar RPS o mete las líneas a mano: referencia, cantidad y palet.</p>
+    {!lote.pedido && <><h2>Sin líneas para esta entrega</h2>
+    <p>Elige otra fecha para consultar RPS o mete las líneas a mano: referencia, cantidad y palet.</p></>}
     {botonAnadir}{formulario}
   </section>;
 
   return <div className="combursa-reparto">
-    <nav className="glass-panel combursa-selector-palets" aria-label="Palets del lote">
+    <nav className="glass-panel combursa-selector-palets" aria-label={lote.pedido ? `Palets de ${lote.pedido}` : 'Palets del lote'}>
       <div className="combursa-selector-cabecera"><h2>Palets</h2>
-        <label htmlFor="combursa-pedido">Pedido</label>
+        {!lote.pedido && <><label htmlFor="combursa-pedido">Pedido</label>
         <select id="combursa-pedido" value={pedido} onChange={e => { setPedido(e.target.value); seleccionar('todos'); }}>
           <option value="">Todos los pedidos</option>
           {pedidos.map(p => <option key={p}>{p}</option>)}
-        </select>
+        </select></>}
       </div>
       <div className="combursa-selector-lista">
         <button type="button" aria-pressed={!seleccionado} onClick={() => seleccionar('todos')}>
           <Layers size={17} aria-hidden="true" />
-          <span><strong>{pedido ? 'Todo el pedido' : 'Todo el lote'}</strong><small>{resumen(lineas)}</small></span>
+          <span><strong>{lote.pedido ?? (pedido ? 'Todo el pedido' : 'Todo el lote')}</strong><small>{resumen(lineas)}</small></span>
         </button>
         {ordenados.map(g => <button key={g.clave} type="button" aria-pressed={seleccionado === g} onClick={() => seleccionar(g.clave)}>
           <Package size={17} aria-hidden="true" />
@@ -87,7 +87,7 @@ export function PaletsLote({ lote, ocupado, sueltas, onPalet, onSueltas, onAnadi
       <div className="combursa-tabla-scroll" role="region" aria-labelledby="combursa-listado-titulo" tabIndex={0} ref={desplazamiento}>
         <table className="combursa-lineas">
           <thead><tr>
-            <th scope="col">Pedido / línea RPS</th><th scope="col">Referencia</th><th scope="col">Descripción</th>
+            <th scope="col">Pedido / línea{!lote.pedido && ' RPS'}</th><th scope="col">Referencia</th><th scope="col">Descripción</th>
             <th scope="col">Uds.</th><th scope="col">OF</th><th scope="col">Estado</th><th scope="col">Asignar palet</th><th scope="col">Sueltas</th>
           </tr></thead>
           {visibles.map(g => <tbody key={g.clave}>
@@ -97,7 +97,7 @@ export function PaletsLote({ lote, ocupado, sueltas, onPalet, onSueltas, onAnadi
             {g.lineas.map(l => {
               const identificador = `${l.CodArticle} ${l.CodOrder} línea ${l.NumLine ?? '—'}`;
               return <tr key={l.IDOrderLine}>
-                <th scope="row">{l.manual ? 'Sin RPS' : l.CodOrder}<small>Línea {l.NumLine ?? '—'}</small>
+                <th scope="row">{l.manual && !lote.pedido ? 'Sin RPS' : l.CodOrder}<small>Línea {l.NumLine ?? '—'}</small>
                   {l.manual && onQuitarManual && <button type="button" className="combursa-quitar" disabled={ocupado}
                     aria-label={`Quitar la línea a mano ${identificador}`} onClick={() => onQuitarManual(l)}>Quitar</button>}</th>
                 <td className="combursa-referencia">{l.CodArticle}</td>

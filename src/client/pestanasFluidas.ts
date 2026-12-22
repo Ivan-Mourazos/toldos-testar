@@ -22,6 +22,8 @@ function alPulsar(evento: MouseEvent) {
   const boton = (evento.target as Element | null)?.closest<HTMLButtonElement>(PESTANA);
   if (!boton || !document.startViewTransition || document.documentElement.dataset.transicionPedido
     || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // En un diálogo sin zona propia, la foto pondría la página de detrás por encima (Combursa sobre la portada, 22/12/2026).
+  if (boton.closest('dialog[open]') && !boton.closest('dialog[open] [data-fluido]')) return;
   evento.stopPropagation();
   evento.preventDefault();
   actual?.skipTransition();
