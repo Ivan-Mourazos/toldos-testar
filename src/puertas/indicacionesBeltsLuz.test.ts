@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { corteDelPlano } from '../flujoDwg/corteDwg.js';
 import { presentacionesDxf } from '../flujoDwg/planoDxf.js';
 import { auditarDxf } from '../domain/corteLona/auditoriaPlano.js';
-import { alzadoBelts, alzadoPuertasLuz, CLASE_INDICACION } from './alzadoBeltsLuz.ts';
+import { alzadoBelts, alzadoPuertasLuz, CLASE_INDICACION, CLASE_VELCRO } from './alzadoBeltsLuz.ts';
 import { calcularPuerta } from './calcular.ts';
 import { leerPedidoPuertas } from './pedido.ts';
 import { escribirPlanoPuertas } from './plano.ts';
@@ -44,27 +44,54 @@ describe.each(casos)('plano de %s', (_nombre, pedido) => {
 });
 
 describe('flechas de las notas', () => {
-  it('Luz con tubo en el faldón: soldar el saco y cerrar la E.T. en su raya, la pestaña en su borde y el saco de arena en las suyas', () => {
+  it('Luz con tubo en el faldón: soldar el saco en su raya, cerrar la E.T. en su extremo derecho, la pestaña en su borde y el saco de arena en las suyas', () => {
     const p = fixtures.pedidoLuz2927().elementos[0].input, g = alzadoPuertasLuz(p, calcularPuerta(p));
     const rayas = g.formas.flatMap(f => (f.tipo === 'linea' && f.clase === 'puerta-marca' ? [f] : []));
     const ps = puntas(g.formas);
     expect(ps).toHaveLength(5);
-    expect(ps.filter(([x, y]) => Math.abs(y - 440) < 0.01 && x > 0 && x < p.frente)).toHaveLength(2);
+    expect(ps.filter(([x, y]) => Math.abs(y - 440) < 0.01 && x > 0 && x < p.frente)).toHaveLength(1);
+    const cierre = ps.filter(([x, y]) => x > p.frente - 10 && x < p.frente && y > 440 && y < 469);
+    expect(cierre).toHaveLength(1);
     expect(ps.some(([x, y]) => x === -1.5 && Math.abs(y - 469) < 0.01)).toBe(true);
-    for (const [x, y] of ps.filter(([x]) => x >= 0)) expect(rayas.some(r => (Math.abs(r.y1 - y) < 0.01 && r.y1 === r.y2 && x > r.x1 && x < r.x2)
+    for (const [x, y] of ps.filter(q => q[0] >= 0 && q !== cierre[0])) expect(rayas.some(r => (Math.abs(r.y1 - y) < 0.01 && r.y1 === r.y2 && x > r.x1 && x < r.x2)
       || (Math.abs(r.x1 - x) < 0.01 && r.x1 === r.x2 && y > r.y1 && y < r.y2))).toBe(true);
   });
 
-  it('Luz sin tubo en el faldón: no hay E.T. que cerrar abajo, así que esa nota no señala nada', () => {
+  it('Luz sin tubo en el faldón: no hay E.T. que cerrar abajo, así que esa nota no sale (Iván, 22/12/2026)', () => {
     const p0 = fixtures.pedidoLuz2927().elementos[0].input, p = { ...p0, puertasluz: { ...p0.puertasluz!, bajoEt: 0 } };
-    expect(puntas(alzadoPuertasLuz(p, calcularPuerta(p)).formas)).toHaveLength(4);
+    const formas = alzadoPuertasLuz(p, calcularPuerta(p)).formas;
+    expect(puntas(formas)).toHaveLength(4);
+    expect(formas.some(f => f.tipo === 'texto' && f.lineas[0].startsWith('CERRAR E.T'))).toBe(false);
   });
 
-  it('Belts: la pestaña de 3 cm en su borde y la E.T. del bajo en la raya donde se cierra', () => {
+  it('Belts: la pestaña de 3 cm en su borde y la E.T. del bajo en su extremo derecho, por donde se cierra (planos de la oficina)', () => {
     const p = fixtures.pedidoBelts4762().elementos[0].input, g = alzadoBelts(p, calcularPuerta(p));
-    const [pestana, cerrar] = puntas(g.formas);
+    const bajo = puntas(g.formas).filter(([, y]) => y > p.alto - p.belts!.bajoEt), [pestana, cerrar] = bajo;
+    expect(bajo).toHaveLength(2);
     expect(pestana).toEqual([-1.5, p.alto]);
-    expect(cerrar[1]).toBeCloseTo(p.alto - p.belts!.bajoEt);
+    expect(cerrar[0]).toBeGreaterThan(p.frente - 10);
+    expect(cerrar[0]).toBeLessThan(p.frente);
+    expect(cerrar[1]).toBeLessThan(p.alto);
+  });
+
+  // Como en los planos de la oficina de AR2604762 y AR2604618 (Iván, 22/12/2026: la nota va «al dibujo del velcro»).
+  it('Belts con cierre de velcro: uno a la derecha de cada E.T., la nota lo señala y se pisa por el otro lado', () => {
+    const p = fixtures.pedidoBelts4762().elementos[0].input, g = alzadoBelts(p, calcularPuerta(p));
+    const velcros = g.formas.flatMap(f => (f.tipo === 'rect' && f.clase === CLASE_VELCRO ? [f] : []));
+    expect(velcros).toHaveLength(p.entradas.length);
+    for (const v of velcros) expect([v.x, v.ancho, v.alto]).toEqual([p.frente - 5, 5, 10]);
+    expect(puntas(g.formas).filter(([x, y]) => velcros.some(v => x > v.x && x < v.x + v.ancho && Math.abs(y - v.y - v.alto) < 0.01))).toHaveLength(1);
+    const pisar = (f: FormaAlzado[]) => f.flatMap(t => (t.tipo === 'texto' && t.lineas[0].includes('PISAR LAS E.T.') ? [t.x] : []));
+    expect(pisar(g.formas)[0]).toBeLessThan(0);
+    const sin = { ...p, belts: { ...p.belts!, cierreVelcro: false } }, h = alzadoBelts(sin, calcularPuerta(sin));
+    expect(h.formas.some(f => f.tipo === 'rect' && f.clase === CLASE_VELCRO)).toBe(false);
+    expect(pisar(h.formas)[0]).toBeGreaterThan(p.frente);
+  });
+
+  it('AR2604762: el velcro sale relleno en el plano y no llega al corte', () => {
+    const dxf = escribirPlanoPuertas({ pedido: leerPedidoPuertas(fixtures.pedidoBelts4762()), cabecera });
+    const hoja = presentacionesDxf(dxf)[0].primitivas as Array<{ tipo: string; capa: string; solido?: boolean }>;
+    expect(hoja.filter(q => q.tipo === 'sombreado' && q.solido && q.capa === 'referencia-1')).toHaveLength(5);
   });
 
   it('AR2505965: la nota de los huecos no cae dentro del cristal del ventanal', () => {

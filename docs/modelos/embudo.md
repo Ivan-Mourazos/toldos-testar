@@ -64,3 +64,6 @@ comentario; lo demás, del último pedido del mismo cliente si lo hay.
 - Plantilla con `Xn` solo si `largo de plantilla × n` no gasta más que todas las piezas anidadas. AR2605215 lleva
   dos cuerpos y cuatro refuerzos en el corte; su alzado dice `X2`. El plano y el corte de una plantilla indican
   expresamente cuántas veces repetirla y los metros totales.
+
+- Iván, 22/12/2026: las notas de confección (cierre, remates, cinta, mordaza) van solo en el dibujo. En el corte, cada pieza lleva
+  su nombre, su OF y, el cuerpo, «DERECHO».

@@ -177,8 +177,6 @@ function ajustarNotasEnMm(formas: FormaAlzado[], F: number) {
   for (const n of [nota('SOLDAR SACO 2CM'), formas.find((f): f is TextoAlzado => f.tipo === 'texto' && f.lineas[0].endsWith('CERRAR EL CILINDRO'))]) {
     if (n) n.tamanoMaximo = anchoArial(n.lineas[0], n.tamano ?? 7) / anchoNotaMm(n);
   }
-  const velcro = nota('CIERRE VELCRO');
-  if (velcro) velcro.y += 11;
 }
 
 function ajustarBeltsYPuertasLuz(p: Puerta, base: GeometriaAlzado, letra: string): GeometriaAlzado {
@@ -281,7 +279,7 @@ function ajustarBeltsYPuertasLuz(p: Puerta, base: GeometriaAlzado, letra: string
 
   // 4. Belts enrollable: separar «DE ESTE LADO PISAR LAS E.T. 1 CM» de la cota de alto total (F + 54).
   for (const f of formas) {
-    if (f.tipo === 'texto' && f.lineas[0]?.includes('PISAR LAS E.T.')) {
+    if (f.tipo === 'texto' && f.lineas[0]?.includes('PISAR LAS E.T.') && f.x > F) {
       f.x = F + 82;
       vista.ancho = Math.max(vista.ancho, f.x + 16 - vista.xMin);
     }

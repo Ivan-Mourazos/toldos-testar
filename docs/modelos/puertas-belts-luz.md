@@ -43,6 +43,9 @@ Todas las carpetas de red y RPS se han consultado en **solo lectura**; las copia
 5. **E.T. intermedias y empates** (**Q-BV02 resuelta el 24/11/2026**):
    - En enrollable con pletina `30×10` o `40 mm`, la nota impresa de `AR2501549` (rev. Jaime) fija hueco útil de `5–5,5 cm` + soldadura de `2 cm` (`9,5 cm` acotado) y en `maqcorte` se corta de **`10 cm`** en 6 de 7 pedidos (`AR2400462`, `AR2500554`, `AR2501549`, `AR2505965`, `AR2604618`, `AR2604762` de Iván; solo `AR2505886` de Lucía G cortó `10,5 cm`). Con tubo Ø40 → `13,5 cm` (`AR2602598`, `AR2505363`, `AR2403480`); con Ø35 → `12,5 cm` (`AR2600478`). Siempre editable.
    - En enrollable, rótulo lateral `DE ESTE LADO PISAR LAS E.T. 1 CM` (activo por defecto, editable) y opción `CIERRE VELCRO (3)` (`AR2604762`/`4618`).
+     Con velcro, este va dibujado a la derecha de cada E.T. y su nota lo señala; «PISAR LAS E.T. 1 CM» pasa entonces a la
+     izquierda (los dos pedidos con velcro). Sin velcro va a la derecha (`AR2400462`, `AR2500554`, `AR2501549`, `AR2505965`, `AR2602598`).
+   - «CERRAR E.T · 2 CM MÁXIMO» señala el extremo derecho de la E.T. del bajo; sin tubo en el bajo no sale (Iván, 22/12/2026).
    - En apilable, **sin muescas laterales de 5 cm** en las E.T. (a diferencia de Portanova). Los recortes de cintas son **opcionales** (`AR2505363` no lleva; `AR2600478` lleva `10 × 8 cm` R0,5; `AR2403480` lleva `9,5 × 9 cm` R0,5) y sus medidas quedan editables (100 × 80 mm R5 por defecto).
    - Los empates aprovechan el tubo más alto que cabe en el rollo incorporando su E.T. al paño inferior (comprobado en `AR2602598`, `AR2505965`, `AR2505886`, `AR2600478`).
 6. **Ventanas y cristales**:

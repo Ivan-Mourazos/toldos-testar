@@ -172,14 +172,14 @@
       "modelos": [
         "EMBUDO"
       ],
-      "corte": "c38137227abe47f65968957f74138fdc115612564e8ab4b24866f5418120297b"
+      "corte": "2b959f127a16395d0410dfab1000d4f964a206d308cd663a0f2e5aca7b4cd914"
     },
     {
       "pedido": "AR2600169",
       "modelos": [
         "EMBUDO"
       ],
-      "corte": "88653fd8cbfb9590d454db41e1534247325a91db01f838139640d5d2586fec56"
+      "corte": "a5791ef8ee994d680f815dbfa94e4f3b871ad328d5a41f694eb66de70a94668a"
     },
     {
       "pedido": "AR2609999",
@@ -648,13 +648,13 @@
     {
       "familia": "Toldos / EMBUDO",
       "ejemplo": "AR2605215 conico",
-      "dxf": "f3b7f9bba28f9fd845cae2f4ef7ea1dede037294afb46a4dbdde7fbabc2948ae",
+      "dxf": "606b463bb172ab395332ed36ae01f3bb6e56b8812837f5971d3c983a2732406d",
       "geometria": "28feaf7000ad7a363dfd23aa9f9de93ac78f66ee862d137088450411d40a946e",
       "textosFijos": "bf5811224447e0d0055b50548060c1988051288dceed007af97942b9a6fb604a",
-      "textos": "6d253c7c1f836def29abff622e6d7a9df01703c65af5a3a914f03980ff9e38e6",
+      "textos": "8d97ff6bff6d37f70f18a9a657bd0f4889714c35d6c338d6499d9e19c7e1ebb2",
       "cotas": "3fdec9dbe0dc9cb1a34cbf679f75545640f58780f2e4d5b11ee4de768a3fc0cb",
       "cotasPosicionHash": "a5fd190aaf1999231ff810d2487a7649835c8a99df0e38874ed6d0955df72625",
-      "ordenTextos": "ad76a96fd1da11191285dde7514bfafc37e04bab82d18d0949abe1fc5216d473",
+      "ordenTextos": "dd1ea42050079584f59ca0e6076ff798340f1fda615ea312196814116c19f809",
       "textosEnHoja": [
         0,
         1,
@@ -679,37 +679,19 @@
         20,
         21,
         22,
-        23,
-        24,
-        25,
-        26,
-        27,
-        28,
-        29,
-        30,
-        31,
-        32,
-        33,
-        34,
-        35,
-        36,
-        37,
-        38,
-        39,
-        40,
-        41
+        23
       ]
     },
     {
       "familia": "Toldos / EMBUDO",
       "ejemplo": "AR2600169 recto (vista previa sin OF)",
-      "dxf": "88f564b5750de65c9d31b4bbd2caa9f67beb2a9196ae03a2a52d951c8c45dad9",
+      "dxf": "523f0449fd911fffbec6ef1f9fcab46ad1276adde3be22a22d71477c760bbcca",
       "geometria": "01eea739c2d3850c47fc3ae5d700a257f80247285af3d9c62e7e779bec50646a",
       "textosFijos": "eb771c38fb0d0ce990ab5d172430b21b0df4c21f2d19dedcbb99fd2ff0bbba9c",
-      "textos": "31e90905b00c1db7c017fad251011286cb6e131b8fffb4e492753f79d771c41e",
+      "textos": "f812d3d2f18eb6f1c57cebbfdd8b9bcb77892e5e2c770096d027d98c17197673",
       "cotas": "7a19d0f414b97414db71e1b6a2d57568b04f0c8b50b743303769f0b233caf5bd",
       "cotasPosicionHash": "6c58d8b8e1f3bd576cc408e7c773e4bcbd93a568404a81e4c0f7c798eaed8161",
-      "ordenTextos": "83eeb7826d73e740d1c6e6f58cc68b5971883f595203e7ed6a822f0d479e6156",
+      "ordenTextos": "82334c315738c4a803c645d77de62a85e0acf27170a1dc95c0f8026b29f52983",
       "textosEnHoja": [
         0,
         1,
@@ -726,11 +708,7 @@
         12,
         13,
         14,
-        15,
-        16,
-        17,
-        18,
-        19
+        15
       ]
     },
     {

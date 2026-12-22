@@ -48,7 +48,8 @@ describe('Embudo de descarga · dibujos de oficina del 28/10/2026', () => {
     const rot = p.geometria.lineas.filter(l => l.capa === 'ROTULADOR');
     expect(rot.filter(l => l.y1 === l.y2).map(l => l.y1).sort((a, b) => a - b)).toEqual(oficina.recto.medido.rotuladorDesdeAbajo.map(y => y * 10));
     expect(rot.filter(l => l.x1 === l.x2).map(l => l.x1)).toEqual([40]);
-    expect(p.geometria.textos.map(t => t.valor)).toEqual(expect.arrayContaining(['B.N (10)', 'E.CINTA (25)', 'MORDAZA (25) CON CINTA DE 95 CM METIDA EN ENTRADA']));
+    // Las notas de confección van solo en el dibujo (Iván, 22/12/2026).
+    expect(p.geometria.textos.map(t => t.valor)).toEqual(['DERECHO']);
   });
   it('AR2506008: en el recto el refuerzo es una B.N (10) en cada boca, sin tiras aparte (120 → 140)', () => {
     const piezas = piezasEmbudo({ embudo: { ...recto, alto: 120, contornoArriba: 63, remateArriba: 'REFUERZO 10', remateAbajo: 'REFUERZO 10' } });

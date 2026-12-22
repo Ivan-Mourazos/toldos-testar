@@ -51,6 +51,15 @@ describe('plano del embudo como el de la oficina', () => {
     expect(radios(corte.arcos)).toEqual(radios(r.cortes.conSacos[0].dibujo.arcos));
   });
 
+  it('las notas de confección salen una sola vez, en el dibujo; en el corte, solo qué pieza es y su cara (Iván, 22/12/2026)', () => {
+    for (const embudo of [conico, recto, { ...conico, contornoArriba: 76, contornoAbajo: 88 }]) {
+      const r = generar(embudo), textos = r.cortes.conSacos[0].dibujo.textos.map(t => t.valor);
+      expect(textos.filter(v => !/^(DERECHO|PVC 900 BLANCO|OF 0233311|A (EMBUDO|REF\. (ARRIBA|ABAJO)) · 0233311( · X\d+)?)$/.test(v))).toEqual([]);
+      const hoja = presentacionesDxf(r.plano[0].dxf)[0].primitivas.filter(p => p.tipo === 'texto').map(p => p.valor.replace(/\s+/g, ' '));
+      for (const nota of ['CERRAR ', 'MORDAZA', 'BOCA MAYOR']) expect(hoja.filter(v => v.startsWith(nota) && v !== 'CERRAR').length, nota).toBeLessThanOrEqual(1);
+    }
+  });
+
   it('con la vista del corte girada, sus arcos giran con ella y quedan dentro de la ventana', () => {
     const arcos = presentacionesDxf(generar({ ...conico, alto: 40 }).plano[0].dxf)[0].primitivas.filter(p => p.tipo === 'arco' && p.recorte?.giro);
     expect(arcos.length).toBeGreaterThan(0);
