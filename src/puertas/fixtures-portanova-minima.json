@@ -10785,12 +10785,12 @@
     {
       "familia": "Toldos / EMBUDO",
       "ejemplo": "AR2605215 conico",
-      "sha": "962191dcf2f657dbe6659c6e8be07ee7e6cce5fd88c0cdc5cc0552485741d989"
+      "sha": "f1ee5d1a06b27b8ea436a363493875577b767df14277668a0f701a1635535808"
     },
     {
       "familia": "Toldos / EMBUDO",
       "ejemplo": "AR2600169 recto (vista previa sin OF)",
-      "sha": "b5841ca7ac71b6f1e662240455aafde0853a7fb8767d8b2ca18aec7ae54cc215"
+      "sha": "075c70fa39f3a41d4e7e0d40fb70bed12ffc4bcce28fad4d69c3d56b0197d445"
     },
     {
       "familia": "Toldos / BAMBALINAS",
@@ -10805,82 +10805,82 @@
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2604390",
-      "sha": "3731584c6227b823a705afed1b4fc4d7c30085e5590e1df163fb0cdace0470d5"
+      "sha": "476005ce7ec900b555a871558a66a945a28613d23f383299ff9cbacfc30aa8db"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2604412",
-      "sha": "3d55f6a87b200c1855f02f34b84b02aaa84fc1d96d1d950596212f90c9cf4ab0"
+      "sha": "ada7eb3f8ed9efffe9591671778c94cee60fd8512758950ef6d1713314e62c61"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2604800",
-      "sha": "56e10698fc385b49b247695fb8b0fbe27526af2793aacddf7c2142f3554fb743"
+      "sha": "21dc5834e80f087246f2471f6063a808922f43e93dc16ade19361c693495998a"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2604802",
-      "sha": "02ae4ca7b4bd9cc5a45a2cae5208c729c2b91633d917b73ff6adee3f63a34cc8"
+      "sha": "849cb2d4df7c5a2e7f440601a7cd27b4fe1183bde249986b1bf49a67148d5af1"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2604990",
-      "sha": "cb7bc9d037577622fac3b1cfa32c7a3e0e7df327bda5aa12232134429a52295d"
+      "sha": "9a48681e38784218e4ee3434994d5b1875160a38abcf1d08adb61430d6f6a78f"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605000",
-      "sha": "7cdba5cd9bcbaca882004214fa64a527b1f0d85a638a3ba65d36482127a74a2d"
+      "sha": "0d4a40b2b51eb6b0938ba4496bae1fb0d1ee24992fe0c7f094afc03faeb63a5e"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605023",
-      "sha": "42e701c0e31e760b77ac7e73bd90faf15b508213668853d64b18d845d4e64127"
+      "sha": "50b4a125288ffd6c44a46c7088aa54fc31c6761188f2d2590ba26bfa6d9cda40"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605071",
-      "sha": "f6a7173782617fe2a0e34ca3af255041e72a36e5efa995e769e95a8d7ba72159"
+      "sha": "711925811c96873353e3c6fdf26e6c94c680f671aeb8ce2b37d66fdaa422be6f"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605078",
-      "sha": "f6701bbea59bfd4947706d549fb3fee38ee625d2788b549a244d47f9e603b95b"
+      "sha": "72d9c83662404474b138ee1281f450671b35e49a4d04b10677b6a24434a038f6"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605079",
-      "sha": "92652d78243102dd3a7f7695e31088b3f1501914616205575dc8bbb1eb416c0f"
+      "sha": "a66e79d05e145a348893d53b0add749cc6c7987f58e458889c1adacba073c5a9"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605088",
-      "sha": "deeb8559a572082d39868d2f458f3a0bbc44680a9df8f40876a271623035fa0c"
+      "sha": "6adadd5a309d7e3c706125df05402302fcee33a62f9dece68a5d4e03fa4a24ae"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605120",
-      "sha": "a8b0c243f414690f4799aefd3394cb7f6a1e19732732fa7f11dbdbe1c4104f46"
+      "sha": "1daf56ea671180d37afe7ad8b9f074ac02717c466a7eac36816efc1dc5c650d0"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605129",
-      "sha": "a20e03a2e42df99973a8d1d4549626cbbfc92df6214975f178e95b0543a77b67"
+      "sha": "82e98093741eee244a1fe93a8c6213d4c2a587441af28ee098c0d0a852655fa7"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605132",
-      "sha": "6689a10547f5c92c6b7187774ae896731ad11e7515d1007e2ee97a72e5b550f3"
+      "sha": "bc90bca365a497447797151e67791ec4ebf438dfd4422b46a163cc94ba90a4e6"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605158",
-      "sha": "052bff1a0a149b8ce179af03b63eef395af6da0c9b3ef80823df9e3b59449aa5"
+      "sha": "4c7e738cd214b1934060c071829a83d3d19e005c00ebcfcdc450eb14d91b469a"
     },
     {
       "familia": "Remolques / rectos y aguas",
       "ejemplo": "AR2605192",
-      "sha": "cebb9689c94e96b5dcbb42f8de2c9afc1b936077fa41dec376ae78a5c3a2d2ae"
+      "sha": "0299b7dc21c97f8a99cc8ab36e1a3d81ef1ef2290c1aa35798062feba9b65871"
     },
     {
       "familia": "Remolques / ganado REMOLCAR_ECONOMICO",

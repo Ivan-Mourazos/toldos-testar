@@ -7,7 +7,9 @@ import { dibujoGanado } from '../ganado/dibujo.ts';
 import { MODELOS_GANADO } from '../calc/ganado.ts';
 import { aguasArquilladas, caidaCorteAguas, DOBLEZ_BASTILLA, esquinasChaflan, marcaOrejaPuentes, piezasLona } from './lonaAlta.js';
 import { escribirDxfPlano, separacionCorte } from '../../domain/corteLona/presentacion.js';
+import { anchoArial } from '../../domain/corteLona/texto.js';
 import { presentarGanadoA4 } from './presentacionGanado.js';
+import { colocarLetra } from './rotulosPlano.js';
 import {
   AVISO_VELCRO_PUERTA, cierrePuertaLateral, DOBLEZ_SOLAPA_PUERTA, medidasSolapasPuerta,
   SOLAPAS_PUERTA_VELCRO, textoVelcroPuerta,
@@ -163,7 +165,12 @@ const H_NOTA = 5;
 const H_CONF = 8;
 // Lo que ocupa la nota de la bastilla pegada por fuera de su borde: las cotas de ese lado van más allá.
 const TEXTO_BORDE = 10;
-const NOTA_CS = 'C.S. POR REVÉS +\nGANCHOS CORAZÓN POR DERECHO', NOTA_BENF = 'GANCHOS CORAZÓN\nPOR DERECHO EN B.ENF.';
+// En dos renglones si caben a lo largo de su raya; si no, en tres, para que no se salgan de la pieza.
+const notaCs = (largo) => (anchoArial('GANCHOS CORAZÓN POR DERECHO', H_NOTA) <= largo
+  ? 'C.S. POR REVÉS +\nGANCHOS CORAZÓN POR DERECHO' : 'C.S. POR REVÉS +\nGANCHOS CORAZÓN\nPOR DERECHO');
+// Del renglón de fuera al centro de la nota: con tres renglones, medio renglón más.
+const apartarNota = (nota, aparte) => aparte + (nota.split('\n').length - 2) * H_NOTA * 0.85;
+const NOTA_BENF = 'GANCHOS CORAZÓN\nPOR DERECHO EN B.ENF.';
 // Ancho aproximado de un texto en Arial (el renglón más largo), para apartarlo de lo que tiene al lado.
 const anchoTexto = (texto, h) => Math.max(...texto.split('\n').map((l) => l.length)) * h * 0.62;
 function gancho(L, x, y, lado, vertical = false) {
@@ -247,10 +254,28 @@ const marcaOllao = (L, x, y) => {
   L.linea('cotas', x - 1.2, y, x + 1.2, y);
   L.linea('cotas', x, y - 1.2, x, y + 1.2);
 };
+// Una cota de la escalera, del borde (x1, y1) al ollao (x2, y2), con su número donde no pise nada (22/12/2026): el
+// primer ollao va a 2,5 cm y el número no cabe entre las dos rayas, así que se escribe pasado el ollao, en su misma
+// fila; y si cae sobre una raya que cruza la escalera (`evitar`: la del empate), a un lado de ella.
+function cotaOllao(L, q, evitar = []) {
+  const v = q.giro === 90, [s0, s1] = v ? [q.y1, q.y2] : [q.x1, q.x2];
+  const sentido = Math.sign(s1 - s0) || 1, largo = Math.abs(s1 - s0), medio = anchoArial(coma(q.valor), 5) / 2;
+  const pisa = (s) => evitar.some((e) => Math.abs(e - s) < medio + 1);
+  const cabe = 2 * medio + 4 < largo, centro = (s0 + s1) / 2;
+  const fuera = s1 + sentido * (medio + 2);
+  let s = cabe ? centro : fuera, partida = false;
+  if (pisa(s)) {
+    const dentro = evitar.flatMap((e) => [e - medio - 1.5, e + medio + 1.5]).filter((x) => !pisa(x) && Math.abs(x - centro) + medio + 5 < largo / 2);
+    if (cabe && dentro.length) { s = dentro.sort((a, b) => Math.abs(a - centro) - Math.abs(b - centro))[0]; partida = true; }
+    else { s = fuera; while (pisa(s)) s += sentido; }
+  }
+  const aparte = cabe && s === centro ? {} : { posicionTexto: v ? [q.d, s] : [s, q.d], ...(partida ? { huecoTexto: true } : {}) };
+  L.g.cotas.push({ capa: 'cotas', estilo: 'XERAL 5', fija: REFERENCIA_ESCALERA, ...q, ...aparte });
+}
 // `extra`: con la escalera por debajo, cuánto más abajo empieza (para dejar sitio a la nota de la bastilla del borde).
 function escaleraH(L, xb, y, posiciones, abajo = false, extra = 0) {
   [...posiciones].sort((a, b) => a - b).forEach((p, k) => {
-    L.g.cotas.push({ capa: 'cotas', estilo: 'XERAL 5', x1: xb, y1: y, x2: xb + p, y2: y, giro: 0, d: abajo ? y - 10.5 - extra - PASO_ESCALERA * k : y + 6 + PASO_ESCALERA * k, valor: p, fija: REFERENCIA_ESCALERA });
+    cotaOllao(L, { x1: xb, y1: y, x2: xb + p, y2: y, giro: 0, d: abajo ? y - 10.5 - extra - PASO_ESCALERA * k : y + 6 + PASO_ESCALERA * k, valor: p });
     marcaOllao(L, xb + p, y);
   });
 }
@@ -261,7 +286,7 @@ export function escaleraCabeza(n) {
   return { abajo: true, bajan: 6 + PASO_ESCALERA * Math.max(n - 1, 0) + 2, textoDesde: 4.5 };
 }
 // Dentro de la cabeza si cabe por debajo de `libre` (cm desde la base: la ventana o la letra) dejando sitio a la
-// letra; si no, por debajo de la pieza (Iván, 09/12/2026: «meter esas cotas dentro de la pieza cuando se pueda»: el
+// letra; si no (o con cremalleras, que cruzarían su nota y su cota), por debajo de la pieza (Iván, 09/12/2026: «meter esas cotas dentro de la pieza cuando se pueda»: el
 // dibujo ocupa menos y en la hoja de taller sale más grande).
 function escaleraCabezaDonde(n, libre, puede = true) {
   const alto = 10.5 + PASO_ESCALERA * Math.max(n - 1, 0) + 4;
@@ -269,9 +294,10 @@ function escaleraCabezaDonde(n, libre, puede = true) {
 }
 // Escalera vertical (laterales del contorno): línea base en y = yb (arriba), ollaos en x; hacia la derecha.
 // `inicio`: dónde va el primer escalón (por fuera de la pieza); sin él, a 6 cm de los ollaos, como siempre.
-function escaleraV(L, yb, x, posiciones, sentido = 1, inicio = x + sentido * 6) {
+// `evitar`: las rayas que la cruzan (el empate), para no escribir los números encima.
+function escaleraV(L, yb, x, posiciones, sentido = 1, inicio = x + sentido * 6, evitar = []) {
   [...posiciones].sort((a, b) => a - b).forEach((p, k) => {
-    L.g.cotas.push({ capa: 'cotas', estilo: 'XERAL 5', x1: x, y1: yb, x2: x, y2: yb - p, giro: 90, d: inicio + sentido * PASO_ESCALERA * k, valor: p, fija: REFERENCIA_ESCALERA });
+    cotaOllao(L, { x1: x, y1: yb, x2: x, y2: yb - p, giro: 90, d: inicio + sentido * PASO_ESCALERA * k, valor: p }, evitar);
     marcaOllao(L, x, yb - p);
   });
 }
@@ -346,8 +372,10 @@ function confeccionLona(L, el, X, Y, letras = ['']) {
     const [dX, dY] = vertical ? punto(c, q.d, 0) : punto(c, c.sx, q.d);
     // Con el número de la cota, que va por fuera de su línea.
     if (!vertical) anotar(c, x1, x2, dX - 8, dX + 8);
-    T.g.cotas.push({ ...q, x1, y1, x2, y2, giro: vertical ? 0 : 90, d: vertical ? dY : dX });
+    T.g.cotas.push({ ...q, x1, y1, x2, y2, giro: vertical ? 0 : 90, d: vertical ? dY : dX, ...(q.posicionTexto ? { posicionTexto: punto(c, ...q.posicionTexto) } : {}) });
   }
+  // La letra de cada pieza (A1, A2 · B2…), donde no pise cotas, notas ni rayas; más pequeña solo si no cabe.
+  for (const t of T.g.textos.filter((t) => t.h >= 14)) Object.assign(t, colocarLetra(T.g, t));
   // La unión de cada cabeza con el contorno: con bastilla de enfundar, la B.ENF.; si no, se enfunda 1 cm.
   const union = el.input.bastillaEnfundar ? 'B.ENF. (5)' : 'ENFUNDAR 1 CM';
   // En el centro del hueco libre entre la cabeza y lo que sobresale del contorno (sus cotas) (Iván, 10/12/2026:
@@ -369,7 +397,7 @@ function confeccionLona(L, el, X, Y, letras = ['']) {
     for (const a of G.arcos) L.g.arcos.push({ ...a, x: a.x + mx, y: a.y + my });
     for (const k of G.circulos) L.g.circulos.push({ ...k, x: k.x + mx, y: k.y + my });
     for (const t of G.textos) L.g.textos.push({ ...t, x: t.x + mx, y: t.y + my });
-    for (const q of G.cotas) L.g.cotas.push({ ...q, x1: q.x1 + mx, y1: q.y1 + my, x2: q.x2 + mx, y2: q.y2 + my, d: q.d + (q.giro === 90 ? mx : my) });
+    for (const q of G.cotas) L.g.cotas.push({ ...q, x1: q.x1 + mx, y1: q.y1 + my, x2: q.x2 + mx, y2: q.y2 + my, d: q.d + (q.giro === 90 ? mx : my), ...(q.posicionTexto ? { posicionTexto: [q.posicionTexto[0] + mx, q.posicionTexto[1] + my] } : {}) });
   };
   mover(T.g);
   const ancho = fin.x1 - fin.x0, alto = fin.y1 - fin.y0;
@@ -479,14 +507,15 @@ function confeccionLonaEnFila(L, el, X, Y, letras = [''], separacion = [60, 80])
       const [x1, y1] = t(a, b), [x2, y2] = t(c, d);
       L.linea('ROTULADOR', x1, y1, x2, y2);
       for (const y of p.ganchos) gancho(L, x1, Y + y / 10, a < p.w / 2 ? -1 : 1);
-      // La nota junto a cada raya, por dentro del paño (los ganchos miran hacia fuera) y a lo largo de ella, en dos
-      // renglones para que quepa en grande.
-      L.texto(NOTA_CS, x1 + (a < p.w / 2 ? 8 : -8), (y1 + y2) / 2, H_NOTA, 90);
+      // La nota junto a cada raya, por dentro del paño (los ganchos miran hacia fuera) y a lo largo de ella.
+      const nota = notaCs(Math.abs(y2 - y1));
+      L.texto(nota, x1 + (a < p.w / 2 ? 1 : -1) * apartarNota(nota, 8), (y1 + y2) / 2, H_NOTA, 90);
     }
     const yAlto = Y + p.ganchosCs[0][3] / 10;
     L.texto('ENFUNDAR 1 CM', x0 + ancho / 2, Y + alto - 12, H_CONF);
     L.texto(bastillaNormal(i), x0 + ancho / 2, Y + 11, H_CONF);
-    for (const xo of [x0 + oreja / 2, x0 + ancho - oreja / 2]) L.texto('BN (3)', xo, (Y + yAlto) / 2, 4, 90);
+    // Entre la raya de su bastilla y la lona hecha, en el centro de la oreja que queda.
+    for (const xo of [x0 + (4 + oreja) / 2, x0 + ancho - (4 + oreja) / 2]) L.texto('BN (3)', xo, (Y + yAlto) / 2, 4, 90);
   };
 
   // Paño delantero (con orejas si recoge delante).
@@ -506,7 +535,7 @@ function confeccionLonaEnFila(L, el, X, Y, letras = [''], separacion = [60, 80])
     return { vx0: Math.min(...xs), vx1: Math.max(...xs), vy0: vy1 - vh, vy1 };
   })() : null;
   // Con ventana, la escalera por debajo de ella (la letra va al lado); sin ella, dejando sitio a la letra encima.
-  const eD = escaleraCabezaDonde(P.ollaos.delante.length, ventanaD ? ventanaD.vy0 - 3 : H - 22, !P.d.p.ganchosCs && !P.d.p.correas?.length);
+  const eD = escaleraCabezaDonde(P.ollaos.delante.length, ventanaD ? ventanaD.vy0 - 3 : H - 22, !P.d.p.ganchosCs && !P.d.p.correas?.length && !P.d.p.cremallera?.length);
   // La bastilla de abajo de la cabeza, de cuánto es (con ganchos ya la pone ganchosCabeza): a un quinto del ancho (en el
   // centro va la letra o la ventana) y, con la escalera dentro, por fuera del borde.
   // En dos líneas («B.N. (3)» / «+ OLLAOS»): con la letra de confección, en una sola llegaba a la letra de la pieza.
@@ -546,7 +575,7 @@ function confeccionLonaEnFila(L, el, X, Y, letras = [''], separacion = [60, 80])
   cremalleraPlano(L, P.t.p, xTra, Y, Wt);
   ganchosCabeza(xTra, P.t.p, Wt, Ht, o);
   rosaCabeza(L, P.f, P.oreja, P.anchoPerfilTra, Ht * 10, enPlano(xTra, Y));
-  const eT = escaleraCabezaDonde(P.ollaos.atras.length, Ht - 22, !P.t.p.ganchosCs && !P.t.p.correas?.length);
+  const eT = escaleraCabezaDonde(P.ollaos.atras.length, Ht - 22, !P.t.p.ganchosCs && !P.t.p.correas?.length && !P.t.p.cremallera?.length);
   const notaT = P.t.p.ganchosCs ? 0 : TEXTO_BORDE;
   if (notaT) L.texto(bastillaNormal(i), xTra + Wt / 2, Y - 6, H_CONF);
   const bajaT = eT.bajan + notaT;
@@ -588,18 +617,18 @@ function confeccionLonaEnFila(L, el, X, Y, letras = [''], separacion = [60, 80])
       const [x1, y1] = tc(z.u, z.desde), [x2, y2] = tc(z.u, z.hasta);
       L.linea('ROTULADOR', x1, y1, x2, y2);
       for (const v of z.ganchos) { const [x, y] = tc(z.u, v); gancho(L, x, y, atras ? 1 : -1, true); }
-      const nota = atras && conBastilla ? NOTA_BENF : NOTA_CS;
-      // Por dentro de la pieza, del lado contrario a los ganchos. En el lateral de la izquierda bajan las cotas en
-      // escalera de los ollaos: ahí la nota va pasada la escalera.
-      const izquierda = x1 < x2, anchoNota = anchoTexto(nota, H_NOTA);
-      const finEscalera = x1 + 1 + PASO_ESCALERA * P.ollaos.laterales.length + 6;
-      const xNota = izquierda ? Math.max((x1 + x2) / 2, finEscalera + anchoNota / 2) : (x1 + x2) / 2;
-      L.texto(nota, xNota, y1 + (atras ? -9 : 9), H_NOTA);
+      const nota = atras && conBastilla ? NOTA_BENF : notaCs(Math.abs(x2 - x1));
+      // Por dentro de la pieza, del lado contrario a los ganchos y centrada en su raya (con ganchos, la escalera de los
+      // ollaos va siempre por fuera del lateral).
+      L.texto(nota, (x1 + x2) / 2, y1 + (atras ? -1 : 1) * apartarNota(nota, 9), H_NOTA);
     }
     // Las puntas y el derecho, en el centro; las puntas, apartadas de la línea del empate de la tira, que va por el medio.
     L.texto('DERECHO', xCon + B / 2, Y + A / 2 - 17, 8);
+    const empatado = A * 10 > 2500 && B * 10 > 2500;
     for (const [u, lado, signo] of [[0, 'DELANTE', 1], [A * 10, 'ATRÁS', -1]]) {
-      L.texto(conBastilla ? `${lado} · B.ENF. (5)` : lado, xCon + B / 2 + 35, Y + u / 10 + signo * 17, H_CONF);
+      const rotulo = conBastilla ? `${lado} · B.ENF. (5)` : lado, junto = empatado && u > 0;
+      const h = junto ? H_CONF - 1 : H_CONF;
+      L.texto(rotulo, xCon + B / 2 + (junto ? anchoArial(rotulo, h) / 2 + 4 : 35), Y + u / 10 + signo * 17, h);
     }
     // La bastilla de los laterales, por fuera de cada lado (dentro van los ollaos y su escalera).
     const uM = A * 5;
@@ -657,7 +686,8 @@ function confeccionLonaEnFila(L, el, X, Y, letras = [''], separacion = [60, 80])
   // Dentro del contorno si cabe (hasta un tercio de su ancho y sin ganchos en las puntas); si no, por fuera del lateral,
   // pasadas sus cotas y la nota de la bastilla, para que no se mezclen con el dibujo.
   if (escaleraDentro) {
-    escaleraV(L, Y + uA / 10, puertaDerecha ? xt(uA) - 4.5 : xb(uA) + 4.5, P.ollaos.laterales, puertaDerecha ? -1 : 1);
+    escaleraV(L, Y + uA / 10, puertaDerecha ? xt(uA) - 4.5 : xb(uA) + 4.5, P.ollaos.laterales, puertaDerecha ? -1 : 1, undefined,
+      A * 10 > 2500 && B * 10 > 2500 ? [Y + 248, Y + 250] : []);
   } else {
     escaleraV(L, Y + uA / 10, puertaDerecha ? xt(uA) - 4.5 : xb(uA) + 4.5, P.ollaos.laterales, puertaDerecha ? 1 : -1,
       puertaDerecha ? xt(uA) + 18 : xb(uA) - 52);
@@ -837,16 +867,16 @@ function confeccionBaqueton(L, el, params, X, Y, letras, refuerzos) {
   const atr = repartidos ? marcas(r.ollaos.anchoAtras ?? r.ollaos.ancho, r.reparto.atras) : r.reparto.atras;
   const yo = Y + 4, xd = X + 4, xa = X + W - 4;
   [...lat].sort((a, c) => a - c).forEach((p, k) => {
-    L.g.cotas.push({ capa: 'cotas', estilo: 'XERAL 5', x1: x1, y1: yo, x2: x1 - p, y2: yo, giro: 0, d: Y - 40 - PASO_ESCALERA * k, valor: p, fija: REFERENCIA_ESCALERA });
+    cotaOllao(L, { x1, y1: yo, x2: x1 - p, y2: yo, giro: 0, d: Y - 40 - PASO_ESCALERA * k, valor: p });
     marcaOllao(L, x1 - p, yo);
   });
   [...del].sort((a, c) => a - c).forEach((p, k) => {
-    L.g.cotas.push({ capa: 'cotas', estilo: 'XERAL 5', x1: xd, y1: y0, x2: xd, y2: y0 + p, giro: 90, d: X - 30 - PASO_ESCALERA * k, valor: p, fija: REFERENCIA_ESCALERA });
+    cotaOllao(L, { x1: xd, y1: y0, x2: xd, y2: y0 + p, giro: 90, d: X - 30 - PASO_ESCALERA * k, valor: p });
     marcaOllao(L, xd, y0 + p);
   });
   if (atr.join() !== del.join()) {
     [...atr].sort((a, c) => a - c).forEach((p, k) => {
-      L.g.cotas.push({ capa: 'cotas', estilo: 'XERAL 5', x1: xa, y1: y0, x2: xa, y2: y0 + p, giro: 90, d: X + W + 40 + PASO_ESCALERA * k, valor: p, fija: REFERENCIA_ESCALERA });
+      cotaOllao(L, { x1: xa, y1: y0, x2: xa, y2: y0 + p, giro: 90, d: X + W + 40 + PASO_ESCALERA * k, valor: p });
       marcaOllao(L, xa, y0 + p);
     });
   }
@@ -984,7 +1014,7 @@ export function escribirPlanoRemolques({ pedido, lonas, baquetones = [], ganados
     arcos: G.arcos.map((a) => ({ ...a, x: m(a.x + ox), y: m(a.y + oy), r: a.r / 100 })),
     circulos: G.circulos.map((c) => ({ ...c, x: m(c.x + ox), y: m(c.y + oy), r: c.r / 100 })),
     // Las alineadas llevan su línea a `desvio` de lo acotado, en metros (las del ganado).
-    cotas: (G.cotas ?? []).map((c) => ({ ...c, ...(c.fija ? { fija: c.fija / 100 } : {}), x1: m(c.x1 + ox), y1: m(c.y1 + oy), x2: m(c.x2 + ox), y2: m(c.y2 + oy),
+    cotas: (G.cotas ?? []).map((c) => ({ ...c, ...(c.fija ? { fija: c.fija / 100 } : {}), ...(c.posicionTexto ? { posicionTexto: [m(c.posicionTexto[0] + ox), m(c.posicionTexto[1] + oy)] } : {}), x1: m(c.x1 + ox), y1: m(c.y1 + oy), x2: m(c.x2 + ox), y2: m(c.y2 + oy),
       ...(c.alineada ? { desvio: c.desvio / 100 } : { d: m(c.d + (c.giro ? ox : oy)) }) })),
   });
   const zona = (z, ox = 0, oy = 0) => ({ x0: m(z.x0 + ox), y0: m(z.y0 + oy), x1: m(z.x1 + ox), y1: m(z.y1 + oy) });

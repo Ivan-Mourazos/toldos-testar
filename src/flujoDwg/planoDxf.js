@@ -235,7 +235,9 @@ export function proyectarPagina(dxf) {
     const a = (v.giro ?? 0) * Math.PI / 180, [c, s] = [Math.cos(a), Math.sin(a)];
     const T = (x, y) => { const [u, w] = [x - v.modelo[0], y - v.modelo[1]]; return [v.centro[0] + (u * c - w * s) * v.escala, v.centro[1] + (u * s + w * c) * v.escala]; };
     pagina.push(...dxf.modelo.filter(p => dxf.imprime(p) && !v.congeladas.includes(p.capa) && enZona(p, v.zona))
-      .map(p => ({ ...transformarPrimitiva(p, T, v.escala), ...(p.giro == null || !v.giro ? {} : { giro: p.giro + v.giro }), espacio: `ventana ${v.id}`, recorte: v })));
+      .map(p => ({ ...transformarPrimitiva(p, T, v.escala), ...(p.giro == null || !v.giro ? {} : { giro: p.giro + v.giro }),
+        // En una vista girada también giran los arcos: el corte de los embudos salía sin sus curvas.
+        ...(p.tipo === 'arco' && v.giro ? { desde: (p.desde ?? 0) + v.giro, hasta: (p.hasta ?? 360) + v.giro } : {}), espacio: `ventana ${v.id}`, recorte: v })));
   }
   return pagina;
 }

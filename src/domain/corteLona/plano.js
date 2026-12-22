@@ -8,7 +8,8 @@ import { dibujo } from './dibujoCorte.js';
 import { anchoArial } from './texto.js';
 import { piezasCortina, REGLAS_CORTINA } from './cortina.js';
 import { separacionCorte } from './presentacion.js';
-import { normalizeEmbudo, etiquetasEmbudo } from '../embudoConfiguration.js';
+import { ENTRADA_CINTA_CM, normalizeEmbudo, etiquetasEmbudo } from '../embudoConfiguration.js';
+import { piezasEmbudo } from './embudo.js';
 import { cotasLateral, diagonalesLateral, etiquetaRemate, medidasTerminado, tangenteCentroACentro } from '../faldonConfiguration.js';
 import { bordeDeLado, geometriaFaldon } from '../faldonGeometria.js';
 import { NOMBRE_CRISTAL_FALDON } from './faldon.js';
@@ -105,7 +106,7 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
       continue;
     }
     if (t.embudo) {
-      x += alzadoEmbudo(t, x, { linea, P, texto, cota }) + ENTRE_TOLDOS;
+      x += alzadoEmbudo(t, x, { linea, P, texto, cota, S, arcosAlzado }) + ENTRE_TOLDOS;
       continue;
     }
     if (t.solapas) {
@@ -397,7 +398,8 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
       const tipo = h.toldos.every((t) => t.faldon) ? 'FALDÓN' : h.toldos.every((t) => t.embudo) ? 'EMBUDO' : h.toldos.every((t) => t.solapas) ? 'SOLAPA' : h.toldos.every((t) => t.cortina) ? 'CORTINA' : 'TOLDO';
       return {
         nombre: letras.length === 1 ? `${tipo} ${letras[0]}` : `${tipo}S ${letras.slice(0, -1).join(', ')} + ${letras.at(-1)}`,
-        zona: zona({ x0: h.x0 - 60, x1: h.x1 + 60, y0: basePlano(h.toldos), y1: arriba(h.T, h.Q) }),
+        // El embudo ya cuenta sus notas y cotas en el ancho: sin tanto margen se ve más grande.
+        zona: zona({ x0: h.x0 - (tipo === 'EMBUDO' ? 10 : 60), x1: h.x1 + (tipo === 'EMBUDO' ? 10 : 60), y0: basePlano(h.toldos), y1: arriba(h.T, h.Q) }),
         cajetin: { OF: [...new Set(h.toldos.map((t) => t.of))].join(' / '), HOJA: `${i + 1}/${dibujos.length}` }
       };
     }),
@@ -814,36 +816,126 @@ function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado
   return reservaIzquierda + Math.max(extremo, anchoAlzado);
 }
 
-function alzadoEmbudo(t, x0, { linea, P, texto, cota }) {
-  const e = normalizeEmbudo(t.embudo), etiquetas = etiquetasEmbudo(e);
-  const c2 = e.forma === 'RECTO' ? e.contornoArriba : e.contornoAbajo;
-  // Iván, 28/10/2026: alzado con la boca mayor donde la pide el cliente; corte desarrollado al lado.
-  const w = Math.max(60, e.contornoArriba / Math.PI, c2 / Math.PI), cx = x0 + w / 2;
-  const arriba = e.contornoArriba / Math.PI, abajo = c2 / Math.PI;
-  P.push({ capa: 'referencias', puntos: [[cx - abajo / 2, 0], [cx + abajo / 2, 0],
-    [cx + arriba / 2, e.alto], [cx - arriba / 2, e.alto]], cerrada: true });
-  linea('ejes', cx, 0, cx, e.alto);
-  cota('cotas', cx - w / 2, 0, cx - w / 2, e.alto, e.alto, -20);
+/**
+ * Alzado del embudo como los planos de la oficina (AR2600734, AR2601252, AR2600169): la pieza desarrollada, con cada
+ * remate escrito en su banda y el cierre en su lado, y en el cónico, además, el embudo montado con su cinta. Las notas
+ * de una parte concreta la señalan con una flecha, sin números: no hay orden (Iván, 22/12/2026).
+ */
+function alzadoEmbudo(t, x0, { linea, P, texto, cota, S, arcosAlzado }) {
+  const e = normalizeEmbudo(t.embudo), etiquetas = etiquetasEmbudo(e), recto = e.forma === 'RECTO';
   const n = v => Number(v).toLocaleString('es-ES');
-  texto(`CONTORNO ${n(e.contornoArriba)} CM · ${etiquetas.arriba}`, cx, e.alto + 18, 6, 0, 'texto', w + 90);
-  texto(`CONTORNO ${n(c2)} CM · ${etiquetas.abajo}`, cx, -14, 6, 0, 'texto', w + 90);
-  texto(`${t.letra} · ${t.of} · X${t.unidades}`, cx, e.alto + 48, 9, 0, 'texto', w + 90);
-  const notas = ['DERECHO', etiquetas.cierre, ...etiquetas.cinta,
-    ...(e.forma === 'RECTO' && [e.remateArriba, e.remateAbajo].some(r => ['BASTILLA', 'REFUERZO 10'].includes(r)) ? ['BASTILLAS HACIA EL DERECHO'] : []),
-    ...(c2 > e.contornoArriba ? ['BOCA MAYOR ABAJO'] : [])];
-  notas.forEach((v, i) => texto(v, x0 + w + 70, e.alto - i * 15, 5, 0, 'texto', 125));
+  const [pieza] = piezasEmbudo({ embudo: t.embudo, letra: t.letra });
+  const [W, H] = [pieza.largo / 10, pieza.alto / 10];
+  // La pieza se corta con la boca mayor arriba; en el dibujo, cada boca donde la pide el cliente.
+  const vuelta = !recto && e.contornoAbajo > e.contornoArriba;
+  const flecha = (...puntos) => {
+    const [[ax, ay], [bx, by]] = puntos.slice(-2), d = Math.hypot(bx - ax, by - ay), [ux, uy] = [(bx - ax) / d, (by - ay) / d];
+    const base = [bx - ux * 3, by - uy * 3], camino = [...puntos.slice(0, -1), base];
+    camino.slice(1).forEach(([x, y], i) => linea('cotas', camino[i][0], camino[i][1], x, y));
+    S.push({ capa: 'cotas', solido: true, puntos: [[base[0] - uy * .75, base[1] + ux * .75], [base[0] + uy * .75, base[1] - ux * .75], [bx, by]] });
+  };
+  let [xp, techo] = [x0 + 30, H + 20];
+  if (!recto) {
+    techo = Math.max(techo, embudoMontado(e, etiquetas, x0, { P, texto, cota, flecha, n }));
+    xp = x0 + 132 + Math.max(e.contornoArriba, e.contornoAbajo) / Math.PI;
+  }
+
+  // Pieza desarrollada: la misma geometría del corte, con sus rayas de rotulador.
+  const sitio = (x, y) => (vuelta ? [xp + W - x / 10, H - y / 10] : [xp + x / 10, y / 10]);
+  for (const l of pieza.geometria.lineas) linea(l.capa, ...sitio(l.x1, l.y1), ...sitio(l.x2, l.y2));
+  for (const a of pieza.geometria.arcos) {
+    const [x, y] = sitio(a.x, a.y), giro = vuelta ? 180 : 0;
+    arcosAlzado.push({ ...a, x, y, r: a.r / 10, desde: a.desde + giro, hasta: a.hasta + giro });
+  }
+  const cierre = pieza.geometria.lineas.find((l) => l.capa === 'ROTULADOR' && l.y1 !== l.y2);
+  const bordes = pieza.geometria.arcos.filter((a) => a.capa === 'DISCO1').map((a) => sitio(0, a.y + a.r)[1]);
+  const [yArriba, yAbajo] = recto ? [H, 0] : [Math.max(...bordes), Math.min(...bordes)];
+  const anade = (boca) => ({ BASTILLA: e[`bastilla${boca}`], 'ENTRADA CINTA': ENTRADA_CINTA_CM, 'REFUERZO 10': recto ? 10 : 0 })[e[`remate${boca}`]] ?? 0;
+  // Hasta la raya de rotulador: el refuerzo del cónico, 10; lo que se dobla, el doble de lo que añade.
+  const banda = (boca) => (!recto && e[`remate${boca}`] === 'REFUERZO 10' ? 10 : 2 * anade(boca) || 10);
+  // Donde se dobla, entre el terminado (rosa) y la raya; en el refuerzo, en medio de su banda.
+  const altura = (boca) => (recto && anade(boca) ? 1.5 * anade(boca) : banda(boca) / 2);
+  const enBanda = { Arriba: yArriba - altura('Arriba'), Abajo: yAbajo + altura('Abajo') };
+  const eje = xp + W / 2 + (vuelta ? -1 : 1) * e.cierre / 2;
+  texto(etiquetas.arriba, eje, enBanda.Arriba, 6, 0, 'texto', W * .7);
+  texto(etiquetas.abajo, eje, enBanda.Abajo, 6, 0, 'texto', W * .7);
+  const [y1, y0] = [yArriba - banda('Arriba'), yAbajo + banda('Abajo')];
+  const centro = [[`${t.letra} · X${t.unidades}`, 9], [t.of, 7], ['DERECHO', 6]].filter(([v]) => v);
+  const paso = Math.min(13, (y1 - y0) / (centro.length + .4));
+  centro.forEach(([v, h], i) => texto(v, eje, (y0 + y1) / 2 + ((centro.length - 1) / 2 - i) * paso, Math.min(h, paso), 0, 'texto', W * .7));
+
+  // El cierre, escrito a lo largo de su lado.
+  if (cierre) {
+    const [a, b] = [sitio(cierre.x1, cierre.y1), sitio(cierre.x2, cierre.y2)].sort((p, q) => p[1] - q[1]);
+    const giro = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI, fuera = (vuelta ? 1 : -1) * (e.cierre + 6);
+    texto(etiquetas.cierre, (a[0] + b[0]) / 2 + fuera, (a[1] + b[1]) / 2, 6, giro, 'texto', H * .8);
+    if (recto) texto('CERRAR', xp + W + 6, H / 2, 6, 90, 'texto', H * .8);
+  }
+  let ancho = xp - x0 + W + 12;
+  if (recto) {
+    const [f0, f1] = [anade('Abajo'), H - anade('Arriba')];
+    P.push({ capa: 'referencias', puntos: [[xp + e.cierre, f0], [xp + W, f0], [xp + W, f1], [xp + e.cierre, f1]], cerrada: true });
+    cota('cotas', xp + e.cierre, H, xp + W, H, e.contornoArriba, 12);
+    cota('cotas', xp, f0, xp, f1, e.alto, -22);
+    if (etiquetas.cinta.length) {
+      const boca = ['Arriba', 'Abajo'].find((b) => e[`remate${b}`] === 'ENTRADA CINTA'), y = boca ? enBanda[boca] : H - 6;
+      texto(etiquetas.cinta.join(' '), xp + W + 48, y, 6, 0, 'texto', 0, false, { anchoPieza: 56 });
+      if (boca) flecha([xp + W + 17, y], [xp + W - 5, y]);
+      ancho += 70;
+    }
+  }
+  const notas = [...(!recto && [e.remateArriba, e.remateAbajo].includes('REFUERZO 10') ? ['REFUERZOS POR EL DERECHO'] : []),
+    ...(recto && [e.remateArriba, e.remateAbajo].some((r) => ['BASTILLA', 'REFUERZO 10'].includes(r)) ? ['BASTILLAS HACIA EL DERECHO'] : []),
+    ...(vuelta ? ['BOCA MAYOR ABAJO'] : [])];
+  notas.forEach((v, i) => texto(v, eje, -10 - i * 10, 6, 0, 'texto', W + 40, false, { anchoPieza: Math.max(W, 80) }));
+
   // Las observaciones siguen en el CAD cuando este sustituye la hoja de telas.
   const comentarios = [];
   for (const parrafo of String(t.notas || '').split(/\r?\n/).filter(Boolean)) {
     let renglon = '';
     for (const palabra of parrafo.split(/\s+/)) {
-      if (renglon && anchoArial(`${renglon} ${palabra}`, 5) > w + 110) { comentarios.push(renglon); renglon = ''; }
+      if (renglon && anchoArial(`${renglon} ${palabra}`, 5) > ancho * .9) { comentarios.push(renglon); renglon = ''; }
       renglon = [renglon, palabra].filter(Boolean).join(' ');
     }
     if (renglon) comentarios.push(renglon);
   }
-  comentarios.forEach((v, i) => texto(v, x0 + (w + 140) / 2, e.alto + 75 + (comentarios.length - i) * 10, 5, 0, 'texto', w + 110));
-  return w + 140;
+  comentarios.forEach((v, i) => texto(v, x0 + ancho / 2, techo + 4 + (comentarios.length - i) * 10, 6, 0, 'texto', ancho));
+  return ancho;
+}
+
+/** El cónico montado, a escala (diámetros de sus contornos y alto terminado); la cinta es orientativa. Devuelve su techo. */
+function embudoMontado(e, etiquetas, x0, { P, texto, cota, flecha, n }) {
+  const [arriba, abajo] = [e.contornoArriba / Math.PI, e.contornoAbajo / Math.PI], w = Math.max(arriba, abajo);
+  const cx = x0 + 58 + w / 2, [xi, xd] = [cx - arriba / 2, cx + arriba / 2], y = e.alto;
+  const curva = (rx, ry, yc, desde, hasta, pasos = 40) => Array.from({ length: pasos + 1 }, (_, i) => {
+    const a = (desde + (hasta - desde) * i / pasos) * Math.PI / 180;
+    return [cx + rx * Math.cos(a), yc + ry * Math.sin(a)];
+  });
+  P.push({ capa: 'referencias', puntos: curva(arriba / 2, arriba * .17, y, 0, 360).slice(0, -1), cerrada: true });
+  P.push({ capa: 'referencias', puntos: [[xi, y], ...curva(abajo / 2, abajo * .17, 0, 180, 360), [xd, y]], cerrada: false });
+  cota('cotas', cx - w / 2, 0, cx - w / 2, y, y, -14);
+  texto(`CONTORNO ${n(e.contornoAbajo)} CM`, cx, -abajo * .17 - 8, 6, 0, 'texto', 90);
+  texto(`CONTORNO ${n(e.contornoArriba)} CM`, xd + 34, y - 16, 6, 0, 'texto', 0, false, { anchoPieza: 48 });
+  flecha([xd + 12, y - 11], [xd + .4, y - .8]);
+  const [cinta, sujecion] = etiquetas.cinta;
+  let techo = y + arriba * .17;
+  if (!cinta) return techo;
+  let punta = [xi, y + .5];
+  if (['MORDAZA', 'CARRACA', 'HEBILLA'].includes(e.sujecion)) {
+    const a = e.anchoCinta / 10, rx = arriba / 2 + 1, alza = 32, pie = y + 2;
+    // La cinta larga sale de la derecha de la boca y su punta queda suelta sobre la corta, que lleva la sujeción.
+    P.push({ capa: 'referencias', puntos: [[xd, y - 8], ...curva(rx, alza, pie, 0, 145), ...curva(rx - a, alza - a, pie, 0, 145).toReversed(), [xd - a, y - 8]], cerrada: false });
+    P.push({ capa: 'referencias', puntos: [[xi, y - 8], [xi - 2, y + 6], [xi - 2 + a, y + 6], [xi + a, y - 8]], cerrada: false });
+    P.push({ capa: 'referencias', puntos: [[xi - 3, y + 6], [xi - 1 + a, y + 6], [xi - 1 + a, y + 10], [xi - 3, y + 10]], cerrada: true });
+    punta = [xi - 3.4, y + 8];
+    techo = pie + alza;
+  }
+  texto(cinta, cx, techo + 7, 6, 0, 'texto', 110, false, { anchoPieza: 100 });
+  if (sujecion) {
+    texto(sujecion, xi - 34, y + 14, 6, 0, 'texto', 0, false, { anchoPieza: 46 });
+    flecha([xi - 12, y + 10], punta);
+  }
+  return techo + 10;
 }
 
 function alzadoSolapas(t, piezas, x0, { linea, rect, P, texto, cota }) {

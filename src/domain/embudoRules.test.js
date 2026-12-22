@@ -122,8 +122,10 @@ describe('Embudo de descarga · dibujos de oficina del 28/10/2026', () => {
     const r = generarCorteLona(pedido(entrada, 1), { ofStockSacos: '2600001' });
     expect(r.avisos).toEqual([]);
     expect(r.plano[0].geometria.textos.map(t => t.valor)).toContain('BOCA MAYOR ABAJO');
-    const q = r.plano[0].geometria.polilineas[0].puntos;
-    expect(q[1][0] - q[0][0]).toBeGreaterThan(q[2][0] - q[3][0]);
+    // Los contornos del embudo montado: el de abajo es el mayor
+    const cotas = r.plano[0].geometria.textos.filter(t => /^CONTORNO /.test(t.valor)).sort((a, b) => a.y - b.y).map(t => t.valor);
+    expect(cotas[0]).toBe('CONTORNO 88 CM');
+    expect(cotas.at(-1)).toBe('CONTORNO 76 CM');
   });
 
   it('elige plantilla X2 solo a igual o menor gasto real y mantiene Barcala anidado', () => {
