@@ -132,9 +132,9 @@ Quién la usa: el técnico con la hoja «LONA PISCINA» delante. Acción princip
 **Archivos:** `SelectorProducto.tsx`, `InicioProductos.tsx`, `modelosInicio.ts`, `App.tsx`, `ordersInbox.ts`, `OrdersInbox.tsx`, `listaPedidos.ts`,
 `enlacePedido.ts`, `ReviewsView.tsx`, `buscadorPedidos.ts`, `formularioGuardado.ts`; crear `src/client/piscinas/PedidoPiscinasDetalle.tsx`.
 
-- [ ] «Piscinas» en el inicio y como filtro de Pedidos, solo con el producto activo. «Buscar pedido» lleva a Piscinas si RPS trae su artículo.
-- [ ] Pedido guardado con las piezas comunes: cabecera, Editar, Producción, corte, historial y papelera.
-- [ ] Borradores, Reutilizar datos y aviso al salir con cambios. Commit.
+- [x] «Piscinas» en el inicio y como filtro de Pedidos, solo con el producto activo. «Buscar pedido» lleva a Piscinas si RPS trae su artículo.
+- [x] Pedido guardado con las piezas comunes: cabecera, Editar, Producción, corte, historial y papelera.
+- [x] Borradores, Reutilizar datos y aviso al salir con cambios. Commit.
 
 ## Tarea 7 · Reserva en RPS, simulada
 
@@ -150,11 +150,11 @@ Quién la usa: el técnico con la hoja «LONA PISCINA» delante. Acción princip
 
 ## Tarea 8 · Cierre
 
-- [ ] Poner la rama al día con `origin/main` (merge) y resolver lo de `opcionesRestos.ts` si choca.
-- [ ] Instancia aislada: 5269, 5710, 5207, una con goma y una con dos lonas, de principio a fin. Capturas en claro y oscuro, 1280×720 y
+- [x] Poner la rama al día con `origin/main` (merge) y resolver lo de `opcionesRestos.ts` si choca.
+- [x] Instancia aislada: 5269, 5710, 5207, una con goma y una con dos lonas, de principio a fin. Capturas en claro y oscuro, 1280×720 y
   1600×1000, en `tmp/ui-audit/piscinas/`, miradas una a una.
-- [ ] Recorrer en la misma instancia un pedido de Puertas entero: es lo que más se ha tocado.
-- [ ] `pnpm test:completo`, `pnpm typecheck`, `pnpm lint` y `pnpm exec vite build`.
+- [x] Recorrer en la misma instancia un pedido de Puertas entero: es lo que más se ha tocado.
+- [x] `pnpm test:completo`, `pnpm typecheck`, `pnpm lint` y `pnpm exec vite build`.
 - [ ] Enseñar las capturas a Iván. Subir y encender, solo con su visto bueno.
 
 ## Fuera
