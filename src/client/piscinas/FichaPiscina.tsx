@@ -14,6 +14,7 @@ import { SelectField } from '../components/SelectField';
 import { TextField } from '../components/TextField';
 import { InputDecimal } from '../remolques/InputDecimal';
 import { formatearNumeroEs } from '../remolques/numeroEs';
+import { MaterialesPiscina } from './MaterialesPiscina';
 import { CamposPoligono, nombreLadoPoligono, poligonoPorDefecto } from './CamposPoligono';
 
 export interface MemoriaLona {
@@ -55,24 +56,6 @@ const GOMA_DEFECTO: AmarreGoma = {
   ganchos: 0,
 };
 
-function clonarForma(forma: FormaPiscina): FormaPiscina {
-  if (forma.tipo === 'rectangulo') return { ...forma };
-  return {
-    tipo: 'poligono',
-    lados: [...forma.lados],
-    diagonales: forma.diagonales.map(d => ({ ...d })),
-  };
-}
-
-function clonarAmarre(amarre: FichaPiscinaTipo['amarre']): FichaPiscinaTipo['amarre'] {
-  if (amarre.tipo === 'goma') return { ...amarre };
-  return {
-    ...amarre,
-    porLado: [...amarre.porLado],
-    carracas35: { ...amarre.carracas35 },
-  };
-}
-
 function numeroLadosForma(forma: FormaPiscina): number {
   return forma.tipo === 'rectangulo' ? 4 : Math.max(3, forma.lados.length);
 }
@@ -109,18 +92,13 @@ export function cambiarFormaFicha(
   memoria: MemoriaLona,
 ): { ficha: FichaPiscinaTipo; memoria: MemoriaLona } {
   if (ficha.forma.tipo === tipo) return { ficha, memoria };
-  const nuevaMemoria: MemoriaLona = { ...memoria };
-  if (ficha.forma.tipo === 'rectangulo') {
-    nuevaMemoria.rectangulo = clonarForma(ficha.forma) as Extract<FormaPiscina, { tipo: 'rectangulo' }>;
-  } else {
-    nuevaMemoria.poligono = clonarForma(ficha.forma) as Extract<FormaPiscina, { tipo: 'poligono' }>;
-  }
-
+  const nuevaMemoria: MemoriaLona = { ...memoria, [ficha.forma.tipo]: ficha.forma };
   const siguienteForma: FormaPiscina = tipo === 'rectangulo'
-    ? (nuevaMemoria.rectangulo ? clonarForma(nuevaMemoria.rectangulo) : { tipo: 'rectangulo', largo: 0, ancho: 0 })
-    : (nuevaMemoria.poligono ? clonarForma(nuevaMemoria.poligono) : poligonoPorDefecto(4));
+    ? nuevaMemoria.rectangulo ?? { tipo: 'rectangulo', largo: 0, ancho: 0 }
+    : nuevaMemoria.poligono ?? poligonoPorDefecto(4);
 
-  const actualizada = ajustarIndicesAlContorno({ ...ficha, forma: siguienteForma }, numeroLadosForma(siguienteForma));
+  // Cada forma tiene sus repartos: el elegido no vale para la otra.
+  const actualizada = ajustarIndicesAlContorno({ ...ficha, forma: siguienteForma, reparto: null }, numeroLadosForma(siguienteForma));
   return { ficha: actualizada, memoria: nuevaMemoria };
 }
 
@@ -130,17 +108,8 @@ export function cambiarAmarreFicha(
   memoria: MemoriaLona,
 ): { ficha: FichaPiscinaTipo; memoria: MemoriaLona } {
   if (ficha.amarre.tipo === tipo) return { ficha, memoria };
-  const nuevaMemoria: MemoriaLona = { ...memoria };
-  if (ficha.amarre.tipo === 'mordaza') {
-    nuevaMemoria.mordaza = clonarAmarre(ficha.amarre) as AmarreMordaza;
-  } else {
-    nuevaMemoria.goma = clonarAmarre(ficha.amarre) as AmarreGoma;
-  }
-
-  const siguienteAmarre = tipo === 'mordaza'
-    ? (nuevaMemoria.mordaza ? clonarAmarre(nuevaMemoria.mordaza) : nuevaPiscina().amarre)
-    : (nuevaMemoria.goma ? clonarAmarre(nuevaMemoria.goma) : { ...GOMA_DEFECTO });
-
+  const nuevaMemoria: MemoriaLona = { ...memoria, [ficha.amarre.tipo]: ficha.amarre };
+  const siguienteAmarre = tipo === 'mordaza' ? nuevaMemoria.mordaza ?? nuevaPiscina().amarre : nuevaMemoria.goma ?? GOMA_DEFECTO;
   return { ficha: { ...ficha, amarre: siguienteAmarre }, memoria: nuevaMemoria };
 }
 
@@ -604,6 +573,16 @@ export function FichaPiscina({ ficha, lonas, vista, memoria, onChange, soloLectu
             onChange={e => actualizar({ notas: e.target.value })}
           />
         </label>
+      </section>
+
+      <section className="piscina-bloque" aria-labelledby={`${baseId}-b5`}>
+        <h3 id={`${baseId}-b5`} className="form-seccion-titulo">Materiales para reservar</h3>
+        <MaterialesPiscina
+          materiales={vista?.materiales ?? []}
+          codigoLona={ficha.lona.codigo}
+          aMano={ficha.materialesAMano}
+          onChange={materialesAMano => actualizar({ materialesAMano })}
+        />
       </section>
     </fieldset>
   );

@@ -386,6 +386,69 @@ fieldset.piscina-ficha {
   color: var(--error-texto);
 }
 
+/* ── Materiales ── */
+.piscina-ayuda {
+  color: var(--text-muted);
+  font-size: 12px;
+  margin: 0;
+}
+
+.piscina-materiales table {
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+}
+
+.piscina-materiales :is(th, td) {
+  border-bottom: 1px solid var(--border);
+  padding: 4px 6px;
+  text-align: left;
+}
+
+.piscina-materiales thead th {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.piscina-materiales tbody th {
+  font-weight: 500;
+}
+
+.piscina-materiales small {
+  color: var(--text-muted);
+  display: block;
+  font-weight: 400;
+}
+
+.piscina-materiales td:nth-child(2) {
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.piscina-materiales :is(th, td):last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.piscina-materiales td input {
+  text-align: right;
+  width: 5.5rem;
+}
+
+.piscina-materiales [data-corregido] input {
+  font-weight: 700;
+}
+
+.piscina-materiales > .ghost-button {
+  font-size: 12px;
+  margin-top: 8px;
+  min-height: var(--control-height);
+  padding-inline: 10px;
+}
+
 /* ── Vista previa de la hoja DWG (columna derecha) ── */
 .piscina-vista {
   display: grid;

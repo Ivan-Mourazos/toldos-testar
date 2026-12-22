@@ -1,5 +1,6 @@
 import React, { useId, useRef, useState } from 'react';
 import type { CabeceraPiscinas, LonaPiscinaDisponible } from '../../piscinas/flujo/tipos.ts';
+import { awningLetter } from '../../domain/awningCompleteness.js';
 import { nuevaPiscina } from '../../piscinas/pedido.ts';
 import type { FichaPiscina as FichaPiscinaTipo, PedidoPiscinas } from '../../piscinas/tipos.ts';
 import { uid } from '../constants';
@@ -16,72 +17,9 @@ export interface EditorPiscinasProps {
   soloLectura?: boolean;
 }
 
-export function letraLonaPiscina(indice: number): string {
-  let letra = '';
-  for (let numero = indice + 1; numero > 0; numero = Math.floor((numero - 1) / 26)) {
-    letra = String.fromCharCode(65 + (numero - 1) % 26) + letra;
-  }
-  return letra;
-}
-
-export function clonarFichaPiscina(ficha: FichaPiscinaTipo): FichaPiscinaTipo {
-  return {
-    ...ficha,
-    lona: { ...ficha.lona },
-    forma: ficha.forma.tipo === 'rectangulo'
-      ? { ...ficha.forma }
-      : {
-          tipo: 'poligono',
-          lados: [...ficha.forma.lados],
-          diagonales: ficha.forma.diagonales.map(d => ({ ...d })),
-        },
-    amarre: ficha.amarre.tipo === 'goma'
-      ? { ...ficha.amarre }
-      : {
-          ...ficha.amarre,
-          porLado: [...ficha.amarre.porLado],
-          carracas35: { ...ficha.amarre.carracas35 },
-        },
-    rejilla: ficha.rejilla ? { ...ficha.rejilla } : null,
-    ...(ficha.materialesAMano ? { materialesAMano: { ...ficha.materialesAMano } } : {}),
-  };
-}
-
-function clonarMemoria(memoria?: MemoriaLona): MemoriaLona {
-  if (!memoria) return {};
-  return {
-    ...(memoria.rectangulo ? { rectangulo: { ...memoria.rectangulo } } : {}),
-    ...(memoria.poligono ? { poligono: { tipo: 'poligono', lados: [...memoria.poligono.lados], diagonales: memoria.poligono.diagonales.map(d => ({ ...d })) } } : {}),
-    ...(memoria.mordaza ? { mordaza: { ...memoria.mordaza, porLado: [...memoria.mordaza.porLado], carracas35: { ...memoria.mordaza.carracas35 } } } : {}),
-    ...(memoria.goma ? { goma: { ...memoria.goma } } : {}),
-    ...(memoria.rejilla ? { rejilla: { ...memoria.rejilla } } : {}),
-  };
-}
-
+/** Si hay algo escrito que se perdería al quitar la lona. */
 export function fichaTieneDatos(ficha: FichaPiscinaTipo): boolean {
-  const base = nuevaPiscina();
-  if (ficha.of.trim() !== '') return true;
-  if (ficha.lona.codigo !== '' || ficha.lona.nombre !== '' || ficha.lona.rollo > 0) return true;
-  if (ficha.medidasSon !== base.medidasSon || ficha.aumento !== base.aumento) return true;
-  if (ficha.ladoCasa !== null || ficha.refuerzo !== 0 || ficha.reparto !== null) return true;
-  if (ficha.rejilla !== null || ficha.notas.trim() !== '') return true;
-  if (ficha.materialesAMano && Object.keys(ficha.materialesAMano).length > 0) return true;
-  if (ficha.forma.tipo === 'poligono') return true;
-  if (ficha.forma.largo > 0 || ficha.forma.ancho > 0) return true;
-  if (ficha.amarre.tipo === 'goma') return true;
-  const a = ficha.amarre;
-  const b = base.amarre;
-  if (b.tipo !== 'mordaza') return true;
-  return a.rosca !== b.rosca
-    || a.inox !== b.inox
-    || a.largoCinta !== b.largoCinta
-    || a.distancia !== b.distancia
-    || a.esquinas !== b.esquinas
-    || a.cintasTensado !== b.cintasTensado
-    || a.carracas35.cantidad !== b.carracas35.cantidad
-    || a.carracas35.largo !== b.carracas35.largo
-    || a.reutilizaAnclajes !== b.reutilizaAnclajes
-    || a.porLado.some(v => v !== null);
+  return JSON.stringify({ ...ficha, of: ficha.of.trim(), notas: ficha.notas.trim() }) !== JSON.stringify(nuevaPiscina());
 }
 
 export function anadirLonaPedido(pedido: PedidoPiscinas, id = uid()): PedidoPiscinas {
@@ -96,7 +34,7 @@ export function duplicarLonaPedido(pedido: PedidoPiscinas, indice: number, id = 
   if (!origen) return pedido;
   return {
     ...pedido,
-    elementos: [...pedido.elementos, { id, input: clonarFichaPiscina(origen.input) }],
+    elementos: [...pedido.elementos, { id, input: structuredClone(origen.input) }],
   };
 }
 
@@ -131,7 +69,7 @@ export function EditorPiscinas({
 
   if (!activo) return null;
 
-  const letraActiva = letraLonaPiscina(indice);
+  const letraActiva = awningLetter(indice);
   const panelId = `${baseId}-panel-${activo.id}`;
   const pestanaActivaId = `${baseId}-tab-${activo.id}`;
 
@@ -169,7 +107,7 @@ export function EditorPiscinas({
   const duplicar = () => {
     if (soloLectura) return;
     const nuevoId = uid();
-    setMemoriaPorId(anterior => ({ ...anterior, [nuevoId]: clonarMemoria(anterior[activo.id]) }));
+    setMemoriaPorId(anterior => ({ ...anterior, [nuevoId]: anterior[activo.id] ?? {} }));
     onChange(duplicarLonaPedido(pedido, indice, nuevoId));
     setActivaId(nuevoId);
     setConfirmandoQuitarId(null);
@@ -215,7 +153,7 @@ export function EditorPiscinas({
       <div className="piscina-barra-lonas">
         <div className="tira-3d" role="tablist" aria-label="Lonas del pedido">
           {elementos.map((elemento, i) => {
-            const letra = letraLonaPiscina(i);
+            const letra = awningLetter(i);
             const seleccionada = i === indice;
             const of = elemento.input.of.trim();
             return (

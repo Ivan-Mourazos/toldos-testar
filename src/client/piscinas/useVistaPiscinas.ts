@@ -53,8 +53,12 @@ export function useVistaPiscinas(entrada: EntradaVistaPiscinas): EstadoVistaPisc
           body: json,
           signal: controlador.signal,
         });
-        if (!respuesta.ok) throw new Error(ERROR_VISTA_PISCINAS);
-        const datos = await respuesta.json() as RespuestaVistaPiscinas;
+        const datos = await respuesta.json() as RespuestaVistaPiscinas & { error?: string };
+        if (!respuesta.ok) {
+          if (controlador.signal.aborted || id !== ultimoId.current) return;
+          setEstado(anterior => ({ datos: anterior.datos, cargando: false, error: datos.error || ERROR_VISTA_PISCINAS }));
+          return;
+        }
         if (controlador.signal.aborted || id !== ultimoId.current) return;
         setEstado({ datos, cargando: false, error: null });
       } catch {

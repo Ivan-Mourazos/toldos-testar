@@ -194,7 +194,9 @@ function cortar(id: string, letra: string, ficha: FichaPiscina, calculo: Calculo
 export function generarCortePiscinas(pedido: PedidoPiscinas): CortePiscinas {
   const lonas = pedido.elementos.map(({ id, input }, i) => {
     const letra = awningLetter(i), calculo = calcularPiscina(input);
-    const repartos = calculo.repartos.filter(r => input.reparto === null || r.id === input.reparto);
+    // Si el elegido ya no sale con estas medidas o esta lona, vuelven a ir los propuestos (como en calcularPiscina).
+    const elegido = calculo.repartos.filter(r => r.id === input.reparto);
+    const repartos = elegido.length ? elegido : calculo.repartos;
     const cortes = repartos.map(r => cortar(id, letra, input, calculo, r));
     if (cortes.length === 2) rotularOpciones(cortes[0], cortes[1],
       ['OPCIÓN 1 · MENOS LONA', 'OPCIÓN 2 · ' + repartos[1].nombre.toUpperCase()]);

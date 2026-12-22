@@ -10,6 +10,9 @@ export interface VistaPiscinaProps {
   onReintentar: () => void;
 }
 
+/** Los que la ficha ya enseña junto a su campo: encima de la hoja solo van los demás. */
+const EN_LA_FICHA = new Set(['lona', 'medidas', 'lados', 'diagonal', 'diagonal-no-cuadra', 'no-cierra', 'se-cruza', 'refuerzo', 'rejilla-medidas', 'rejilla-fuera']);
+
 /** Los errores van siempre antes que los avisos, manteniendo el orden de cada grupo. */
 export function ordenarAvisosPiscina(avisos: AvisoPiscina[]): AvisoPiscina[] {
   const errores: AvisoPiscina[] = [];
@@ -26,7 +29,7 @@ export function urlSvgDatos(svg: string): string {
 }
 
 export function VistaPiscina({ letra, svg, avisos, cargando, error, onReintentar }: VistaPiscinaProps) {
-  const ordenados = ordenarAvisosPiscina(avisos);
+  const ordenados = ordenarAvisosPiscina(avisos.filter(a => !EN_LA_FICHA.has(a.codigo)));
 
   return (
     <section

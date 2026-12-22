@@ -401,3 +401,18 @@ describe('VistaPiscina y EditorPiscinas', () => {
     expect(htmlGoma).toContain('Ganchos');
   });
 });
+
+describe('correcciones de la revisión', () => {
+  it('al cambiar de forma suelta el reparto elegido, que era de la otra', () => {
+    expect(cambiarFormaFicha({ ...AR2605269, reparto: 'corto' }, 'poligono', {}).ficha.reparto).toBeNull();
+  });
+
+  it('encima de la hoja no repite lo que ya sale junto a su campo', () => {
+    const html = renderToStaticMarkup(<VistaPiscina letra="A" svg={null} cargando={false} error={null} onReintentar={() => {}} avisos={[
+      { codigo: 'lona', nivel: 'error', texto: 'Elige la lona para repartir los paños.' },
+      { codigo: 'panos', nivel: 'error', texto: 'Dibújala a mano en ZWCAD.' },
+    ]} />);
+    expect(html).not.toContain('Elige la lona');
+    expect(html).toContain('Dibújala a mano en ZWCAD.');
+  });
+});
