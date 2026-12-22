@@ -13,7 +13,7 @@ import { caja, girar } from './geometria.ts';
 import type { AvisoPiscina, CalculoPiscina, FichaPiscina, PanoPiscina, PedidoPiscinas, Punto, RepartoPanos } from './tipos.ts';
 
 export interface CortePiscinas {
-  lonas: { id: string; letra: string; calculo: CalculoPiscina; cortes: CortePuertas[] }[];
+  lonas: { id: string; letra: string; of: string; lona: FichaPiscina['lona']; calculo: CalculoPiscina; cortes: CortePuertas[] }[];
   cortes: CortePuertas[];
   avisos: AvisoPiscina[];
   sinOf: string[];
@@ -198,7 +198,7 @@ export function generarCortePiscinas(pedido: PedidoPiscinas): CortePiscinas {
     const cortes = repartos.map(r => cortar(id, letra, input, calculo, r));
     if (cortes.length === 2) rotularOpciones(cortes[0], cortes[1],
       ['OPCIÓN 1 · MENOS LONA', 'OPCIÓN 2 · ' + repartos[1].nombre.toUpperCase()]);
-    return { id, letra, calculo, cortes };
+    return { id, letra, of: input.of, lona: input.lona, calculo, cortes };
   });
   const cortes = lonas.flatMap(l => l.cortes);
   const avisos = lonas.flatMap(({ letra, calculo }) => calculo.avisos.map(a => ({ ...a, texto: 'Lona ' + letra + ': ' + a.texto })));

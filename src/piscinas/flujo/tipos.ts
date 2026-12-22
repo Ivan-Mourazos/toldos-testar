@@ -1,5 +1,5 @@
 import type { ClienteRpsPedido } from '../../remolques/flujo/tipos.ts';
-import type { PedidoPuertasGuardado } from '../../puertas/flujo/tipos.ts';
+import type { PedidoFlujo } from '../../flujoPedidos/producto.ts';
 import type { AvisoPiscina, FichaPiscina, MaterialPiscina, PedidoPiscinas, RepartoPanos } from '../tipos.ts';
 
 // Contrato entre el servidor y la pantalla de Piscinas (plan del 22/12/2026). Las rutas de pedidos, borradores y corte son las
@@ -7,11 +7,7 @@ import type { AvisoPiscina, FichaPiscina, MaterialPiscina, PedidoPiscinas, Repar
 
 export const TIPO_PEDIDO_PISCINAS = 'piscinas';
 
-/** Un pedido guardado: como el de puertas, con fichas de piscina. */
-export interface PedidoPiscinasGuardado extends Omit<PedidoPuertasGuardado, 'kind' | 'elementos'> {
-  kind: typeof TIPO_PEDIDO_PISCINAS;
-  elementos: PedidoPiscinas['elementos'];
-}
+export type PedidoPiscinasGuardado = PedidoFlujo<'piscinas', FichaPiscina>;
 export type ResumenPedidoPiscinas = Omit<PedidoPiscinasGuardado, 'elementos'>;
 
 export interface CabeceraPiscinas { cliente: string; fecha: string; clienteRps?: ClienteRpsPedido }

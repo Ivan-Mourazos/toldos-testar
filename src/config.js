@@ -38,6 +38,8 @@ export const config = {
   heraEnabled: booleanFromEnv('ENABLE_HERA', !isProduction),
   // Puertas activas también en el servidor (Iván, 24/10/2026: «habilita las puertas»); ENABLE_PUERTAS=0 las vuelve a pausar.
   puertasEnabled: booleanFromEnv('ENABLE_PUERTAS', true),
+  piscinasEnabled: booleanFromEnv('ENABLE_PISCINAS'),
+  piscinasReservaEnabled: booleanFromEnv('ENABLE_PISCINAS_RESERVA'),
   legacyExportsEnabled: booleanFromEnv('ENABLE_LEGACY_EXPORTS', !isProduction),
   exportDirectory: process.env.EXPORT_DIRECTORY || '',
   orderArchiveRoot: process.env.ORDER_ARCHIVE_ROOT || '',

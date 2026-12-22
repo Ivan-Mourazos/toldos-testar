@@ -15,6 +15,7 @@ export NODE_ENV=development HOST=127.0.0.1 PORT="${PORT:-4310}"
 # Recarga de Vite en un puerto propio (24310 para 4310…): dos aisladas a la vez no chocan.
 export VITE_HMR_PORT="${VITE_HMR_PORT:-$((PORT + 20000))}"
 export ENABLE_FILE_WRITES=false ENABLE_HERA=true ENABLE_LEGACY_EXPORTS=false
+export ENABLE_PISCINAS=true ENABLE_PISCINAS_RESERVA=false
 export WORKFLOW_SETTINGS_FILE="$D/settings.json"
 export REVIEW_DIRECTORY="$D/review" PLANTEAMIENTOS_DIRECTORY="$D/plan"
 export RPS_UPLOAD_DIRECTORY="$D/rps" EXPORT_DIRECTORY="$D/export"

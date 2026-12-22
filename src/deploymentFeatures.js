@@ -2,26 +2,33 @@ import { normalizeModelName } from './domain/modelNames.js';
 
 const TEMPORARILY_DISABLED_MODEL = 'HERA';
 
-export function applyDeploymentFeaturesToCatalog(catalog, { heraEnabled, puertasEnabled = false }) {
+export function applyDeploymentFeaturesToCatalog(catalog, { heraEnabled, puertasEnabled = false, piscinasEnabled }) {
   return {
     ...catalog,
     models: heraEnabled
       ? catalog.models
       : catalog.models.filter((model) => normalizeModelName(model.code) !== TEMPORARILY_DISABLED_MODEL),
-    features: { heraEnabled, puertasEnabled }
+    features: { heraEnabled, puertasEnabled, ...(piscinasEnabled !== undefined && { piscinasEnabled }) }
   };
 }
 
 export const PUERTAS_EN_PAUSA = 'Las puertas están en pausa: todavía se están preparando.';
 
-/**
- * Con las puertas en pausa no se atiende ninguna ruta de puertas. La lista de pedidos responde vacía
- * para que Pedidos no enseñe un aviso de error; lo demás, 404 con el motivo.
- */
-export function respuestaPuertasEnPausa({ puertasEnabled }, { method, path }) {
-  if (puertasEnabled) return null;
+export const PISCINAS_EN_PAUSA = 'Las piscinas están en pausa: todavía se están preparando.';
+
+// La bandeja puede pedir la lista aunque el producto esté en pausa.
+function respuestaEnPausa(activo, motivo, { method, path }) {
+  if (activo) return null;
   if (method === 'GET' && path.replace(/\/+$/, '') === '/pedidos') return { status: 200, body: { reviews: [] } };
-  return { status: 404, body: { error: PUERTAS_EN_PAUSA } };
+  return { status: 404, body: { error: motivo } };
+}
+
+export function respuestaPuertasEnPausa({ puertasEnabled }, peticion) {
+  return respuestaEnPausa(puertasEnabled, PUERTAS_EN_PAUSA, peticion);
+}
+
+export function respuestaPiscinasEnPausa({ piscinasEnabled }, peticion) {
+  return respuestaEnPausa(piscinasEnabled, PISCINAS_EN_PAUSA, peticion);
 }
 
 export function findDisabledModel(payload, { heraEnabled }) {

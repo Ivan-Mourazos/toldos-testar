@@ -26,6 +26,9 @@ import { crearPlanoPuertas } from './puertas/flujo/archivos.ts';
 import { crearServicioPedidosPuertas } from './puertas/flujo/servicio.ts';
 import { crearServicioBorradoresPuertas } from './puertas/flujo/borradores.ts';
 import { crearCarpetaPedidosPuertas, registrarRutasExtraPuertas, registrarRutasPedidosPuertas, registrarRutasSalidaPuertas } from './puertas/flujo/rutasPedidos.ts';
+import { crearComprobadorProducto } from './flujoPedidos/otroProducto.ts';
+import { crearFlujoPiscinas } from './piscinas/flujo/rutas.ts';
+import { registrarConsultasPiscinas } from './piscinas/flujo/rutasConsulta.ts';
 import { registrarRutasProduccion } from './flujoPedidos/rutasPedidos.ts';
 import { crearAlmacenConfirmaciones } from './flujoDwg/confirmaciones.js';
 import { registrarRutasCadPaginas } from './cadPaginas/rutas.ts';
@@ -104,7 +107,7 @@ import {
   applyDeploymentFeaturesToCatalog,
   assertDeploymentModelsEnabled,
   assertLegacyExportsEnabled,
-  respuestaPuertasEnPausa
+  respuestaPuertasEnPausa, respuestaPiscinasEnPausa
 } from './deploymentFeatures.js';
 import {
   closeRpsCatalog,
@@ -192,6 +195,7 @@ async function parametrosRemolques() {
 const deploymentFeatures = {
   heraEnabled: config.heraEnabled,
   puertasEnabled: config.puertasEnabled,
+  piscinasEnabled: config.piscinasEnabled,
   legacyExportsEnabled: config.legacyExportsEnabled
 };
 
@@ -267,11 +271,22 @@ const almacenPedidosPuertas = crearAlmacenPedidos({
   nombre: 'puertas',
   sinCarpeta: 'Falta la carpeta interna de remolques en Configuración: los pedidos de puertas se guardan en su subcarpeta «puertas».'
 });
-const mensajePedidoDePuertas = (orderCode) => `${orderCode} ya está guardado como pedido de puertas: un pedido es de un solo producto. Revisa el número.`;
+const mensajeOtroProducto = (orderCode, tipo) => `${orderCode} ya está guardado como pedido de ${tipo}: un pedido es de un solo producto. Revisa el número.`;
 // Si la carpeta de puertas falla, toldos y remolques siguen guardando.
 const yaEsPedidoDePuertas = (orderCode) => yaEsPedidoDeRemolques(almacenPedidosPuertas, orderCode,
   (mensaje) => console.error(mensaje.replace('de remolques', 'de puertas').replace('como toldos', 'igual')));
 const esPedidoDeToldos = comprobadorPedidoToldos(workflowStore);
+const esPedidoDeRemolques = codigo => yaEsPedidoDeRemolques(almacenPedidosRemolques, codigo);
+const piscinas = config.piscinasEnabled ? crearFlujoPiscinas({
+  ajustes: () => workflowStore.getSettings(), tecnicos: formOptions.tecnicos, oda, coordina, stockLona, presentacionesPdf,
+  otroProducto: codigo => otroProducto('piscinas', codigo),
+}) : null;
+// En pausa no se consulta siquiera la carpeta de piscinas.
+const esPedidoDePiscinas = piscinas ? codigo => yaEsPedidoDeRemolques(piscinas.almacen, codigo,
+  mensaje => console.error(mensaje.replace('de remolques', 'de piscinas').replace('como toldos', 'igual'))) : undefined;
+const otroProducto = crearComprobadorProducto({
+  toldos: esPedidoDeToldos, remolques: esPedidoDeRemolques, puertas: yaEsPedidoDePuertas, piscinas: esPedidoDePiscinas,
+});
 // La OF de los sacos de stock (MATERIAL PARA STOCK.dwg): la usan el corte de toldos y el de puertas.
 const ofStockSacos = crearOfStockSacos({ oficinaTecnicaDirectory: config.oficinaTecnicaDirectory, oda });
 const confirmacionesRemolques = crearAlmacenConfirmaciones({ carpeta: async () => {
@@ -292,10 +307,11 @@ const pedidosRemolques = crearServicioPedidosRemolques({
   materialesStock: async () => [...(await getMaterialesConOrigen()).materiales, ...materialesParaPropuesta()],
   tecnicos: formOptions.tecnicos,
   hacerPdf: hojaRemolquesPdf,
-  // Sin carpeta de toldos configurada no puede haber pedidos de toldos que comprobar. Tampoco puede ser de puertas.
+  // Remolques ya da su propio aviso si el pedido es de toldos.
   esPedidoDeToldos: async (orderCode) => {
-    if (await yaEsPedidoDePuertas(orderCode)) throw new ErrorPedidoRemolques(mensajePedidoDePuertas(orderCode), 409);
-    return esPedidoDeToldos(orderCode);
+    const tipo = await otroProducto('remolques', orderCode);
+    if (tipo && tipo !== 'toldos') throw new ErrorPedidoRemolques(mensajeOtroProducto(orderCode, tipo), 409);
+    return tipo === 'toldos';
   },
   // El buscador busca también por el nombre de una ficha (sus códigos de RPS).
   fichas: () => remolquesClientesStore.get(),
@@ -311,7 +327,7 @@ const confirmacionesPuertas = crearAlmacenConfirmaciones({ carpeta: async () => 
 const borradoresPuertas = crearServicioBorradoresPuertas({
   carpeta: async () => (await workflowStore.getSettings()).draftsDirectory || '',
   tecnicos: formOptions.tecnicos,
-  existePedido: async (orderCode) => (await yaEsPedidoDePuertas(orderCode)) || (await esPedidoDeToldos(orderCode)) || (await yaEsPedidoDeRemolques(almacenPedidosRemolques, orderCode)),
+  existePedido: async codigo => Boolean(await yaEsPedidoDePuertas(codigo) || await otroProducto('puertas', codigo)),
 });
 const pedidosPuertas = crearServicioPedidosPuertas({
   almacen: almacenPedidosPuertas,
@@ -322,10 +338,7 @@ const pedidosPuertas = crearServicioPedidosPuertas({
   coordina,
   stockLona,
   tecnicos: formOptions.tecnicos,
-  otroProducto: async (orderCode) => {
-    if (await esPedidoDeToldos(orderCode)) return 'toldos';
-    return (await yaEsPedidoDeRemolques(almacenPedidosRemolques, orderCode)) ? 'remolques' : null;
-  },
+  otroProducto: codigo => otroProducto('puertas', codigo),
   ofStockSacos,
   plano: crearPlanoPuertas({ ajustes: () => workflowStore.getSettings(), oda, ofStockSacos }),
   // Flujo del DWG: los cortes confirmados, junto a los pedidos de puertas (carpeta interna, no la que ven los PC).
@@ -338,11 +351,21 @@ const pedidosPuertas = crearServicioPedidosPuertas({
 const borradores = crearServicioBorradores({
   almacen: crearAlmacenBorradores({ carpeta: async () => (await workflowStore.getSettings()).draftsDirectory }),
   tecnicos: formOptions.tecnicos,
-  esPedidoDeToldos: comprobadorPedidoToldos(workflowStore),
-  esPedidoDeRemolques: (orderCode) => yaEsPedidoDeRemolques(almacenPedidosRemolques, orderCode)
+  esPedidoDeToldos,
+  // El servicio antiguo consulta toldos primero. Con piscinas activas se comprueban los otros tres.
+  esPedidoDeRemolques: piscinas ? async codigo => Boolean(await otroProducto('toldos', codigo)) : esPedidoDeRemolques
 });
 
 app.use(compression());
+
+function pausaProducto(respuesta) {
+  return (req, res, next) => {
+    const pausa = respuesta(deploymentFeatures, req);
+    if (!pausa) return next();
+    res.status(pausa.status).json(pausa.body);
+  };
+}
+app.use('/api/piscinas', pausaProducto(respuestaPiscinasEnPausa));
 // La vista previa de la hoja de taller solo recibe un pedido: 1 MB de sobra. Va antes del límite
 // general porque el primer express.json que lee el cuerpo es el que manda.
 app.use('/api/remolques/pdf', express.json({ limit: '1mb' }));
@@ -369,11 +392,7 @@ app.use('/api', (req, _res, next) => {
 });
 
 // Puertas en pausa (ENABLE_PUERTAS): se cierran todas sus rutas antes de registrarlas.
-app.use('/api/puertas', (req, res, next) => {
-  const pausa = respuestaPuertasEnPausa(deploymentFeatures, req);
-  if (!pausa) return next();
-  res.status(pausa.status).json(pausa.body);
-});
+app.use('/api/puertas', pausaProducto(respuestaPuertasEnPausa));
 
 app.get('/favicon.ico', (_req, res) => res.redirect(308, '/favicon.png'));
 
@@ -1159,6 +1178,10 @@ function rutaRemolques(manejar) {
 
 registrarRutaVistaPreviaCorte(app, pedidosRemolques);
 registrarRutaPuertas(app, { ofStockSacos });
+if (piscinas) {
+  registrarConsultasPiscinas(app);
+  piscinas.registrar(app, { rutaRemolques, sinOfsEnReservas });
+}
 
 app.get('/api/remolques/pedidos', rutaRemolques(async (req, res) => {
   const year = Number(req.query.year) || new Date().getFullYear();
@@ -1479,11 +1502,8 @@ app.post(['/api/reviews', '/api/reviews/:orderCode/guardar-registro'], async (re
       throw httpError(409, 'El pedido se acaba de guardar en otro puesto. Pulsa «Guardar» de nuevo para actualizarlo.');
     }
     if (!guardarRegistro) {
-      // Un pedido es de toldos o de remolques. Si la carpeta interna de remolques falla, toldos sigue.
-      if (await yaEsPedidoDeRemolques(almacenPedidosRemolques, orderCode)) {
-        throw httpError(409, mensajePedidoDeRemolques(orderCode));
-      }
-      if (await yaEsPedidoDePuertas(orderCode)) throw httpError(409, mensajePedidoDePuertas(orderCode));
+      const tipo = await otroProducto('toldos', orderCode);
+      if (tipo) throw httpError(409, tipo === 'remolques' ? mensajePedidoDeRemolques(orderCode) : mensajeOtroProducto(orderCode, tipo));
     }
     exigirToldosAbierto(existing);
     const decision = saveReviewDecision(existing, existing?.status === 'PRODUCED' || req.body?.confirmOverwrite === true);

@@ -69,7 +69,7 @@ export function abrirEntrega(pedido, existente = null) {
     ...(anterior?.corteConfirmado ? { corteConfirmado: structuredClone(anterior.corteConfirmado) } : {}) };
 }
 
-export const inicioSerie = p => /puertas|remolques/.test(p?.kind ?? '') ? 10 : 1;
+export const inicioSerie = p => /puertas|remolques|piscinas/.test(p?.kind ?? '') ? 10 : 1;
 export const perteneceSerie = (p, n) => Number.isInteger(n) && n >= inicioSerie(p);
 export function siguienteNumero(p, numeros = []) {
   return Math.max(inicioSerie(p) - 1, ...(numeros.filter(n => perteneceSerie(p, n))), ...entregasPedido(p).map(e => e.numero).filter(n => perteneceSerie(p, n))) + 1;

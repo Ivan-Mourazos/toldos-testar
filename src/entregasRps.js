@@ -12,7 +12,7 @@ async function datosPdf(bytes) {
     const pdf = await tarea.promise;
     const adjuntos = await pdf.getAttachments();
     for (const [clave, adjunto] of adjuntos instanceof Map ? adjuntos : Object.entries(adjuntos ?? {})) {
-      if (!/\.(toldos|puertas|remolques)\.json$/i.test(adjunto.filename ?? clave)) continue;
+      if (!/\.(toldos|puertas|remolques|piscinas)\.json$/i.test(adjunto.filename ?? clave)) continue;
       return JSON.parse(Buffer.from(adjunto.content ?? await pdf.getAttachmentContent(clave)).toString('utf8'));
     }
   } catch { /* Un PDF histórico sin datos sigue apareciendo como tal. */ }
@@ -23,7 +23,7 @@ async function datosPdf(bytes) {
 /** Solo lectura: la carpeta montada de RPS y las copias configuradas de la web. */
 export async function catalogoEntregas(pedido, ajustes) {
   const codigo = normalizar(pedido.orderCode);
-  const conocidos = new Map(entregasPedido(pedido).map(e => [e.numero, { ...e, origen: 'Web', modelos: modelos(e.instantanea) }]));
+  const conocidos = new Map(entregasPedido(pedido).map(e => [e.numero, { ...e, origen: 'Web', modelos: modelos(e.instantanea, pedido) }]));
   const ocupados = new Set(conocidos.keys());
   const rutas = [...new Set([ajustes.rpsPlanteamientosDirectory, ajustes.remolquesPlanteamientosDirectory, ajustes.planteamientosDirectory].filter(Boolean).map(r => resolver(r, pedido.orderCode)))];
   for (const ruta of rutas) {
@@ -44,7 +44,7 @@ export async function catalogoEntregas(pedido, ajustes) {
       const fecha = entrega?.fecha ?? (await fs.stat(fichero)).mtime.toISOString();
       const pdfManualReciente = pedido.kind === 'toldos-testar-review' && !datos && Date.parse(fecha) > Date.parse(pedido.createdAt);
       conocidos.set(numero, { ...entrega, numero, fecha, ...(pdfManualReciente ? { pdfManualReciente } : {}), ofs: entrega?.ofs ?? [],
-        modelos: modelos(entrega?.instantanea ?? datos), origen: datos ? 'Web' : 'Excel antiguo',
+        modelos: modelos(entrega?.instantanea ?? datos, datos), origen: datos ? 'Web' : 'Excel antiguo',
         archivos: [{ filename: nombre, savedPath: fichero }] });
     }
   }
@@ -59,7 +59,9 @@ export async function catalogoEntregas(pedido, ajustes) {
   return { existentes, siguiente, recomendado, pasos, ...(pedido.kind === 'toldos-testar-review' ? { entregaCorte: numeroEntrega(pedido) } : {}) };
 }
 
-function modelos(p) {
+function modelos(p, pedido) {
+  // Las fichas de piscina no llevan modelo individual. Todas usan el del resumen.
+  if (pedido?.kind === 'piscinas') return pedido.summary?.models ?? [];
   return [...new Set((p?.order?.awnings ?? p?.elementos ?? []).map(e => e.model ?? e.input?.modelo ?? e.tipo).filter(Boolean))];
 }
 
