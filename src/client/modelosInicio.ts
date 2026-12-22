@@ -7,11 +7,12 @@ import type { LineaPedido } from '../remolques/workspace/lineas.ts';
 import { controlLabel } from './components/controlLabels';
 
 export const GANADO_DISPONIBLE = true;
-export type CategoriaConModelos = 'toldos' | 'puertas' | 'remolques' | 'estandar';
+export type CategoriaConModelos = 'toldos' | 'puertas' | 'remolques' | 'piscinas' | 'estandar';
 export type ModeloInicio =
   | { producto: 'toldos'; modelo: string; workType: 'FULL_AWNING' | 'FABRIC_ONLY' }
   | { producto: 'puertas'; modelo: Exclude<ModeloPuerta, 'SYSTEMDOCK'>; cliente: string; tipo?: string }
-  | { producto: 'remolques'; modelo: 'lona' | 'baqueton' | 'ganado' };
+  | { producto: 'remolques'; modelo: 'lona' | 'baqueton' | 'ganado' }
+  | { producto: 'piscinas'; modelo: 'lona-piscina' };
 export type OpcionModelo = { nombre: string; valor?: ModeloInicio; accion?: 'combursa' | 'systemdock'; proximamente?: boolean };
 export type GrupoModelos = { nombre: string; modelos: OpcionModelo[] };
 
@@ -41,6 +42,8 @@ export function modelosInicio(categoria: CategoriaConModelos, disponibles: strin
         nombre: MODELOS_PUERTAS[modelo], valor: { producto: 'puertas', modelo, cliente: ficha.id },
       })) },
     ];
+  } else if (categoria === 'piscinas') {
+    grupos = [{ nombre: 'Lonas de piscina', modelos: [{ nombre: 'Lona Piscina', valor: { producto: 'piscinas', modelo: 'lona-piscina' } }] }];
   } else {
     grupos = [{nombre:'Tipos de elemento',modelos:[
       {nombre:'Remolque',valor:{producto:'remolques',modelo:'lona'}},

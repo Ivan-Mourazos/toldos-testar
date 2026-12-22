@@ -7,7 +7,7 @@ import type { AskForConfirmation, Notify } from './components/NotificationCenter
 /** Puertas y remolques conservan su plano y adaptan únicamente sus datos y rutas. */
 export function useCortePedidoEditable({ tipo, pedido, cuerpo, falta, aplica = true, usuario, notify, preguntar, onChanged, gestionRegistro = false }: {
   gestionRegistro?: boolean;
-  tipo: 'puertas' | 'remolques'; pedido: { orderCode: string; status: string; corteConfirmado?: unknown; corteSimulado?: boolean } | null;
+  tipo: 'puertas' | 'remolques' | 'piscinas'; pedido: { orderCode: string; status: string; corteConfirmado?: unknown; corteSimulado?: boolean } | null;
   cuerpo: Record<string, unknown>; falta: string | null; aplica?: boolean; usuario: string; notify: Notify; preguntar: AskForConfirmation; onChanged?: () => void;
 }) {
   const [ocupado, setOcupado] = useState(false);

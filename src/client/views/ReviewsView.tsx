@@ -8,7 +8,9 @@ import type { PedidoBandeja, ReviewPackage, RuleParameters } from '../types';
 import type { EstadoCorte } from '../corteLona';
 import type { PedidoRemolques } from '../../remolques/flujo/tipos.ts';
 import type { PedidoPuertasGuardado } from '../../puertas/flujo/tipos.ts';
+import type { PedidoPiscinasGuardado } from '../../piscinas/flujo/tipos.ts';
 import { PedidoPuertasDetalle } from '../puertas/PedidoPuertasDetalle';
+import { PedidoPiscinasDetalle } from '../piscinas/PedidoPiscinasDetalle';
 import type { AskForConfirmation, Notify } from '../components/NotificationCenter';
 import { mensajeGestionRegistro, solicitarGestionRegistro } from '../gestionRegistro';
 import type { GestionRegistro } from '../components/ConfirmarGestionRegistro';
@@ -31,7 +33,7 @@ import { controlLabel } from '../components/controlLabels';
 // Pedidos: la bandeja y el pedido abierto. Los pendientes llegan de App (año actual y
 // anterior, los mismos que cuenta «Pedidos · N»); aquí solo se lee el Historial del año
 // elegido, que no filtra los pendientes.
-export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refreshKey, puertas = true, parameters, currentUser, pending, pendingLoading, onChanged, onOpen, onReuse, onEditRemolques, onReuseRemolques, onEditPuertas, onReusePuertas, onSeguirBorrador, onToast, onConfirm, abrirAlCargar = null, onAbiertoAlCargar }: {
+export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refreshKey, puertas = true, piscinas = false, parameters, currentUser, pending, pendingLoading, onChanged, onOpen, onReuse, onEditRemolques, onReuseRemolques, onEditPuertas, onReusePuertas, onEditPiscinas, onReusePiscinas, onSeguirBorrador, onToast, onConfirm, abrirAlCargar = null, onAbiertoAlCargar }: {
   /** «pedidos»: lo pendiente y lo generado hoy; «historial»: los generados del año (Iván, 11/11/2026). */
   modo?: 'pedidos' | 'historial';
   /** Todos los pedidos del año actual y el anterior (los del buscador de la cabecera). */
@@ -40,6 +42,8 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
   refreshKey: number;
   /** false: puertas en pausa en el servidor, sin filtro de puertas. */
   puertas?: boolean;
+  /** true: piscinas activas en el servidor, con filtro y lectura de piscinas. */
+  piscinas?: boolean;
   parameters: RuleParameters;
   currentUser: string;
   pending: PedidoBandeja[];
@@ -51,6 +55,8 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
   onReuseRemolques: (pedido: PedidoRemolques) => void;
   onEditPuertas: (pedido: PedidoPuertasGuardado) => void;
   onReusePuertas: (pedido: PedidoPuertasGuardado) => void;
+  onEditPiscinas?: (pedido: PedidoPiscinasGuardado) => void;
+  onReusePiscinas?: (pedido: PedidoPiscinasGuardado) => void;
   /** «Seguir con el borrador»: lo abre App en Toldos o en Remolques. */
   onSeguirBorrador: (borrador: Borrador) => void | Promise<void>;
   onToast: Notify;
@@ -67,16 +73,19 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
   // en la misma pantalla y de manera fluida hacer la transición»).
   const [inicial] = useState(() => typeof abrirAlCargar === 'object' && abrirAlCargar?.datos
     ? { orderCode: abrirAlCargar.orderCode, producto: abrirAlCargar.producto ?? 'toldos', datos: abrirAlCargar.datos } : null);
-  const de = (producto: 'toldos' | 'remolques' | 'puertas') => inicial && (inicial.producto === producto
+  const de = (producto: 'toldos' | 'remolques' | 'puertas' | 'piscinas') => inicial && (inicial.producto === producto
     || (producto === 'puertas' && inicial.producto === 'systemdock')) ? inicial : null;
   const [selectedCode, setSelectedCode] = useState(() => de('toldos')?.orderCode ?? '');
   // El pedido de remolques abierto (fase 5); el de toldos sigue en selectedCode.
   const [selectedRemolques, setSelectedRemolques] = useState(() => de('remolques')?.orderCode ?? '');
   // El de puertas (fase 2, 22/10/2026).
   const [selectedPuertas, setSelectedPuertas] = useState(() => de('puertas')?.orderCode ?? '');
+  // El de piscinas.
+  const [selectedPiscinas, setSelectedPiscinas] = useState(() => de('piscinas')?.orderCode ?? '');
   const [puertasLeido,setPuertasLeido] = useState<PedidoPuertasGuardado | undefined>(() => de('puertas')?.datos as PedidoPuertasGuardado | undefined);
+  const [piscinasLeido,setPiscinasLeido] = useState<PedidoPiscinasGuardado | undefined>(() => de('piscinas')?.datos as PedidoPiscinasGuardado | undefined);
   const [remolquesLeido,setRemolquesLeido] = useState<PedidoRemolques | undefined>(() => de('remolques')?.datos as PedidoRemolques | undefined);
-  const contenidoFluido=useContenidoFluido<HTMLElement>(`${selectedCode}/${selectedRemolques}/${selectedPuertas}`);
+  const contenidoFluido=useContenidoFluido<HTMLElement>(`${selectedCode}/${selectedRemolques}/${selectedPuertas}/${selectedPiscinas}`);
   const solicitudApertura=useRef(0);
   const origenApertura=useRef<{boton:HTMLElement|null;scroll:number}>({boton:null,scroll:0});
   useEffect(()=>()=>{solicitudApertura.current++;},[]);
@@ -84,7 +93,7 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
   function volverALista() {
     solicitudApertura.current++;
     void transicionPedido(()=>{
-      setSelectedCode('');setSelectedRemolques('');setSelectedPuertas('');
+      setSelectedCode('');setSelectedRemolques('');setSelectedPuertas('');setSelectedPiscinas('');
     }).then(()=>{
       window.scrollTo({top:origenApertura.current.scroll,behavior:'instant'});
       if(origenApertura.current.boton?.isConnected) origenApertura.current.boton.focus({preventScroll:true});
@@ -106,12 +115,12 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
   const listRequestId = useRef(0);
   const pendingOfs = pending.flatMap((review) => (review.summary.awningList || []).map((item) => item.of));
   const { borradores } = useBorradores(refreshKey, onToast);
-  const { status: coordinaStatus } = useCoordinaStatus(pendingOfs, selectedCode === '' && selectedRemolques === '' && selectedPuertas === '' && !buscadorAbierto);
+  const { status: coordinaStatus } = useCoordinaStatus(pendingOfs, selectedCode === '' && selectedRemolques === '' && selectedPuertas === '' && selectedPiscinas === '' && !buscadorAbierto);
 
   useEffect(() => {
     const requestId = ++listRequestId.current;
     let cancelled = false;
-    leerPedidosDelAnio(year)
+    leerPedidosDelAnio(year, undefined, { piscinas })
       .then(({ pedidos, avisoRemolques }) => {
         if (cancelled || requestId !== listRequestId.current) return;
         setHistory(pedidos);
@@ -124,14 +133,14 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
         onToast(error instanceof Error ? error.message : 'No se pudo cargar el historial.', { tone: 'error' });
       });
     return () => { cancelled = true; };
-  }, [year, refreshKey, onToast]);
+  }, [year, refreshKey, onToast, piscinas]);
 
   // Cada producto abre su ficha.
   const abrirCodigo=useCallback(async (orderCode:string, producto:string) => {
     const solicitud=++solicitudApertura.current;
     origenApertura.current={boton:document.activeElement instanceof HTMLElement?document.activeElement:null,scroll:window.scrollY};
     try {
-      const ruta=producto==='remolques'?'remolques/pedidos':producto==='puertas'||producto==='systemdock'?'puertas/pedidos':'reviews';
+      const ruta=producto==='remolques'?'remolques/pedidos':producto==='puertas'||producto==='systemdock'?'puertas/pedidos':producto==='piscinas'?'piscinas/pedidos':'reviews';
       const respuesta=await fetch(`/api/${ruta}/${encodeURIComponent(orderCode)}`,{cache:'no-store'});
       const datos=await respuesta.json();
       if(!respuesta.ok)throw new Error(datos.error||'No se pudo abrir el pedido.');
@@ -139,6 +148,7 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
       await transicionPedido(()=>{
         if(producto==='remolques'){setRemolquesLeido(datos as PedidoRemolques);setSelectedRemolques(orderCode);}
         else if(producto==='puertas'||producto==='systemdock'){setPuertasLeido(datos as PedidoPuertasGuardado);setSelectedPuertas(orderCode);}
+        else if(producto==='piscinas'){setPiscinasLeido(datos as PedidoPiscinasGuardado);setSelectedPiscinas(orderCode);}
         else {setDetail({orderCode,review:datos as ReviewPackage});setSelectedCode(orderCode);}
       });
       contenidoFluido.current?.querySelector<HTMLElement>('.reviews-back-button')?.focus({preventScroll:true});
@@ -412,7 +422,22 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
 
   return (
     <section className="reviews-layout" ref={contenidoFluido}>
-      {selectedPuertas
+      {selectedPiscinas
+        ? (
+          <PedidoPiscinasDetalle
+            pedidoInicial={piscinasLeido}
+            orderCode={selectedPiscinas}
+            refreshKey={refreshKey}
+            currentUser={currentUser}
+            onBack={volverALista}
+            onCorregir={pedido => onEditPiscinas?.(pedido)}
+            onReutilizar={pedido => onReusePiscinas?.(pedido)}
+            onChanged={onChanged}
+            onToast={onToast}
+            onConfirm={onConfirm}
+          />
+        )
+        : selectedPuertas
         ? (
           <PedidoPuertasDetalle
             pedidoInicial={puertasLeido}
@@ -477,8 +502,8 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
             onChanged={onChanged}
           />
         )}
-      <div hidden={Boolean(selectedCode||selectedRemolques||selectedPuertas||buscadorAbierto)}>
-        <OrdersInbox modo={modo} onIrHistorial={onIrHistorial} puertas={puertas} pending={pending} history={history} currentUser={currentUser}
+      <div hidden={Boolean(selectedCode||selectedRemolques||selectedPuertas||selectedPiscinas||buscadorAbierto)}>
+        <OrdersInbox modo={modo} onIrHistorial={onIrHistorial} puertas={puertas} piscinas={piscinas} pending={pending} history={history} currentUser={currentUser}
           pendingLoading={pendingLoading} historyLoading={historyLoading} year={year}
           onYear={value=>{setHistoryLoading(true);setYear(value);}} onOpen={abrir} coordinaStatus={coordinaStatus}
           borradores={borradores} onSeguirBorrador={borrador=>void seguirBorrador(borrador)}

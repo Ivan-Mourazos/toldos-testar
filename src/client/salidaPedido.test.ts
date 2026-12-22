@@ -79,3 +79,16 @@ it('mandar igual envía la huella leída, sin motivo, y vuelve a preguntar si el
   expect(JSON.parse(fetch.mock.calls[1][1].body).mandarCorteIgual).toEqual({ huella: 'primera' });
   expect(preguntar.mock.calls[2][0]).toMatchObject({ confirmLabel: 'Abrir CoordinaOT', confirmHref: 'https://coordina.example.com' });
 });
+
+it('al confirmar paso «Reserva en RPS» manda confirmReservaOverwrite en lugar de confirmPdfOverwrite', async () => {
+  const terminado = vi.fn(), preguntar = vi.fn().mockResolvedValue('confirm');
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(respuesta(409, { needsConfirmation: true, paso: 'Reserva en RPS', existing: ['0234567.xls'] }))
+    .mockResolvedValueOnce(respuesta(200, { ok: true, mensaje: 'Reserva escrita.' }));
+  vi.stubGlobal('fetch', fetch);
+  await ejecutarSalidaPedido({ ruta: '/api/piscinas/pedidos/AR2605269/produccion', usuario: 'IVÁN', preguntar, notify: vi.fn(), terminado });
+  const cuerpo = JSON.parse(fetch.mock.calls[1][1].body);
+  expect(cuerpo.confirmReservaOverwrite).toBe(true);
+  expect(cuerpo.confirmPdfOverwrite).toBeUndefined();
+  expect(terminado).toHaveBeenCalledOnce();
+});

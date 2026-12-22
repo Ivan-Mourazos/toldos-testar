@@ -60,9 +60,11 @@ import type { PedidoRemolques } from '../remolques/flujo/tipos.ts';
 import type { Borrador, BorradorRemolques } from '../borradores/tipos.ts';
 import type { ModoCarga } from './remolques/guardarPedido';
 import type { PedidoPuertasGuardado } from '../puertas/flujo/tipos.ts';
+import type { PedidoPiscinasGuardado } from '../piscinas/flujo/tipos.ts';
 import { mirarFueraDeToldos, type ModoCargaPuertas, type PuertasRps } from './puertas/guardarPuertas';
 import { RemolquesView, type ControlRemolques } from './remolques/RemolquesView';
 import { PuertasView } from './puertas/PuertasView';
+import { PiscinasView, type ModoCargaPiscinas, type PiscinasRps } from './piscinas/PiscinasView';
 import { esPedidoMixto, productoDeElementos } from '../puertas/producto.ts';
 import { RemolquesParametersView } from './remolques/RemolquesParametersView';
 import { useRemolquesParameters } from './remolques/useRemolquesParameters';
@@ -91,6 +93,8 @@ export default function App() {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   // Puertas en pausa en el servidor (ENABLE_PUERTAS, 22/10/2026): sin pestaña, sin buscarlas en RPS ni en Pedidos.
   const puertasActivas = catalog?.features.puertasEnabled === true;
+  // Piscinas en pausa en el servidor (ENABLE_PISCINAS): sin tarjeta, sin filtro ni peticiones a /api/piscinas.
+  const piscinasActivas = catalog?.features.piscinasEnabled === true;
   // Con `?revisar=` (CoordinaOT, pedido ya mandado a revisión) se entra directamente en Pedidos,
   // y la bandeja abre ese pedido en cuanto lo tiene (ver `abrirAlCargar` en ReviewsView).
   const [revisarAlCargar, setRevisarAlCargar] = useState<string | { orderCode: string; producto?: string; datos?: unknown } | null>(() => revisionDeEnlace(window.location.search));
@@ -104,7 +108,9 @@ export default function App() {
   const [remolquesMontado, setRemolquesMontado] = useState(producto === 'remolques');
   const [puertasMontado, setPuertasMontado] = useState(producto === 'puertas');
   const [systemDockMontado, setSystemDockMontado] = useState(producto === 'systemdock');
+  const [piscinasMontado, setPiscinasMontado] = useState(producto === 'piscinas');
   const [resumenSystemDock, setResumenSystemDock] = useState<ResumenPedido>({ numero: '', elementos: 0 });
+  const [resumenPiscinas, setResumenPiscinas] = useState<ResumenPedido>({ numero: '', elementos: 0 });
   const [modeloInicio, setModeloInicio] = useState<{ id:number; valor:ModeloInicio }|null>(null);
   const [resumenPuertas, setResumenPuertas] = useState<ResumenPedido>({ numero: '', elementos: 0 });
   const [resumenRemolques, setResumenRemolques] = useState<ResumenPedido>({ numero: '', elementos: 0 });
@@ -125,6 +131,7 @@ export default function App() {
     if (next === 'remolques') setRemolquesMontado(true);
     if (next === 'puertas') setPuertasMontado(true);
     if (next === 'systemdock') setSystemDockMontado(true);
+    if (next === 'piscinas') setPiscinasMontado(true);
   }
   async function empezarModelo(valor: ModeloInicio) {
     if(valor.producto==='toldos') {
@@ -163,6 +170,8 @@ export default function App() {
   const [pedidoGuardadoSolicitado, setPedidoGuardadoSolicitado] = useState<{ id: number; pedido: PedidoRemolques; modo: ModoCarga } | null>(null);
   const [pedidoPuertasSolicitado, setPedidoPuertasSolicitado] = useState<{ id: number; pedido: PedidoPuertasGuardado; modo: ModoCargaPuertas } | null>(null);
   const [pedidoPuertasRps, setPedidoPuertasRps] = useState<{ id: number; numero: string; rps: PuertasRps } | null>(null);
+  const [pedidoPiscinasSolicitado, setPedidoPiscinasSolicitado] = useState<{ id: number; pedido: PedidoPiscinasGuardado; modo: ModoCargaPiscinas } | null>(null);
+  const [pedidoPiscinasRps, setPedidoPiscinasRps] = useState<{ id: number; numero: string; rps: PiscinasRps } | null>(null);
   // Un borrador de remolques que se manda abrir en Remolques (Pedidos o «Obtener datos» de Toldos);
   // la pantalla de remolques pregunta si tiene datos (`preguntar`).
   const [borradorRemolquesSolicitado, setBorradorRemolquesSolicitado] = useState<{ id: number; borrador: BorradorRemolques; preguntar: boolean } | null>(null);
@@ -196,7 +205,7 @@ export default function App() {
   const { toasts, dialog, notify, askForConfirmation, dismissToast, resolveDialog } = useNotifications();
   // Pendientes de generar (año actual y anterior): alimentan la bandeja y el contador
   // «Pedidos · N» desde que carga la página, y se releen al guardar o generar.
-  const pendingReviews = usePendingReviews(reviewRefresh, notify);
+  const pendingReviews = usePendingReviews(reviewRefresh, notify, piscinasActivas);
   const estadoDelBot = useEstadoBot();
   const pendingCount = pendingReviews.reviews.length;
 
@@ -227,8 +236,10 @@ export default function App() {
       .then((response) => response.json())
       .then((datos: Catalog) => {
         setCatalog(datos);
-        // Si este navegador se quedó en Puertas y están en pausa, vuelve a Toldos.
-        if (!datos.features?.puertasEnabled && ['puertas', 'systemdock'].includes(leerProducto())) {
+        // Si este navegador se quedó en Puertas o Piscinas y están en pausa, vuelve a Toldos.
+        const guardado = leerProducto();
+        if ((!datos.features?.puertasEnabled && ['puertas', 'systemdock'].includes(guardado))
+          || (!datos.features?.piscinasEnabled && guardado === 'piscinas')) {
           setProducto('toldos');
           guardarProducto('toldos');
         }
@@ -295,6 +306,16 @@ export default function App() {
     }
   }
 
+  async function piscinasPedidoOf(orderCode: string): Promise<PiscinasRps | null> {
+    try {
+      const response = await fetch(`/api/piscinas/rps-pedido?numero=${encodeURIComponent(orderCode)}`);
+      if (!response.ok) return null;
+      return (await response.json() as { pedido: PiscinasRps | null }).pedido;
+    } catch {
+      return null;
+    }
+  }
+
   function openInTrailers(numero: string, pedidoRps: PedidoRps) {
     chooseProducto('remolques');
     setPedidoSolicitado({ numero, id: ++identificadorSolicitud.current, pedidoRps });
@@ -307,7 +328,7 @@ export default function App() {
   async function verPedidoGuardado(orderCode: string, productoPedido: string, limpiar: () => void, datos?: unknown) {
     let leido = datos;
     if (!leido) {
-      const ruta = productoPedido === 'remolques' ? 'remolques/pedidos' : productoPedido === 'toldos' ? 'reviews' : 'puertas/pedidos';
+      const ruta = productoPedido === 'remolques' ? 'remolques/pedidos' : productoPedido === 'toldos' ? 'reviews' : productoPedido === 'piscinas' ? 'piscinas/pedidos' : 'puertas/pedidos';
       try {
         const respuesta = await fetch(`/api/${ruta}/${encodeURIComponent(orderCode)}`, { cache: 'no-store' });
         if (respuesta.ok) leido = await respuesta.json();
@@ -332,6 +353,12 @@ export default function App() {
     chooseProducto(productoDeElementos(pedido.elementos));
     setActiveTab('order');
     setPedidoPuertasSolicitado({ id: ++identificadorSolicitud.current, pedido, modo });
+  }
+
+  function abrirPedidoPiscinas(pedido: PedidoPiscinasGuardado, modo: ModoCargaPiscinas) {
+    chooseProducto('piscinas');
+    setActiveTab('order');
+    setPedidoPiscinasSolicitado({ id: ++identificadorSolicitud.current, pedido, modo });
   }
 
   // Abrir un borrador del servidor (diseño 01/10/2026): «Seguir con el borrador» de Pedidos o «Abrir
@@ -410,7 +437,9 @@ export default function App() {
       if (!response.ok) throw new Error(data.error || 'No se pudieron obtener los datos del pedido.');
       const result = data as OrderAutofill;
       // Del catálogo ya cargado, no de este pintado: esta función puede venir del primero (el enlace).
-      const conPuertas = (await catalogoCargado.current)?.features.puertasEnabled === true;
+      const features = (await catalogoCargado.current)?.features;
+      const conPuertas = features?.puertasEnabled === true;
+      const conPiscinas = features?.piscinasEnabled === true;
       if (seq !== autofillSeq.current) return;
       // Un pedido sin ningún toldo puede ser de remolques: se pregunta a la ruta de RPS de
       // remolques (la que decide qué es una línea de remolque). Los pedidos con toldos no
@@ -440,6 +469,14 @@ export default function App() {
           }
           chooseProducto(productoDeElementos(puertas.puertas.map(input => ({ input }))));
           setPedidoPuertasRps({ id: ++identificadorSolicitud.current, numero: orderCode, rps: puertas });
+          return;
+        }
+        // Ni toldos, ni remolques ni puertas: puede ser de piscinas (PISCINARECOVER / PISCINARECORD).
+        const piscinas = conPiscinas ? await piscinasPedidoOf(orderCode) : null;
+        if (seq !== autofillSeq.current) return;
+        if (piscinas && (piscinas.lonas.length || piscinas.avisos.length)) {
+          chooseProducto('piscinas');
+          setPedidoPiscinasRps({ id: ++identificadorSolicitud.current, numero: orderCode, rps: piscinas });
           return;
         }
       }
@@ -487,10 +524,12 @@ export default function App() {
       abrirEnPedidos();
       return;
     }
-    void destinoDeEnlace(numero).then((destino) => {
-      if (destino === 'revisar') abrirEnPedidos();
-      else return autofillOrder(numero).finally(() => setCargandoCoordina(null));
-    }).catch(() => setCargandoCoordina(null));
+    void Promise.resolve(catalogoCargado.current)
+      .then((cat) => destinoDeEnlace(numero, undefined, { piscinas: cat?.features.piscinasEnabled === true }))
+      .then((destino) => {
+        if (destino === 'revisar') abrirEnPedidos();
+        else return autofillOrder(numero).finally(() => setCargandoCoordina(null));
+      }).catch(() => setCargandoCoordina(null));
   }
 
   // La web abierta con un pedido en la dirección (`?pedido=AR2604351`, el botón «Plantear» de
@@ -1000,7 +1039,7 @@ export default function App() {
           <div className="workspace-heading">
             {activeTab !== 'order' && <h2>{viewTitle}</h2>}
             {activeTab === 'order' && <button type="button" className="ghost-button order-entry-back" data-cambio-fluido disabled={Boolean(working) || autofillLoading} onClick={() => { setNumeroBusqueda(''); setEditorPedidoAbierto(false); }}><ArrowLeft aria-hidden="true" />Buscar otro pedido</button>}
-            {activeTab === 'order' && <SelectorProducto embudos={producto === 'toldos' && (entradaEmbudos || soloEmbudos)} puertas={puertasActivas} producto={producto} onChange={chooseProducto} pedidos={{ toldos: { numero: draft.orderCode, elementos: draft.awnings.length }, remolques: resumenRemolques, puertas: resumenPuertas, systemdock: resumenSystemDock }} />}
+            {activeTab === 'order' && <SelectorProducto embudos={producto === 'toldos' && (entradaEmbudos || soloEmbudos)} puertas={puertasActivas} piscinas={piscinasActivas} producto={producto} onChange={chooseProducto} pedidos={{ toldos: { numero: draft.orderCode, elementos: draft.awnings.length }, remolques: resumenRemolques, puertas: resumenPuertas, systemdock: resumenSystemDock, piscinas: resumenPiscinas }} />}
             {/* La versión de los parámetros, en una línea junto al título (Iván, 25/09/2026). */}
             {activeTab === 'parameters' && (enFichasClientes
               ? null
@@ -1038,7 +1077,7 @@ export default function App() {
         <div className="workspace-content" ref={contenidoFluido}>
           {activeTab === 'order' && !editorPedidoAbierto && <section className="order-entry" aria-label="Inicio del pedido">
             <OrderSearch number={numeroBusqueda ?? ''} onChange={setNumeroBusqueda} loading={autofillLoading} onSearch={() => void autofillOrder(numeroBusqueda ?? '')} />
-            <InicioProductos embudos={entradaEmbudos || soloEmbudos} disponibles={catalog?.models.map(m=>m.code)??[]} puertas={puertasActivas} disabled={autofillLoading} producto={producto} onChange={chooseProducto} onModelo={m=>void empezarModelo(m)} pedidos={{ toldos: { numero: draft.orderCode, elementos: draft.awnings.length }, remolques: resumenRemolques, puertas: resumenPuertas, systemdock: resumenSystemDock }} />
+            <InicioProductos embudos={entradaEmbudos || soloEmbudos} disponibles={catalog?.models.map(m=>m.code)??[]} puertas={puertasActivas} piscinas={piscinasActivas} disabled={autofillLoading} producto={producto} onChange={chooseProducto} onModelo={m=>void empezarModelo(m)} pedidos={{ toldos: { numero: draft.orderCode, elementos: draft.awnings.length }, remolques: resumenRemolques, puertas: resumenPuertas, systemdock: resumenSystemDock, piscinas: resumenPiscinas }} />
             {pendingCount > 0 && <button type="button" className="ghost-button inicio-pendientes" onClick={() => irAPestana('reviews')}>
               <span className="inicio-pendientes-numero">{pendingCount}</span>{pendingCount === 1 ? 'pedido espera revisión' : 'pedidos esperan revisión'}
             </button>}
@@ -1132,6 +1171,22 @@ export default function App() {
               pedidoGuardadoSolicitado={pedidoPuertasSolicitado} pedidoRpsSolicitado={pedidoPuertasRps} onGuardado={() => setReviewRefresh((value) => value + 1)}
               onVerGuardado={(codigo, limpiar) => void verPedidoGuardado(codigo, 'puertas', limpiar)} />
           </div>}
+          {piscinasActivas && piscinasMontado && <div hidden={activeTab !== 'order' || !editorPedidoAbierto || producto !== 'piscinas'}>
+            <PiscinasView
+              activo={activeTab === 'order' && editorPedidoAbierto && producto === 'piscinas'}
+              onResumenChange={setResumenPiscinas}
+              modeloInicialSolicitado={modeloInicio?.valor.producto === 'piscinas' ? { id: modeloInicio.id } : null}
+              usuario={currentUser}
+              notify={notify}
+              askForConfirmation={askForConfirmation}
+              accionesDestino={accionesPedido}
+              accionesVisibles={activeTab === 'order' && editorPedidoAbierto && producto === 'piscinas'}
+              pedidoGuardadoSolicitado={pedidoPiscinasSolicitado}
+              pedidoRpsSolicitado={pedidoPiscinasRps}
+              onGuardado={() => setReviewRefresh((value) => value + 1)}
+              onVerGuardado={(codigo, limpiar) => void verPedidoGuardado(codigo, 'piscinas', limpiar)}
+            />
+          </div>}
           {remolquesMontado && (
             <div className="remolques-pantalla" hidden={activeTab !== 'order' || !editorPedidoAbierto || producto !== 'remolques'}>
               <RemolquesView controlRef={controlRemolques} usuario={currentUser} notify={notify} askForConfirmation={askForConfirmation} pedidoSolicitado={pedidoSolicitado} limpiarSolicitado={limpiarRemolques}
@@ -1217,6 +1272,7 @@ export default function App() {
               todos={pendingReviews.todos}
               onIrHistorial={() => irAPestana('historial')}
               puertas={puertasActivas}
+              piscinas={piscinasActivas}
               refreshKey={reviewRefresh}
               parameters={ruleSettings.parameters}
               currentUser={currentUser}
@@ -1229,6 +1285,8 @@ export default function App() {
               onReuseRemolques={(pedido) => abrirPedidoRemolques(pedido, 'reutilizar')}
               onEditPuertas={(pedido) => abrirPedidoPuertas(pedido, 'corregir')}
               onReusePuertas={(pedido) => abrirPedidoPuertas(pedido, 'reutilizar')}
+              onEditPiscinas={(pedido) => abrirPedidoPiscinas(pedido, 'corregir')}
+              onReusePiscinas={(pedido) => abrirPedidoPiscinas(pedido, 'reutilizar')}
               onSeguirBorrador={(borrador) => abrirBorrador(borrador)}
               onToast={notify}
               onConfirm={askForConfirmation}

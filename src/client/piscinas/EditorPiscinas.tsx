@@ -15,6 +15,8 @@ export interface EditorPiscinasProps {
   lonas: LonaPiscinaDisponible[];
   onChange: (pedido: PedidoPiscinas) => void;
   soloLectura?: boolean;
+  /** Texto de consulta traído de RPS para cada lona (por id); no va al plano ni a «Notas». */
+  textosRps?: Record<string, string>;
 }
 
 /** Si hay algo escrito que se perdería al quitar la lona. */
@@ -53,6 +55,7 @@ export function EditorPiscinas({
   lonas,
   onChange,
   soloLectura = false,
+  textosRps,
 }: EditorPiscinasProps) {
   const baseId = useId();
   const [activaId, setActivaId] = useState<string>(() => pedido.elementos[0]?.id ?? '');
@@ -215,6 +218,12 @@ export function EditorPiscinas({
         className="piscina-espacio"
       >
         <div className="piscina-izquierda">
+          {textosRps?.[activo.id] && (
+            <aside className="piscina-texto-rps panel panel-vidrio" aria-label={`Texto del pedido en RPS de la lona ${letraActiva}`}>
+              <strong>Texto del pedido en RPS</strong>
+              <p>{textosRps[activo.id]}</p>
+            </aside>
+          )}
           <FichaPiscina
             key={activo.id}
             ficha={activo.input}

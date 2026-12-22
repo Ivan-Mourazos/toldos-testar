@@ -49,19 +49,22 @@ export function pedidoDesdeRps(rps: PuertasRps, numero: string, hoy: string): Pe
 
 type Plano = { files: Array<{ filename: string }>; avisos: string[]; existentes?: string[] } | null;
 
-export interface ResultadoGuardadoPuertas {
+export interface ResultadoGuardadoPuertas<R = ResumenPedidoPuertas> {
   ok: boolean;
   editado?: boolean;
-  review?: ResumenPedidoPuertas;
+  review?: R;
   nuevaEntrega?: boolean;
 }
 
 /**
  * Guarda un pedido nuevo o regenera su corte con las mismas decisiones de corte que toldos y remolques.
  */
-export async function guardarPuertasParaRevision({ pedido, usuario, preguntar, notify, regenerar = false, soloNuevo = false }: {
-  pedido: PedidoPantallaPuertas; usuario: string; preguntar: AskForConfirmation; notify: Notify; regenerar?: boolean; soloNuevo?: boolean;
-}): Promise<ResultadoGuardadoPuertas> {
+export async function guardarPuertasParaRevision<
+  P extends { orderCode: string } = PedidoPantallaPuertas,
+  R = ResumenPedidoPuertas,
+>({ pedido, usuario, preguntar, notify, regenerar = false, soloNuevo = false, rutaBase = '/api/puertas' }: {
+  pedido: P; usuario: string; preguntar: AskForConfirmation; notify: Notify; regenerar?: boolean; soloNuevo?: boolean; rutaBase?: string;
+}): Promise<ResultadoGuardadoPuertas<R>> {
   try {
     const datos = await guardarToldosEditable(
       {
@@ -71,8 +74,8 @@ export async function guardarPuertasParaRevision({ pedido, usuario, preguntar, n
         ...(regenerar ? { decisionCorte: 'regenerar', confirmOverwrite: true } : {}),
       },
       preguntar,
-      () => abrirCortePuertas({ orderCode: pedido.orderCode, cuerpo: { pedido, avisarCorteDesactualizado: true }, usuario, preguntar, notify }),
-      '/api/puertas/pedidos'
+      () => abrirCortePuertas({ ruta: `${rutaBase}/borrador-corte`, orderCode: pedido.orderCode, cuerpo: { pedido, avisarCorteDesactualizado: true }, usuario, preguntar, notify }),
+      `${rutaBase}/pedidos`
     );
     if (!datos) return { ok: false };
     if (datos.unchanged) {
@@ -89,7 +92,7 @@ export async function guardarPuertasParaRevision({ pedido, usuario, preguntar, n
       notify(`Guardado en Pedidos: ${codigo}.${planos.length ? ` Plano: ${planos.join(' · ')}.` : ''}${avisos.length ? ` ${avisos.join(' ')}` : ''}`,
         { tone: 'success', title: 'Pedido guardado' });
     }
-    return { ok: true, review: datos.review as ResumenPedidoPuertas | undefined };
+    return { ok: true, review: datos.review as R | undefined };
   } catch (error) {
     notify(error instanceof Error ? error.message : 'No se pudo guardar el pedido.', { tone: 'error' });
     return { ok: false };
@@ -100,32 +103,36 @@ export async function guardarPuertasParaRevision({ pedido, usuario, preguntar, n
  * Un único «Guardar»: si el pedido ya existe, guarda el registro sin pasar a revisión ni cambiar estado;
  * si no existe todavía, lo crea en Pedidos.
  */
-export async function guardarPuertas({ pedido, usuario, enEdicion, preguntar, notify }: {
-  pedido: PedidoPantallaPuertas;
+export async function guardarPuertas<
+  P extends { orderCode: string } = PedidoPantallaPuertas,
+  R = ResumenPedidoPuertas,
+>({ pedido, usuario, enEdicion, preguntar, notify, rutaBase = '/api/puertas' }: {
+  pedido: P;
   usuario: string;
   enEdicion: boolean;
   preguntar: AskForConfirmation;
   notify: Notify;
-}): Promise<ResultadoGuardadoPuertas> {
+  rutaBase?: string;
+}): Promise<ResultadoGuardadoPuertas<R>> {
   const codigo = pedido.orderCode.trim();
   try {
-    const respuesta = await fetch(`/api/puertas/pedidos/${encodeURIComponent(codigo)}/guardar-registro`, {
+    const respuesta = await fetch(`${rutaBase}/pedidos/${encodeURIComponent(codigo)}/guardar-registro`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ pedido, usuario, siExiste: !enEdicion }),
     });
     if (respuesta.status === 204) {
-      return guardarPuertasParaRevision({ pedido, usuario, preguntar, notify, soloNuevo: true });
+      return guardarPuertasParaRevision<P, R>({ pedido, usuario, preguntar, notify, soloNuevo: true, rutaBase });
     }
     const datos = await respuesta.json().catch(() => ({})) as Record<string, unknown>;
     if (respuesta.status === 409 && (datos.needsEntradaEntregaConfirmation || datos.needsRegenerateConfirmation || datos.needsManualDwgConfirmation || datos.cambioCorte)) {
-      return guardarPuertasParaRevision({ pedido, usuario, preguntar, notify });
+      return guardarPuertasParaRevision<P, R>({ pedido, usuario, preguntar, notify, rutaBase });
     }
     if (!respuesta.ok) throw new Error(typeof datos.error === 'string' ? datos.error : 'No se pudo guardar el pedido.');
     const nuevaEntrega = Boolean(datos.nuevaEntrega);
     notify(nuevaEntrega ? 'Las OF nuevas quedan pendientes de generar.' : 'Se han guardado los cambios del pedido.',
       { tone: 'success', title: 'Pedido guardado' });
-    return { ok: true, editado: true, review: datos.review as ResumenPedidoPuertas | undefined, nuevaEntrega };
+    return { ok: true, editado: true, review: datos.review as R | undefined, nuevaEntrega };
   } catch (error) {
     notify(error instanceof Error ? error.message : 'No se pudo guardar el pedido.', { tone: 'error' });
     return { ok: false };

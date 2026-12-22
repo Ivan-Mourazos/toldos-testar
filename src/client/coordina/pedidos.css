@@ -383,6 +383,8 @@ button.orders-code:focus-visible { outline: 2px solid var(--color-brand-400); ou
 .orders-model-tag.is-remolques { --fam: #5a6472; }
 .orders-kind-tag.is-puertas,
 .orders-model-tag.is-puertas { --fam: #6a5a7c; }
+.orders-kind-tag.is-piscinas,
+.orders-model-tag.is-piscinas { --fam: #1d6f8a; }
 .review-reader-title h2 .orders-kind-tag { margin-left: 0.5rem; vertical-align: middle; }
 /* «Borrador»: dorado de la marca con borde discontinuo, para que se note a simple vista que no
    es un pedido en revisión (Iván: «que se note que son borradores»). */

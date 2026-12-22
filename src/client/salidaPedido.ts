@@ -106,7 +106,17 @@ export async function ejecutarSalidaPedido({ ruta, usuario, preguntar, notify, c
         if (await preguntar({ title: 'Sustituir archivos existentes', message: datos.error || 'Estos archivos ya existen. Comprueba la lista antes de sustituirlos.',
           details: [datos.carpeta, ...(datos.existing ?? [])].filter(Boolean), confirmLabel: 'Sustituir archivos', cancelLabel: 'Conservar los actuales', tone: 'danger' }) !== 'confirm') return;
         if (datos.needsEntregaConfirmation) entrada.confirmarEntrega = true;
-        else if (datos.paso) entrada[String(datos.paso).startsWith('DXF') ? 'confirmDxfOverwrite' : datos.paso === 'Plano' ? 'confirmPlanoOverwrite' : 'confirmPdfOverwrite'] = true;
+        else if (datos.paso) {
+          const paso = String(datos.paso);
+          const clave = paso.startsWith('DXF')
+            ? 'confirmDxfOverwrite'
+            : paso === 'Plano'
+              ? 'confirmPlanoOverwrite'
+              : paso === 'Reserva en RPS'
+                ? 'confirmReservaOverwrite'
+                : 'confirmPdfOverwrite';
+          entrada[clave] = true;
+        }
         else entrada.confirmOverwrite = true;
         if (datos.motivo === 'pdf') entrada.pdfModo = 'sustituir';
         continue;

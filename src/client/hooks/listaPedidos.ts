@@ -22,12 +22,22 @@ function listaOpcional(pedir: Pedir, url: string, fallo: string) {
  * remolques (la carpeta interna) y los de puertas (su subcarpeta, 22/10/2026). Si fallan los de
  * toldos falla todo, como antes; si fallan los otros, siguen los demás y se devuelve el aviso.
  */
-export async function leerPedidosDelAnio(year: number, pedir: Pedir = (url) => fetch(url)): Promise<{ pedidos: PedidoBandeja[]; avisoRemolques: string | null }> {
-  const [toldos, remolques, puertas] = await Promise.all([
+export async function leerPedidosDelAnio(
+  year: number,
+  pedir: Pedir = (url) => fetch(url),
+  { piscinas = false }: { piscinas?: boolean } = {},
+): Promise<{ pedidos: PedidoBandeja[]; avisoRemolques: string | null }> {
+  const [toldos, remolques, puertas, dePiscinas] = await Promise.all([
     lista(pedir, `/api/reviews?year=${year}`, 'No se pudo cargar la bandeja.'),
     listaOpcional(pedir, `/api/remolques/pedidos?year=${year}`, 'No se pudieron cargar los pedidos de remolques.'),
     listaOpcional(pedir, `/api/puertas/pedidos?year=${year}`, 'No se pudieron cargar los pedidos de puertas.'),
+    piscinas
+      ? listaOpcional(pedir, `/api/piscinas/pedidos?year=${year}`, 'No se pudieron cargar los pedidos de piscinas.')
+      : Promise.resolve({ pedidos: [] as PedidoBandeja[], aviso: null as string | null }),
   ]);
-  const avisos = [remolques.aviso, puertas.aviso].filter(Boolean);
-  return { pedidos: [...toldos, ...remolques.pedidos, ...puertas.pedidos], avisoRemolques: avisos.length ? avisos.join(' ') : null };
+  const avisos = [remolques.aviso, puertas.aviso, dePiscinas.aviso].filter(Boolean);
+  return {
+    pedidos: [...toldos, ...remolques.pedidos, ...puertas.pedidos, ...dePiscinas.pedidos],
+    avisoRemolques: avisos.length ? avisos.join(' ') : null,
+  };
 }

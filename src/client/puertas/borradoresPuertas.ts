@@ -7,30 +7,35 @@ import type { PedidoPantallaPuertas } from './guardarPuertas';
 
 type Pedir = (url: string, init?: RequestInit) => Promise<Response>;
 const porDefecto: Pedir = (url, init) => fetch(url, init);
-const direccion = (numero: string) => `/api/puertas/borradores/${encodeURIComponent(numero.trim())}`;
+const direccion = (numero: string, rutaBase = '/api/puertas/borradores') => `${rutaBase}/${encodeURIComponent(numero.trim())}`;
 
-export async function leerBorradorPuertas(numero: string, pedir: Pedir = porDefecto): Promise<BorradorPuertas | null> {
+export async function leerBorradorPuertas<B = BorradorPuertas>(
+  numero: string,
+  pedir: Pedir = porDefecto,
+  rutaBase = '/api/puertas/borradores',
+): Promise<B | null> {
   const limpio = numero.trim();
   if (!limpio) return null;
-  const respuesta = await pedir(direccion(limpio), { cache: 'no-store' });
+  const respuesta = await pedir(direccion(limpio, rutaBase), { cache: 'no-store' });
   if (respuesta.status === 404) return null;
   const datos = await respuesta.json().catch(() => null);
   if (!respuesta.ok) return null;
-  return (datos as BorradorPuertas | null) ?? null;
+  return (datos as B | null) ?? null;
 }
 
-export async function guardarBorradorPuertas({ numero, pedido, usuario, confirmar, pedir = porDefecto }: {
+export async function guardarBorradorPuertas<P = PedidoPantallaPuertas, R = ResumenBorradorPuertas>({ numero, pedido, usuario, confirmar, pedir = porDefecto, rutaBase = '/api/puertas/borradores' }: {
   numero: string;
-  pedido: PedidoPantallaPuertas;
+  pedido: P;
   usuario: string;
   confirmar: AskForConfirmation;
   pedir?: Pedir;
-}): Promise<{ ok: true; borrador: ResumenBorradorPuertas } | { ok: false; mensaje: string | null }> {
+  rutaBase?: string;
+}): Promise<{ ok: true; borrador: R } | { ok: false; mensaje: string | null }> {
   let confirmOverwrite = false;
   for (;;) {
     let respuesta: Response;
     try {
-      respuesta = await pedir(direccion(numero), {
+      respuesta = await pedir(direccion(numero, rutaBase), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ savedBy: usuario, contenido: { pedido }, confirmOverwrite }),
@@ -39,7 +44,7 @@ export async function guardarBorradorPuertas({ numero, pedido, usuario, confirma
       return { ok: false, mensaje: 'No se pudo guardar el borrador.' };
     }
     const datos = await respuesta.json().catch(() => ({})) as Record<string, unknown>;
-    if (respuesta.ok) return { ok: true, borrador: datos.borrador as ResumenBorradorPuertas };
+    if (respuesta.ok) return { ok: true, borrador: datos.borrador as R };
     if (respuesta.status === 409 && datos.needsConfirmation === true && !confirmOverwrite) {
       const deQuien = controlLabel(String(datos.savedBy ?? '')) || 'otra persona';
       const eleccion = await confirmar({

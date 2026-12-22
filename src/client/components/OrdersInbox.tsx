@@ -29,7 +29,7 @@ type AwningItem = NonNullable<PedidoBandeja['summary']['awningList']>[number];
 // (punto de color, nombre y cuántos), columnas juntas y filas densas; toda la fila se
 // pulsa y se despliega dentro, con cada toldo y lo que le pasa. Los toldos se ven ya en la
 // fila (A ✓, D aviso) para saber qué hay que revisar sin abrir nada.
-export function OrdersInbox({ modo = 'pedidos', onIrHistorial, pending, history, currentUser, pendingLoading, historyLoading, year, onYear, onOpen, coordinaStatus, borradores = [], onSeguirBorrador = () => undefined, onDescartarBorrador = () => undefined, onBuscarRemolques, puertas = true }: {
+export function OrdersInbox({ modo = 'pedidos', onIrHistorial, pending, history, currentUser, pendingLoading, historyLoading, year, onYear, onOpen, coordinaStatus, borradores = [], onSeguirBorrador = () => undefined, onDescartarBorrador = () => undefined, onBuscarRemolques, puertas = true, piscinas = false }: {
   /** «pedidos»: borradores, pendientes y lo generado hoy; «historial»: los generados del año por meses. */
   modo?: 'pedidos' | 'historial';
   onIrHistorial?: () => void;
@@ -50,6 +50,8 @@ export function OrdersInbox({ modo = 'pedidos', onIrHistorial, pending, history,
   onBuscarRemolques?: () => void;
   /** false: puertas en pausa en el servidor, sin filtro de puertas. */
   puertas?: boolean;
+  /** true: piscinas activas en el servidor, con filtro de piscinas. */
+  piscinas?: boolean;
 }) {
   // Iván, 28/09/2026: al entrar se ve todo, porque lo que toca revisar es de otros.
   const [scope, setScope] = useState<'mine' | 'all'>('all');
@@ -110,7 +112,7 @@ export function OrdersInbox({ modo = 'pedidos', onIrHistorial, pending, history,
         </>}
         <span className="orders-filter-label">Pedidos de</span>
         <div className="orders-scope tira-3d glass-chip" role="group" aria-label="Qué tipo de pedidos">
-          {filtrosProducto.filter((filtro) => puertas || (filtro.key !== 'puertas' && filtro.key !== 'systemdock')).map((filtro) => (
+          {filtrosProducto.filter((filtro) => (puertas || (filtro.key !== 'puertas' && filtro.key !== 'systemdock')) && (piscinas || filtro.key !== 'piscinas')).map((filtro) => (
             <button key={filtro.key} type="button" className={producto === filtro.key ? 'pestana-activa' : undefined} aria-pressed={producto === filtro.key} onClick={() => setProducto(filtro.key)}>{filtro.label}</button>
           ))}
         </div>
@@ -389,7 +391,7 @@ function useAjustarAlDesplegar(open: boolean) {
 
 const PRIORIDAD_TEXTO = { 1: 'poca', 2: 'normal', 3: 'urgente' } as const;
 
-const ETIQUETA_PRODUCTO = { toldos: 'Toldo', remolques: 'Remolque', puertas: 'Puerta', systemdock: 'System Dock' } as const;
+const ETIQUETA_PRODUCTO = { toldos: 'Toldo', remolques: 'Remolque', puertas: 'Puerta', systemdock: 'System Dock', piscinas: 'Piscina' } as const;
 
 function ModelTags({ models, producto, borrador = false }: { models?: string[]; producto: Producto; borrador?: boolean }) {
   // Una sola línea (Iván, 01/10/2026: «prefiero abreviaturas o un + que filas más grandes»): el

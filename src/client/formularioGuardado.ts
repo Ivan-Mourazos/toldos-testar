@@ -1,4 +1,4 @@
-type Familia = 'toldos' | 'puertas' | 'remolques';
+type Familia = 'toldos' | 'puertas' | 'remolques' | 'piscinas';
 const clave = (familia: Familia) => `toldos-testar-formulario-guardado:${familia}`;
 
 /** La referencia del último guardado también acompaña al formulario recuperado del navegador. */
