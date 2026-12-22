@@ -374,16 +374,19 @@ function confeccionLona(L, el, X, Y, letras = ['']) {
     if (!vertical) anotar(c, x1, x2, dX - 8, dX + 8);
     T.g.cotas.push({ ...q, x1, y1, x2, y2, giro: vertical ? 0 : 90, d: vertical ? dY : dX, ...(q.posicionTexto ? { posicionTexto: punto(c, ...q.posicionTexto) } : {}) });
   }
+  if (el.input.bastillaEnfundar && !P.c.ganchosCs?.length) bastillaEnfundarPlano(T, xC, A, B, xsCon);
   // La letra de cada pieza (A1, A2 · B2…), donde no pise cotas, notas ni rayas; más pequeña solo si no cabe.
   for (const t of T.g.textos.filter((t) => t.h >= 14)) Object.assign(t, colocarLetra(T.g, t));
-  // La unión de cada cabeza con el contorno: con bastilla de enfundar, la B.ENF.; si no, se enfunda 1 cm.
-  const union = el.input.bastillaEnfundar ? 'B.ENF. (5)' : 'ENFUNDAR 1 CM';
+  // La unión de cada cabeza con el contorno. La bastilla de enfundar no va aquí, sino en el contorno, que es quien la
+  // lleva: en el hueco, con la cota del contorno por medio, parecía del paño (Iván, 22/12/2026).
   // En el centro del hueco libre entre la cabeza y lo que sobresale del contorno (sus cotas) (Iván, 10/12/2026:
   // «los de enfundar ponlos bien entre piezas»).
   const conIzq = Math.min(xC, ...xsCon.filter((x) => x > xC - HUECO_UNION));
   const conDer = Math.max(xC + A, ...xsCon.filter((x) => x < xC + A + HUECO_UNION));
-  T.texto(union, (xC - HUECO_UNION + conIzq) / 2, yMedio, H_CONF, 90);
-  T.texto(union, (conDer + xC + A + HUECO_UNION) / 2, yMedio, H_CONF, 90);
+  if (!el.input.bastillaEnfundar) {
+    T.texto('ENFUNDAR 1 CM', (xC - HUECO_UNION + conIzq) / 2, yMedio, H_CONF, 90);
+    T.texto('ENFUNDAR 1 CM', (conDer + xC + A + HUECO_UNION) / 2, yMedio, H_CONF, 90);
+  }
   // Hacia dónde mira cada punta.
   const caja = medirLienzo(T.g);
   T.texto('◄ DELANTE', H / 2, caja.y0 - 10, 8);
@@ -407,6 +410,19 @@ function confeccionLona(L, el, X, Y, letras = ['']) {
   // el modelo, para reconocer cada remolque en ZWCAD; la ventana de su presentación no los enseña.
   for (const t of globales) L.g.textos.push({ ...t, x: X + ancho / 2, y: Y + alto + 25 + (t.y - yTitulo0), fueraDeHoja: true });
   return { ancho, alto };
+}
+
+// La bastilla de enfundar de cada punta del contorno: por dentro, junto a la raya de su doblez y con una flecha a la
+// bastilla (con ganchos corazón ya va dentro, con el nombre de la punta). Si detrás cae sobre el empate o su nota, por
+// fuera y pegada al contorno, pasadas sus cotas.
+function bastillaEnfundarPlano(L, xC, A, B, xsCon) {
+  const nota = 'B.ENF. (5)', y = B / 2, yFlecha = y - anchoArial(nota, H_CONF) / 2 - 5;
+  const sobreEmpate = A > 250 && B > 250 && A < 272;
+  const borde = Math.max(xC + A, ...xsCon.filter((x) => x < xC + A + HUECO_UNION));
+  for (const [x, punta] of [[xC + 17, xC + 5], [sobreEmpate ? borde + 7 : xC + A - 17, xC + A - 5]]) {
+    L.texto(nota, x, y, H_CONF, 90);
+    flechaPlano(L, [x, yFlecha], [punta, yFlecha]);
+  }
 }
 
 // El nombre de la hoja de un elemento: sus letras (A, B…) o, con uno solo, el tipo; y su OF.
@@ -674,12 +690,13 @@ function confeccionLonaEnFila(L, el, X, Y, letras = [''], separacion = [60, 80])
   const conPuertaAqui = P.c.puerta && puertaDerecha ? 12 : 0;
   L.cota('cotas', xCon, Y + uD / 10, xCon, Y + uA / 10, hecha.largo, -12 - TEXTO_BORDE - conPuertaAqui);
   L.cota('vent-pre-noimpr', xCon, Y, xCon, Y + A, A, -26 - TEXTO_BORDE - conPuertaAqui);
-  // Contorno que no cabe en el rollo: dónde va el empate (2 cm) y la tira empatada en dos, en trazos.
+  // Contorno que no cabe en el rollo: dónde va el empate (2 cm) y, si la tira puede ir empatada en dos, su centro,
+  // en trazos. Con la tira entera en el corte no hay empate en medio (AR2606092).
   if (A * 10 > 2500 && B * 10 > 2500) {
     const yE = Y + 248, yE2 = Y + 250, xM = xCon + B / 2;
     for (const yy of [yE, yE2]) L.g.polilineas.push({ capa: 'ejes', puntos: [[xb((yy - Y) * 10), yy], [xt((yy - Y) * 10), yy]], cerrada: false });
-    L.g.polilineas.push({ capa: 'ejes', puntos: [[xM - 1, yE], [xM - 1, Y + A]], cerrada: false }, { capa: 'ejes', puntos: [[xM + 1, yE], [xM + 1, Y + A]], cerrada: false });
-    L.texto(`EMPATE 2 CM · TIRA DE ${coma(A - 250 + 2)} EN DOS (${R(4)} Y ${R(5)})`,
+    if (!el.tiraEntera) L.g.polilineas.push({ capa: 'ejes', puntos: [[xM - 1, yE], [xM - 1, Y + A]], cerrada: false }, { capa: 'ejes', puntos: [[xM + 1, yE], [xM + 1, Y + A]], cerrada: false });
+    L.texto(`EMPATE 2 CM · TIRA DE ${coma(A - 250 + 2)} ${el.tiraEntera ? 'ENTERA' : 'EN DOS O ENTERA'} (${R(4)})`,
       xCon + (!escaleraDentro ? B / 2 : puertaDerecha ? (B - hondoEscalera) / 2 : (B + hondoEscalera) / 2), yE - 7, 6, 0, 'cotas');
   }
   // Laterales: línea base arriba (atrás, donde empieza la lona hecha), escalera hacia dentro del paño.

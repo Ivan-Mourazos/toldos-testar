@@ -15,6 +15,7 @@ import AR2605088 from './__fixtures__/AR2605088.json' with { type: 'json' };
 import AR2605132 from './__fixtures__/AR2605132.json' with { type: 'json' };
 // Reconstruido de su hoja (CANO MUÑOZ, 21/10/2026) con las calculadoras de la web: baquetón 186 × 121 y lona alta
 // TIPO 03 de 253 × 152 × 75; da los mismos paños que la hoja (155 × 79,5, 256 × 278 y 213 × 148).
+import AR2605809 from './__fixtures__/AR2605809.json' with { type: 'json' };
 import AR2605192 from './__fixtures__/AR2605192.json' with { type: 'json' };
 import { generarCorteRemolques, resumirMaterial } from './index.js';
 import { calcLona } from '../calc/lona.ts';
@@ -193,6 +194,43 @@ describe('generarCorteRemolques', () => {
     for (const dxf of [archivo.dxf, archivo.plano.dxf]) {
       const y = (n) => registrosDxf(dxf).filter((r) => ['TEXT', 'MTEXT'].includes(r.tipo) && String(valor(r, 1)).includes(`OPCIÓN ${n}`)).map((r) => numero(r, 20))[0];
       expect(y(1)).toBeGreaterThan(y(2));
+    }
+  });
+
+  it('el plano dice cómo va la tira en el corte: entera, o en dos o entera si hay dos opciones (AR2606092)', () => {
+    const rotulo = (pedido) => registrosDxf(generarCorteRemolques(pedido).archivo.plano.dxf)
+      .filter((r) => ['TEXT', 'MTEXT'].includes(r.tipo)).map((r) => String(valor(r, 1))).filter((v) => /EMPATE 2 CM/.test(v));
+    const alta = structuredClone(AR2605079);
+    for (const e of alta.elementos) e.result.panoContorno.ancho += 20;
+    // Una sola opción, con la tira entera (por caber en el corte o por pasar de 30 cm).
+    for (const pedido of [AR2605192, alta]) {
+      const textos = rotulo(pedido);
+      expect(textos.length).toBeGreaterThan(0);
+      for (const t of textos) expect(t).toMatch(/TIRA DE [0-9,]+ ENTERA \([A-Z]4/);
+    }
+    const dos = rotulo(AR2605079);
+    expect(dos.length).toBeGreaterThan(0);
+    for (const t of dos) expect(t).toMatch(/TIRA DE [0-9,]+ EN DOS O ENTERA \([A-Z]4/);
+  });
+
+  it('la bastilla de enfundar se indica en el contorno, no junto a los paños (Iván, 22/12/2026)', () => {
+    // Con empate cerca de la punta de atrás (contorno de 265), la nota no cabe dentro: va por fuera, pegada a él.
+    const conEmpate = structuredClone(AR2604990);
+    for (const e of conEmpate.elementos) e.result.panoContorno.ancho = 265;
+    for (const [pedido, dentroAtras] of [[AR2604990, true], [conEmpate, false], [AR2605809, true]]) {
+      const r = registrosDxf(generarCorteRemolques(pedido).archivo.plano.dxf);
+      const x = (t) => numero(t, 10);
+      const notas = r.filter((t) => ['TEXT', 'MTEXT'].includes(t.tipo) && /B\.ENF\. \(5\)/.test(String(valor(t, 1)))).sort((a, b) => x(a) - x(b));
+      expect(notas).toHaveLength(2);
+      // Las dos rayas del doblez, de lado a lado del contorno (en metros).
+      const dobleces = r.filter((l) => l.tipo === 'LINE' && valor(l, 8) === 'ROTULADOR' && numero(l, 10) === numero(l, 11)
+        && Math.abs(numero(l, 21) - numero(l, 20)) > 2).map(x).sort((a, b) => a - b);
+      const [delante, atras] = [dobleces[0], dobleces.at(-1)];
+      expect(x(notas[0])).toBeGreaterThan(delante);
+      expect(x(notas[0])).toBeLessThan(delante + 0.35);
+      // Por fuera, el borde del corte está a 10 cm del doblez y el paño, a 50 más.
+      expect(x(notas[1])).toBeGreaterThan(dentroAtras ? atras - 0.35 : atras + 0.1);
+      expect(x(notas[1])).toBeLessThan(dentroAtras ? atras : atras + 0.3);
     }
   });
 
