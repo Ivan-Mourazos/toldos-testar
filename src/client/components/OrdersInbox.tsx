@@ -239,7 +239,7 @@ function OrderRow({ review, mine, open, onToggle, onOpen, withDate, coordinaStat
   const prioridad = review.status === 'PRODUCED' || review.status === TERMINADO_SIN_GENERAR ? null : prioridadDe(review, coordinaStatus);
   return (
     <li ref={filaRef} className={`orders-row ${open ? 'bloque-3d-hundido is-open' : 'bloque-3d'}${tone ? ` tone-${tone}` : ''}${prioridad ? ` prioridad-${prioridad}` : ''}`}
-      title={prioridad ? `Prioridad ${PRIORIDAD_TEXTO[prioridad]} en CoordinaOT` : undefined}>
+      title={prioridad ? `Prioridad en CoordinaOT: ${PRIORIDAD_TEXTO[prioridad]}` : undefined}>
       <div className="orders-row-head">
       <button
         type="button"
@@ -389,7 +389,7 @@ function useAjustarAlDesplegar(open: boolean) {
   return ref;
 }
 
-const PRIORIDAD_TEXTO = { 1: 'poca', 2: 'normal', 3: 'urgente' } as const;
+const PRIORIDAD_TEXTO = { 1: 'poca', 2: 'normal', 3: 'prioritario' } as const;
 
 const ETIQUETA_PRODUCTO = { toldos: 'Toldo', remolques: 'Remolque', puertas: 'Puerta', cortinas: 'Cortina', systemdock: 'System Dock', piscinas: 'Piscina' } as const;
 
