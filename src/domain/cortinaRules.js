@@ -1,7 +1,7 @@
 import { lacadoLabel } from './lacados.js';
 import { effectiveOverride, noteOverride } from './ruleOverrides.js';
 import { fabricDropAdjustmentCm } from './fabricDropAdjustment.js';
-import { curtainBottomAllowanceCm, curtainConfigurationError, curtainFabricAdjustmentCm } from './curtainConfiguration.js';
+import { configuredEtTube, curtainBottomAllowanceCm, curtainConfigurationError, curtainFabricAdjustmentCm } from './curtainConfiguration.js';
 import { cortinaMotorPower, cortinaMotorPowers } from './curtainMotor.js';
 import { resolveMotorRemote } from './motorAccessories.js';
 import { tipBushing } from './tipBushing.js';
@@ -103,7 +103,8 @@ export function calculateCortina({ order, awning }) {
     seamBaseCm: parameters.seamBaseCm
   });
   const stockLength = chooseStockLength(rollTubeLength, parameters.stockLengths);
-  const profileStockLength = chooseStockLength(structureLength, universProfileStockLengths(universProfileSuffix(lacado.suffix), parameters.stockLengths));
+  const tube = configuredEtTube(awning);
+  const profileStockLength = tube ? 600 : chooseStockLength(structureLength, universProfileStockLengths(universProfileSuffix(lacado.suffix), parameters.stockLengths));
   const overWidth = Number(awning.width) > parameters.standardMaxWidth;
   const overDrop = Number(awning.projection) > parameters.standardMaxDrop;
   const modified = Boolean(awning.reglasModificadas);
@@ -153,7 +154,12 @@ export function calculateCortina({ order, awning }) {
       message: `Ventana de ${alto} en OF ${awning.of}: el cristal de ${alto + 4} no cabe en el rollo de ${ROLLO_CRISTAL_CM} y saldrá partido. Con la ventana en ${ROLLO_CRISTAL_CM - 4} va entero.` });
   }
 
-  const context = { awning, lacado, device, curtainSupport, fabric, separateValance, stockLength, profileStockLength, structureLength, rollTubeLength, fabricWidth, valance, motorPower, selena, armCode, fabricMl: fabricUsage.ml };
+  if (tube && structureLength > profileStockLength) diagnostics.push({ level: 'warn', awningId: awning.id,
+    message: 'El tubo de la E.T. supera los 600 cm. Hay que empalmarlo.' });
+  if (tube && !tube.code) diagnostics.push({ level: 'warn', awningId: awning.id,
+    message: 'Hay que reservar a mano el tubo de la E.T. y sus tapones.' });
+  const etParts = tube ? etTubeParts(tube, lacado, structureLength, profileStockLength, awning.units) : null;
+  const context = { etParts, awning, lacado, device, curtainSupport, fabric, separateValance, stockLength, profileStockLength, structureLength, rollTubeLength, fabricWidth, valance, motorPower, selena, armCode, fabricMl: fabricUsage.ml };
   return {
     of: awning.of,
     description: buildDescription(awning, { fabricWidth, fabricDrop, fabricMl: fabricUsage.ml }),
@@ -184,6 +190,17 @@ export function calculateCortina({ order, awning }) {
 /** Rollo del cristal de las cortinas (CRISTATP140650). */
 const ROLLO_CRISTAL_CM = 140;
 
+function etTubeParts(tube, lacado, length, stockLength, count) {
+  const units = Math.max(1, Number(count) || 1);
+  if (!tube.code) return [{ name: tube.name, reference: '', units, length }];
+  const white = lacado.crank === 'BLANCA';
+  return [
+    { name: 'TUBO E.T. ' + tube.name, reference: tube.code, units, length, unitCode: 'BARRA',
+      reservationQuantity: Math.round(units * length / stockLength * 1000000) / 1000000 },
+    { name: 'TAPÓN ' + tube.name + (white ? ' BLANCO' : ' NEGRO'), reference: white ? tube.white : tube.black, units: units * 2, length: null }
+  ];
+}
+
 // 22/09/2026: puente abatible, regleta, máquina, casquillo de punta, varillas y cristal
 // se consumían y no se reservaban; el taco de nailon se reservaba y no se consume.
 function buildMaterials(context) {
@@ -193,10 +210,19 @@ function buildMaterials(context) {
   const materials = [
     supportMaterial(curtainSupport, suffix, units),
     material(`TURA80HG${stockLength}C`, units, 'TUBO DE ENROLLE P801'),
-    material(tipBushing('P801').code, units, 'CASQUILLO PUNTA CON EJE Ø78'),
+    material(tipBushing('P801').code, units, 'CASQUILLO PUNTA CON EJE Ø78')
+  ];
+  if (context.etParts) {
+    for (const part of context.etParts) {
+      if (!part.reference) continue;
+      const item = material(part.reference, part.reservationQuantity ?? part.units, part.name);
+      if (part.unitCode) item.unitCode = part.unitCode;
+      materials.push(item);
+    }
+  } else materials.push(
     material(`PUNI280${universProfileSuffix(suffix)}${profileStockLength}C`, units, 'TUBO DE CARGA UNIVERS 280'),
     material(`TAPOPLUN280${plasticCapSuffix(lacado)}`, units, 'KIT TAPONES UNIVERS 280')
-  ];
+  );
 
   if (device === 'MOTOR') {
     materials.push(
@@ -231,7 +257,9 @@ function buildMaterials(context) {
     );
   }
   materials.push(
-    material('VARILLAVAINANEG5', round2(rodMl * units), 'VARILLA VAINA NEGRA 4,5MM'),
+    material('VARILLAVAINANEG5', round2(rodMl * units), 'VARILLA VAINA NEGRA 4,5MM')
+  );
+  if (!context.etParts) materials.push(
     material('VARILLAVAINARBLA', round2(rodMl * (valance > 0 ? 2 : 1) * units), 'VARILLA VAINA RIGIDA 5,5 BLANCA')
   );
   if (awning.curtainHasWindow) {
@@ -261,8 +289,12 @@ function buildDespiece(context) {
   push(2, 'TUBO DE ENROLLE P801', `TURA80HG${stockLength}C`, units, rollTubeLength);
   push(3, 'CASQUILLO PUNTA', tipBushing('P801').code, units);
   push(4, device === 'MOTOR' ? 'SOPORTE UNIVERSAL HIPRO' : machineBushing(device).description, device === 'MOTOR' ? 'SOPORTEUNVHIPRO' : machineBushing(device).code, units);
-  push(5, 'TUBO DE CARGA UNIVERS 280', `PUNI280${universProfileSuffix(suffix)}${profileStockLength}C`, units, structureLength);
-  push(6, 'KIT TAPONES UNIVERS 280', `TAPOPLUN280${plasticCapSuffix(lacado)}`, units);
+  if (context.etParts) {
+    for (const part of context.etParts) rows.push({ num: rows.length + 1, ...part });
+  } else {
+    push(5, 'TUBO DE CARGA UNIVERS 280', `PUNI280${universProfileSuffix(suffix)}${profileStockLength}C`, units, structureLength);
+    push(6, 'KIT TAPONES UNIVERS 280', `TAPOPLUN280${plasticCapSuffix(lacado)}`, units);
+  }
   if (device === 'MOTOR') {
     push(7, 'CORONA ADAPTADA LT50 TUBO Ø78', 'CORONALT5078', units);
     push(8, 'RUEDA MOTRIZ A P-801 MECANIZADA', 'RUEDAMOT801MEC', units);

@@ -2,7 +2,7 @@ import { letraToldo } from './awningCompleteness.js';
 import { planteamientoConEmbudoCad } from './embudoPlanteamientoCad.js';
 import { createReviewPackage } from '../workflow.js';
 import { normalizeFabricImage } from './fabricImage.js';
-import { configuredCurtainVelcroHeight, curtainWindowDrawingHeight, formatCurtainVelcroLabel, isConfiguredCurtain, normalizeCurtainConfiguration } from './curtainConfiguration.js';
+import { configuredEtTube, configuredCurtainVelcroHeight, curtainWindowDrawingHeight, formatCurtainVelcroLabel, isConfiguredCurtain, normalizeCurtainConfiguration } from './curtainConfiguration.js';
 import { formatSolapaVelcroLabels, normalizeSolapas } from './solapasRules.js';
 import { normalizeEmbudo, etiquetasEmbudo } from './embudoConfiguration.js';
 import PDFDocument from 'pdfkit';
@@ -446,6 +446,8 @@ function fabricDiagramGroupKey(diagram, awning) {
   // Lo de delante (pletina o varilla) cambia el rótulo de abajo.
   if (diagram === 'ENROLLABLE' || diagram === 'CAMBIO ENROLLABLE') return [diagram, resolverDelanteEnrollable(awning)].join('|');
   const isCurtain = diagram.startsWith('CORTINA');
+  const tube = isCurtain ? configuredEtTube(awning) : null;
+  const tubeKey = tube ? JSON.stringify([tube.name, tube.increase, tube.mark]) : '';
   const hasWindow = isCurtain && diagram.includes('VENTANA') && !diagram.includes('SIN-VENTANA');
   const isAntica = diagram === 'ANTICA';
   const valance = fabricValanceGroupKey(awning);
@@ -454,7 +456,7 @@ function fabricDiagramGroupKey(diagram, awning) {
     return [
       diagram,
       diagram === 'GENERAL' ? awning.sideFinish || 'BASTILLA' : '',
-      isCurtain ? normalizeCurtainConfiguration(awning).curtainBottomFinish : '',
+      isCurtain ? normalizeCurtainConfiguration(awning).curtainBottomFinish : '', tubeKey,
       ['SELENA', 'ELECTRA'].includes(awning.model) ? awning.model : '',
       isCurtain || ['GENERAL', 'TOLDO-VELCRO', 'BAMBALINA', 'SUPLEMENTO'].includes(diagram) ? valance : '',
       diagram === 'CORTINA-VELCRO' ? resolveCurtainVelcroHeight(awning) ?? '' : '',
@@ -464,7 +466,7 @@ function fabricDiagramGroupKey(diagram, awning) {
   }
   return [
     diagram,
-    isConfiguredCurtain(awning) ? normalizeCurtainConfiguration(awning).curtainBottomFinish : '',
+    isConfiguredCurtain(awning) ? normalizeCurtainConfiguration(awning).curtainBottomFinish : '', tubeKey,
     isConfiguredCurtain(awning) ? normalizeCurtainConfiguration(awning).curtainWindowReference : '',
     isConfiguredCurtain(awning) ? awning.projection : '',
     awning.curtainWindowExit,
@@ -1723,7 +1725,7 @@ export function curtainWindowStructureMeasures(awning = {}, calculation = {}) {
   const bamba = awning.hasValance && !awning.valanceFabric ? Number(awning.valanceHeight) || 0 : 0;
   const ventana = { alto, desdeAbajo: Math.max(0, desdeAbajo) };
   const paños = fabricDrop > 0 && alto > 0 && ventana.desdeAbajo > 0
-    ? pañosVentanaCortina({ caidaTela: fabricDrop, bamba, abajo: spec.bottomFinish === 'ET' ? 'ET' : 'VARILLA', ventana })
+    ? pañosVentanaCortina({ ...normalizeCurtainConfiguration(awning), caidaTela: fabricDrop, bamba, abajo: spec.bottomFinish === 'ET' ? 'ET' : 'VARILLA', ventana })
     : null;
   const top = paños && paños.arriba > 0 ? paños.arriba : 0;
   return {
@@ -2046,7 +2048,7 @@ function drawCurtainDiagram(doc, x, y, w, h, diagram, awning) {
     doc.moveTo(frameX + 8, bottomY - 9).lineTo(frameX + frameW - 8, bottomY - 9)
       .moveTo(frameX + 8, bottomY - 4).lineTo(frameX + frameW - 8, bottomY - 4)
       .strokeColor('#5b7f76').lineWidth(0.75).stroke();
-    drawDiagramText(doc, 'E.T. Ø40', frameX, bottomY + 3, frameW);
+    drawDiagramText(doc, 'E.T. ' + (configuredEtTube(awning)?.name || 'Ø40'), frameX, bottomY + 3, frameW);
   } else {
     doc.rect(frameX, bottomY - 6, frameW, 6).fillAndStroke('#edf3f0', '#4f6e63');
     drawDiagramText(doc, 'VARILLA BLANCA (5,5)', frameX, bottomY + 3, frameW);
@@ -2056,7 +2058,8 @@ function drawCurtainDiagram(doc, x, y, w, h, diagram, awning) {
     // La bamba continúa el cuerpo: varilla blanca arriba y B.N(3) abajo.
     // Con la letra de la página de telas, las dos varillas necesitan 11 de separación.
     const valanceY = bottomY + valanceGap;
-    if (spec.curtainPieces) drawDiagramText(doc, 'VARILLA BLANCA (5,5)', frameX, bottomY + 14, frameW);
+    // Con E.T. va soldada, sin varilla (Iván, 22/12/2026).
+    if (spec.curtainPieces && spec.bottomFinish !== 'ET') drawDiagramText(doc, 'VARILLA BLANCA (5,5)', frameX, bottomY + 14, frameW);
     doc.moveTo(frameX + 9, bottomY).lineTo(frameX + 9, valanceY)
       .moveTo(frameX + frameW - 9, bottomY).lineTo(frameX + frameW - 9, valanceY)
       .strokeColor('#4f6e63').lineWidth(0.65).stroke();

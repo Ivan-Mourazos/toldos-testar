@@ -169,6 +169,10 @@ export type Awning = {
   anticaCrankColor?: 'AUTOMÁTICO' | 'BLANCA' | 'NEGRA';
   curtainHasWindow: boolean | null;
   curtainFinish: '' | 'NORMAL' | 'VELCRO' | 'TUBO';
+  curtainEtTube?: 'Ø30' | 'Ø40' | 'Ø45' | 'Ø50' | '40×20' | 'Otro';
+  curtainEtName?: string;
+  curtainEtIncreaseCm?: number | null;
+  curtainEtMarkCm?: number | null;
   curtainBottomFinish?: '' | 'TUBO DE CARGA' | 'ET';
   curtainWindowReference?: '' | 'SUELO' | 'TUBO DE CARGA';
   curtainFabricAdjustment?: '' | 'NINGUNO' | 'TUBO DE CARGA' | 'ET' | 'PERSONALIZADO';

@@ -10,7 +10,7 @@ import {
 } from './anticaRules.js';
 import { anticaLoadTubeLabel, isLegacyAnticaConfig } from './anticaConfig.js';
 import { normalizeDropArmMode, supportsVerticalDropArm } from './dropArmMode.js';
-import { formatCurtainVelcroLabel } from './curtainConfiguration.js';
+import { configuredEtTube, formatCurtainVelcroLabel } from './curtainConfiguration.js';
 import { normalizeSolapas } from './solapasRules.js';
 import { lacadoLabel } from './lacados.js';
 import { irisGuideFixingForPlacement } from './irisParameters.js';
@@ -156,6 +156,8 @@ export function buildReviewSheetEntries(order, calculation) {
       const windowValue = awning.curtainHasWindow === null || awning.curtainHasWindow === undefined
         ? '' : awning.curtainHasWindow ? 'CON VENTANA' : 'SIN VENTANA';
       addField(cardFields, 'Ventana', windowValue, true);
+      const tube = configuredEtTube(awning);
+      if (tube) addField(cardFields, 'Tubo de la E.T.', tube.name, true);
       if (windowValue) addField(cardFields, 'Confección', awning.curtainFinish, true);
       if (awning.curtainFinish === 'VELCRO' && (awning.model === 'CORTINA' || awning.model === 'CAMBIO CORTINA')) {
         addField(cardFields, 'Velcro', formatCurtainVelcroLabel(awning), true);

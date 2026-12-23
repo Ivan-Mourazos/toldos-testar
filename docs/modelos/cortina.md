@@ -19,6 +19,27 @@ Los pedidos antiguos que indicaban `TUBO` como confección se interpretan como l
 
 22/09/2026 · **Implementado (22/09): pendiente de la revisión de la muestra por Iván y de dos dudas para OT** · [Guía](../guia-revision-modelos.md) · [Seguimiento](./README.md) · [Auditoría](../auditoria-2026-09-21.md) · [Evidencia anterior](../rps-cortina-evidence.md)
 
+## Tubo de la E.T. · 23/12/2026
+
+Detectado por Iván en el AR2605858: con E.T. abajo, el despiece y la reserva sacaban el Univers 280. **Con E.T. no hay Univers**: va un tubo, normalmente de Ø40, y el formulario pregunta cuál. Todo sigue a ese tubo.
+
+| Tubo | Aumento bajo el terminado | Marca de rotulador | Raya por el derecho | Suma a la salida de tela | RPS (barra de 6 m) | Tapones blanco / negro |
+| --- | --- | --- | --- | --- | --- | --- |
+| Ø30 | 10 | 18 | 14 | 8 | `TUBGA30MM0MM1,5` | `TAPTUBO30BLAN` / `TAPTUBO30NEGR` |
+| **Ø40** (por defecto) | 12 | 21 | 17 | 10 | `TUBGA40MM0MM1,5` | `TAPTUBO40REBL16` / `TAPTUBO40RENE11` |
+| Ø45 | 13 | 22,5 | 18,5 | 11 | `TUBGA45MM0MM1,5` | `TAPTUBO45REBLAN` / `TAPTUBO45RENE11` |
+| Ø50 | 14 | 24 | 20 | 12 | `TUBGA50MM0MM1,5` | `TAPTUBO50REBL16` / `TAPTUBO50RENE11` |
+| 40×20 | 12 | 22 | 18 | 10 | `TUBGA40MM20MM2MM` | `TAPTUBO4X2BLAN` / `TAPTUBO4X2NEGR` |
+| Otro | a mano | a mano | marca − 4 | aumento − 2 | sin referencia | — |
+
+- Medidas en cm desde el corte de abajo, aprobadas por Iván el 23/12/2026. El Ø40 son las de sus ejemplos base. El 12 y el 22 del 40×20 salen de la nota «ET 40X20 AUMENTAR 12 MARCAR 22», repetida en 17 planos de los 300 revisados.
+- **Ø30, Ø45 y Ø50 son calculadas**, no medidas en ningún plano de cortina: contorno del tubo (π·Ø) + 8,4 de soldadura y holgura para la marca, y marca − (Ø + 5) para el aumento, que es lo que cumple el Ø40; redondeadas. Contrastarlas con la primera cortina que se fabrique con cada uno.
+- El alto terminado no depende del tubo: solo cambia la lona de abajo. La unión con la bamba tampoco cambia.
+- Reserva: el tubo por la parte de barra que gasta, dos tapones por toldo (blancos o negros como la manivela) y **sin varilla blanca**, porque la bamba va soldada. El largo de corte del tubo es el que tenía el perfil (frente − 11 a máquina, − 10 a motor).
+- Un pedido guardado sin tubo es de Ø40.
+
+Consumo en RPS (solo lectura, 23/12/2026; OF de `CORTINA*` desde 2022): Ø40 en 67 OF, Ø30 en 37, Ø45 en 20, 40×20 en 17 y Ø50 en 10; ninguna de ellas lleva Univers. De las 46 que además gastaron varilla negra, 43 no gastaron varilla blanca.
+
 ## 1. Alcance y punto de reanudación
 
 - Código `CORTINA`: toldo cortina completo (estructura, tela y reserva). 402 toldos en 233 libros, de los que **20 son Selena**: los pedidos de Selena se escriben en los libros como CORTINA (ver [expediente de Selena](./selena.md)). Quedan 382 cortinas en 219 libros. 214 OF con consumo real desde 2025.

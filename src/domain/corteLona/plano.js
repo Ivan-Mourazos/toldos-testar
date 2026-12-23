@@ -1,3 +1,4 @@
+import { curtainEtTube } from '../curtainEtTube.js';
 // Plano de confección de la lona de PVC de un pedido de fachada, dibujado como los de la oficina
 // (docs/dxf-corte-pvc.md, «Dibujo de confección»): cada toldo con su pieza terminada (rosa), corte
 // (DISCO1), rotulador (ROTULADOR), anotaciones y cotas; debajo el corte en el rollo.
@@ -482,32 +483,35 @@ function alzadoCortina(t, piezas, x0, { linea, rect, texto, cota, mini, S, circu
     if (!et) texto(VARILLA_ABAJO, cx, altoBamba + 10, 10, 0, 'texto', F * 0.9);
   }
 
-  // Cuerpo: arriba la varilla negra (o blanca / B.N.(4,5) en cambio de tela); abajo la varilla blanca o la E.T. Ø40.
+  // Cuerpo: arriba la varilla negra (o blanca / B.N.(4,5) en cambio de tela); abajo la varilla blanca o la E.T.
   const remachado = c.arriba === 'REMACHADO';
   const arriba = remachado ? R.bastillaRemachado : R.varillaArriba;
-  const abajo = et ? R.et : R.varillaAbajo;
+  const tube = curtainEtTube(c);
+  const nombre = tube.name.replace('Ø', '%%C');
+  const abajo = et ? tube.increase : R.varillaAbajo;
   const yc0 = altoBamba ? altoBamba + (et ? HUECO_TIRA_ET : HUECO_TIRA) : 0;
   const yc1 = yc0 + t.caidaTela - (t.bamba > 0 ? t.bamba + 5 : 0);
   const [yf0, yf1] = [yc0 + abajo, yc1 - arriba];
   rect('DISCO1', cx0, yc0, cx1, yc1);
   rect('referencias', fx0, yf0, fx1, yf1);
   if (!remachado) linea('ROTULADOR', fx0, yf1 - R.marcaVarilla, fx1, yf1 - R.marcaVarilla);
-  linea('ROTULADOR', fx0, yf0 + (et ? R.marcaEt : R.marcaVarilla), fx1, yf0 + (et ? R.marcaEt : R.marcaVarilla));
+  const marcaY = et ? yc0 + tube.mark : yf0 + R.marcaVarilla;
+  linea('ROTULADOR', fx0, marcaY, fx1, marcaY);
   texto(remachado ? 'REMACHADO · B.N.(4,5)' : c.cambio ? VARILLA_ABAJO : VARILLA_TOLDO, cx, yc1 + 10, 10, 0, 'texto', F * 0.9);
   if (et) {
-    linea('ejes', cx0, yc0 + R.referenciaEt, cx1, yc0 + R.referenciaEt);
-    texto('E.T%%C40', cx, yc0 - 9, 10, 0, 'texto', F * 0.9);
-    // Con bamba, en el orden del taller (Iván, 22/12/2026): primero ella por el derecho, en la raya de 17, y después la
+    linea('ejes', cx0, yc0 + tube.line, cx1, yc0 + tube.line);
+    texto('E.T' + (tube.name.startsWith('Ø') ? '' : ' ') + nombre, cx, yc0 - 9, 10, 0, 'texto', F * 0.9);
+    // Con bamba, en el orden del taller (Iván, 22/12/2026): primero ella por el derecho, en la raya indicada, y después la
     // E.T. por el revés, en la de rotulador. Un globo numerado señala cada raya con su flecha y encabeza su paso.
     if (bamba || t.bambaAparte) {
       const paso = { anchoPieza: W + 25, centrado: false, ancla: 4 };
-      texto(`DERECHO: MARCAR A ${R.referenciaEt} CM DEL CORTE Y SOLDAR LA BAMBA`, cx0 + 17, yc0 - 31, 7.5, 0, 'texto', W, false, paso);
-      texto('REVÉS: SOLDAR LA E.T. %%C40 EN LA MARCA DE ROTULADOR', cx0 + 17, yc0 - 56, 7.5, 0, 'texto', W, false, paso);
+      texto(`DERECHO: MARCAR A ${tube.line.toLocaleString('es-ES')} CM DEL CORTE Y SOLDAR LA BAMBA`, cx0 + 17, yc0 - 31, 7.5, 0, 'texto', W, false, paso);
+      texto('REVÉS: SOLDAR LA E.T. ' + nombre + ' EN LA MARCA DE ROTULADOR', cx0 + 17, yc0 - 56, 7.5, 0, 'texto', W, false, paso);
       globo('1', cx0 + RADIO_GLOBO, yc0 - 31);
       globo('2', cx0 + RADIO_GLOBO, yc0 - 56);
-      globo('1', cx0 - 22, yc0 + R.referenciaEt + 18, [cx0, yc0 + R.referenciaEt]);
-      globo('2', cx1 + 22, yc0 + R.et + R.marcaEt + 18, [fx1, yc0 + R.et + R.marcaEt]);
-    } else texto(`MARCAR ${R.referenciaEt} CM POR EL DERECHO (MEDIDA LONA CORTADA) Y SOLDAR`, cx, yc0 - 26, 7.5, 0, 'texto', W, false, { anchoPieza: W });
+      globo('1', cx0 - 22, yc0 + tube.line + 18, [cx0, yc0 + tube.line]);
+      globo('2', cx1 + 22, marcaY + 18, [fx1, marcaY]);
+    } else texto(`MARCAR ${tube.line.toLocaleString('es-ES')} CM POR EL DERECHO (MEDIDA LONA CORTADA) Y SOLDAR`, cx, yc0 - 26, 7.5, 0, 'texto', W, false, { anchoPieza: W });
   } else texto(VARILLA_ABAJO, cx, yc0 - 10, 10, 0, 'texto', F * 0.9);
 
   const cuerpos = piezas.filter((p) => !p.nombre.includes('BAMBA'));

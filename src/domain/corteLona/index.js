@@ -1,3 +1,4 @@
+import { curtainEtFields } from '../curtainEtTube.js';
 import { calculateOrder } from '../rules.js';
 import { ajustesDeBastillas, formaBambalina } from './bambalina.js';
 import { normalizeOrder } from '../validation.js';
@@ -225,7 +226,7 @@ function datosCortina(toldo) {
   return {
     cambio: esCambio,
     arriba: esCambio && String(toldo.curtainTopFinish || '').toUpperCase() === 'REMACHADO' ? 'REMACHADO' : 'VARILLA',
-    abajo: normalizeCurtainConfiguration(toldo).curtainBottomFinish === 'ET' ? 'ET' : 'VARILLA',
+    ...curtainEtFields(toldo), abajo: normalizeCurtainConfiguration(toldo).curtainBottomFinish === 'ET' ? 'ET' : 'VARILLA',
     ventana: toldo.curtainHasWindow ? { alto: Number(toldo.curtainWindowHeight), esquina: Number(toldo.curtainWindowCorner),
       desdeAbajo: curtainWindowDrawingHeight(toldo) } : null,
     anchoCristal: CRISTAL.ancho,

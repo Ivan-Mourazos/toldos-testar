@@ -34,13 +34,23 @@ const generarCortinas = (awnings) => generarCorteLona({
   orderCode: 'AR26EJEMPLO', customer: 'PRUEBA', technician: 'IVÁN', orderDate: '2026-12-21', structureColor: 'BLANCO',
   fabric: 'PVC580MAR|||250|||LONA PVC 580 MARFIL :250 AN|||PLASTICA (LONA)', awnings
 }, { ofStockSacos: '0230811' });
-it.each([[310, 20, true], [260, 15, true], [310, 0, true], [310, 20, false], [450, 20, true], [160, 20, false]])(
-  'cortina de %i con E.T. y bamba de %i (ventana: %s): «E.TØ40» y su nota van bajo el cuerpo, seguidas y sin enlaces', (width, bamba, ventana) => {
-    const { plano: [{ dxf }] } = generarCortinas([cortinaEt(width, bamba, ventana)]);
+const rotuloEt = nombre => nombre.startsWith('Ø') ? 'E.T' + nombre : 'E.T ' + nombre;
+it('sin campo de tubo el plano es idéntico al de Ø40', () => {
+  const plano = a => leerPlanoTexto(generarCortinas([a]).plano[0].dxf).modelo;
+  expect(plano(pareja[0])).toEqual(plano({ ...pareja[0], curtainEtTube: 'Ø40' }));
+});
+
+it.each([[310, 20, true], [260, 15, true], [310, 0, true], [310, 20, false], [450, 20, true], [160, 20, false],
+  [310, 20, true, 'Ø30', 14], [260, 15, true, 'Ø50', 20], [310, 20, false, '40×20', 18], [310, 20, true, 'Ø45', '18,5'],
+  [310, 20, true, 'Otro', 23]])(
+  'cortina de %i con E.T. y bamba de %i (ventana: %s): el tubo y su nota van bajo el cuerpo, seguidos y sin enlaces', (width, bamba, ventana, tube = 'Ø40', raya = 17) => {
+    const manual = tube === 'Otro' ? { curtainEtName: '60×40', curtainEtIncreaseCm: 16, curtainEtMarkCm: 27 } : {};
+    const nombre = manual.curtainEtName || tube;
+    const { plano: [{ dxf }] } = generarCortinas([{ ...cortinaEt(width, bamba, ventana), curtainEtTube: tube, ...manual }]);
     const { modelo } = leerPlanoTexto(dxf);
-    const et = modelo.find(p => p.tipo === 'texto' && p.valor === 'E.TØ40');
+    const et = modelo.find(p => p.tipo === 'texto' && p.valor === rotuloEt(nombre));
     // Con bamba, los dos pasos en orden: primero la bamba por el derecho y después la E.T. por el revés (Iván, 22/12/2026).
-    const pasos = bamba ? ['DERECHO: MARCAR A 17 CM DEL CORTE Y SOLDAR LA BAMBA', 'REVÉS: SOLDAR LA E.T. Ø40 EN LA MARCA DE ROTULADOR']
+    const pasos = bamba ? ['DERECHO: MARCAR A ' + raya + ' CM DEL CORTE Y SOLDAR LA BAMBA', 'REVÉS: SOLDAR LA E.T. ' + nombre + ' EN LA MARCA DE ROTULADOR']
       : ['MARCAR 17 CM POR EL DERECHO (MEDIDA LONA CORTADA) Y SOLDAR'];
     const notas = pasos.map(v => modelo.find(p => p.tipo === 'texto' && p.valor === v));
     // Bordes horizontales del corte en la vertical de los rótulos: el de abajo del cuerpo y el de arriba de la bamba.
@@ -74,11 +84,11 @@ it.each([[310, 20, true], [260, 15, true], [310, 0, true], [310, 20, false], [45
   });
 
 // Iván, 22/12/2026: en el corte «REVÉS» caía sobre la raya de rotulador, la OF la rozaba y la de arriba iba en dos líneas.
-it('con dos cortinas, «E.TØ40» y los pasos siguen bajo cada cuerpo, y cada globo señala su raya con una flecha', () => {
-  const { plano: [{ dxf }] } = generarCortinas(pareja);
+it.each([['Ø40', 17], ['Ø30', 14], ['Ø50', 20], ['40×20', 18]])('con dos cortinas, E.T. %s y los pasos siguen bajo cada cuerpo, y cada globo señala su raya con una flecha', (curtainEtTube, raya) => {
+  const { plano: [{ dxf }] } = generarCortinas(pareja.map(a => ({ ...a, curtainEtTube })));
   const { modelo } = leerPlanoTexto(dxf);
   const de = (tipo, capa) => modelo.filter(p => p.tipo === tipo && p.capa === capa);
-  const et = de('texto', 'texto').filter(p => p.valor === 'E.TØ40');
+  const et = de('texto', 'texto').filter(p => p.valor === rotuloEt(curtainEtTube));
   const flechas = de('sombreado', 'cotas');
   const horizontal = p => Math.abs(p.a[1] - p.b[1]) < 1e-6;
   const toca = (capa, y) => de('raya', capa).filter(l => horizontal(l) && Math.abs(l.a[1] - y) < 1e-4
@@ -92,7 +102,7 @@ it('con dos cortinas, «E.TØ40» y los pasos siguen bajo cada cuerpo, y cada gl
   for (const { punto: [x, y] } of et) {
     const corte = Math.min(...de('raya', 'DISCO1').filter(l => horizontal(l) && Math.min(l.a[0], l.b[0]) < x && Math.max(l.a[0], l.b[0]) > x && l.a[1] > y).map(l => l.a[1]));
     expect(corte - y).toBeLessThan(0.2);
-    expect([toca('ejes', corte + 0.17), toca('ROTULADOR', corte + 0.21)]).toEqual([1, 1]);
+    expect([toca('ejes', corte + raya / 100), toca('ROTULADOR', corte + (raya + 4) / 100)]).toEqual([1, 1]);
   }
 });
 it('la nota de la E.T. también habla de la bamba cuando va en otra tela', () => {

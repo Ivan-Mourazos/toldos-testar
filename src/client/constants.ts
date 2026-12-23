@@ -72,6 +72,7 @@ export function createAwning(workType: Awning['workType'] = 'FULL_AWNING'): Awni
     crankHeight: null,
     curtainHasWindow: null,
     curtainFinish: '',
+    curtainEtTube: 'Ø40', curtainEtName: '', curtainEtIncreaseCm: null, curtainEtMarkCm: null,
     curtainBottomFinish: 'TUBO DE CARGA',
     curtainWindowReference: 'SUELO',
     curtainFabricAdjustment: 'NINGUNO',

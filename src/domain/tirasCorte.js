@@ -1,3 +1,4 @@
+import { curtainEtFields } from './curtainEtTube.js';
 // Los metros de las bambalinas que se cortan en la máquina (PVC o Soltis): la suelta y la bamba en otra tela. La
 // máquina las pone enteras a lo largo del rollo, unas encima de otras, y no partidas en paños atravesados como el
 // Excel (Iván, 01/12/2026, AR2605832: el planteamiento pedía 1 ML y el corte gasta 4,04). El acrílico sigue igual.
@@ -52,7 +53,7 @@ function tiraDeMaquina(order, bloque) {
       frenteTela: c.fabricWidth, caidaTela: c.fabricDrop, anchoRollo: suelta ? c.fabricRollWidth : telaTira.width,
       bamba: Number(awning.valanceHeight), onda: formaBambalina(awning.valanceCurve), unidades: Number(awning.units),
       ajustes: suelta ? ajustesDeBastillas(awning.bambaBastillas) : {},
-      cortina: { abajo: normalizeCurtainConfiguration(awning).curtainBottomFinish === 'ET' ? 'ET' : 'VARILLA' }
+      cortina: { ...curtainEtFields(awning), abajo: normalizeCurtainConfiguration(awning).curtainBottomFinish === 'ET' ? 'ET' : 'VARILLA' }
     }
   };
 }

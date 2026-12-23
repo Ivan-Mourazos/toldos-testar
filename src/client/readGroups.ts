@@ -1,3 +1,4 @@
+import { curtainEtLabels } from './components/controlLabels';
 // Edición y lectura del toldo: cada dato va a uno de los ocho grupos comunes
 // por su etiqueta. Lo que no esté declarado cae en «Otros» y la prueba de paridad
 // falla, así que ningún campo nuevo se queda sin sitio sin que nos enteremos.
@@ -62,6 +63,7 @@ const byLabel: Record<string, ReadGroupId> = {
   'Configuración Antica': 'estructura', 'Ø del tubo (mm)': 'estructura', 'Bajar más de 90° (+15)': 'estructura', Contrapeso: 'estructura', 'Posición de trabajo': 'estructura', 'Tipo de guía': 'estructura',
   'Fijación de la guía': 'estructura', 'Forma del cofre': 'estructura', 'Secur Wind Block': 'estructura',
   'Color mecanismos': 'estructura', 'Color cadena': 'estructura', Arriba: 'estructura', Abajo: 'estructura',
+  [curtainEtLabels.tube]: 'estructura', [curtainEtLabels.name]: 'estructura', [curtainEtLabels.increase]: 'estructura', [curtainEtLabels.mark]: 'estructura',
   'Empate indicado por cliente': 'estructura', 'Cara hacia el interior (ventana)': 'estructura',
   'Dibujo de confección': 'estructura', 'Tipo de soporte': 'estructura', 'Para capota': 'estructura',
   // Estructura: suplemento del dibujo de confección
@@ -70,7 +72,7 @@ const byLabel: Record<string, ReadGroupId> = {
   'Bastilla de unión (cm)': 'estructura', 'Bastilla lateral (cm)': 'estructura', 'Bastilla inferior (cm)': 'estructura',
   // Estructura: excepción técnica (reglas modificadas)
   'Descuento inferior tela (cm)': 'estructura', 'Descuento frente tela (cm)': 'estructura',
-  'Descuento tubo enrollamiento (cm)': 'estructura', 'Descuento Univers 280 (cm)': 'estructura',
+  'Descuento tubo enrollamiento (cm)': 'estructura', 'Descuento Univers 280 (cm)': 'estructura', [curtainEtLabels.discount]: 'estructura',
   'Descuento Univers 270 (cm)': 'estructura', 'Frente mínimo (cm)': 'estructura', 'Frente máximo (cm)': 'estructura',
   'Descuento kit perfiles (cm)': 'estructura', 'Descuento protector lona (cm)': 'estructura',
   'Descuento tubo de carga (cm)': 'estructura', 'Nº de brazos manual': 'estructura', 'Nº de soportes': 'estructura',

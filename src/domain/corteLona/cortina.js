@@ -1,3 +1,4 @@
+import { curtainEtTube } from '../curtainEtTube.js';
 // Piezas de la lona de PVC y del cristal de una cortina, con las reglas del estudio y de los tres
 // ejemplos base de Iván (docs/modelos/cortina-pvc-corte.md, secciones 3, 5, 10 y 12; 22/10/2026).
 // Medidas de entrada en cm, como el planteamiento; las piezas salen en mm, como el DXF.
@@ -9,10 +10,7 @@ export const REGLAS_CORTINA = {
   varillaArriba: 3.5,    // VARILLA NEGRA (4,5) en cortina y VARILLA BLANCA (5,5) en cambio de cortina
   bastillaRemachado: 4.5,// REMACHADO · B.N.(4,5) arriba en el cambio de cortina (Iván, 27/10/2026)
   varillaAbajo: 3.5,     // VARILLA BLANCA (5,5)
-  et: 12,                // E.T. Ø40: la lona baja 12 por debajo del terminado
   marcaVarilla: 3.5,     // rotulador dentro del terminado: a 7 del corte con varilla
-  marcaEt: 9,            // E.T. Ø40: rotulador 9 por encima del terminado (21 del corte)
-  referenciaEt: 17,      // y, solo en el plano, la raya a 17 del corte para soldar por el otro lado (Q-CP03)
   retiroMarca: 4,        // las rayas de rotulador empiezan y acaban 4 dentro de cada lateral
   solapeCristal: 2,      // el cristal pisa 2 por cada lado del hueco
   empate: EMPATE_CRISTAL_CM, // «EMPATE 2 CM»
@@ -30,10 +28,10 @@ const ACABADOS = ['VARILLA', 'ET'];
  * `inferiorCorte`, las bandas que salen en el corte. El dibujo de la hoja de estructura y el corte
  * usan esta misma cuenta, para que nunca digan cosas distintas (Iván, 18/11/2026).
  */
-export function pañosVentanaCortina({ caidaTela, bamba = 0, abajo = 'VARILLA', arriba = 'VARILLA', ventana }) {
+export function pañosVentanaCortina({ caidaTela, bamba = 0, abajo = 'VARILLA', arriba = 'VARILLA', ventana, ...fields }) {
   const R = REGLAS_CORTINA;
   const margenArriba = arriba === 'REMACHADO' ? R.bastillaRemachado : R.varillaArriba;
-  const margenAbajo = abajo === 'ET' ? R.et : R.varillaAbajo;
+  const margenAbajo = abajo === 'ET' ? curtainEtTube(fields).increase : R.varillaAbajo;
   // El cuerpo es la caída de la web sin la bamba y su remate de 5, como en fachada.
   const cuerpo = caidaTela - (bamba > 0 ? bamba + 5 : 0);
   const inferiorCorte = ventana.desdeAbajo + margenAbajo;
@@ -75,8 +73,9 @@ export function piezasCortina({ letra, frenteTela, caidaTela, bamba = 0, anchoRo
   const cuerpo = caidaTela - (bamba > 0 ? bamba + 5 : 0);
   const remachado = cortina.arriba === 'REMACHADO';
   const arriba = remachado ? R.bastillaRemachado : R.varillaArriba;
-  const abajo = cortina.abajo === 'ET' ? R.et : R.varillaAbajo;
-  const marcaAbajo = marca('abajo', abajo + (cortina.abajo === 'ET' ? R.marcaEt : R.marcaVarilla));
+  const tube = curtainEtTube(cortina);
+  const abajo = cortina.abajo === 'ET' ? tube.increase : R.varillaAbajo;
+  const marcaAbajo = marca('abajo', cortina.abajo === 'ET' ? tube.mark : abajo + R.marcaVarilla);
   const marcasArriba = remachado ? [] : [marca('arriba', R.varillaArriba + R.marcaVarilla)];
   if (cuerpo <= arriba + abajo) throw new Error('La bamba no puede ocupar toda la caída.');
   const pvc = [], cristal = [];
@@ -104,7 +103,7 @@ export function piezasCortina({ letra, frenteTela, caidaTela, bamba = 0, anchoRo
     const { alto: V, esquina, desdeAbajo } = v;
     for (const valor of [V, esquina, desdeAbajo]) if (!Number.isFinite(valor) || valor <= 0) throw new Error('Faltan medidas de la ventana.');
     if (2 * esquina >= frenteTela) throw new Error('Los laterales de la ventana no dejan hueco en el frente.');
-    const { superiorCorte: superior, inferiorCorte: inferior } = pañosVentanaCortina({ caidaTela, bamba, abajo: cortina.abajo, arriba: cortina.arriba, ventana: v });
+    const { superiorCorte: superior, inferiorCorte: inferior } = pañosVentanaCortina({ ...cortina, caidaTela, bamba });
     if (superior <= arriba + R.solapeCristal) throw new Error('La ventana no cabe en la cortina: revisa su alto y la distancia desde abajo.');
     if (!cabe(inferior) || !cabe(superior)) throw new Error('Una banda de la cortina no cabe en el rollo: el corte se hace a mano por ahora.');
     // Los laterales con su nombre, en grande y en mininúmero en la esquina, como a mano en AR2604988 y AR2601829 (Iván,

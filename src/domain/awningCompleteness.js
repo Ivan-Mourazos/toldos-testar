@@ -12,7 +12,7 @@ import { electraMotors } from './electraParameters.js';
 import { irisAsksBoxShape, normalizeIrisBoxShape } from './irisParameters.js';
 import { resolveFabric } from './fabricCatalog.js';
 import { cambioTelaExtraError } from './fabricJobParameters.js';
-import { curtainWindowDrawingHeight, isConfiguredCurtain } from './curtainConfiguration.js';
+import { curtainEtErrors, normalizeCurtainConfiguration, curtainWindowDrawingHeight, isConfiguredCurtain } from './curtainConfiguration.js';
 import { getIrisWindow } from './irisWindow.js';
 import { cambioIrisOpeningAwning, normalizeCambioIrisZipColor } from './cambioIrisRules.js';
 import { solapaCompletenessIssues } from './solapasRules.js';
@@ -34,7 +34,7 @@ const fillOrder = [
   'fabric', 'fabricRollWidth', 'valanceRollWidth', 'of', 'rollerJob', 'width', 'projection', 'rollerFront', 'cambioTelaExtraCm', 'valanceHeight', 'valanceCurve', 'remate', 'remateColor',
   'submodel', 'irisFrontTop', 'irisExitLeft', 'irisBoxShape', 'anticaVariant', 'anticaSupport', 'anticaSupportHeight', 'anticaLoadTube', 'anticaTubeDiameterMm', 'anticaCounterweight', 'electraSupport', 'armCount', 'tubeLoad',
   'heraChainColor', 'height', 'heraJoin', 'heraTopFinish', 'heraBottomFinish', 'heraInteriorFace',
-  'curtainHasWindow', 'curtainFinish', ...windowDimensions.map(([field]) => field),
+  'curtainHasWindow', 'curtainFinish', 'curtainEtName', 'curtainEtIncreaseCm', 'curtainEtMarkCm', ...windowDimensions.map(([field]) => field),
   'structureColor', 'rotFabric', 'rotValance', 'device', 'motorPower', 'machineSide', 'crankHeight', 'placement'
 ];
 
@@ -179,6 +179,7 @@ export function getMissingFields(awning, order = null) {
     }
   }
   if (curtain && !awning.curtainFinish) add('curtainFinish', isConfiguredCurtain(awning) ? 'laterales' : 'confección');
+  for (const [field, label] of curtainEtErrors(normalizeCurtainConfiguration(awning))) add(field, label);
   if (isConfiguredCurtain(awning) && awning.curtainFabricAdjustment === 'PERSONALIZADO' && awning.curtainFabricAdjustmentCm == null) add('curtainFabricAdjustmentCm', 'ajuste de salida');
   if ((curtain || isSelena) && awning.curtainHasWindow === true) {
     for (const [field, label] of windowDimensions) {

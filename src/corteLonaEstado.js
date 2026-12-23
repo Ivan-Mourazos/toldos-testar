@@ -7,6 +7,8 @@ import { letraToldo } from './domain/awningCompleteness.js';
 import { AJUSTES_POR_DEFECTO } from './domain/corteLona/despiece.js';
 import { BASTILLAS_TIRA } from './domain/corteLona/bambalina.js';
 import { resolveFabric } from './domain/fabricCatalog.js';
+import { configuredEtTube } from './domain/curtainConfiguration.js';
+import { curtainEtFields } from './domain/curtainEtTube.js';
 
 // Subir esta versión cuando cambien las reglas de corte que invaliden los cortes guardados.
 const VERSION_CORTE = 2;
@@ -28,6 +30,9 @@ export function firmaToldo(order, indice, ajustes = {}) {
   const datosToldo = { ...toldo };
   delete datosToldo.posicionLetra;
   delete datosToldo.letra;
+  // El tubo de la E.T. llegó el 23/12/2026: sin E.T. o con el Ø40 de siempre el corte es el mismo, y los ya guardados
+  // no pueden salir como desfasados.
+  if ((configuredEtTube(toldo)?.name ?? 'Ø40') === 'Ø40') for (const campo of Object.keys(curtainEtFields())) delete datosToldo[campo];
   const datos = { version: VERSION_CORTE, pedido: orden.orderCode, toldo: datosToldo, letra: letraToldo(toldo, indice),
     tela: orden.sameFabric ? orden.fabric : toldo.fabric,
     medidas: { frente: calculo?.fabricWidth, caida: calculo?.fabricDrop, rollo: calculo?.fabricRollWidth },

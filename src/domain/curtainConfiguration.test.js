@@ -1,7 +1,10 @@
+import { getMissingFields } from './awningCompleteness.js';
+import { buildReviewSheetEntries } from './reviewSheetEntries.js';
+import { piezasCortina } from './corteLona/cortina.js';
 import { describe, expect, test } from 'vitest';
 import { calculateOrder } from './rules.js';
 import { normalizeOrder } from './validation.js';
-import { buildCurtainDiagramSpec, buildOrderPlanteamientoPdf, resolveCurtainVelcroHeight } from './planteamientoPdf.js';
+import { buildPlanteamientoPlan, curtainWindowStructureMeasures, buildCurtainDiagramSpec, buildOrderPlanteamientoPdf, resolveCurtainVelcroHeight } from './planteamientoPdf.js';
 import { configuredCurtainVelcroHeight, defaultCurtainVelcroHeight, formatCurtainVelcroLabel, formatVelcroLabel } from './curtainConfiguration.js';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 
@@ -127,4 +130,81 @@ test.each(['NINGUNO', 'TUBO DE CARGA', 'ET', 'PERSONALIZADO'])('la cota a suelo 
     expect(texts).toContain(measure);
     expect(texts.some((text) => text.includes('E.T.'))).toBe(true);
   }
+});
+
+const otro = { curtainEtTube: 'Otro', curtainEtName: '60×40', curtainEtIncreaseCm: 16, curtainEtMarkCm: 27 };
+test.each([['Ø30', 10, 18], ['Ø40', 12, 21], ['Ø45', 13, 22.5], ['Ø50', 14, 24], ['40×20', 12, 22], ['Otro', 16, 27]])('E.T. %s conserva terminado y bamba', (curtainEtTube, aumento, marca) => {
+  for (const model of ['CORTINA', 'CAMBIO CORTINA']) {
+    const patch = { ...otro, curtainEtTube, curtainBottomFinish: 'ET', valanceHeight: 20 };
+    const caidaTela = calc(model, patch).fabricDrop;
+    const cortina = { abajo: 'ET', ...patch, ventana: { alto: 130, esquina: 20, desdeAbajo: 70 }, anchoCristal: 140 };
+    const { pvc } = piezasCortina({ letra: 'A', frenteTela: 200, caidaTela, bamba: 20, anchoRollo: 250, cortina });
+    expect(pvc[0].alto).toBe((70 + aumento) * 10);
+    expect(pvc[0].marcas[0].mm).toBe(marca * 10);
+    expect(pvc[1].alto).toBe(1130);
+    expect(pvc.at(-1)).toMatchObject({ alto: 280, marcas: [] });
+  }
+});
+const etOrder = patch => calculateOrder(payload('CORTINA', { curtainBottomFinish: 'ET', ...patch }));
+test.each([['BLANCO', 'TAPTUBO30BLAN'], ['GRIS 7016', 'TAPTUBO30NEGR']])('reserva E.T. en %s', (structureColor, cap) => {
+  const of = etOrder({ structureColor, curtainEtTube: 'Ø30', units: 2, valanceHeight: 20 }).ofs[0];
+  const code = 'TUBGA30MM0MM1,5';
+  expect(of.despiece.rows).toContainEqual(expect.objectContaining({ reference: code, units: 2, length: 189 }));
+  expect(of.materials).toContainEqual(expect.objectContaining({ code, unitCode: 'BARRA', quantity: 0.63 }));
+  expect(of.materials).toContainEqual(expect.objectContaining({ code: cap, quantity: 4 }));
+  expect(of.materials.map(m => m.code).join()).not.toMatch(/PUNI280|TAPOPLUN280|VARILLAVAINARBLA/);
+  expect(of.materials.map(m => m.code)).toContain('VARILLAVAINANEG5');
+});
+test('reserva manual, empalme y compatibilidad', () => {
+  const manual = etOrder(otro);
+  expect(manual.ofs[0].despiece.rows).toContainEqual(expect.objectContaining({ reference: '', name: '60×40' }));
+  expect(manual.ofs[0].materials.every(m => m.code && !/TUBGA|TAPTUBO|PUNI280/.test(m.code))).toBe(true);
+  expect(manual.diagnostics).toContainEqual(expect.objectContaining({ level: 'warn', message: expect.stringMatching(/a mano/) }));
+  const largo = etOrder({ width: 620, reglasModificadas: true });
+  expect(largo.ofs[0].calculation.valid).toBe(true);
+  expect(largo.diagnostics).toContainEqual(expect.objectContaining({ level: 'warn', message: expect.stringMatching(/empalmar/) }));
+  expect(etOrder({ ...otro, curtainEtMarkCm: 16 }).ofs[0].calculation.valid).toBe(false);
+  expect(etOrder({}).ofs).toEqual(etOrder({ curtainEtTube: 'Ø40' }).ofs);
+  const normal = patch => calculateOrder(payload('CORTINA', patch)).ofs[0];
+  expect(normal({}).materials.map(m => m.code)).toEqual(expect.arrayContaining([
+    expect.stringMatching(/^PUNI280/), expect.stringMatching(/^TAPOPLUN280/), 'VARILLAVAINARBLA'
+  ]));
+  expect(normal(otro).materials).toEqual(normal({}).materials);
+  expect(normal(otro).despiece).toEqual(normal({}).despiece);
+});
+
+test.each([true, false])('PDF separa tubos de igual aumento, ventana %s', async curtainHasWindow => {
+  const order = payload('CORTINA', { curtainHasWindow, curtainBottomFinish: 'ET', valanceHeight: 20, curtainWindowCorner: 15,
+    curtainWindowFloorHeight: 70, curtainWindowHeight: 137 });
+  const [a] = order.awnings;
+  order.awnings.push({ ...a, id: 'b', of: '0232627', curtainEtTube: '40×20' });
+  const normalized = normalizeOrder(order);
+  const calculation = calculateOrder(order);
+  expect(buildPlanteamientoPlan(normalized, calculation).fabricPages).toHaveLength(2);
+  if (curtainHasWindow) {
+    const top = curtainWindowStructureMeasures(a, { fabricDrop: 325 }).top;
+    expect(curtainWindowStructureMeasures({ ...a, curtainEtTube: 'Ø30' }, { fabricDrop: 323 }).top).toBe(top);
+  }
+  const bytes = await buildOrderPlanteamientoPdf({ order: normalized, calculation });
+  const loading = getDocument({ data: new Uint8Array(bytes), useSystemFonts: true });
+  const pdf = await loading.promise;
+  const texts = [];
+  for (let n = 1; n <= pdf.numPages; n++) texts.push(...(await (await pdf.getPage(n)).getTextContent()).items.map(item => item.str));
+  await loading.destroy();
+  expect(texts).toEqual(expect.arrayContaining(['E.T. Ø40', 'E.T. 40×20']));
+  // Ni abajo ni en la bamba, que con E.T. va soldada (Iván, 22/12/2026).
+  expect(texts.join('|')).not.toContain('VARILLA BLANCA');
+});
+
+test.each(['CORTINA', 'CAMBIO CORTINA'])('%s valida los tres campos manuales y muestra el tubo en revisión', model => {
+  const order = payload(model, { curtainBottomFinish: 'ET', ...otro });
+  const [awning] = order.awnings;
+  const missing = patch => getMissingFields({ ...awning, ...patch }).map(m => m.field);
+  expect(missing({ curtainEtName: ' ', curtainEtIncreaseCm: 0, curtainEtMarkCm: 4 })).toEqual(
+    expect.arrayContaining(['curtainEtName', 'curtainEtIncreaseCm', 'curtainEtMarkCm']));
+  expect(missing({ curtainEtMarkCm: 16 })).toContain('curtainEtMarkCm');
+  expect(missing({ curtainEtIncreaseCm: 3, curtainEtMarkCm: 4 })).toContain('curtainEtMarkCm');
+  expect(missing({})).not.toContain('curtainEtMarkCm');
+  expect(buildReviewSheetEntries(order, calculateOrder(order))[0].fields)
+    .toContainEqual({ label: 'Tubo de la E.T.', value: '60×40' });
 });

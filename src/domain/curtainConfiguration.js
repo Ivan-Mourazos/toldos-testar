@@ -1,3 +1,5 @@
+import { curtainEtFields, curtainEtTube } from './curtainEtTube.js';
+
 const curtainModels = new Set(['CORTINA', 'CAMBIO CORTINA']);
 export const curtainFabricAdjustments = ['NINGUNO', 'TUBO DE CARGA', 'ET', 'PERSONALIZADO'];
 export const curtainVelcroTypes = ['SUAVE', 'BRAVO'];
@@ -9,7 +11,7 @@ export function isConfiguredCurtain(awning = {}) {
 }
 
 // Laterales, acabado inferior, referencia de ventana, ajuste de tela y opciones de velcro son elecciones independientes.
-/** @returns {Required<Pick<import('../client/types').Awning, 'curtainBottomFinish' | 'curtainWindowReference' | 'curtainFabricAdjustment' | 'curtainFabricAdjustmentCm' | 'curtainVelcroType' | 'curtainVelcroSide' | 'curtainVelcroColor' | 'curtainVelcroWidth' | 'curtainVelcroHeight'>>} */
+/** @returns {Partial<ReturnType<typeof curtainEtFields>> & Required<Pick<import('../client/types').Awning, 'curtainBottomFinish' | 'curtainWindowReference' | 'curtainFabricAdjustment' | 'curtainFabricAdjustmentCm' | 'curtainVelcroType' | 'curtainVelcroSide' | 'curtainVelcroColor' | 'curtainVelcroWidth' | 'curtainVelcroHeight'>>} */
 export function normalizeCurtainConfiguration(awning = {}) {
   if (!isConfiguredCurtain(awning)) return {
     curtainBottomFinish: '',
@@ -30,6 +32,7 @@ export function normalizeCurtainConfiguration(awning = {}) {
   const velcroWidth = finiteOrNull(awning.curtainVelcroWidth);
   const velcroHeight = finiteOrNull(awning.curtainVelcroHeight);
   return {
+    ...curtainEtFields(awning),
     curtainBottomFinish: awning.curtainBottomFinish === 'ET' || (!awning.curtainBottomFinish && awning.curtainFinish === 'TUBO') ? 'ET' : 'TUBO DE CARGA',
     curtainWindowReference: awning.curtainWindowReference === 'TUBO DE CARGA' ? 'TUBO DE CARGA' : 'SUELO',
     curtainFabricAdjustment: adjustment,
@@ -88,11 +91,27 @@ export function formatCurtainVelcroLabel(awning = {}) {
 }
 
 export function curtainBottomAllowanceCm(awning = {}) {
-  return normalizeCurtainConfiguration(awning).curtainBottomFinish === 'ET' ? 10 : 0;
+  return configuredEtTube(awning)?.allowance ?? 0;
+}
+
+export function configuredEtTube(awning = {}) {
+  const config = normalizeCurtainConfiguration(awning);
+  return config.curtainBottomFinish === 'ET' ? curtainEtTube(config) : null;
+}
+
+export function curtainEtErrors(config) {
+  const errors = [];
+  if (config.curtainBottomFinish !== 'ET' || config.curtainEtTube !== 'Otro') return errors;
+  if (!config.curtainEtName) errors.push(['curtainEtName', 'nombre del tubo de la E.T.']);
+  if (!(config.curtainEtIncreaseCm > 0)) errors.push(['curtainEtIncreaseCm', 'aumento de la E.T. mayor que cero']);
+  if (!(config.curtainEtMarkCm > Math.max(4, config.curtainEtIncreaseCm))) errors.push(['curtainEtMarkCm', 'marca de la E.T. mayor que 4 cm y que el aumento']);
+  return errors;
 }
 
 export function curtainConfigurationError(awning = {}) {
   const config = normalizeCurtainConfiguration(awning);
+  const [error] = curtainEtErrors(config);
+  if (error) return error[1];
   if (config.curtainFabricAdjustment === 'PERSONALIZADO' && config.curtainFabricAdjustmentCm == null) return 'ajuste de salida de tela';
   if (awning.curtainHasWindow && Number(awning.curtainWindowFloorHeight) > 0 && curtainWindowDrawingHeight(awning) <= 0) return 'distancia a ventana mayor que el descuento de suelo';
   return '';

@@ -1,5 +1,13 @@
 import { lacadoLabel } from '../../domain/lacados.js';
 
+export const curtainEtLabels = {
+  tube: 'Tubo de la E.T.',
+  name: 'Nombre del tubo',
+  increase: 'Aumento de la E.T. (cm)',
+  mark: 'Marca de la E.T. (cm)',
+  discount: 'Descuento tubo de la E.T. (cm)'
+};
+
 const preferredLabels: Record<string, string> = {
   '50X30': '50×30',
   '30X10': '30×10',

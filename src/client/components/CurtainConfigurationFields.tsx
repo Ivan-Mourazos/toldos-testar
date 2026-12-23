@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Awning } from '../types';
 import {
+  curtainBottomAllowanceCm,
   curtainFabricAdjustments,
   curtainVelcroColors,
   curtainVelcroSides,
@@ -9,6 +10,9 @@ import {
   defaultCurtainVelcroHeight,
   normalizeCurtainConfiguration
 } from '../../domain/curtainConfiguration.js';
+import { curtainEtOptions } from '../../domain/curtainEtTube.js';
+import { curtainEtLabels } from './controlLabels';
+import { TextField } from './TextField';
 import { NumberField } from './NumberField';
 import { SegmentedField } from './SegmentedField';
 import { SelectField } from './SelectField';
@@ -30,6 +34,7 @@ export function CurtainConfigurationFields(props: Props) {
 // Devuelve los campos para que el formulario pueda colocarlos en sus grupos comunes.
 export function curtainConfigurationFields({ awning, update, missing, bodyAllowanceCm, reading }: Props & { reading: boolean }) {
   const config = normalizeCurtainConfiguration(awning);
+  const allowance = curtainBottomAllowanceCm(awning);
   const floor = config.curtainWindowReference === 'SUELO';
   const windowHeight = curtainWindowDrawingHeight(awning);
   return <>
@@ -39,6 +44,18 @@ export function curtainConfigurationFields({ awning, update, missing, bodyAllowa
     <div className="curtain-option">
       <SegmentedField label="Abajo" value={config.curtainBottomFinish} options={['TUBO DE CARGA', 'ET']} onChange={(curtainBottomFinish) => update({ curtainBottomFinish: curtainBottomFinish as Awning['curtainBottomFinish'] })} />
     </div>
+    {config.curtainBottomFinish === 'ET' && <>
+      <SelectField label={curtainEtLabels.tube} value={config.curtainEtTube ?? 'Ø40'} options={curtainEtOptions}
+        onChange={(value) => update({ curtainEtTube: value as Awning['curtainEtTube'] })} />
+      {config.curtainEtTube === 'Otro' && <>
+        <TextField label={curtainEtLabels.name} placeholder="60×40" value={awning.curtainEtName ?? ''} missing={missing('curtainEtName')}
+          onChange={(curtainEtName) => update({ curtainEtName })} />
+        <NumberField label={curtainEtLabels.increase} value={config.curtainEtIncreaseCm ?? null} escrito missing={missing('curtainEtIncreaseCm')}
+          onChange={(curtainEtIncreaseCm) => update({ curtainEtIncreaseCm })} />
+        <NumberField label={curtainEtLabels.mark} value={config.curtainEtMarkCm ?? null} escrito missing={missing('curtainEtMarkCm')}
+          onChange={(curtainEtMarkCm) => update({ curtainEtMarkCm })} />
+      </>}
+    </>}
     {awning.curtainFinish === 'VELCRO' && <>
       <div className="curtain-option">
         <SegmentedField label="Cara del velcro" value={config.curtainVelcroType} options={[...curtainVelcroTypes]} onChange={(curtainVelcroType) => update({ curtainVelcroType: curtainVelcroType as Awning['curtainVelcroType'] })} />
@@ -55,7 +72,7 @@ export function curtainConfigurationFields({ awning, update, missing, bodyAllowa
     <div className="curtain-adjustment-row">
       <SelectField label="Ajuste de salida de tela" value={config.curtainFabricAdjustment} options={curtainFabricAdjustments} optionLabel={adjustmentLabel} onChange={(curtainFabricAdjustment) => update({ curtainFabricAdjustment: curtainFabricAdjustment as Awning['curtainFabricAdjustment'], curtainFabricAdjustmentCm: 0 })} />
       {config.curtainFabricAdjustment === 'PERSONALIZADO' && <NumberField label="Ajuste de salida (cm)" value={config.curtainFabricAdjustmentCm} step={0.5} missing={missing('curtainFabricAdjustmentCm')} onChange={(curtainFabricAdjustmentCm) => update({ curtainFabricAdjustmentCm })} />}
-      {!reading && <p className="curtain-field-hint">Salida + {bodyAllowanceCm.toLocaleString('es-ES')} cm{config.curtainBottomFinish === 'ET' ? ' + 10 cm de ET' : ''}{Number(awning.valanceHeight) > 0 && !awning.valanceFabric ? ' + bamba + 5 cm' : ''}{config.curtainFabricAdjustment === 'PERSONALIZADO' ? '. Ajuste: positivo suma, negativo resta.' : '.'}</p>}
+      {!reading && <p className="curtain-field-hint">Salida + {bodyAllowanceCm.toLocaleString('es-ES')} cm{allowance ? ` ${allowance > 0 ? '+' : '−'} ${Math.abs(allowance).toLocaleString('es-ES')} cm de ET` : ''}{Number(awning.valanceHeight) > 0 && !awning.valanceFabric ? ' + bamba + 5 cm' : ''}{config.curtainFabricAdjustment === 'PERSONALIZADO' ? '. Ajuste: positivo suma, negativo resta.' : '.'}</p>}
     </div>
     {awning.curtainHasWindow && <div className="curtain-window-measures" role="region" aria-label="Medidas de ventana">
       <div className="curtain-window-reference">

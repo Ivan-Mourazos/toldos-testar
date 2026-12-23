@@ -451,3 +451,11 @@ describe('Cortina · acabados y ajuste independientes', () => {
     expect(sanitizeAwning({ model: 'CORTINA', curtainFinish: 'TUBO' })).toMatchObject({ curtainFinish: 'NORMAL', curtainBottomFinish: 'ET', curtainFabricAdjustment: 'NINGUNO' });
   });
 });
+
+test('conserva el tubo manual al reabrir y cambiar de cortina', () => {
+  const tube = { curtainBottomFinish: 'ET', curtainEtTube: 'Otro', curtainEtName: '60×40', curtainEtIncreaseCm: 16, curtainEtMarkCm: 27 };
+  const draft = sanitizeAwning({ ...createAwning(), model: 'CORTINA', ...tube });
+  const cambio = switchAwningModel(sanitizeAwning(JSON.parse(JSON.stringify(draft))), 'CAMBIO CORTINA');
+  expect(cambio).toMatchObject(tube);
+  expect(switchAwningModel(cambio, 'CORTINA')).toMatchObject(tube);
+});

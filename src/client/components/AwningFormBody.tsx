@@ -8,7 +8,7 @@ import { DatoFijo } from './DatoFijo';
 import { NumberField } from './NumberField';
 import { SegmentedField } from './SegmentedField';
 import { SelectField } from './SelectField';
-import { controlLabel } from './controlLabels';
+import { curtainEtLabels, controlLabel } from './controlLabels';
 
 type Item = { key: string; node: React.ReactNode; label: string; group: ReadGroupId; minimum: number; maximum?: number; after?: string; start?: boolean };
 type NodeProps = { children?: React.ReactNode; label?: string; options?: string[]; className?: string; role?: string; part?: string; 'aria-label'?: string; 'data-form-group'?: ReadGroupId };
@@ -40,7 +40,8 @@ const orden = [
   'Variante', 'Configuración Antica', 'Altura soporte-brazo (cm)', 'Posición de trabajo', 'Configuración de brazos',
   'Terminales · confirmar con taller', 'Nº de brazos', 'Nº brazos', 'Lado del brazo suelto', 'Tubo de carga', 'Soporte', 'Tipo de soporte', 'Para capota',
   'Tipo de guía', 'Fijación de la guía', 'Forma del cofre', 'Secur Wind Block', 'Telón', 'Cremallera nueva', 'Color cremallera', 'Lacado',
-  'Ventana', 'Confección', 'Laterales', 'Abajo', 'Cara del velcro', 'Lado del velcro', 'Color del velcro', 'Ancho velcro (cm)', 'Alto velcro (cm)', 'Arriba', 'Confección solapas',
+  'Ventana', 'Confección', 'Laterales', 'Abajo', curtainEtLabels.tube, curtainEtLabels.name, curtainEtLabels.increase, curtainEtLabels.mark,
+  'Cara del velcro', 'Lado del velcro', 'Color del velcro', 'Ancho velcro (cm)', 'Alto velcro (cm)', 'Arriba', 'Confección solapas',
   'Dispositivo', 'Color cadena', 'Altura instalación', 'Color mecanismos', 'Motor', 'Motor Electra', 'Accionamiento', 'Sensor', 'Posición motor', 'Lado máquina', 'Color manivela', 'Altura manivela',
   'Colocación', 'Tipo de pared', 'Dibujo de confección',
   'Sujeción del suplemento', 'Indicar sujeción', 'Distancia entre broches (cm)', 'Solape sobre la onda (cm)',
@@ -52,7 +53,7 @@ const anticaCampos = ['Soporte', 'Altura soporte-brazo (cm)', 'Tubo de carga', '
 
 const amplios = new Set([
   'Tela', 'Tela bamba', 'Variante', 'Configuración Antica', 'Posición de trabajo', 'Configuración de brazos',
-  'Terminales · confirmar con taller', 'Tubo de carga', 'Soporte', 'Tipo de soporte', 'Para capota', 'Laterales', 'Abajo', 'Arriba', 'Ventana', 'Confección',
+  'Terminales · confirmar con taller', 'Tubo de carga', 'Soporte', 'Tipo de soporte', 'Para capota', 'Laterales', 'Abajo', curtainEtLabels.tube, 'Arriba', 'Ventana', 'Confección',
   'Empate indicado por cliente', 'Cara hacia el interior (ventana)', 'Telón', 'Dibujo de confección', 'Ajuste de salida de tela', 'Ajuste de salida (cm)',
   'Sumar para enrolle y tubo (cm)', 'Diagonal 1 (a salida izq.)', 'Diagonal 2 (a salida der.)',
   'Sujeción del suplemento', 'Indicar sujeción', 'Indicar remate', 'Distancia entre broches (cm)', 'Solape sobre la onda (cm)', 'Remate inferior'
@@ -190,6 +191,8 @@ export function AwningFormBody({ reading, awning, children }: { reading: boolean
     // Las tres bastillas son medidas del mismo bloque y caben en tercios.
     if (item.label.startsWith('Bastilla ')) item.minimum = 4;
     if (['Cara del velcro', 'Lado del velcro', 'Color del velcro'].includes(item.label)) item.minimum = 4;
+    if (item.label === curtainEtLabels.name) item.start = true;
+    if ([curtainEtLabels.name, curtainEtLabels.increase, curtainEtLabels.mark].includes(item.label)) item.minimum = 4;
     if (item.label === 'Cara del velcro') item.start = true;
     if (['Ancho velcro (cm)', 'Alto velcro (cm)'].includes(item.label)) item.minimum = 6;
     if (item.label === 'Ancho velcro (cm)') item.start = true;

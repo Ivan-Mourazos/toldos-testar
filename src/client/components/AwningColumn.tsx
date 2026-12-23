@@ -14,7 +14,7 @@ import { embudoConfigurationFields } from './EmbudoConfigurationFields';
 import { FaldonConfigurationFields } from './FaldonConfigurationFields';
 import { AwningFormBody } from './AwningFormBody';
 import { avanzarConIntro } from '../avanzarConIntro';
-import { isConfiguredCurtain } from '../../domain/curtainConfiguration.js';
+import { configuredEtTube, isConfiguredCurtain } from '../../domain/curtainConfiguration.js';
 import { SelectField } from './SelectField';
 import { lacadoLabel } from '../../domain/lacados.js';
 import { DatoFijo } from './DatoFijo';
@@ -25,7 +25,7 @@ import { ObservationLines } from './ObservationLines';
 import { ReadModeContext } from './ReadMode';
 import { awningStatus, type AwningStatus } from '../awningBlocks';
 import { structureNotes as getStructureNotes } from '../../domain/structureNotes.js';
-import { controlLabel, diagnosticLabel } from './controlLabels';
+import { curtainEtLabels, controlLabel, diagnosticLabel } from './controlLabels';
 import { suggestedGaliciaArmCount } from '../../domain/galiciaParameters.js';
 import { suggestedPuntoRectoArmCount } from '../../domain/puntoRectoParameters.js';
 import { ambarPlacementGroup } from '../../domain/ambarBoxParameters.js';
@@ -930,7 +930,7 @@ export function AwningColumn({ awning, index, ofCalculation, diagnostics = [], p
               {(awning.model === 'CORTINA' || isSelena) && <>
                 <NumberField label="Descuento frente tela (cm)" value={awning.curtainFabricWidthDiscountCm} min={0} step={0.5} onChange={(curtainFabricWidthDiscountCm) => update({ curtainFabricWidthDiscountCm })} />
                 <NumberField label="Descuento tubo enrollamiento (cm)" value={awning.curtainRollTubeDiscountCm} min={0} step={0.5} onChange={(curtainRollTubeDiscountCm) => update({ curtainRollTubeDiscountCm })} />
-                <NumberField label="Descuento Univers 280 (cm)" value={awning.curtainLoadProfileDiscountCm} min={0} step={0.5} onChange={(curtainLoadProfileDiscountCm) => update({ curtainLoadProfileDiscountCm })} />
+                <NumberField label={configuredEtTube(awning) ? curtainEtLabels.discount : 'Descuento Univers 280 (cm)'} value={awning.curtainLoadProfileDiscountCm} min={0} step={0.5} onChange={(curtainLoadProfileDiscountCm) => update({ curtainLoadProfileDiscountCm })} />
                 {(awning.model === 'CORTINA' || isSelena) && cortinaDevice === 'MOTOR' && <SegmentedField label="Motor" value={cortinaMotor} options={cortinaMotorPowers} onChange={(motorPower) => update({ motorPower })} />}
               </>}
               {isBox && <>
