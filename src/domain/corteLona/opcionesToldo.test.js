@@ -47,6 +47,23 @@ describe('Toldo con paño pequeño: las dos opciones del mismo corte', () => {
   });
 });
 
+// Iván, 23/12/2026: debajo de la bamba ponía «REMATE APARTE»; tiene que decir el del formulario.
+describe('Bamba con onda: el plano dice el remate del formulario', () => {
+  const rotulo = (cambios) => generar(cambios).plano[0].geometria.textos.map(t => t.valor).filter(v => v.includes('REMATE'));
+  it.each([
+    ['otro color', { remate: 'OTRO', remateColor: 'Beige' }, 'ONDA SUAVE · REMATE BEIGE'],
+    ['como la tela', { remate: 'COMO TELA' }, 'ONDA SUAVE · REMATE COMO TELA'],
+    ['bamba en otra tela', { remate: 'OTRO', remateColor: 'BEIGE', valanceFabric: base.awnings[0].fabric || base.fabric }, 'ONDA SUAVE · REMATE BEIGE']
+  ])('%s', (_n, cambios, esperado) => {
+    const rotulos = rotulo(cambios);
+    expect(rotulos.length).toBeGreaterThan(0);
+    expect(new Set(rotulos)).toEqual(new Set([esperado]));
+  });
+  it('la recta sigue diciendo su bastilla, sin remate', () => {
+    expect(rotulo({ valanceCurve: 'RECTA', remate: 'OTRO', remateColor: 'BEIGE' })).toEqual([]);
+  });
+});
+
 describe('Bamba con onda: el remate hacia arriba, sin otra pieza encima', () => {
   it('en las dos opciones va la última de su columna y con la onda arriba', () => {
     const r = generar();

@@ -102,6 +102,8 @@ export function generarCorteLona(order, { ajustes = {}, ofStockSacos } = {}) {
       frenteTela: c.fabricWidth, caidaTela: c.fabricDrop, anchoRollo: c.fabricRollWidth,
       bamba: bambalina || (toldo.hasValance && !toldo.valanceFabric) ? Number(toldo.valanceHeight) : 0,
       onda: bambalina || toldo.hasValance ? formaBambalina(toldo.valanceCurve) : null,
+      // El remate elegido en el formulario, para decirlo bajo la onda (Iván, 23/12/2026).
+      remate: textoSeguro(toldo.remate === 'OTRO' ? toldo.remateColor || 'OTRO' : toldo.remate),
       // La bambalina suelta es solo la tira de una bamba: varilla blanca arriba y B.N(2) en las puntas (Iván, 19/11/2026).
       ...(bambalina ? { soloBamba: true } : {}),
       // En otra tela va en su propio corte, pero el plano de la cortina también dice cómo se suelda.

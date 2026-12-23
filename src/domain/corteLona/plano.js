@@ -150,7 +150,7 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
     if (tiraCm) {
       const tc = tiraCm / 2;
       // Con onda, el borde de abajo con su forma, como en el corte (bambalina.js), y la bamba hecha desde lo más bajo
-      // de la onda: sin bastilla, con su remate, que va aparte.
+      // de la onda: sin bastilla, con su remate, que se corta aparte.
       const borde = t.onda ? bordeOndulado(t.onda, tiraLargo * 10, [b.izq * 10, b.der * 10]).map(([u, v]) => [tx0 + u / 10, v / 10]) : null;
       const fondo = borde ? Math.max(...borde.map(([, v]) => v)) : 0;
       // La bambalina suelta, con sus bastillas de abajo y de arriba; la tira del toldo, centrada como siempre.
@@ -174,7 +174,7 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
       // Cada borde dice su bastilla o AL CORTE (Iván, 19/11/2026).
       const rotuloBorde = (cm) => (cm > 0 ? `B.N(${String(cm).replace('.', ',')})` : 'AL CORTE');
       texto(b.arriba > 0 ? VARILLA_ABAJO : 'AL CORTE', cx, tiraCm + 10, 10, 0, 'texto', F * 0.9);
-      texto(t.onda ? `ONDA ${t.onda} · REMATE APARTE` : rotuloBorde(b.abajo), cx, -12, 10, 0, 'texto', F * 0.9, false, { anchoPieza: F });
+      texto(t.onda ? `ONDA ${t.onda} · REMATE ${t.remate || 'COMO TELA'}` : rotuloBorde(b.abajo), cx, -12, 10, 0, 'texto', F * 0.9, false, { anchoPieza: F });
       // Las bastillas de las puntas, tumbadas entre las dos líneas de la cota, como en la cortina: de pie no caben en lo
       // alto de la bamba y saltaban fuera con un enlace (AR2606087).
       for (const [cm, xl] of [[b.izq, tx0 - 22], [b.der, tx1 + 22]]) {
