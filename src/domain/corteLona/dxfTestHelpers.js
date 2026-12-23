@@ -55,10 +55,14 @@ export const variable = (dxf, nombre) => {
  * demostrando que el resto del plano es, byte a byte, el aprobado. */
 export function sinEstiloImpresion(dxf) {
   const nl = dxf.includes('\r\n') ? '\r\n' : '\n', src = dxf.replaceAll('\r\n', '\n');
-  if (!src.includes('\nMonochrome.ctb\n')) return dxf;
+  if (!src.includes('\nzwcad.ctb\n')) return dxf;
   const inicio = src.search(/\n {2}2\nLAYER\n/), fin = src.indexOf('\n  0\nENDTAB\n', inicio);
-  const capas = src.slice(inicio, fin).replace(/(\n370\n)( *)(?:13|30)(?=\n)/g, (_, c, s) => c + (s ? '    -3' : '-3'))
-    .replace(/(\n {2}2\ntexto\n(?:(?!\n {2}0\n)[\s\S])*?\n 62\n)( *)7(?=\n)/, (_, c, s) => c + (s ? '   106' : '106'))
-    .replace(/(\n {2}2\ncotas\n(?:(?!\n {2}0\n)[\s\S])*?\n 62\n)( *)30(?=\n)/, (_, c, s) => c + (s ? '     3' : '3'));
-  return (src.slice(0, inicio) + capas + src.slice(fin)).replaceAll('\nMonochrome.ctb\n', '\nCOLOR.ctb\n').replaceAll('\n', nl);
+  const capas = src.slice(inicio, fin).replace(/(\n370\n)( *)(?:13|18|30)(?=\n)/g, (_, c, s) => c + (s ? '    -3' : '-3'));
+  // La plantilla de puertas trae el cutter y el hueco de la ventana en verde (3); la otra, en 112.
+  const puertas = /\n {2}2\ncurv\n(?:(?!\n {2}0\n)[\s\S])*?\n 62\n *150\n/.test(capas);
+  const antes = (texto, capa, nuevo, viejo) => texto.replace(new RegExp(`(\\n {2}2\\n${capa}\\n(?:(?!\\n {2}0\\n)[\\s\\S])*?\\n 62\\n)( *)${nuevo}(?=\\n)`),
+    (_, c, s) => c + (s ? String(viejo).padStart(6) : viejo));
+  const originales = antes(antes(capas, 'CUTTER', 122, puertas ? 3 : 112), 'curv', puertas ? 150 : 122, puertas ? 3 : 112);
+  const dibujo = src.slice(fin).replaceAll('\n  8\ncurv\n 62\n150\n', '\n  8\ncurv\n 62\n3\n').replace(/\n 62\n150(?=\n(?: {2}6\n[^\n]+\n 48\n[^\n]+\n)?100\nAcDb)/g, '');
+  return (src.slice(0, inicio) + originales + dibujo).replaceAll('\nzwcad.ctb\n', '\nCOLOR.ctb\n').replaceAll('\n', nl);
 }

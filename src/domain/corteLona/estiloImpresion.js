@@ -1,19 +1,34 @@
-// Cómo se ven los planos en pantalla y en papel (Iván, 22/12/2026). Producción los imprime en blanco y negro, así que en
-// papel manda el grosor: el contorno de la lona, grueso; ventanas, cotas y marcas, finas; y toda la letra, negra. En la
-// web y en el CAD siguen en color: notas en negro y cotas en naranja, para que el verde quede solo para el cutter.
+// Cómo se ven los planos en pantalla y en papel (Iván, 23/12/2026): los colores de siempre de la oficina, vivos, también en
+// el PDF. Textos en verde oscuro, cotas en verde fluorescente, rotulador en rojo, ventanas en azul y recortes y curvas de
+// cutter en menta, que antes compartían el verde con las cotas. Producción imprime en blanco y negro: ahí cada color se
+// vuelve un gris, así que la carga de cada uno está elegida por el gris que da y los más claros llevan la raya más gruesa.
 
 /** Capas con el contorno de las piezas. Las ventanas no: llevan dos rayas juntas y, gruesas, se hacen un marco negro. */
 const CONTORNO = new Set(['DISCO1', 'corte', 'cortes - lona']);
-/** Color (ACI) de las capas que cambian: el de la plantilla de la oficina y el nuevo. */
-export const COLOR_CAPA = { texto: { plantilla: 106, nuevo: 7 }, cotas: { plantilla: 3, nuevo: 30 } };
-export const GROSOR = { contorno: .3, fino: .13 };
+/** Colores (ACI) que no son los de la plantilla de la oficina. */
+export const MENTA = 122, AZUL_VENTANA = 150;
+/** Por capa, el color de cada plantilla y el nuevo. «curv» es el hueco de la ventana en puertas (3) y una curva de corte en toldos y remolques (112). */
+export const COLOR_CAPA = { CUTTER: { 112: MENTA, 3: MENTA }, curv: { 112: MENTA, 3: AZUL_VENTANA } };
+export const GROSOR = { contorno: .3, medio: .18, fino: .13 };
+/** Capas de color claro: en gris, una raya fina se imprime a puntos y casi no se ve. */
+const CLARAS = new Set(['cotas', 'CUTTER', 'curv', 'ejes']);
 /** Grosor en papel, en mm. */
-export const grosorCapa = (capa, deCota = false) => (CONTORNO.has(capa) && !deCota ? GROSOR.contorno : GROSOR.fino);
+export const grosorCapa = (capa, deCota = false) => (deCota || CLARAS.has(capa) ? GROSOR.medio : CONTORNO.has(capa) ? GROSOR.contorno : GROSOR.fino);
+
+/** Lo que engorda en papel la letra de color claro (mm): un número pequeño en gris medio se quedaba flojo. */
+export const cargaLetra = (capa, alto, deCota = false) => (deCota || CLARAS.has(capa) ? Math.min(.1, alto * .05) : 0);
+
+/** El color en la web y en el PDF, sobre blanco. El verde fluorescente y la menta del CAD, sobre blanco, no se leerían: van
+ * igual de vivos y con más carga (gris de 60 a 115 sobre 255 al imprimir). */
+export const COLOR_BLANCO = { 1: '#f00000', 2: '#c4bd00', 3: '#00b400', 4: '#009c9c', 5: '#0000e8', 6: '#d800d8', 7: '#000000', 8: '#777777', 9: '#bbbbbb',
+  11: '#e0605c', 23: '#a8481c', 30: '#e67200', 40: '#d38d00', 51: '#c9c97a', 106: '#00702c', [MENTA]: '#00a88f', 112: '#00a88f', [AZUL_VENTANA]: '#0070ff', 160: '#003fff' };
+/** Los fondos (franjas del saco, velcro), claros: llevan rayas y letra encima. */
+export const FONDO_BLANCO = { 2: '#ffdc1f', 11: '#f6c4c2' };
 
 // Unas plantillas alinean los números con espacios y otras no: se respeta la de cada una.
 const comoEstaba = (n, sangria) => (sangria ? String(n).padStart(6) : String(n));
 
-/** Color de notas y cotas, grosor de impresión por capa y salida en negro. No toca ninguna entidad del dibujo. */
+/** Color de cutter y ventanas, grosor de impresión por capa y salida en color. Del dibujo solo cambia el color propio del hueco de la ventana. */
 export function estiloImpresionDxf(src) {
   const inicio = src.search(/\n {2}2\nLAYER\n/), fin = src.indexOf('\n  0\nENDTAB\n', inicio);
   if (inicio < 0 || fin < 0) return src;
@@ -21,9 +36,9 @@ export function estiloImpresionDxf(src) {
     const capa = i ? /\n {2}2\n([^\n]+)\n/.exec(registro)?.[1] : null;
     if (!capa) return registro;
     const conGrosor = registro.replace(/(\n370\n)( *)[^\n]+/, (_, codigo, sangria) => codigo + comoEstaba(Math.round(grosorCapa(capa) * 100), sangria));
-    const color = COLOR_CAPA[capa];
-    return color ? conGrosor.replace(/(\n 62\n)( *)(\d+)/, (todo, codigo, sangria, n) => (Number(n) === color.plantilla ? codigo + comoEstaba(color.nuevo, sangria) : todo)) : conGrosor;
+    return conGrosor.replace(/(\n 62\n)( *)(\d+)/, (todo, codigo, sangria, n) => (COLOR_CAPA[capa]?.[n] ? codigo + comoEstaba(COLOR_CAPA[capa][n], sangria) : todo));
   }).join('');
-  // El estilo de impresión viene con ZWCAD: imprime todo en negro y respeta el grosor de cada capa.
-  return (src.slice(0, inicio) + capas + src.slice(fin)).replaceAll('\nCOLOR.ctb\n', '\nMonochrome.ctb\n');
+  // El COLOR.ctb de la plantilla no está en los PC de la oficina; zwcad.ctb viene con ZWCAD: imprime cada color y respeta el grosor de cada capa.
+  return (src.slice(0, inicio) + capas + src.slice(fin).replaceAll('\n  8\ncurv\n 62\n3\n', `\n  8\ncurv\n 62\n${AZUL_VENTANA}\n`))
+    .replaceAll('\nCOLOR.ctb\n', '\nzwcad.ctb\n');
 }

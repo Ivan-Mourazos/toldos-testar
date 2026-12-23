@@ -2,7 +2,7 @@
 // y el PDF de las presentaciones (flujo del DWG, fase 4). No convierte ni escribe DWG.
 import { registrosDxf, valor } from '../domain/corteLona/dxfTestHelpers.js';
 import { anchoArial } from '../domain/corteLona/texto.js';
-import { GROSOR, grosorCapa } from '../domain/corteLona/estiloImpresion.js';
+import { COLOR_BLANCO, FONDO_BLANCO, GROSOR, cargaLetra, grosorCapa } from '../domain/corteLona/estiloImpresion.js';
 const n = (r, c, defecto = 0) => valor(r, c) === undefined ? defecto : Number(valor(r, c));
 const todos = (r, c) => r.pares.filter(([k]) => k === c).map(([, v]) => v);
 export const limpiarTextoDxf = s => String(s ?? '').replace(/\\U\+([0-9A-F]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
@@ -71,7 +71,6 @@ export function sinDibujarEnPdf(src, { entidades = registrosDxf(src), registrosB
   }
   return cuenta;
 }
-const colores = { 1:'#ed1313', 2: '#c4bd00', 3: '#00a900', 4: '#009c9c', 5: '#0000e8', 6: '#d000d0', 7: '#111', 8: '#777', 9: '#bbb', 11: '#e57e7e', 23: '#a55252', 30: '#e67200', 40: '#d38d00', 51: '#c9c97a', 106: '#58a858', 112: '#429d80' };
 /** El DXF en bytes, como texto: UTF-8 si lo es, si no Windows-1252 (los DXF 2004 del bot). */
 export function textoDxf(bytes) {
   try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); }
@@ -208,7 +207,7 @@ export function conRevisor(dxf, revisor) {
 
 /**
  * Las presentaciones en una página HTML, una A4 apaisada por hoja, para que Chromium la pase a PDF: es lo que se imprime
- * para producción, en negro y con el contorno más grueso (Iván, 22/12/2026). Avisa con
+ * para producción, en color y con el contorno más grueso (Iván, 23/12/2026). Avisa con
  * `window.hojaLista` cuando está pintada, como la hoja de taller de remolques.
  */
 export function htmlPresentaciones(src, titulo = 'Presentaciones', nombres = null) {
@@ -244,13 +243,12 @@ export function proyectarPagina(dxf) {
   return pagina;
 }
 const esc = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
-/** `papel`: en negro y con el grosor de cada capa, para imprimir. Sin él, en color, como en el CAD. */
+/** Con los mismos colores en pantalla y en papel (estiloImpresion.js). `papel`: con el grosor de cada capa, para imprimir. */
 export function svgPrimitivas(primitivas, { zona = { x0: 0, y0: 0, x1: 297, y1: 210 }, ancho = 1754, alto = 1240, trazo = .15, papel = false } = {}) {
   const defs = [], partes = [];
   for (const [i, p] of primitivas.entries()) {
-    // En papel, los fondos (franjas del saco, velcro) en gris: en negro taparían lo que llevan encima.
-    const fondo = p.tipo === 'sombreado' && p.solido && (p.capa === 'referencia-1' || p.color === 2);
-    const c = papel ? fondo ? '#999' : '#000' : colores[p.color] ?? '#666'; let cuerpo = '';
+    // Los fondos (franjas del saco, velcro), claros: así se lee lo que llevan encima.
+    const c = (p.tipo === 'sombreado' && p.solido && FONDO_BLANCO[p.color]) || (COLOR_BLANCO[p.color] ?? '#666'); let cuerpo = '';
     const grosor = papel ? grosorCapa(p.capa, p.deCota) : trazo, linea = `stroke="${c}"${grosor === trazo ? '' : ` stroke-width="${grosor}"`}`;
     if (p.tipo === 'raya') {
       if (p.curva) {
@@ -268,9 +266,10 @@ export function svgPrimitivas(primitivas, { zona = { x0: 0, y0: 0, x1: 297, y1: 
         }
         lineas.push(actual);
       }
+      const carga = papel ? cargaLetra(p.capa, p.h, p.deCota) : 0;
       const columna = (p.ancla - 1) % 3, fila = Math.floor((p.ancla - 1) / 3), h = p.h;
       const base = fila === 0 ? h : fila === 1 ? -(lineas.length - 1) * h * .7 + h * .36 : -(lineas.length - 1) * h * 1.4;
-      cuerpo = `<g transform="translate(${p.punto[0]} ${-p.punto[1]}) rotate(${-p.giro})${p.escalaX && p.escalaX !== 1 ? ` scale(${p.escalaX} 1)` : ''}"><text fill="${c}" font-family="Arial" font-size="${h / .716}" text-anchor="${['start', 'middle', 'end'][columna]}">${lineas.map((t, j) => `<tspan x="0" y="${base + j * h * 1.4}">${esc(t)}</tspan>`).join('')}</text></g>`;
+      cuerpo = `<g transform="translate(${p.punto[0]} ${-p.punto[1]}) rotate(${-p.giro})${p.escalaX && p.escalaX !== 1 ? ` scale(${p.escalaX} 1)` : ''}"><text fill="${c}"${carga ? ` stroke="${c}" stroke-width="${carga.toFixed(3)}"` : ''} font-family="Arial" font-size="${h / .716}" text-anchor="${['start', 'middle', 'end'][columna]}">${lineas.map((t, j) => `<tspan x="0" y="${base + j * h * 1.4}">${esc(t)}</tspan>`).join('')}</text></g>`;
     } else if (['relleno', 'sombreado'].includes(p.tipo)) {
       const puntos = p.puntos.map(([x, y]) => `${x},${-y}`).join(' ');
       if (p.tipo === 'sombreado' && !p.solido) {

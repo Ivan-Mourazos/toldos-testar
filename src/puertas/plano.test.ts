@@ -161,5 +161,5 @@ it('el plano define CUTTER, DISCO2 y taladro con los colores del bot', () => {
     if (l !== 'AcDbLayerTableRecord') return;
     capas[lineas[k + 2]] = Number(lineas[lineas.indexOf('62', k) + 1]);
   });
-  expect(capas).toMatchObject({ DISCO1: 7, DISCO2: 6, CUTTER: 112, taladro: 160, ROTULADOR: 1 });
+  expect(capas).toMatchObject({ DISCO1: 7, DISCO2: 6, CUTTER: 122, taladro: 160, ROTULADOR: 1 });
 });

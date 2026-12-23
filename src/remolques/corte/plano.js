@@ -9,6 +9,7 @@ import { bajo, BASE_NORMAL } from '../calc/bastilla.ts';
 import { aguasArquilladas, caidaCorteAguas, DOBLEZ_BASTILLA, esquinasChaflan, marcaOrejaPuentes, piezasLona } from './lonaAlta.js';
 import { escribirDxfPlano, separacionCorte } from '../../domain/corteLona/presentacion.js';
 import { anchoArial } from '../../domain/corteLona/texto.js';
+import { AZUL_VENTANA } from '../../domain/corteLona/estiloImpresion.js';
 import { presentarGanadoA4 } from './presentacionGanado.js';
 import { colocarLetra } from './rotulosPlano.js';
 import {
@@ -553,6 +554,7 @@ function confeccionLonaEnFila(L, el, X, Y, letras = [''], separacion = [60, 80])
 
   // Paño delantero (con orejas si recoge delante).
   const oD = P.orejaDelante / 10;
+  const desdeCabeza = L.g.lineas.length;
   pintar(L, P.d.p, enPlano(xDel, Y));
   cremalleraPlano(L, P.d.p, xDel, Y, W);
   ganchosCabeza(xDel, P.d.p, W, H, oD);
@@ -583,6 +585,9 @@ function confeccionLonaEnFila(L, el, X, Y, letras = [''], separacion = [60, 80])
   if (ventanaD) {
     // Medidas de la ventana por dentro del recuadro.
     const { vx0, vx1, vy0, vy1 } = ventanaD;
+    // En el dibujo, en azul como las demás ventanas; en el corte sigue en rojo, que es donde se marca con rotulador.
+    const enVentana = (x, y) => x > xDel + vx0 - 0.01 && x < xDel + vx1 + 0.01 && y > Y + vy0 - 0.01 && y < Y + vy1 + 0.01;
+    for (const l of L.g.lineas.slice(desdeCabeza)) if (l.capa === 'ROTULADOR' && enVentana(l.x1, l.y1) && enVentana(l.x2, l.y2)) l.color = AZUL_VENTANA;
     L.cota('cotas', xDel + vx0, Y + vy1 - 8, xDel + vx1, Y + vy1 - 8, P.ventana[0] / 10, 0, 4);
     // El alto, junto al lado izquierdo por fuera: por dentro, en una ventana baja, el texto se salía (AR2604800).
     L.cota('cotas', xDel + vx0, Y + vy0, xDel + vx0, Y + vy1, P.ventana[1] / 10, -4, 4);

@@ -15,6 +15,7 @@ import { piezasEmbudo } from './embudo.js';
 import { cotasLateral, diagonalesLateral, etiquetaRemate, medidasTerminado, tangenteCentroACentro } from '../faldonConfiguration.js';
 import { bordeDeLado, geometriaFaldon } from '../faldonGeometria.js';
 import { NOMBRE_CRISTAL_FALDON } from './faldon.js';
+import { AZUL_VENTANA } from './estiloImpresion.js';
 
 // Corte y rotulador van en las capas del bot (DISCO1, ROTULADOR, texto), que ya trae la plantilla;
 // «cortes - lona», «MARCA» o «corte» son antiguas (Iván, 19/10/2026). Se añaden las que no cortan:
@@ -43,8 +44,8 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
   const L = [], P = [], T = [], Q = [], S = [];   // en cm; se pasan a metros al final (Q: cotas; S: sombreados)
   const A = []; // Arcos del corte curvo de embudos, en cm.
   const arcosAlzado = [], circulosAlzado = [], circulosRollo = [];
-  const linea = (capa, x1, y1, x2, y2) => L.push({ capa, x1, y1, x2, y2 });
-  const rect = (capa, x0, y0, x1, y1) => P.push({ capa, puntos: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], cerrada: true });
+  const linea = (capa, x1, y1, x2, y2, estilo) => L.push({ capa, x1, y1, x2, y2, ...estilo });
+  const rect = (capa, x0, y0, x1, y1, estilo) => P.push({ capa, puntos: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], cerrada: true, ...estilo });
   // Cada texto se ajusta a su hueco: si a su altura no cabe en `max` cm, se reduce (Iván: en los
   // toldos pequeños hay que adaptar los textos).
   // La ventana de la hoja amplía más los toldos pequeños: el tamaño base de los textos va con el del
@@ -389,6 +390,9 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
     return { x0: Math.min(...puntos.map(p => p[0])) - 10, x1: Math.max(...puntos.map(p => p[0])) + 10,
       y0: Math.min(...puntos.map(p => p[1])) - 10, y1: Math.max(...puntos.map(p => p[1])) + 10 };
   };
+  // El corte del cristal, en azul, como en puertas: el color no va al bot, solo cuenta la capa.
+  const desdeCristales = cristales.length ? tramosRollo.at(-cristales.length)?.L ?? L.length : L.length;
+  for (const l of L.slice(desdeCristales)) if (l.capa === 'DISCO1') l.color = AZUL_VENTANA;
   const zonaCorte = caja(L.slice(desde.L), T.slice(desde.T), Q.slice(desde.Q), A);
   const zonasRollo = tramosRollo.map((a, i) => {
     const b = tramosRollo[i + 1] ?? { L: L.length, T: T.length, Q: Q.length, A: A.length };
@@ -546,13 +550,14 @@ function alzadoCortina(t, piezas, x0, { linea, rect, texto, cota, mini, S, circu
     rect('DISCO1', cx0, yh0 - s, cx0 + lado, yh1 + s);
     rect('DISCO1', cx1 - lado, yh0 - s, cx1, yh1 + s);
     const [gx0, gx1] = [fx0 + e - s, fx1 - e + s];
-    rect('ejes', gx0, yh0 - s, gx1, yh1 + s);
+    const azul = { color: AZUL_VENTANA };
+    rect('ejes', gx0, yh0 - s, gx1, yh1 + s, azul);
     const tramos = piezasCortina(t).cristal;
     let xt = gx0;
     tramos.slice(0, -1).forEach((p) => {
       xt += p.largo / 10;
-      linea('ejes', xt - R.empate, yh0 - s, xt - R.empate, yh1 + s);
-      linea('ejes', xt, yh0 - s, xt, yh1 + s);
+      linea('ejes', xt - R.empate, yh0 - s, xt - R.empate, yh1 + s, azul);
+      linea('ejes', xt, yh0 - s, xt, yh1 + s, azul);
       texto(`EMPATE ${R.empate} CM`, xt + 8, (yh0 + yh1) / 2, 10, 90, 'texto', V * 0.85);
       xt -= R.empate;
     });
@@ -725,9 +730,9 @@ function detalleAlzadoLateral(f, g, x, punta, { linea, texto, cota, contorno }) 
   if (g.ventana) {
     const [[izq, suelo], [der], [, techo]] = g.ventana;
     const s = (g.cristal.ancho - (der - izq)) / 2;
-    contorno('marca', g.ventana);
+    contorno('marca', g.ventana, { color: AZUL_VENTANA });
     contorno('ejes', [[izq - s, suelo - s], [der + s, suelo - s], [der + s, techo + s], [izq - s, techo + s]],
-      { tipoLinea: 'JIS_02_1.0', escalaLinea: 0.035 });
+      { tipoLinea: 'JIS_02_1.0', escalaLinea: 0.035, color: AZUL_VENTANA });
     // En el frente inclinado el margen horizontal se mide al pie del hueco.
     const nivel = avance ? suelo : techo;
     const margen = avance ? -12 : (Math.abs(techo + 13 - tornillo[1]) < 4 ? 7 : 13);
@@ -809,7 +814,7 @@ function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado
         'texto', largoLado, false, { anchoPieza: largoLado });
     }
     if (g.ventana) {
-      contorno('referencias', g.ventana);
+      contorno('referencias', g.ventana, { color: AZUL_VENTANA });
       const [[a, y], [b], [, techo]] = g.ventana;
       cota('cotas', x + g.referenciaIzq, y, x + a, y, f.ventana.izquierda, 12);
       cota('cotas', x + b, y, x + g.referenciaDer, y, f.ventana.derecha, 12);

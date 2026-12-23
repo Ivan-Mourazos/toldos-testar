@@ -110,7 +110,7 @@
 .simulador-enrolle__tabla :is(th, td):first-child { text-align:left; }
 .simulador-enrolle__tabla input { width:86px; max-width:100%; min-width:0; text-align:right; padding:4px; }
 .simulador-enrolle__error { margin:6px 0; font-size:12px; }
-.puerta-cutter { stroke:var(--tramo-holgado); stroke-width:1.2; fill:none; }
+.puerta-cutter { stroke:var(--capa-cutter); stroke-width:1.2; fill:none; }
 .puerta-pano { fill:var(--surface); stroke:var(--text); stroke-width:0.8; }
 .puerta-franja-amarilla { fill:#c4bd00; stroke:none; }
 .puerta-velcro { fill:#e57e7e; stroke:none; }

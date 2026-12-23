@@ -63,13 +63,13 @@ it('presenta los contornos del dibujo en ACI 7, el CUTTER del corte en verde, la
   const modelo: Array<{tipo:string;capa:string;color:number;deCota?:boolean;valor?:string;h:number}>=leerPlanoTexto(plano).modelo;
   const contornos=modelo.filter(v=>v.tipo==='raya'&&['CUTTER','DISCO1'].includes(v.capa));
   expect(contornos.length).toBeGreaterThan(20);
-  // Negro en el dibujo; en el corte el CUTTER sigue en verde, como siempre (Iván, 20/11/2026).
+  // Negro en el dibujo; en el corte, el CUTTER en menta (Iván, 23/12/2026).
   expect([...new Set(contornos.filter(v=>v.capa==='DISCO1').map(v=>v.color))]).toEqual([7]);
-  expect([...new Set(contornos.filter(v=>v.capa==='CUTTER').map(v=>v.color))]).toEqual([3]);
-  expect(modelo.filter(v=>v.tipo==='raya'&&v.capa==='texto'&&v.color===7).length).toBeGreaterThanOrEqual(2);
-  expect(modelo.some(v=>v.deCota&&v.color===30)).toBe(true);
+  expect([...new Set(contornos.filter(v=>v.capa==='CUTTER').map(v=>v.color))]).toEqual([122]);
+  expect(modelo.filter(v=>v.tipo==='raya'&&v.capa==='texto'&&v.color===106).length).toBeGreaterThanOrEqual(2);
+  expect(modelo.some(v=>v.deCota&&v.color===3)).toBe(true);
   for(const [valor,h] of [['LONA 3MM',.2],['OLLAO GRANDE EN ESQUINA',.10],['AL CORTE ALREDEDOR',.10],['X 1',.30],['OF: 0234151',.15]] as const){
-    expect(modelo.some(v=>v.tipo==='texto'&&v.valor===valor&&v.color===7&&v.h>=h),valor).toBe(true);
+    expect(modelo.some(v=>v.tipo==='texto'&&v.valor===valor&&v.color===106&&v.h>=h),valor).toBe(true);
   }
 });
 

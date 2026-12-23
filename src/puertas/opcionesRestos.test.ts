@@ -59,7 +59,7 @@ describe('AR2606017 · dos formas de cortar la misma lona', () => {
     }
     const hoja = presentacionesDxf(plano)[0];
     for (const aviso of avisos) expect(hoja.primitivas.some((t: { valor?: string; color?: number }) => t.valor?.includes(aviso) && t.color === 23)).toBe(true);
-    expect(svgPrimitivas(hoja.primitivas)).toContain('#a55252');
+    expect(svgPrimitivas(hoja.primitivas)).toContain('#a8481c');
   });
   it('el color del texto no cambia las herramientas ni las trayectorias del CMT', () => {
     const dxf = calculado.archivo!.dxf;

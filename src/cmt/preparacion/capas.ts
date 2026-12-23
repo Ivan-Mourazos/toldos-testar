@@ -14,7 +14,7 @@ export interface CapaPlano {
   origen: 'fija' | 'tabla' | 'plano' | 'nueva';
 }
 /** Colores de las capas del bot. Solo preseleccionan el desplegable: el técnico confirma (Iván, 23/11). */
-export const COLOR_SUGERIDO: Record<number, Herramienta> = { 7: 'DISCO1', 6: 'DISCO2', 112: 'CUTTER', 1: 'ROTULADOR', 106: 'texto' };
+export const COLOR_SUGERIDO: Record<number, Herramienta> = { 7: 'DISCO1', 6: 'DISCO2', 112: 'CUTTER', 122: 'CUTTER', 1: 'ROTULADOR', 106: 'texto' };
 export function herramientaCapa(capa: string, tabla: Record<string, Herramienta>, decisiones: Record<string, Herramienta> = {}): Herramienta | undefined {
   const clave = claveCapa(capa);
   if (!clave || clave === '0') return 'NO_CORTAR';
