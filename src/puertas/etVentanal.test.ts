@@ -148,6 +148,6 @@ describe('E.T. enteras de restos en el mismo corte', () => {
     expect(c.colocadas.filter(t=>t.pieza.clase==='entrada')).toHaveLength(3);
     expect(c.extensionDibujo).toBeUndefined();
     // La colocación completa ya cabía en main. Se conservan entidades, posiciones y rótulos.
-    expect(createHash('sha256').update(JSON.stringify(c)).digest('hex')).toBe('4ebc97b24f9e92927e6b622326f36cba238dced20baaa8cd4ef403603fe98053');
+    expect(createHash('sha256').update(JSON.stringify(c)).digest('hex')).toBe('df2996083e09b6585f256ca3a543dc2ddeb0a124ac664f4fa041ff72ac36a3ee');
   });
 });

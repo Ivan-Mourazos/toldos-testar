@@ -53,7 +53,7 @@ export function sacosDeStock(ocupadas, rollo, ofStock, largo = Math.max(0, ...oc
     lineas.push([x, y, x + w, y], [x + w, y, x + w, y + h], [x + w, y + h, x, y + h], [x, y + h, x, y]);
     const vertical = h > w;
     textos.push({ capa: 'texto', x: x + w * (vertical ? .25 : .5), y: y + h * (vertical ? .5 : .75),
-      h: Math.min(100, Math.min(w, h) / 6, Math.max(w, h) * .9 / anchoArial(s.of, 1)), valor: s.of, centrado: true,
+      h: Math.min(100, Math.min(w, h) / 6, Math.max(w, h) * .8 / anchoArial(s.of, 1)), valor: s.of, centrado: true,
       ...(vertical ? { giro: 90 } : {}) });
     const g = grupos.find(g => !vertical && g.medida === s.medida && Math.abs(g.y - y) < EPS && g.h === h && Math.abs(g.x + g.w - x) < EPS);
     if (g) { g.w += w; g.n++; }
@@ -62,7 +62,7 @@ export function sacosDeStock(ocupadas, rollo, ofStock, largo = Math.max(0, ...oc
   for (const g of grupos) {
     const valor = `${g.n > 1 ? 'SACOS' : 'SACO'} ${g.medida} STOCK`, vertical = g.h > g.w;
     textos.push({ capa: 'texto', x: g.x + g.w * (vertical ? .65 : .5), y: g.y + g.h * (vertical ? .5 : .4),
-      h: Math.min(150, Math.min(g.w, g.h) / 5, Math.max(g.w, g.h) * .9 / anchoArial(valor, 1)), valor, centrado: true,
+      h: Math.min(150, Math.min(g.w, g.h) / 5, Math.max(g.w, g.h) * .8 / anchoArial(valor, 1)), valor, centrado: true,
       ...(vertical ? { giro: 90 } : {}) });
   }
   return { sacos, lineas, textos };

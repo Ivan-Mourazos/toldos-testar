@@ -151,7 +151,7 @@
       "modelos": [
         "CORTINA"
       ],
-      "corte": "2909c9de3d269085bd8983740dabf1b31e2624300d6fbd45179ca47116dc327d"
+      "corte": "e14254582074ec06ca0163f683f6f7ab55523281a805ad7932778b3f2b71804e"
     },
     {
       "pedido": "AR2601829",
@@ -193,54 +193,54 @@
       "modelos": [
         "GALICIA"
       ],
-      "corte": "1bcf7de70a0135b42768a1557a6f9762dcd75b86120fed3bd89086e1c1134184"
+      "corte": "b4c68016b50afb8ff92800bffe6c4802033ad2781c5aadf2b4a93ff0b18fc5a8"
     }
   ],
   "integridadPuertas": [
     {
       "pedido": "AR2604638",
-      "corte": "cfe40906d8a7e8770b994f8c44e7235c1f5c8f1dfaebd341f15c5f43d432bffd",
-      "archivo": "fbbc42fd5bec6d1524ba0030861f01eec3ac628676698aacaf8a5cea1eb64c8e"
+      "corte": "3de6339893a955f05f62a62fcfb8c27e2ff2a18805333aa6dbad63cd9c1205a8",
+      "archivo": "2f1ba8989619f3d83d4fea5e26d98051a5ae8f43dfc6b43690029a0344304550"
     },
     {
       "pedido": "AR2605036",
-      "corte": "a97ad0c0415a0ff54d97bbdebf1feb2ceb6ebc4a1143e93101a064310fa7b71e",
-      "archivo": "8e30b7f6678f875e97eb9bde4d9335939c86074e5e78791c0ee89724f082653c"
+      "corte": "891a235b41b024b5f98348576292dcf2aa16d47e387b20e19887cadc7527e79f",
+      "archivo": "d728d9edafe172bf413968d0aeba252a02ac137ae03bfedb777273017438e7d0"
     },
     {
       "pedido": "AR2604906",
-      "corte": "4f2e34f03808d7910b58bbff61d9a1c621cb7bd79c2e89d466124d625fc3777d",
-      "archivo": "f67fbeaa4dbfde4cd8adcc1c2853500fbb244fde6f8b735add69c58dc6d937f9"
+      "corte": "7a2f197189886c208bdfe49938a886b89a50d8da141b1d770d16ea2e4279bec7",
+      "archivo": "b71c42d6d399022ea3a54c52b5bd9d3cbc5a15b60db4ac3855ff5aca43ff0b93"
     },
     {
       "pedido": "AR2604904",
-      "corte": "66834006c3a87ba4dbee0034a9969e11c4a850404a0f498a3591e3fd211b0bc1",
-      "archivo": "86dfbb5afc96cd89eef4923d8ab22168521a43c4a6aca7c4b89e64be9ba30987"
+      "corte": "c48a6fa27c6e2fc83ff7ff692da82ef3796ee80e10083ff5d208b3ae450d3d8f",
+      "archivo": "fbdb25a125c1959fb21a46f4b341541fe4c3bc229a739021a2557a5d661e4aaf"
     },
     {
       "pedido": "AR2605246",
-      "corte": "a5b6aa9d656c5ac2ba0d41c6bf35fae0aa74e425f55cca69d34e63ff663bbc68",
-      "archivo": "d5df6fb1dcfd47fc8436eb5259d4af430446a598910bda70accff916e5eefdf0"
+      "corte": "24cd884a91fda000ec82ec9a13111d4b274fceb286ea68be2476c47606fdb57d",
+      "archivo": "fdb1c26979f98b767e7b26b68d8b4d606c5a4edaa1efbfec032240ec14d11eb1"
     },
     {
       "pedido": "AR2605220",
-      "corte": "f047b0601b7a3f846f17c1e1811ea6d1a43cc9e7d86302e299d8d5336d64e78f",
-      "archivo": "10da0633e413d36b3c659f290ad6669be51ba3fec0556789fc97a0bebb507f4e"
+      "corte": "c0ba628c6448dca4467ffac675e430c9e822830430ffc38d6c03b52b819e50be",
+      "archivo": "976e70895db104092c3d8c08ee760f99315147e90e86369995d8bc0f48918680"
     },
     {
       "pedido": "AR2605035",
-      "corte": "7fc5b121f2b8d02bbc0fa5f654f466c0a1102af3944a7fc080b483de5e80ff9a",
-      "archivo": "87e9c280e07a1dde8af43a40d9e65f6f279c358fc5e63e7c049e3f9dfd229bb2"
+      "corte": "ce2f8673d69147b0ee1965d3178e44de3e3d1339a943f1d4de977b08e68b1a40",
+      "archivo": "979810d7b8eefea872e1af05fe47c3fe20f665678f1abab60a289adcd632f100"
     },
     {
       "pedido": "AR2605365",
-      "corte": "fe1889b70a4fb80568bd8047777ea1789668dfad8fda8f11ae8e26b283559d54",
-      "archivo": "aa9e89de5e3fffaea9a74e119d9cf9634f7fb3dd12327603109027e70c3ea2d8"
+      "corte": "bb52d07c10d4ea62cf217c04382e62ad32ef42518bc8c5254c4a63ebea111bae",
+      "archivo": "01b8d3f5dbfa0e169a71b8ae9296798a0b615e8c5507225ef933be7ef3af7794"
     },
     {
       "pedido": "AR2505733",
-      "corte": "e19742e691ad2b63f18656c168b001404d2f77c63ce5d079651a990e4e9a4694",
-      "archivo": "f8b9ecee9d0a7541874f4f136c8892a9fdccd7284499422ba565eb459566cfc5"
+      "corte": "e02498d263b8384480f865368d024dd33ac929310c843c9657f99fdecc223f42",
+      "archivo": "9345c5e25109a3c12792fd4932fca63a901e095df3b36d64ba5e3831a53662e5"
     },
     {
       "pedido": "AR2604292",
@@ -282,7 +282,7 @@
     {
       "familia": "Toldos / ARZUA PRO",
       "ejemplo": "AR2604784 adaptado como en index.test.js",
-      "dxf": "8d6bb20dae4bdcf7b2b6961bb2072d279404908a79cd7c6dd545a232dc51605f",
+      "dxf": "3b2c43b01e0ab39a32d3f810b83576ddd86bc08367804c6a471a4b4f86a93976",
       "geometria": "bf92e1395dac023128a87d2d0db4938c00a2abcf88b324cbc770ef92b1c94413",
       "textosFijos": "a24e6638954723c2a41e50911c09d20bf3c57c0742752348ca4213ed73a333aa",
       "textos": "cb26988f257e098d1bea620b3cf2f3d3af89cad49436605af6f4e636a7d17ded",
@@ -314,7 +314,7 @@
     {
       "familia": "Toldos / GALICIA",
       "ejemplo": "AR2604784 adaptado como en index.test.js",
-      "dxf": "48db7b330a806ad2a5513636f70ecbda75ef2c97a093ea67a09e29d153ce4f6b",
+      "dxf": "d52a288ce9f56e405ef62ccd4af20ded00f9e56f43637356465b2c22ebd69b0c",
       "geometria": "8d1cce9355413fddbf5a048f230c27dab8aa088c868bdcf9e85c41f368098e9c",
       "textosFijos": "e41bb38140c163d2e3195a7ed2a1d805afa13fb1f9921b39e1165873589d0584",
       "textos": "cb26988f257e098d1bea620b3cf2f3d3af89cad49436605af6f4e636a7d17ded",
@@ -346,7 +346,7 @@
     {
       "familia": "Toldos / MONOBLOCK 350",
       "ejemplo": "AR2604784 adaptado como en index.test.js",
-      "dxf": "0fa9eac3a1ce254f9e66fc7072cb3712262ce658b9f0d7c718152547bb489a89",
+      "dxf": "41e39ccb2247ddb87c94bfd1fe107fecff2be6aac3d3283ace02172fe1d7ce9b",
       "geometria": "699f54fc683a07fe2cb8aaba984d9b9f3b1fe8ec7a255fa93ff087cbe3cbe7c3",
       "textosFijos": "11d5836971dab510fa195fc19e2e3aa8fd73a6801946b837cdbd3f8f9baefefa",
       "textos": "cb26988f257e098d1bea620b3cf2f3d3af89cad49436605af6f4e636a7d17ded",
@@ -378,7 +378,7 @@
     {
       "familia": "Toldos / CAMBIO TELA",
       "ejemplo": "AR2604784 adaptado como en index.test.js",
-      "dxf": "1c4fed4b35204cd692a084500bb86f3f43e43333994d321aa631f63c1a7154eb",
+      "dxf": "ba7e75d5dc218619317101c099850ac07585c847ec19e11bae5c54979c8345e7",
       "geometria": "48febfe9a5ee1eb9a989df1380d7998ef5e02d1013e06ec6f2caa1ae05f4ccef",
       "textosFijos": "0ad611cf00f93da9cbf7f6dd47bfc55d6478e842fb7fa5a8661496074a9e2b29",
       "textos": "8f75046ef2b39c5646605b42c6810a2fc4d65faf9fe159da58f9628435676797",
@@ -648,7 +648,7 @@
     {
       "familia": "Toldos / EMBUDO",
       "ejemplo": "AR2605215 conico",
-      "dxf": "606b463bb172ab395332ed36ae01f3bb6e56b8812837f5971d3c983a2732406d",
+      "dxf": "dacaa141479e73adb1c09a1e89146a3da98f51dfe8ca354221278e4c00c44d46",
       "geometria": "28feaf7000ad7a363dfd23aa9f9de93ac78f66ee862d137088450411d40a946e",
       "textosFijos": "bf5811224447e0d0055b50548060c1988051288dceed007af97942b9a6fb604a",
       "textos": "8d97ff6bff6d37f70f18a9a657bd0f4889714c35d6c338d6499d9e19c7e1ebb2",
@@ -685,7 +685,7 @@
     {
       "familia": "Toldos / EMBUDO",
       "ejemplo": "AR2600169 recto (vista previa sin OF)",
-      "dxf": "523f0449fd911fffbec6ef1f9fcab46ad1276adde3be22a22d71477c760bbcca",
+      "dxf": "4f699b3b415daf6714f0bb72671fd22e7a745b2314e519b9fbf11a4db72be57a",
       "geometria": "01eea739c2d3850c47fc3ae5d700a257f80247285af3d9c62e7e779bec50646a",
       "textosFijos": "eb771c38fb0d0ce990ab5d172430b21b0df4c21f2d19dedcbb99fd2ff0bbba9c",
       "textos": "f812d3d2f18eb6f1c57cebbfdd8b9bcb77892e5e2c770096d027d98c17197673",
@@ -714,7 +714,7 @@
     {
       "familia": "Toldos / BAMBALINAS",
       "ejemplo": "Bamba separada por material / material 1",
-      "dxf": "ec88d54864c89b83b685a987fc7b1ee69b0c3fe839f23edac56838b77f13dd25",
+      "dxf": "9520782df07fd9749dcfaaf1aa9507f8dde28f010ee8bfa64fcbeb8fb91e79db",
       "geometria": "3c2de1051f40b8562162370e8964ff86cbccdc1702c0d87a8f41fc864b6ae4a1",
       "textosFijos": "bdc1ea2d91dd641b421b34d5641214ca14394b73af7842b031f633f678d7abc6",
       "textos": "cfc103f12e853f6228903b020e42d69a9600bab4fdae32a0ea6027d81dabe5ab",
@@ -776,7 +776,7 @@
     {
       "familia": "Toldos / BAMBALINAS",
       "ejemplo": "Bamba separada por material / material 2",
-      "dxf": "3da3d9d679b58134ef52e4498f12fbdb35ea451f6ef0d5ad27607f5ece1a8b94",
+      "dxf": "858f7fc8e82525e601015f58dbb9a7deaf6a2fdda76832beaa0e55aca482ebc1",
       "geometria": "9ebda09be9e495603aff30f67a167fba16f18ca2d62ce3772317aac9a0032d5f",
       "textosFijos": "49325d3f137520766503a4d6d6a4857a59ea8d385940fd03a25449ef219c21d7",
       "textos": "4924c962ca1427f92d964a09b3c47069188f7ccd83c9896efc520a6b1139180f",
@@ -2206,7 +2206,7 @@
     {
       "familia": "Puertas / Araujo",
       "ejemplo": "AR2605365",
-      "dxf": "abe17d1dd4ae0f1f8ce22480408234d9404b44e29eaa5fd17155c39299e4dd25",
+      "dxf": "8b1473616904c51a3272e7ecc2470fb77445b117b73b3ed505d319833f167732",
       "geometria": "357743634059eeeade0defb6990e62f6d2799bae4692e02f61c98ec0753ece48",
       "textosFijos": "6cb5f2f858c3388f284b9a492770c95f6a4c0af2cd9b6b9b11530a4dce6c8e88",
       "textos": "ca6f839471b7673cff06cd8f70718c2c553debecbe5c110031e4f970e84b1f7f",
@@ -2276,7 +2276,7 @@
     {
       "familia": "Puertas / Araujo",
       "ejemplo": "AR2505733",
-      "dxf": "d7015e86793b7641cce175eaa187d9c7f0adfd391b7af5e95654974794acfb55",
+      "dxf": "6404dda762571734412fcef7acd971cc570e2d347ebd1c30c1e49397dc73447b",
       "geometria": "421875b8b0cb378916ea2f3c95424ba8b1a26c20ff2259401013da688d9bdab0",
       "textosFijos": "67566eee1869e1e1379e0397c16da80f006049dfc33de91f11b16af078d71076",
       "textos": "9e81aec4c7867b954e45e2a139abab853cbce22a61a247e9176e7a25461198fa",

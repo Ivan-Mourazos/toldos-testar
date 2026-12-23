@@ -30,7 +30,8 @@ export interface LienzoEnrollable {
   polilineas: Array<{ capa: string; puntos: Punto[]; cerrada: boolean; curvas?: number[]; color?: number }>;
   textos: Texto[];
   /** `alineada`: paralela a sus dos puntos, con la línea a `desvio` (a la izquierda de 1 → 2), como el saco inclinado. */
-  cotas: Array<{ capa: string; estilo: string; x1: number; y1: number; x2: number; y2: number; giro: number; d: number; valor: number; rotulo?: string;
+  /** `alPunto`: mide entre puntos sueltos (las marcas del abrigo) y no se lleva al borde más cercano. */
+  cotas: Array<{ alPunto?: boolean; capa: string; estilo: string; x1: number; y1: number; x2: number; y2: number; giro: number; d: number; valor: number; rotulo?: string;
     alineada?: boolean; desvio?: number; posicionTexto?: Punto; textoHorizontal?: boolean; alturaTexto?: number }>;
   inserciones: Array<{ capa: string; nombre: string; x: number; y: number; giro?: number; sx?: number }>;
   sombreados: Array<{ capa: string; puntos: Punto[]; solido: boolean; patron?: 'ANSI31' | 'ANGLE'; color?: number }>;

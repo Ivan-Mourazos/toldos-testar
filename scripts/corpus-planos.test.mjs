@@ -206,7 +206,7 @@ describe('Presentación de ganado', () => {
     const primitivas = presentacionesDxf(m.dxf)[0].primitivas.filter(p => !(p.tipo === 'texto' && p.capa === 'ROTULADOR'))
       .map(p => p.tipo === 'raya' && p.capa === 'cotas' ? { ...p, deCota: true } : p);
     expect(crucesRotulosLineas(primitivas), 'Incluidas las referencias nuevas de las notas').toEqual([]);
-    const ps = leerPlanoTexto(m.dxf).modelo;
+    const ps = leerPlanoTexto(paraHuella(m.dxf)).modelo;
     expect(hash(ps.filter(p => !p.deCota && !['texto', 'cota'].includes(p.tipo) && p.capa !== 'cotas').map(sinHandle))).toBe(p.geometria);
     expect(hash(ps.filter(p => p.tipo === 'texto' && !p.deCota && p.capa !== 'texto').map(sinHandle))).toBe(p.textosFijos);
     expect(hash(ps.filter(p => p.tipo === 'texto' && !p.deCota && p.capa === 'texto').map(p => p.valor).sort())).toBe(p.textos);

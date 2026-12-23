@@ -4,8 +4,13 @@ import { AZUL_VENTANA, COLOR_BLANCO, MENTA } from './estiloImpresion.js';
 import { pedidoFaldon } from './fixtures/pedidoFaldon.js';
 import pedidoCortina from './fixtures/AR2605193-pedido.json' with { type: 'json' };
 import remolqueConVentana from '../../remolques/corte/__fixtures__/AR2604412.json' with { type: 'json' };
+import { emptyGanado } from '../../remolques/entradas-vacias.ts';
+import { calcGanado } from '../../remolques/calc/ganado.ts';
+import { MEDIDAS_CAL_GEMELO } from '../../remolques/ganado/medidas.ts';
 import { generarCorteRemolques } from '../../remolques/corte/index.js';
 import { pedidoDe } from '../../puertas/__fixtures__/ejemplos.ts';
+import { araujo5365 } from '../../puertas/__fixtures__/araujo.ts';
+import { pedidoBelts0478, pedidoLuz2927 } from '../../puertas/__fixtures__/beltsLuz.ts';
 import { puertaPlanoReal } from '../../puertas/__fixtures__/planosReales.ts';
 import { escribirPlanoPuertas } from '../../puertas/plano.ts';
 import { htmlPresentaciones, leerPlanoTexto, presentacionesDxf, svgPrimitivas } from '../../flujoDwg/planoDxf.js';
@@ -39,6 +44,23 @@ describe('los planos en pantalla y en papel', () => {
     const remolque = leerPlanoTexto(generarCorteRemolques(remolqueConVentana).archivo.plano.dxf).modelo;
     // Cuatro lados en el dibujo; en el corte la ventana sigue siendo una marca de rotulador, en rojo.
     expect(remolque.filter(p => p.capa === 'ROTULADOR' && p.color === AZUL_VENTANA)).toHaveLength(4);
+  });
+  // Estas puertas van en la plantilla de toldos, sin capa de cristal y con «curv» para el cutter: salían en negro y en menta.
+  it.each([['Araujo', pedidoDe('AR2605365', araujo5365())], ['Belts Vigo', pedidoBelts0478()], ['Puertas Luz', pedidoLuz2927()]])('%s: hueco y cristal también en azul', (nombre, pedido) => {
+    const plano = escribirPlanoPuertas({ pedido, cabecera: { cliente: 'PRUEBA', tecnico: 'IVÁN', revisor: '', fecha: '2026-12-23' } });
+    // Las entradas de tubo de Belts y Luz son recortes de cutter, como en Portanova.
+    expect(coloresDe(plano, p => p.capa === 'curv').sort()).toEqual(nombre === 'Araujo' ? [AZUL_VENTANA] : [MENTA, AZUL_VENTANA]);
+    expect(coloresDe(plano, p => p.capa === 'corte (vent)')).toEqual([5]);
+    expect(coloresDe(plano, p => p.capa === 'DISCO1').sort()).toEqual([5, 7]);
+  });
+  it.each(['REMOLCAR_ECONOMICO', 'REMOLCAR_ESTANDAR', 'CAL_MEDIDAS'])('ganado %s: la ventana del dibujo, en azul', (ganado) => {
+    const input = { ...emptyGanado(ganado), material: 'LONA PVC 580 GRIS 7037 :250 AN (580)', arcosComprobados: true, goma: { codigo: 'SIN' }, ...(ganado === 'CAL_MEDIDAS' ? { medidasCal: MEDIDAS_CAL_GEMELO } : {}) };
+    const elemento = { tipo: 'ganado', version: '10', input, result: calcGanado(input), paramsSnapshot: remolqueConVentana.params, of: '0225519' };
+    const plano = leerPlanoTexto(generarCorteRemolques({ ...remolqueConVentana, elementos: [elemento] }).archivo.plano.dxf).modelo;
+    expect(plano.filter(p => p.capa === 'ROTULADOR' && p.color === AZUL_VENTANA)).toHaveLength(4);
+  });
+  it('faldón con ventana: el cristal, también en azul en el dibujo', () => {
+    expect(coloresDe(dxf, p => p.capa === 'corte').sort()).toEqual([AZUL_VENTANA, 7]);
   });
   it('la vista previa y el PDF llevan los mismos colores, y el PDF el grosor de cada capa', () => {
     const colores = html => new Set([...html.matchAll(/(?:stroke|fill)="(#[0-9a-f]+)"/g)].map(m => m[1]));

@@ -7,6 +7,20 @@ export function rotuloEnCajaAbrigo(valor:string,x:number,y:number,ancho:number,a
   return {valor,x:x+ancho/2,y:y+alto/2-.075*h,h};
 }
 
+// Aire (Iván, 23/12/2026) entre los rótulos y el contorno, y entre una indicación y la siguiente, en letras.
+const AIRE_LADOS=.06, AIRE_ENTRE=1.1;
+/** Una fila centrada, toda con la misma letra: la mayor que cabe en `alto` sin llegar a los lados. */
+function filaAbrigo(valores:string[],x:number,centro:number,ancho:number,alto:number){
+  const anchos=valores.map(v=>anchoArial(v,1)), total=anchos.reduce((s,a)=>s+a,0)+AIRE_ENTRE*(valores.length-1);
+  const h=Math.min(alto,ancho*(1-2*AIRE_LADOS)/total);
+  let a=x+(ancho-total*h)/2;
+  return valores.map((valor,i)=>{
+    const r={valor,x:a+anchos[i]*h/2,y:centro-.075*h,h};
+    a+=(anchos[i]+AIRE_ENTRE)*h;
+    return r;
+  });
+}
+
 function componerAbrigo(p:PiezaPuerta){
   const rotulos:ReturnType<typeof rotuloEnCajaAbrigo>[]=[];
   let x=0,w=p.ancho,h=p.alto;
@@ -22,11 +36,11 @@ function componerAbrigo(p:PiezaPuerta){
       // Si apenas cabe la franja, repartir su interior entre las indicaciones, lejos de los puntos.
       x=1;
       w=Math.min(w-1,98);
-      rotulos.push(rotuloEnCajaAbrigo('MARCA DERECHO',x,0,w*.45,h));
+      rotulos.push(rotuloEnCajaAbrigo('MARCA DERECHO',x+w*.03,h*.1,w*.39,h*.8));
       x+=w*.45;
       w*=.55;
     }else{
-      rotulos.push(rotuloEnCajaAbrigo('MARCA DERECHO',.5,h/2-5,99.5,10));
+      rotulos.push(rotuloEnCajaAbrigo('MARCA DERECHO',6,h/2-4.5,88,9));
       if((w-101)*h>w*altoLibre){
         x=101;
         w-=x;
@@ -36,21 +50,15 @@ function componerAbrigo(p:PiezaPuerta){
     }
     nota='OLLAO GRANDE EN ESQUINA';
   }
-  const poner=(v:string,iz:number,bajo:number,ancho:number,alto:number)=>
-    rotulos.push(rotuloEnCajaAbrigo(v,x+iz*w,bajo*h,ancho*w,alto*h));
-  if(p.nombre==='E'){
-    poner(p.nombre,0,0,.2,1);
-    poner(cantidad,.2,0,.25,1);
-    poner(of,.45,0,.55,1);
-  }else if(nota){
-    poner(p.nombre,0,.40,.12,.60);
-    poner(cantidad,.12,.40,.26,.60);
-    poner(of,.38,.40,.62,.60);
-    poner(nota,0,0,1,.40);
+  // `centro` y `alto` en partes del alto de la pieza: siempre queda aire arriba, abajo y entre los dos renglones.
+  const fila=(valores:string[],centro:number,alto:number)=>rotulos.push(...filaAbrigo(valores,x,centro*h,w,alto*h));
+  if(p.nombre==='E') fila([p.nombre,cantidad,of],.5,.62);
+  else if(nota){
+    fila([p.nombre,cantidad,of],.67,.32);
+    fila([nota],.25,.22);
   }else{
-    poner(p.nombre,0,0,.35,.57);
-    poner(cantidad,.35,0,.65,.57);
-    poner(of,0,.57,1,.43);
+    fila([of],.717,.30);
+    fila([p.nombre,cantidad],.283,.30);
   }
   return rotulos;
 }

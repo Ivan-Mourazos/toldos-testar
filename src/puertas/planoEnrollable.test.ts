@@ -186,12 +186,12 @@ describe('Regresión: planos de oficina y presentación compartida', () => {
     // y los refuerzos centrados en su hueco con una raya a cada uno; sin los «a2» del saco partido en el dibujo
     // del saco (correcciones de Iván sobre AR2605035). Después, cotas verticales más juntas, nota BOLSILLO y
     // cajetín algo más pequeño (23/10/2026). Luego, presentación «PUERTA A», el corte en fila con la puerta y ventanas con la proporción justa. Después, el corte a la derecha y los recuadros DIBUJO y CORTE pegados, con margen del 20 %.
-    ['apilable', apilable, '6a0afaf09a98825f976ffc7298cd42c34153b1009b7c03a3c97b061f728c3eb6'],
+    ['apilable', apilable, '8d72aba2c21b93debdc8def8f6c5bfbe38831497d474d66d70e381ea6d700b03'],
     // Tetris coloca las dos E.T. sobre los paños: baja de 711 a 700 cm sin cambiar el alzado.
     // 27/10/2026 (AR2605249): saco de 2 × (rematado + 2) y la raya de soldar el saco, 2 cm sobre el bajo del paño.
     // Se elimina la segunda raya del saco y las dos referencias fijas de la regla anterior (Iván, 27/10/2026).
     // Empates: una raya en el paño superior y flecha hacia el borde a media escala; abajo solo mininúmeros.
-    ['autorreparable', autorreparable, '53e90aebd5aa84ceeb24f9e7435ec17737bfa20ec77847c2fc55b7b4df7c90c3'],
+    ['autorreparable', autorreparable, '1b2cfafe18476b21e3af28b5d4b357d288a012ea18fe223b617f540c5df0055a'],
   ] as const)('%s conserva el DXF byte por byte', (_, crear, hash) => {
     const pedido = { ...pedidoDe('AR2600001', crear()), cabecera: { clienteRps: { codigo: '009999' } } };
     expect(createHash('sha256').update(sinEstiloImpresion(escribirPlanoPuertas({ pedido, cabecera, calculado: corteHistorico(generarCortePuertas(pedido)) }))).digest('hex')).toBe(hash);

@@ -248,7 +248,7 @@ export function alzadoBelts(p: Puerta, r: ResultadoPuerta, letra = 'A'): Geometr
     if (velcro) formas.push({ tipo: 'rect', clase: CLASE_VELCRO, x: F - ANCHO_VELCRO, y: y - altoE / 2, ancho: ANCHO_VELCRO, alto: altoE });
     formas.push(cotaV(0, y - altoE / 2, y + altoE / 2, -16, 'XERAL 5'));
     for (const h of e.huecos) {
-      formas.push({ tipo: 'rect', clase: 'puerta-ventana', x: h.x, y: y - altoE / 2 + h.y, ancho: h.ancho, alto: h.alto, radio: h.radio });
+      formas.push({ tipo: 'rect', clase: 'puerta-ventana puerta-entrada-tubo', x: h.x, y: y - altoE / 2 + h.y, ancho: h.ancho, alto: h.alto, radio: h.radio });
     }
   }
 
@@ -417,7 +417,7 @@ export function alzadoPuertasLuz(p: Puerta, _r: ResultadoPuerta, letra = 'A'): G
       }
       formas.push(cotaV(0, y - altoE / 2, y + altoE / 2, -16, 'XERAL 5'));
       for (const h of e.huecos) {
-        formas.push({ tipo: 'rect', clase: 'puerta-ventana', x: h.x, y: y - altoE / 2 + h.y, ancho: h.ancho, alto: h.alto, radio: h.radio });
+        formas.push({ tipo: 'rect', clase: 'puerta-ventana puerta-entrada-tubo', x: h.x, y: y - altoE / 2 + h.y, ancho: h.ancho, alto: h.alto, radio: h.radio });
       }
     }
 

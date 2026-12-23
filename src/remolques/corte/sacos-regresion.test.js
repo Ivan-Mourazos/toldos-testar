@@ -35,7 +35,7 @@ describe('el stock de remolques no cambia los DXF de los otros cortes', () => {
     input.enrollable = { T: 239, D: 60, margen: 11, empates: [], sacoPartido: true };
     input.entradas = [60, 131, 191, 241].map(altura => ({ altura, diametro: 30, largo: 474, alto: 8, huecos: [] }));
     const pedido = { schemaVersion: 1, kind: 'puertas', orderCode: 'AR2604725', elementos: [{ id: 'puerta-a', input }] };
-    expect(sha(generarCortePuertas(pedido, stock).archivo.dxf)).toBe('e0652d2e09726dd5b9f0b8658d0bf13467c52e5e802b959c2dc0d9a90b4bd369');
+    expect(sha(generarCortePuertas(pedido, stock).archivo.dxf)).toBe('9332e0c76eb2e1162f8c9eadd79336ad0c0170d2d2db1fe38bfb597233ed9f56');
   });
 
   // El económico coloca por duplicado cuerpo, trasero, cuña, frente, tapa y las dos solapas.

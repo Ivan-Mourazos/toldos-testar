@@ -5,6 +5,7 @@ import { geometriaAlzado } from './alzado.ts';
 import { CLASE_INDICACION, CLASE_VELCRO } from './alzadoBeltsLuz.ts';
 import { calcularPuerta } from './calcular.ts';
 import { cotasImpresionAraujo, esImpresionAraujo, presentarImpresionAraujo } from './cotasImpresionAraujo.ts';
+import { AZUL_VENTANA } from '../domain/corteLona/estiloImpresion.js';
 import { cajaRestos, corteEnPlano, cotasRestos, entidadesDePieza, textosFuera } from './corteEnPlano.ts';
 import { ENTRE_MUESTRAS } from './planoTaller.ts';
 import { textoMlPuerta } from './metrosPorOf.ts';
@@ -13,10 +14,16 @@ import type { CortePuertas, PedidoPuertas, Punto } from './tipos.ts';
 
 const vacio=():LienzoEnrollable=>({lineas:[],polilineas:[],textos:[],cotas:[],inserciones:[],sombreados:[],arcos:[],circulos:[]});
 const capa=(clase:string)=>clase===CLASE_INDICACION?'cotas':clase.includes('marca')?'ROTULADOR':clase.includes('referencia')?'referencias':clase.includes('eje')?'ejes':clase.includes('borrar')?'borrar':clase.includes('cristal')?'corte (vent)':clase.includes('ventana')?'curv':'DISCO1';
-function rect(l:LienzoEnrollable,c:string,x:number,y:number,w:number,h:number,r=0){
-  if(!r){l.polilineas.push({capa:c,puntos:[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],cerrada:true});return;}
+const AZUL_CRISTAL=5;
+/** La plantilla de toldos no trae la capa del cristal y su «curv» es de cutter: el azul de la ventana va en cada raya. Las entradas de tubo se quedan en cutter. */
+const azul=(clase:string)=>clase.includes('entrada-tubo')?undefined:({curv:AZUL_VENTANA,'corte (vent)':AZUL_CRISTAL} as Record<string,number>)[capa(clase)];
+/** El corte del cristal, en azul, como en Portanova: el color no va al bot, solo cuenta la capa. */
+const cristalAzul=<T extends {lineas:LienzoEnrollable['lineas']}>(e:T,cristal:boolean):T=>cristal?{...e,lineas:e.lineas.map(a=>a.capa==='DISCO1'?{...a,color:AZUL_CRISTAL}:a)}:e;
+function rect(l:LienzoEnrollable,c:string,x:number,y:number,w:number,h:number,r=0,tinta?:number){
+  const color=tinta?{color:tinta}:{};
+  if(!r){l.polilineas.push({capa:c,...color,puntos:[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],cerrada:true});return;}
   const b=Math.tan(Math.PI/8);
-  l.polilineas.push({capa:c,cerrada:true,puntos:[[x+r,y],[x+w-r,y],[x+w,y+r],[x+w,y+h-r],[x+w-r,y+h],[x+r,y+h],[x,y+h-r],[x,y+r]],curvas:[0,b,0,b,0,b,0,b]});
+  l.polilineas.push({capa:c,...color,cerrada:true,puntos:[[x+r,y],[x+w-r,y],[x+w,y+r],[x+w,y+h-r],[x+w-r,y+h],[x+r,y+h],[x,y+h-r],[x,y+r]],curvas:[0,b,0,b,0,b,0,b]});
 }
 /** Cada material auxiliar ocupa una fila de muestras; los cortes originales del bot se conservan. */
 function filasCorte(cortes:CortePuertas[],pedido:PedidoPuertas):CortePuertas[][] {
@@ -49,7 +56,7 @@ export function escribirPlanoAraujo(pedido:PedidoPuertas,cortes:CortePuertas[],c
       if(f.tipo==='rect'&&f.clase===CLASE_VELCRO){
         rect(l,'referencia-1',f.x,dy-f.y-f.alto,f.ancho,f.alto);
         l.sombreados.push({capa:'referencia-1',solido:true,puntos:l.polilineas.at(-1)!.puntos});
-      }else if(f.tipo==='rect')rect(l,capa(f.clase),f.x,dy-f.y-f.alto,f.ancho,f.alto,f.radio);
+      }else if(f.tipo==='rect')rect(l,capa(f.clase),f.x,dy-f.y-f.alto,f.ancho,f.alto,f.radio,azul(f.clase));
       else if(f.tipo==='linea')l.lineas.push({capa:capa(f.clase),x1:f.x1,x2:f.x2,y1:dy-f.y1,y2:dy-f.y2});
       else if(f.tipo==='texto')l.textos.push({capa:'texto',valor:textoSeguro(f.lineas.join(' · ')),x:f.x,y:dy-f.y,h:f.tamano??g.letraBase,centrado:f.ancla==='middle',...(f.ancla==='end'?{ancla:6}:{}),giro:-(f.giro??0)});
       else if(f.tipo==='cota')l.cotas.push({capa:'cotas',estilo:f.estilo??'XERAL',x1:f.x1,x2:f.x2,y1:dy-f.y1,y2:dy-f.y2,d:f.x1===f.x2?f.linea:dy-f.linea,giro:f.x1===f.x2?90:0,valor:f.valor,textoHorizontal:f.x1===f.x2&&!f.texto.giro,...(f.texto.fijar?{posicionTexto:[f.texto.x,dy-f.texto.y] as Punto}:{})});
@@ -71,7 +78,7 @@ export function escribirPlanoAraujo(pedido:PedidoPuertas,cortes:CortePuertas[],c
       for(const {c,t} of muestras){
         const p=t.pieza,y=techo-p.alto;
         // Igual que la rama muestra de Portanova: rayas locales del bot, sin volver a cortar ni rotular.
-        sumarLienzo(lc,{...vacio(),...entidadesDePieza(c,t,{cerrarOrillo:true})},x,y);
+        sumarLienzo(lc,{...vacio(),...cristalAzul(entidadesDePieza(c,t,{cerrarOrillo:true}),p.clase==='cristal')},x,y);
         lc.cotas.push({capa:'cotas',estilo:'XERA 20',x1:x,y1:y,x2:x+p.ancho,y2:y,d:y-30,giro:0,valor:p.ancho},
           {capa:'cotas',estilo:'XERA 20',x1:x,y1:y,x2:x,y2:techo,d:x-35,giro:90,valor:p.alto});
         x+=p.ancho+ENTRE_MUESTRAS;fondo=Math.min(fondo,y);
@@ -92,7 +99,7 @@ export function escribirPlanoAraujo(pedido:PedidoPuertas,cortes:CortePuertas[],c
     yc-=altoFila;
     const fuera=textosFuera(c);
     const e=corteEnPlano({...c,entidades:{...c.entidades,textos:c.entidades.textos.filter(t=>(!fuera.includes(t) || avisos.includes(t) || t.valor === 'CORTAR DE RESTOS'))}},yc);
-    sumarLienzo(lc,{...vacio(),...e});
+    sumarLienzo(lc,{...vacio(),...cristalAzul(e,c.colocadas.every(t=>t.pieza.clase==='cristal'))});
     cotasImpresionAraujo(lc,c,yc);
     const titulo=textoSeguro(c.material),hTitulo=Math.max(10,Math.min(20,c.largo/100));
     lc.textos.push({capa:'texto',valor:titulo,x:c.largo/20,y:yc+ocupado+30,h:hTitulo,centrado:true});

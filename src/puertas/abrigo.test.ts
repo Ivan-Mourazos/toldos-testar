@@ -53,12 +53,12 @@ const pedido5646 = () => ({
     ...(i>=2?{frente:[400,335,335,335,335,340][i-2],alto:i<5?75:3}:{})}})),
 });
 
-it('presenta los contornos del dibujo en ACI 7, el CUTTER del corte en verde, la llamada en negro y las cotas en naranja', async () => {
+it('presenta los contornos del dibujo en ACI 7, el CUTTER del corte en menta y las notas y cotas en los verdes de la oficina', async () => {
   const { leerPlanoTexto } = await import('../flujoDwg/planoDxf.js');
   const { escribirPlanoTaller, dibujarAlzadoTaller } = await import('./planoTaller.ts');
   const p=pedido5646();
   const frontal=dibujarAlzadoTaller(p.elementos[0].input,'A').lienzo;
-  expect(frontal.textos.find(t=>t.valor==='X 1')?.h).toBeCloseTo(100/3);
+  expect(frontal.textos.find(t=>t.valor==='X 1')?.h).toBeCloseTo(30);
   const plano=escribirPlanoTaller(p,generarCortePuertas(p).cortes,{cliente:'Portanova',tecnico:'OT',revisor:'',fecha:'2026-11-20'});
   const modelo: Array<{tipo:string;capa:string;color:number;deCota?:boolean;valor?:string;h:number}>=leerPlanoTexto(plano).modelo;
   const contornos=modelo.filter(v=>v.tipo==='raya'&&['CUTTER','DISCO1'].includes(v.capa));
@@ -68,7 +68,7 @@ it('presenta los contornos del dibujo en ACI 7, el CUTTER del corte en verde, la
   expect([...new Set(contornos.filter(v=>v.capa==='CUTTER').map(v=>v.color))]).toEqual([122]);
   expect(modelo.filter(v=>v.tipo==='raya'&&v.capa==='texto'&&v.color===106).length).toBeGreaterThanOrEqual(2);
   expect(modelo.some(v=>v.deCota&&v.color===3)).toBe(true);
-  for(const [valor,h] of [['LONA 3MM',.2],['OLLAO GRANDE EN ESQUINA',.10],['AL CORTE ALREDEDOR',.10],['X 1',.30],['OF: 0234151',.15]] as const){
+  for(const [valor,h] of [['LONA 3MM',.2],['OLLAO GRANDE EN ESQUINA',.10],['AL CORTE ALREDEDOR',.10],['X 1',.29],['OF: 0234151',.15]] as const){
     expect(modelo.some(v=>v.tipo==='texto'&&v.valor===valor&&v.color===106&&v.h>=h),valor).toBe(true);
   }
 });
@@ -83,6 +83,12 @@ it('encaja letra, cantidad y OF del corte de 5646 dentro de cada contorno, fuera
     for(const s of dentro){
       const w=anchoArial(s.valor,s.h)/2, h=s.h/2;
       expect(s.y+.69*s.h).toBeLessThan(t.y+10*p.alto);
+      // Iván, 23/12/2026: aire hasta el contorno; ninguna indicación pegada a la línea.
+      if(p.nombre!=='E'){
+        expect(t.y+10*p.alto-(s.y+h)).toBeGreaterThan(.35*s.h);
+        expect(s.y-h-t.y).toBeGreaterThan(.35*s.h);
+        expect(s.x-w-t.x).toBeGreaterThan(.35*s.h);
+      }
       expect(s.y-h).toBeGreaterThan(t.y);
       expect(s.y+h).toBeLessThan(t.y+10*p.alto);
       expect(s.x-w).toBeGreaterThan(t.x);

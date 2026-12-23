@@ -26,7 +26,7 @@ describe('Corte de puertas', () => {
     expect(conStock[0].colocadas.some(t => t.aparte)).toBe(false);
     // Misma huella histórica de la puerta que comprueba sacos-regresion, al aislar el corte con restos.
     expect(createHash('sha256').update(corteHistorico(calculado).archivo.dxf, 'latin1').digest('hex'))
-      .toBe('563ef13eccad8b1d2a2d8a8b2525130457ebeebf3ad4ea0c5c6c05410926944c');
+      .toBe('7b67feaa6b4b1426f075bf48c69c9c4a09d8404e23565b15fefec0b129b0522d');
     const lona = conStock.find(c => c.opcion === 'con-restos' && c.material === 'LAC900 GRIS 7038');
     // Opción 1 con A2 en el rollo (9,48 m). Opción 2 con A2 de restos y solo A1 en el rollo (4,74 m).
     expect(lona.largo).toBe(4740);

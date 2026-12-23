@@ -840,9 +840,9 @@ function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado
     texto(`${f.cara} · ${t.tela} · OF ${t.of}${repeticion}`, centro, alto + 44, 8, 0, 'texto', ancho, false, { anchoPieza: ancho });
   }
   let extremo = ancho;
-  const piezaAparte = (nombre, largo, h) => {
+  const piezaAparte = (nombre, largo, h, estilo) => {
     const inicio = Math.max(extremo + 100, anchoAlzado + 35), fin = inicio + largo;
-    contorno('corte', [[inicio, 0], [fin, 0], [fin, h], [inicio, h]]);
+    contorno('corte', [[inicio, 0], [fin, 0], [fin, h], [inicio, h]], estilo);
     const rotulos = Array.isArray(nombre) ? nombre : [nombre];
     rotulos.forEach((valor, i) => texto(valor, x + (inicio + fin) / 2, h / 2 + (rotulos.length - 1 - 2 * i) * 6,
       Math.min(8, h / 2), 0, 'texto', largo * 0.92));
@@ -851,7 +851,7 @@ function alzadoFaldon(t, x, { linea, P, texto, cota, arcosAlzado, circulosAlzado
     extremo = fin;
   };
   // En el lateral automático el cristal ya se dibuja y acota en la vista de corte.
-  if (g.cristal && (!esLateral || t.manual)) piezaAparte([NOMBRE_CRISTAL_FALDON, `ROLLO ${f.ventana.rolloCristal}`], g.cristal.ancho, g.cristal.alto);
+  if (g.cristal && (!esLateral || t.manual)) piezaAparte([NOMBRE_CRISTAL_FALDON, `ROLLO ${f.ventana.rolloCristal}`], g.cristal.ancho, g.cristal.alto, { color: AZUL_VENTANA });
   if (t.flejePvc) for (const f of g.flejes) piezaAparte(`FLEJE ${f.borde.toUpperCase()}`, f.largo, f.ancho);
   return reservaIzquierda + Math.max(extremo, anchoAlzado);
 }

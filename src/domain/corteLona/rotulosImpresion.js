@@ -44,6 +44,13 @@ function caraEn(p, lineas) {
     y0: Math.max(...ys.filter(y => y < p[1])), y1: Math.min(...ys.filter(y => y > p[1])) };
   return Object.values(b).every(Number.isFinite) ? b : null;
 }
+// Aire (Iván, 23/12/2026) entre los rótulos de una pieza y su contorno, en mm de papel, y parte de su renglón que ocupa
+// la letra: con 0,15 mm y el 92 % los sacos y los paños bajos se leían pegados a las líneas y entre sí.
+const AIRE_CARA = .7, OCUPA_RENGLON = .74;
+function conAire(c) {
+  const a = Math.min(AIRE_CARA, .08 * Math.min(c.x1 - c.x0, c.y1 - c.y0));
+  return { x0: c.x0 + a, x1: c.x1 - a, y0: c.y0 + a, y1: c.y1 - a };
+}
 function repartirCara(cara, p, vecinos) {
   const b = { ...cara }, w = cara.x1 - cara.x0, h = cara.y1 - cara.y0;
   const columnas = [p[0]], filas = [p[1]];
@@ -257,11 +264,13 @@ function colocar(v, lineas, plano) {
   const identificador = t => v.corte && /^(?:[a-z]\d+|[A-Z]\d+(?:-\d+)?|\d{7})$/.test(t.valor);
   const textos = v.entidades.textos.filter(t => t.capa === 'texto').sort((a, b) => Number(b === v.titulo) - Number(a === v.titulo)
     || Number(identificador(b)) - Number(identificador(a)) || b.valor.length - a.valor.length);
-  for (const t of textos) {
+  // Los rótulos de una misma pieza, todos con la misma letra: primero se mide cada uno y manda el menor.
+  const letraCara = new Map();
+  for (const medir of [true, false]) for (const t of textos) {
     const original = v.origenes.get(t), origen = T(t.x, t.y), h = t.h * s, ancla = t.ancla ?? (t.centrado ? 5 : 7);
     const base = { tipo: 'texto', valor: t.valor, h, giro: t.giro ?? 0, ancla, ancho: t.ancho * s, ...(v.interlineaCad ? { interlinea: INTERLINEA_CAD } : {}) };
     const caraOriginal = v.interioresObligatorios ? caraEn(origen, bordesCara) : null;
-    const cara = caraOriginal ? repartirCara(caraOriginal, origen, [...v.origenes].filter(([t]) => t.capa === 'texto').map(([, t]) => T(t.x, t.y))) : null;
+    const cara = caraOriginal ? repartirCara(conAire(caraOriginal), origen, [...v.origenes].filter(([t]) => t.capa === 'texto').map(([, t]) => T(t.x, t.y))) : null;
     const centro = cara && ancla === 5 ? [(cara.x0 + cara.x1) / 2, (cara.y0 + cara.y1) / 2] : origen;
     const margenCara = cara ? Math.min(.15, .04 * Math.min(cara.x1 - cara.x0, cara.y1 - cara.y0)) : 0;
     if (cara) {
@@ -277,11 +286,15 @@ function colocar(v, lineas, plano) {
       // En las cortinas, derecho aunque salga algo menor: la letra de una bamba baja se tumbaba.
       // La letra sola, nunca tumbada: con dos opciones el corte sale más pequeño y volvía a girarse.
       const derecha = v.aireFueraDePiezas && v.corte && /^[A-Z]$/.test(t.valor);
-      const elegida = v.giroSoloSiHaceFalta && (derecha || opciones[0].cabe * .92 >= base.h * (v.aireFueraDePiezas ? .6 : 1)) ? opciones[0]
+      const elegida = v.giroSoloSiHaceFalta && (derecha || opciones[0].cabe * OCUPA_RENGLON >= base.h * (v.aireFueraDePiezas ? .6 : 1)) ? opciones[0]
         : opciones.toSorted((a, b) => b.cabe - a.cabe)[0];
       base.giro = elegida.giro;
-      base.h = Math.min(base.h, elegida.cabe * .92);
+      base.h = Math.min(base.h, elegida.cabe * OCUPA_RENGLON);
+      const clave = [caraOriginal.x0, caraOriginal.x1, caraOriginal.y0, caraOriginal.y1].map(n => n.toFixed(2)).join();
+      letraCara.set(clave, Math.min(letraCara.get(clave) ?? Infinity, base.h));
+      base.h = letraCara.get(clave);
     }
+    if (medir) continue;
     const encabezadoCorte = v.corte && (/^(DERECHO|LONA |CRISTAL|PVC |OPCIÓN |SI NO HAY RESTO)/.test(t.valor)
       || v.cabecerasAmpliadas && /OPCIÓN|^PVC[: ]/.test(t.valor)
       || v.interioresObligatorios && !cara && /^(LAC|TRANSP|CORTAR POR EL REVÉS)/.test(t.valor));

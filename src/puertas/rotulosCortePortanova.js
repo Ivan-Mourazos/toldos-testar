@@ -5,6 +5,8 @@ import { AIRE_AVISO_PAPEL_MM, ALTURAS_AVISO_PAPEL, esAvisoOpcion } from './opcio
 
 // Aire entre textos del corte, en proporción a la letra.
 const AIRE_TEXTOS = .25;
+// Aire entre el rótulo de una pieza y su contorno o sus rayas, en proporción a la letra (Iván, 23/12/2026).
+const AIRE_PIEZA = .3;
 const ALTURAS = [2, 1.92, 1.84, 1.76, 1.68, 1.6, 1.44, 1.28, 1.12, .96, .8, .64, .48, .32, .16, .08];
 const contiene = (z, x, y) => x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1;
 const dentro = (b, z, margen = 0) => contiene(z, b.x0 - margen, b.y0 - margen) && contiene(z, b.x1 + margen, b.y1 + margen);
@@ -58,7 +60,7 @@ export function rotularCortePortanova(modelo, ventanas, piezas, conOpciones = fa
       const g = geometriaCota(c);
       rayasCota.set(c, [...g.referencias, ...g.bases].map(([a, b]) => segmento(raya(c.capa, a, b), true)));
     }
-    const encajar = (t, zona, enCota, tope = Infinity) => {
+    const encajar = (t, zona, enCota, tope = Infinity, airePieza = 0) => {
       let menorQueCabe;
       // Los avisos de opción, más grandes. Ningún texto toca a otro: queda un aire de un cuarto de su letra y, si no
       // cabe, la letra baja (Iván, 16/12/2026: «algunos textos casi se solapan entre ellos»).
@@ -66,7 +68,7 @@ export function rotularCortePortanova(modelo, ventanas, piezas, conOpciones = fa
       for (const h of (aviso ? [...ALTURAS_AVISO_PAPEL, ...ALTURAS] : ALTURAS).filter(h => h <= tope)) {
         const aire = aviso ? AIRE_AVISO_PAPEL_MM : AIRE_TEXTOS * h;
         const [b] = cajasRotulos([{ ...t, h }]);
-        if (!b || !dentro(b, zona)) continue;
+        if (!b || !dentro(b, zona, airePieza * h)) continue;
         menorQueCabe = { h, b };
         if (ocupadas.some(o => interseca(o, b, aire))) continue;
         const lineas = [...contornos, ...[...rayasCota].filter(([c]) => c !== enCota).flatMap(([, ls]) => ls)];
@@ -74,7 +76,7 @@ export function rotularCortePortanova(modelo, ventanas, piezas, conOpciones = fa
           const g = geometriaCota({ ...enCota, posicionTexto: t.anclaModelo, alturaTexto: h / escala, huecoTexto: true });
           lineas.push(...[...g.referencias, ...g.bases].map(([a, b]) => segmento(raya(enCota.capa, a, b), true)));
         }
-        if (!crucesRotulosLineas(lineas.filter(l => interseca(caja(l.a, l.b), b, .001)), .06, [b]).length) {
+        if (!crucesRotulosLineas(lineas.filter(l => interseca(caja(l.a, l.b), b, .001 + airePieza * h)), airePieza ? -airePieza * h : .06, [b]).length) {
           ocupadas.push(b);
           return h;
         }
@@ -92,6 +94,7 @@ export function rotularCortePortanova(modelo, ventanas, piezas, conOpciones = fa
       const final = geometriaCota(nueva);
       rayasCota.set(c, [...final.referencias, ...final.bases].map(([a, b]) => segmento(raya(c.capa, a, b), true)));
     }
+    const sacos = new Map();
     for (const t of textos.filter(t => t.capa === 'texto')) {
       anotados.add(t);
       const ancla = t.ancla ?? (t.centrado ? 5 : 7);
@@ -129,9 +132,16 @@ export function rotularCortePortanova(modelo, ventanas, piezas, conOpciones = fa
         [punto[0], punto[1]] = T([t.x, y]);
       }
       const h = encajar({ tipo: 'texto', valor: t.valor, punto, ancla, giro: giroPapel, ancho }, zona, undefined,
-        material ? alturaTitulo.get(material) : undefined);
+        material ? alturaTitulo.get(material) : undefined, pieza ? AIRE_PIEZA : 0);
       if (cara) alturaTitulo.set(t, h);
-      textosPapel.push({ x: punto[0], y: punto[1], h, ancho, ancla, giro: giroPapel, valor: t.valor });
+      const rotulo = { x: punto[0], y: punto[1], h, ancho, ancla, giro: giroPapel, valor: t.valor };
+      textosPapel.push(rotulo);
+      if (pieza) sacos.set(pieza, [...sacos.get(pieza) ?? [], rotulo]);
+    }
+    // Los cuatro textos de un saco de stock, con la misma letra: la del que menos sitio tiene.
+    for (const rs of sacos.values()) if (rs.some(r => r.valor === 'SACO')) {
+      const h = Math.min(...rs.map(r => r.h));
+      for (const r of rs) r.h = h;
     }
   }
   return { textosPapel, corte: { ...modelo, cotas: modelo.cotas.map(c => cotas.get(c) ?? c) } };

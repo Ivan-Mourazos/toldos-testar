@@ -276,17 +276,24 @@ function alzadoAbrigo(puertas: Puerta[]) {
         cota(l,xb,y,xb,y+largo,xb+(nombre==='B'?-20:20));
         cota(l,xc,y,xc,y+corto,xc+(nombre==='B'?20:-20));
         cota(l,x,y,x+p.alto,y,y-18);
-        const [a,b,,d]=p.circulosMarca!;
-        cota(l,x+a.y,y+a.x,x+b.y,y+b.x,x+a.y+15);
-        cota(l,x+a.y,y+a.x,x+d.y,y+d.x,y+16);
-        const marca=rotuloEnCajaAbrigo('MARCA DERECHO',.5,-5,99.5,10);
+        const [a,b,c,d]=p.circulosMarca!;
+        // Las cotas de la marca, fuera de «MARCA DERECHO», y la letra, la cantidad y la OF con aire a los lados
+        // (Iván, 23/12/2026).
+        const desahogo=corto>200;
+        cota(l,x+a.y,y+a.x,x+b.y,y+b.x,desahogo?x+Math.max(a.y,d.y)+10:x+a.y+15);
+        if(desahogo){
+          cota(l,x+b.y,y+b.x,x+c.y,y+c.x,y+b.x+10);
+          for(const m of l.cotas.slice(-2)) m.alPunto=true;
+        }
+        else cota(l,x+a.y,y+a.x,x+d.y,y+d.x,y+16);
+        const marca=rotuloEnCajaAbrigo('MARCA DERECHO',6,-4.5,88,9);
         texto(l,marca.valor,x+p.alto/2,y+marca.x,marca.h,90);
-        const libre=Math.max(.1,corto-100);
-        const letra=rotuloEnCajaAbrigo(nombre,x,y+100,p.alto,libre*.25);
-        const cantidad=rotuloEnCajaAbrigo(`X ${p.cantidad}`,x,y+100+libre*.25,p.alto,libre*.25);
+        const inicio=desahogo?125:100, libre=Math.max(.1,corto-inicio), aire=p.alto*.15;
+        const letra=rotuloEnCajaAbrigo(nombre,x+aire,y+inicio,p.alto-2*aire,libre*.25);
+        const cantidad=rotuloEnCajaAbrigo(`X ${p.cantidad}`,x+aire,y+inicio+libre*.25,p.alto-2*aire,libre*.25);
         for(const r of [letra,cantidad]) texto(l,r.valor,r.x,r.y,r.h);
-        const of=rotuloEnCajaAbrigo(`OF: ${p.of}`,0,0,libre*.50,p.alto);
-        texto(l,of.valor,x+p.alto/2,y+100+libre*.75,of.h,90);
+        const of=rotuloEnCajaAbrigo(`OF: ${p.of}`,0,0,libre*.42,p.alto-2*aire);
+        texto(l,of.valor,x+p.alto/2,y+inicio+libre*.75,of.h,90);
         if(nombre==='B'){
           const pico=y+corto+28;
           linea(l,'texto',x+p.alto,y+corto,frente/2,pico);

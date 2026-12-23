@@ -12,7 +12,8 @@ export function anclarCotas(l: LienzoEnrollable) {
       if (!p.curvas?.[i]) segmentos.push([p.puntos[i], p.puntos[(i + 1) % p.puntos.length]]);
     }
   }
-  return l.cotas.map(c => {
+  return l.cotas.map(({ alPunto, ...c }) => {
+    if (alPunto) return c;
     const vertical = c.giro === 90, s = vertical ? 1 : 0, t = vertical ? 0 : 1;
     const ancla = (p: Punto): Punto => {
       const candidatos: number[] = [];

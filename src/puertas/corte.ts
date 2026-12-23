@@ -12,6 +12,7 @@ import { calcularPuerta } from './calcular.ts';
 import { esCortina } from './cortina.ts';
 import { cortarSystemDock, medidaSystemDock } from './systemDock.ts';
 import { rotulosAbrigo } from './rotulosAbrigo.ts';
+import { rotuloSaco } from '../domain/corteLona/rotuloSaco.js';
 import { cortarSacosArena } from './sacoArena.ts';
 import { enderezarSaco, espejarPieza, invertirPanoInclinado, MATERIAL_SACO_AMARILLO } from './saco.ts';
 import { centroLibre } from './unionesCorte.ts';
@@ -147,14 +148,20 @@ function rotulosPieza(
   }
   const wMm = girada ? mm(pieza.alto) : mm(pieza.ancho);
   const hMm = girada ? mm(pieza.ancho) : mm(pieza.alto);
+  // En las piezas bajas, el rótulo va en la franja más ancha que dejan sus rayas, sin pisarlas (Iván, 23/12/2026).
+  const rayas = pieza.alto > 40 ? [] : pieza.marcas.filter(m => m[1] === m[3] && Math.abs(m[2] - m[0]) > pieza.ancho / 2)
+    .map(m => m[1]).filter(v => v > 0 && v < pieza.alto).sort((a, b) => a - b);
+  const bordes = [0, ...rayas, pieza.alto];
+  const [v0, v1] = bordes.slice(1).map((v, i) => [bordes[i], v]).reduce((a, b) => (b[1] - b[0] > a[1] - a[0] + .01 ? b : a));
+  const centroV = mm((v0 + v1) / 2);
   // El texto sigue el frente de confección; solo gira cuando gira la pieza en el rollo.
   const vertical = girada;
   const largoMm = mm(pieza.ancho);
-  const cortoMm = mm(pieza.alto);
+  const cortoMm = mm(v1 - v0);
   // Las E.T., en su tramo libre más largo, no encima del recorte de la cinta del centro (AR2605035).
   const aLo = pieza.clase === 'entrada' ? mm(centroLibre(pieza.huecos, pieza.ancho)) : largoMm / 2;
-  const cx = x + (girada ? wMm / 2 : aLo);
-  const cy = y + (girada ? aLo : hMm / 2);
+  const cx = x + (girada ? rayas.length ? mm(pieza.alto) - centroV : wMm / 2 : aLo);
+  const cy = y + (girada ? aLo : rayas.length ? centroV : hMm / 2);
   const of = (pieza.of.trim() || 'SIN OF').toUpperCase();
   const clase = pieza.clase === 'pano' ? etiquetaClasePieza(pieza, codigoPano)
     : `${codigoPano ?? ''} · ${etiquetaClasePieza(pieza)}`;
@@ -237,7 +244,8 @@ function rotulosPieza(
   const conOf = pieza.clase === 'entrada' ? [clase] : cortoMm < 130 ? [`${clase} · ${of}`] : [clase, of];
   const lineasTexto = [...conOf, ...multiplicador];
 
-  const maxPorCorto = (cortoMm * 0.82) / ((lineasTexto.length - 1) * 1.5 + 1);
+  // Con aire hasta las líneas de la pieza (Iván, 23/12/2026): en las E.T. la letra tocaba la raya.
+  const maxPorCorto = (cortoMm * (lineasTexto.length > 1 ? 0.72 : 0.65)) / ((lineasTexto.length - 1) * 1.5 + 1);
   const maxPorLargo = Math.min(...lineasTexto.map(v => (largoMm * 0.88) / Math.max(1, anchoArial(v, 1))));
   // DXF AR2604638: 200 mm; AR2604725: 300 en el paño alto y 200 en el bajo.
   const tope = pieza.clase === 'pano' && cortoMm >= 2000 ? 300 : 200;
@@ -247,7 +255,7 @@ function rotulosPieza(
   // otro a la derecha, no uno encima del otro: en el saco en dos se pisaban con los de la otra mitad y, repartidos,
   // salen más grandes. Los sacos siempre; los cristales, si así la letra sale más grande (no en ventanas pequeñas).
   const tramo = largoMm / lineasTexto.length;
-  const enFila = Math.floor(Math.min(200, cortoMm * .65, ...lineasTexto.map(v => tramo * .82 / Math.max(1, anchoArial(v, 1)))) * 10) / 10;
+  const enFila = Math.floor(Math.min(200, cortoMm * .55, ...lineasTexto.map(v => tramo * .82 / Math.max(1, anchoArial(v, 1)))) * 10) / 10;
   if (lineasTexto.length > 1 && (pieza.clase === 'saco' || (pieza.clase === 'cristal' && enFila > alto))) {
     const h = enFila;
     lineasTexto.forEach((valor, i) => {
@@ -260,7 +268,8 @@ function rotulosPieza(
   }
 
   lineasTexto.forEach((valor, i) => {
-    const d = (i - (lineasTexto.length - 1) / 2) * alto * 1.5;
+    // El texto centrado se dibuja algo alto: en la franja baja de una E.T. se compensa para que no se arrime a la raya.
+    const d = (i - (lineasTexto.length - 1) / 2) * alto * 1.5 + (lineasTexto.length > 1 ? 0 : alto * .1);
     entidades.textos.push(
       vertical
         ? { capa: 'texto', x: cx + d, y: cy, h: alto, valor: valor.toUpperCase(), giro: 90, centrado: true }
@@ -448,10 +457,7 @@ function sacosDeStock(ocupadas: Array<{ x: number; y: number; ancho: number; hue
       { capa: 'DISCO1', x1: x0, y1: y0, x2: x0 + w, y2: y0 }, { capa: 'DISCO1', x1: x0 + w, y1: y0, x2: x0 + w, y2: y0 + h },
       { capa: 'DISCO1', x1: x0 + w, y1: y0 + h, x2: x0, y2: y0 + h }, { capa: 'DISCO1', x1: x0, y1: y0 + h, x2: x0, y2: y0 },
     );
-    const lineas = [ofStock, 'SACO', saco.medida, 'STOCK'];
-    const alto = Math.min(150, Math.min(w, h) / 8, Math.min(w, h) * 0.9 / ((lineas.length - 1) * 1.6 + 1),
-      ...lineas.map(v => w * 0.9 / anchoArial(v, 1)));
-    lineas.forEach((valor, k) => entidades.textos.push({ capa: 'texto', x: x0 + w / 2, y: y0 + h / 2 - (k - (lineas.length - 1) / 2) * alto * 1.6, h: alto, valor, centrado: true }));
+    entidades.textos.push(...rotuloSaco(saco, ofStock, saco.medida));
     const pieza: PiezaPuerta = { id: `stock-${i}`, nombre: 'Saco de stock', clase: 'saco', ancho: w / 10, alto: h / 10, cantidad: 1, material, rollo: rolloCm,
       of: ofStock, contorno: [[0, 0], [w / 10, 0], [w / 10, h / 10], [0, h / 10]], radio: 0, marcas: [], textos: [], huecos: [] };
     return { pieza, x: x0, y: y0, girada: false };

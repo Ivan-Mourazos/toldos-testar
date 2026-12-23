@@ -935,6 +935,14 @@ function confeccionBaqueton(L, el, params, X, Y, letras, refuerzos) {
   return { ancho: W + 40 + (atr.join() !== del.join() ? PASO_ESCALERA * atr.length : 0) + 30 + PASO_ESCALERA * del.length + 12, alto: H, abajo };
 }
 
+// La ventana de la cabeza en el dibujo de ganado: el único rectángulo cerrado de rotulador, en una polilínea o en cuatro
+// rayas seguidas (Cal). Va en azul, como las demás; en el corte sigue en rojo.
+function ventanaGanado({ lineas, polilineas }) {
+  const junto = (a, b) => Math.hypot(a.x2 - b.x1, a.y2 - b.y1) < 0.01, rot = lineas.filter((l) => l.capa === 'ROTULADOR');
+  const i = rot.findIndex((l, k) => k + 3 < rot.length && [0, 1, 2].every((n) => junto(rot[k + n], rot[k + n + 1])) && junto(rot[k + 3], l));
+  return new Set([...(i < 0 ? [] : rot.slice(i, i + 4)), ...polilineas.filter((p) => p.capa === 'ROTULADOR' && p.cerrada && p.puntos.length === 4)]);
+}
+
 // Dibujo de confección de un remolque de ganado (cm): el de su plantilla tal cual (piezas, notas y cotas), con
 // los ollaos de su modelo (ganado/dibujo.ts).
 function confeccionGanado(L, el, X, Y) {
@@ -943,8 +951,9 @@ function confeccionGanado(L, el, X, Y) {
   const nombre = MODELOS_GANADO[i.ganado]?.nombre ?? 'REMOLQUE DE GANADO';
   L.texto(`REMOLQUE DE GANADO · ${nombre}${cantidad > 1 ? ` · X${cantidad}` : ''} · OF ${el.of}`, X + d.ancho / 2, Y + d.alto + 30, 9);
   const t = (x, y) => [X + x, Y + y];
-  for (const l of d.lineas) { const [x1, y1] = t(l.x1, l.y1), [x2, y2] = t(l.x2, l.y2); L.linea(l.capa, x1, y1, x2, y2); }
-  for (const p of d.polilineas) L.g.polilineas.push({ capa: p.capa, cerrada: p.cerrada, puntos: p.puntos.map(([x, y]) => t(x, y)), ...(p.curvas ? { curvas: p.curvas } : {}) });
+  const ventana = ventanaGanado(d), azul = (e) => (ventana.has(e) ? { color: AZUL_VENTANA } : {});
+  for (const l of d.lineas) { const [x1, y1] = t(l.x1, l.y1), [x2, y2] = t(l.x2, l.y2); L.g.lineas.push({ capa: l.capa, x1, y1, x2, y2, ...azul(l) }); }
+  for (const p of d.polilineas) L.g.polilineas.push({ capa: p.capa, ...azul(p), cerrada: p.cerrada, puntos: p.puntos.map(([x, y]) => t(x, y)), ...(p.curvas ? { curvas: p.curvas } : {}) });
   for (const a of d.arcos) { const [x, y] = t(a.x, a.y); L.g.arcos.push({ capa: a.capa, x, y, r: a.r, desde: a.desde, hasta: a.hasta }); }
   for (const c of d.circulos) { const [x, y] = t(c.x, c.y); L.g.circulos.push({ capa: c.capa, x, y, r: c.r }); }
   for (const tx of d.textos) { const [x, y] = t(tx.x, tx.y); L.g.textos.push({ capa: 'texto', x, y, h: tx.h, valor: tx.valor, giro: tx.giro, centrado: true }); }

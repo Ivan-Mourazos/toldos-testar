@@ -38,8 +38,9 @@ it('gira los identificadores dentro de una pieza estrecha para aprovechar su lar
   const t = texto('A · CACHO', .06, 5);
   expect(rotular(.12, 10, [t]).lineas).toEqual([]);
   expect(t.giro).toBe(90);
-  expect(t.h * 10).toBeGreaterThan(.8);
-  expect(caja(t).x0).toBeGreaterThan(0); expect(caja(t).x1).toBeLessThan(.12);
+  // Iván, 23/12/2026: con aire hasta los lados, aunque la letra salga algo menor.
+  expect(t.h * 10).toBeGreaterThan(.65);
+  expect(caja(t).x0).toBeGreaterThan(.008); expect(caja(t).x1).toBeLessThan(.112);
 });
 it('mantiene el identificador derecho cuando también gira su ventana', () => {
   const t = texto('A · CACHO', .06, 5);

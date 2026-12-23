@@ -3,6 +3,7 @@ import { anchoArial } from './texto.js';
 import { bordeOndulado, HOLGURA_ONDA_MM } from './bambalina.js';
 import { dibujoPiezaEmbudo } from './embudo.js';
 import { rayaAbajoDeResto } from './rayaRestos.js';
+import { rotuloSaco } from './rotuloSaco.js';
 
 // La tira lleva B.N(2) en cada punta (tiraExtraLargoCm): las ondas, enteras, entre los dos. Si las bastillas de las
 // puntas se han cambiado, la pieza trae las suyas en `margenOnda` (despiece.js).
@@ -128,6 +129,8 @@ export function dibujo(colocadas, anchoRolloMm, { of, tela }) {
       if (m === 'tira') marca(ajustes.varillaTiraMm, 20);
     }
     if (p.sinRotulo) continue;
+    // Los sacos de stock llevan la OF de stock, SACO, su medida y STOCK (como AR2602119).
+    if (p.saco) { textos.push(...rotuloSaco({ x: x0, y: y0, ancho: p.ancho, hueco: p.hueco }, p.of, p.medida)); continue; }
     if (p.onda) {
       // Tira con onda: nombre y OF en fila a lo largo, en la franja que queda entre lo más alto de la onda y el borde
       // de arriba, sin pisar la onda.
@@ -148,7 +151,6 @@ export function dibujo(colocadas, anchoRolloMm, { of, tela }) {
     }
     // Textos centrados en la pieza y en mayúsculas (Iván, 19/10/2026); a lo largo de la pieza,
     // girados 90° si la pieza está girada. Con REVÉS, nombre y REVÉS quedan a los dos lados del centro.
-    // Los sacos de stock llevan la OF de stock, SACO, su medida y STOCK (como AR2602119).
     // Cortina: todos los rótulos hasta 25 cm, también en la bamba (Iván, 27/10/2026: más grandes que los 15 de AR2605193).
     // En la oblicua cuenta su ancho estrecho: con los textos en su centro, lo que cabe sin salirse por la punta estrecha.
     // Cortina: los rótulos van en la franja más ancha que dejan las rayas de rotulador, sin pisarlas (Iván, 22/12/2026,
@@ -167,12 +169,11 @@ export function dibujo(colocadas, anchoRolloMm, { of, tela }) {
     const menor = p.oblicua
       ? Math.max(1, 2 * Math.min(p.oblicua.altoIzq, p.oblicua.altoDer) - (p.oblicua.altoIzq + p.oblicua.altoDer) / 2)
       : Math.min(libre.ancho, libre.hueco);
-    let alto = p.saco ? Math.min(150, menor / 8) : p.rotuloCortina ? Math.min(250, menor * 0.7) : Math.min(300, menor / 4);
+    let alto = p.rotuloCortina ? Math.min(250, menor * 0.7) : Math.min(300, menor / 4);
     const [cx, cy] = p.oblicua
       ? (p.girada ? [x0 + p.ancho - (p.oblicua.altoIzq + p.oblicua.altoDer) / 4, y0 + p.hueco / 2] : [x0 + p.ancho / 2, y0 + (p.oblicua.altoIzq + p.oblicua.altoDer) / 4])
       : [libre.x, libre.y];
-    const lineasTexto = p.saco ? [p.of, 'SACO', p.medida, 'STOCK']
-      : p.rotuloCortina ? [p.rotulo ?? p.nombre, ...(conOf.has(p) && p.of ? [p.of] : []), ...(p === deCortina[0] ? ['REVÉS'] : [])]
+    const lineasTexto = p.rotuloCortina ? [p.rotulo ?? p.nombre, ...(conOf.has(p) && p.of ? [p.of] : []), ...(p === deCortina[0] ? ['REVÉS'] : [])]
       : [p.nombre, ...(p.of ? [p.of] : []), ...(p.nombre.includes('BAMBA') || p.sinReves ? [] : ['REVÉS'])];
     // Cortina y solapas: a lo largo del lado largo de la pieza tal como queda en el rollo, vaya girada o no (los
     // laterales de la ventana son más altos que anchos; Iván, 27/10/2026: A3 y A4 salían montados).
@@ -187,7 +188,7 @@ export function dibujo(colocadas, anchoRolloMm, { of, tela }) {
     // Cortina y solapas (Iván, 27/10/2026: más grandes): en fila o uno debajo de otro, como salgan más grandes.
     const n = lineasTexto.length, largo = vertical ? libre.hueco : libre.ancho, corto = p.oblicua ? menor : vertical ? libre.ancho : libre.hueco;
     const enFila = Math.min(p.rotuloCortina ? 250 : 300, corto * 0.7, ...lineasTexto.map((v) => (largo / n) * 0.8 / anchoArial(v, 1)));
-    if (n > 1 && ((p.enFila && !p.rotuloCortina) || p.oblicua || (!p.saco && enFila > alto * 1.05))) {
+    if (n > 1 && ((p.enFila && !p.rotuloCortina) || p.oblicua || enFila > alto * 1.05)) {
       const h = p.enFila && !p.rotuloCortina ? Math.min(enFila, corto * 0.4) : enFila;
       lineasTexto.forEach((valor, i) => {
         const u = (largo * (i + 0.5)) / n;

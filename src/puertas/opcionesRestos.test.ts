@@ -81,7 +81,7 @@ describe('AR2606017 · dos formas de cortar la misma lona', () => {
   });
   it('sin piezas apartadas conserva el corte previo de AR2604638', () => {
     const { cortes } = generarCortePuertas(pedidoDe('AR2604638', puerta4638()), { ofStockSacos: '0230811' });
-    expect(createHash('sha256').update(JSON.stringify(cortes)).digest('hex')).toBe('7f966e0dfc086375f75c949b9953373e38e72b1d571d05b759cdf34ca44be4b1');
+    expect(createHash('sha256').update(JSON.stringify(cortes)).digest('hex')).toBe('c507f7a60b930775baef501f26f2868eb46712be0c6b6c3cc8236eb146666faf');
   });
 });
 
