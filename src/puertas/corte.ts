@@ -474,7 +474,14 @@ function distribuirEntradas(grupo: PiezaPuerta[], completo: CortePuertas, anidar
   // 30 cm: si no, sería trabajo de más (AR2605669: el saco y las E.T. caben de pie en 1,76 m).
   if (!grupo.some(p => p.clase === 'pano')) return soloEntradas;
   const general = repartirRestos(grupo, completo, anidar, dibujar, p => p.clase !== 'pano');
-  const elegido = soloEntradas.largo - general.largo >= AHORRO_MINIMO_RESTOS_MM ? general : soloEntradas;
+  // Iván, 23/12/2026 (AR2606108): a restos va lo más pequeño. Sin gastar más rollo, los dos cachos antes que una E.T.
+  // El saco queda fuera de este criterio: solo sale a restos si ahorra los 30 cm.
+  const aRestos = (c: CortePuertas) => c.colocadas.filter(t => t.aparte).map(t => t.pieza);
+  const lona = (piezas: PiezaPuerta[]) => piezas.reduce((s, p) => s + p.ancho * p.alto, 0);
+  const sueltas = aRestos(general);
+  const masPequeno = sueltas.length > 0 && !sueltas.some(p => p.clase === 'saco')
+    && general.largo <= soloEntradas.largo + .001 && lona(sueltas) < lona(aRestos(soloEntradas)) - .001;
+  const elegido = masPequeno || soloEntradas.largo - general.largo >= AHORRO_MINIMO_RESTOS_MM ? general : soloEntradas;
   // Iván, 01/12/2026 (AR2605668): en las enrollables, el paño bajo que no llega a medio rollo (A2) va junto con los
   // cachos y las E.T.; si todo eso no llega a la mitad del rollo, sale separado, de restos, y el rollo se queda con
   // los paños grandes, sin sacos de stock en el hueco. Mismo umbral de ahorro que lo demás.

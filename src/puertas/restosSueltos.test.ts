@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { alturasTubos, huecosEntrada, nuevaPuerta } from './calcular.ts';
 import { pedidoDe } from './__fixtures__/ejemplos.ts';
+import pedido5862 from './__fixtures__/AR2605862.json';
+import pedido6108 from './__fixtures__/AR2606108.json';
 import { generarCortePuertas } from './corte.ts';
+import { leerPedidoPuertas } from './pedido.ts';
 import type { Puerta } from './tipos.ts';
 
 // AR2605742 (Portanova, apilable 621 × 535 con un ventanal en cada uno de sus 9 tramos), con los datos de su ficha.
@@ -37,5 +40,22 @@ describe('Lo que no llega a medio rollo sale suelto, de restos', () => {
     const techo = Math.max(...aparte.map(t => t.y + alto(t)));
     expect(techo).toBeLessThan(lona.anchoRollo / 2);
     expect(lona.entidades.textos.some(t => t.valor === 'CORTAR DE RESTOS')).toBe(true);
+  });
+});
+
+describe('A igual rollo, a restos va lo más pequeño', () => {
+  const conRestos = (pedido: unknown) => generarCortePuertas(leerPedidoPuertas(pedido), { ofStockSacos: '0230811' }).cortes
+    .find(c => c.opcion === 'con-restos')!;
+  // Iván, 23/12/2026: «normalmente para restos se pone el trozo más pequeño».
+  it('AR2606108: las tres E.T. van en el rollo y los dos cachos, a restos', () => {
+    const lona = conRestos(pedido6108);
+    expect(lona.largo).toBe(2190);
+    expect(lona.colocadas.filter(t => t.aparte).map(t => t.pieza.clase)).toEqual(['cacho', 'cacho']);
+    expect(lona.colocadas.filter(t => !t.aparte && t.pieza.clase === 'entrada')).toHaveLength(3);
+  });
+  it('AR2605862: el saco no se manda a restos para dejar sitio a las E.T.', () => {
+    const lona = conRestos(pedido5862);
+    expect(lona.largo).toBe(10260);
+    expect(lona.colocadas.filter(t => t.aparte).map(t => t.pieza.clase)).toEqual(Array(5).fill('entrada'));
   });
 });

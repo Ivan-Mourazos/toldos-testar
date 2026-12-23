@@ -1,0 +1,84 @@
+{
+  "orderCode": "AR2606108",
+  "schemaVersion": 1,
+  "kind": "puertas",
+  "numeroPedido": "AR2606108",
+  "elementos": [
+    {
+      "id": "puerta-1",
+      "input": {
+        "modelo": "PUERTAENR",
+        "articuloOrigen": "PUERTAENR",
+        "frente": 219,
+        "alto": 329,
+        "of": "0235022",
+        "cantidad": 1,
+        "margenMarcas": 1.5,
+        "confirmada": true,
+        "ventanasConfirmadas": true,
+        "bolsillo": false,
+        "medidasBolsillo": {
+          "distancia": 0,
+          "ancho": 0,
+          "lado": "izquierdo",
+          "altoSuperior": null
+        },
+        "material": "LAC900",
+        "color": "GRIS 7038",
+        "materialCristal": "TRANSP. 1000MI",
+        "materialSaco": "LAC900 NEGRO",
+        "sacoDiagonalesAmarillas": false,
+        "rollo": 300,
+        "rolloCristal": 140,
+        "rolloSaco": 300,
+        "observaciones": "",
+        "entradas": [
+          {
+            "diametro": 30,
+            "largo": 219,
+            "alto": 8,
+            "huecos": [],
+            "altura": 60
+          },
+          {
+            "diametro": 30,
+            "largo": 219,
+            "alto": 8,
+            "huecos": [],
+            "altura": 131
+          },
+          {
+            "diametro": 30,
+            "largo": 219,
+            "alto": 8,
+            "huecos": [],
+            "altura": 191
+          }
+        ],
+        "ventanas": [],
+        "enrollable": {
+          "T": 138,
+          "D": 60,
+          "margen": 7,
+          "empates": [],
+          "saco": 80
+        },
+        "apilable": {
+          "pie": 0,
+          "pasos": [],
+          "cabecera": 0,
+          "bolsillo": 24,
+          "saco": null,
+          "doble": false,
+          "empates": null
+        },
+        "autorreparable": {
+          "empates": [],
+          "saco": 120
+        },
+        "clientePuertas": "portanova",
+        "tipoPuerta": "enrollable"
+      }
+    }
+  ]
+}

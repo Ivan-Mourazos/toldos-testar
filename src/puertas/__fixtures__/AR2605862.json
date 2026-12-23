@@ -1,0 +1,342 @@
+{
+  "orderCode": "AR2605862",
+  "schemaVersion": 1,
+  "kind": "puertas",
+  "numeroPedido": "AR2605862",
+  "elementos": [
+    {
+      "id": "puerta-1",
+      "input": {
+        "modelo": "PUERTAPLE",
+        "articuloOrigen": "PUERTAPLE",
+        "frente": 513,
+        "alto": 525,
+        "of": "0234549",
+        "cantidad": 1,
+        "margenMarcas": 1.5,
+        "confirmada": true,
+        "ventanasConfirmadas": true,
+        "bolsillo": false,
+        "medidasBolsillo": {
+          "distancia": 0,
+          "ancho": 0,
+          "lado": "izquierdo",
+          "altoSuperior": null
+        },
+        "material": "LAC900",
+        "color": "GRIS 7016",
+        "materialCristal": "TRANSP. 1000MI",
+        "materialSaco": "LAC900 AMARILLO",
+        "sacoDiagonalesAmarillas": true,
+        "rollo": 300,
+        "rolloCristal": 140,
+        "rolloSaco": 300,
+        "observaciones": "",
+        "entradas": [
+          {
+            "diametro": 42,
+            "largo": 513,
+            "alto": 12,
+            "huecos": [
+              {
+                "x": 22,
+                "y": 2.5,
+                "ancho": 12,
+                "alto": 7,
+                "radio": 0.5
+              },
+              {
+                "x": 172.5,
+                "y": 2.5,
+                "ancho": 12,
+                "alto": 7,
+                "radio": 0.5
+              },
+              {
+                "x": 328.5,
+                "y": 2.5,
+                "ancho": 12,
+                "alto": 7,
+                "radio": 0.5
+              },
+              {
+                "x": 479,
+                "y": 2.5,
+                "ancho": 12,
+                "alto": 7,
+                "radio": 0.5
+              }
+            ],
+            "altura": 74.6
+          },
+          {
+            "diametro": 42,
+            "largo": 513,
+            "alto": 12,
+            "huecos": [],
+            "altura": 130.9
+          },
+          {
+            "diametro": 42,
+            "largo": 513,
+            "alto": 12,
+            "huecos": [
+              {
+                "x": 22,
+                "y": 2.5,
+                "ancho": 12,
+                "alto": 7,
+                "radio": 0.5
+              },
+              {
+                "x": 172.5,
+                "y": 2.5,
+                "ancho": 12,
+                "alto": 7,
+                "radio": 0.5
+              },
+              {
+                "x": 328.5,
+                "y": 2.5,
+                "ancho": 12,
+                "alto": 7,
+                "radio": 0.5
+              },
+              {
+                "x": 479,
+                "y": 2.5,
+                "ancho": 12,
+                "alto": 7,
+                "radio": 0.5
+              }
+            ],
+            "altura": 187.2
+          },
+          {
+            "diametro": 42,
+            "largo": 513,
+            "alto": 12,
+            "huecos": [],
+            "altura": 243.5
+          },
+          {
+            "diametro": 42,
+            "largo": 513,
+            "alto": 12,
+            "huecos": [
+              {
+                "x": 22,
+                "y": 2.5,
+                "ancho": 12,
+                "alto": 7,
+                "radio": 0.5
+              },
+              {
+                "x": 172.5,
+                "y": 2.5,
+                "ancho": 12,
+                "alto": 7,
+                "radio": 0.5
+              },
+              {
+                "x": 328.5,
+                "y": 2.5,
+                "ancho": 12,
+                "alto": 7,
+                "radio": 0.5
+              },
+              {
+                "x": 479,
+                "y": 2.5,
+                "ancho": 12,
+                "alto": 7,
+                "radio": 0.5
+              }
+            ],
+            "altura": 299.8
+          },
+          {
+            "diametro": 42,
+            "largo": 513,
+            "alto": 12,
+            "huecos": [],
+            "altura": 356.1
+          },
+          {
+            "diametro": 42,
+            "largo": 513,
+            "alto": 12,
+            "huecos": [
+              {
+                "x": 22,
+                "y": 2.5,
+                "ancho": 12,
+                "alto": 7,
+                "radio": 0.5
+              },
+              {
+                "x": 172.5,
+                "y": 2.5,
+                "ancho": 12,
+                "alto": 7,
+                "radio": 0.5
+              },
+              {
+                "x": 328.5,
+                "y": 2.5,
+                "ancho": 12,
+                "alto": 7,
+                "radio": 0.5
+              },
+              {
+                "x": 479,
+                "y": 2.5,
+                "ancho": 12,
+                "alto": 7,
+                "radio": 0.5
+              }
+            ],
+            "altura": 412.4
+          },
+          {
+            "diametro": 42,
+            "largo": 513,
+            "alto": 12,
+            "huecos": [],
+            "altura": 468.7
+          }
+        ],
+        "ventanas": [
+          {
+            "x": 50.75,
+            "y": 139.55,
+            "ancho": 105,
+            "alto": 39,
+            "radio": 2,
+            "radioCristal": 4,
+            "tramo": 2
+          },
+          {
+            "x": 204,
+            "y": 139.55,
+            "ancho": 105,
+            "alto": 39,
+            "radio": 2,
+            "radioCristal": 4,
+            "tramo": 2
+          },
+          {
+            "x": 357.25,
+            "y": 139.55,
+            "ancho": 105,
+            "alto": 39,
+            "radio": 2,
+            "radioCristal": 4,
+            "tramo": 2
+          },
+          {
+            "x": 50.75,
+            "y": 195.85,
+            "ancho": 105,
+            "alto": 39,
+            "radio": 2,
+            "radioCristal": 4,
+            "tramo": 3
+          },
+          {
+            "x": 204,
+            "y": 195.85,
+            "ancho": 105,
+            "alto": 39,
+            "radio": 2,
+            "radioCristal": 4,
+            "tramo": 3
+          },
+          {
+            "x": 357.25,
+            "y": 195.85,
+            "ancho": 105,
+            "alto": 39,
+            "radio": 2,
+            "radioCristal": 4,
+            "tramo": 3
+          },
+          {
+            "x": 50.75,
+            "y": 252.15,
+            "ancho": 105,
+            "alto": 39,
+            "radio": 2,
+            "radioCristal": 4,
+            "tramo": 4
+          },
+          {
+            "x": 204,
+            "y": 252.15,
+            "ancho": 105,
+            "alto": 39,
+            "radio": 2,
+            "radioCristal": 4,
+            "tramo": 4
+          },
+          {
+            "x": 357.25,
+            "y": 252.15,
+            "ancho": 105,
+            "alto": 39,
+            "radio": 2,
+            "radioCristal": 4,
+            "tramo": 4
+          }
+        ],
+        "enrollable": {
+          "T": 0,
+          "D": 60,
+          "margen": 0,
+          "empates": [],
+          "saco": 120,
+          "ventanasPequenas": true,
+          "sinVentanal": false
+        },
+        "apilable": {
+          "pie": 74.6,
+          "pasos": [
+            56.3,
+            56.3,
+            56.3,
+            56.3,
+            56.3,
+            56.3,
+            56.3
+          ],
+          "cabecera": 56.3,
+          "bolsillo": 24,
+          "saco": null,
+          "doble": false,
+          "empates": null
+        },
+        "autorreparable": {
+          "empates": [],
+          "saco": 120
+        },
+        "clientePuertas": "puertasluz",
+        "tipoPuerta": "apilable",
+        "puertasluz": {
+          "variante": "apilable",
+          "cabecera": "varilla",
+          "altoFaldon": 18,
+          "extraAnchoFaldon": 0,
+          "bajoEt": 0,
+          "pestana3": true,
+          "anchoEt": 12,
+          "cintaAncho": 12,
+          "cintaAlto": 7,
+          "sacoArena": true,
+          "descuentoSacoArena": 0,
+          "soldaduraSacoArena": 3,
+          "materialSacoArena": ""
+        }
+      }
+    }
+  ]
+}

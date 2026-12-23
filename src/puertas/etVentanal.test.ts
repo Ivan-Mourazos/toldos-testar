@@ -67,15 +67,21 @@ describe('E.T. enteras de restos en el mismo corte', () => {
     const {cortes, archivo, resultados} = generarCortePuertas(pedido, stock);
     const lona = cortes.find(c => c.opcion === 'con-restos')!, aparte = lona.colocadas.filter(t => t.x >= lona.largo + 1500);
     expect(lona.largo).toBe(3120);
-    expect(aparte).toHaveLength(3);
-    expect(aparte.every(t => t.pieza.clase === 'entrada')).toBe(true);
+    // Con el mismo rollo, los dos cachos a restos en vez de una tercera E.T. (Iván, 23/12/2026, AR2606108).
+    expect(aparte.map(t => t.pieza.clase)).toEqual(['entrada', 'entrada', 'cacho', 'cacho']);
+    const anchoDe = (t: typeof aparte[number]) => t.girada ? t.pieza.alto : t.pieza.ancho;
+    const altoDe = (t: typeof aparte[number]) => t.girada ? t.pieza.ancho : t.pieza.alto;
     // Lo que mide el bloque de restos: lo necesita la segunda opción.
     expect(lona.largoRestos).toBe(Math.max(...aparte.map(t => t.x + 10 * (t.girada ? t.pieza.alto : t.pieza.ancho))) - lona.largo - 1500);
     const ids = cortes.filter(c => c.opcion === 'principal').flatMap(c => c.colocadas.filter(t=>!t.pieza.id.startsWith('stock-')).map(t=>t.pieza.id)).sort();
     expect(ids).toEqual(resultados.flatMap(r=>r.piezas.flatMap(p=>Array(p.cantidad).fill(p.id))).sort());
     // Apiladas sin hueco y sin la raya de abajo del todo, que es el borde del resto (Iván, 23/11/2026, AR2605694).
     const bordes = lona.entidades.lineas.filter(l=>l.capa==='DISCO1' && Math.min(l.x1,l.x2)>=lona.largo+1500);
-    const pila = [...aparte].sort((a,b)=>a.y-b.y);
+    const pila = aparte.filter(t => t.pieza.clase === 'entrada').sort((a,b)=>a.y-b.y);
+    const cachos = aparte.filter(t => t.pieza.clase === 'cacho');
+    const techoEt = pila.at(-1)!.y + 10 * pila.at(-1)!.pieza.alto;
+    // Los cachos, tumbados, encima de las E.T. y uno pegado al otro.
+    expect(cachos.map(t => [t.x, t.y])).toEqual([[pila[0].x, techoEt], [pila[0].x + 10 * anchoDe(cachos[0]), techoEt]]);
     expect(pila[0].y).toBe(0);
     pila.slice(1).forEach((t,i)=>expect(t.y).toBe(pila[i].y+10*pila[i].pieza.alto));
     // Desde el 17/12/2026 la de abajo sí va, pero separada medio centímetro de cada lado: la máquina la ve suelta y
@@ -83,16 +89,16 @@ describe('E.T. enteras de restos en el mismo corte', () => {
     expect(bordes.filter(l=>l.y1===0 && l.y2===0).map(l=>[Math.min(l.x1,l.x2),Math.max(l.x1,l.x2)]))
       .toEqual([[pila[0].x+5, pila[0].x+10*pila[0].pieza.ancho-5]]);
     for (const t of aparte) {
-      for (const y of [t.y, t.y+10*t.pieza.alto].filter(y=>y>0)) {
-        const rayas = bordes.filter(l=>l.y1===y && l.y2===y && Math.min(l.x1,l.x2)<t.x+10*t.pieza.ancho && Math.max(l.x1,l.x2)>t.x);
+      for (const y of [t.y, t.y+10*altoDe(t)].filter(y=>y>0)) {
+        const rayas = bordes.filter(l=>l.y1===y && l.y2===y && Math.min(l.x1,l.x2)<t.x+10*anchoDe(t) && Math.max(l.x1,l.x2)>t.x);
         expect(rayas).toHaveLength(1);
-        expect(Math.min(rayas[0].x1,rayas[0].x2)<=t.x && Math.max(rayas[0].x1,rayas[0].x2)>=t.x+10*t.pieza.ancho).toBe(true);
+        expect(Math.min(rayas[0].x1,rayas[0].x2)<=t.x && Math.max(rayas[0].x1,rayas[0].x2)>=t.x+10*anchoDe(t)).toBe(true);
       }
     }
     const plano = escribirPlanoPuertas({pedido,...stock,cabecera:{cliente:'PORTANOVA',tecnico:'IVÁN',revisor:'',fecha:'2026-11-19'}});
     expect(plano).toContain('CORTAR DE RESTOS');
     // Cotas del ancho y del alto totales de lo que se corta de restos.
-    const altoPila = pila.reduce((s,t)=>s+t.pieza.alto,0), anchoPila = Math.max(...pila.map(t=>t.pieza.ancho));
+    const altoPila = pila.reduce((s,t)=>s+t.pieza.alto,0) + altoDe(cachos[0]), anchoPila = Math.max(...pila.map(t=>t.pieza.ancho));
     const cotas = registrosDxf(plano).filter(r => r.tipo === 'DIMENSION' && valor(r, 3) === 'XERA 20');
     // El plano va en metros: el rollo empieza donde su cota vertical y las de restos van pasado su largo.
     const inicioRollo = Math.min(...cotas.map(r => Math.min(numero(r, 13), numero(r, 14))));
@@ -108,19 +114,19 @@ describe('E.T. enteras de restos en el mismo corte', () => {
     const ox = derecha - lona.extensionDibujo! * 72/25.4;
     const oy = Math.min(...puntos.filter(p => Math.abs(p.x-derecha)<.1).map(p => p.y));
     for (const t of aparte) {
-      for (const x of [t.x, t.x + t.pieza.ancho*10]) for (const y of [t.y, t.y + t.pieza.alto*10]) {
+      for (const x of [t.x, t.x + anchoDe(t)*10]) for (const y of [t.y, t.y + altoDe(t)*10]) {
         expect(puntos.some(p => Math.abs((p.x-ox)*25.4/72-x)<.1 && Math.abs((p.y-oy)*25.4/72-y)<.1)).toBe(true);
       }
     }
   });
-  it('coloca una E.T. sobre los paños si cabe en el largo base', () => {
+  it('coloca sobre los paños las E.T. que caben en el largo base y manda a restos lo más pequeño', () => {
     const p = puerta5639([60, 131, 191]);
     p.alto = 337;
     p.enrollable.T = 146;
     const c = generarCortePuertas(pedidoDe('AR2605639', p), stock).cortes.find(t => t.opcion === 'con-restos')!;
     expect(c.largo).toBe(3120);
-    expect(c.colocadas.filter(t => t.pieza.clase === 'entrada' && !t.aparte)).toHaveLength(1);
-    expect(c.colocadas.filter(t => t.aparte)).toHaveLength(2);
+    expect(c.colocadas.filter(t => t.pieza.clase === 'entrada' && !t.aparte)).toHaveLength(2);
+    expect(c.colocadas.filter(t => t.aparte).map(t => t.pieza.clase)).toEqual(['entrada', 'cacho', 'cacho']);
   });
   it.each([[49, 3], [50, 0]])('tres E.T. de %i cm frente a medio rollo de 150 cm', (alto, apartes) => {
     const p = puerta5639([60, 131, 191]);
