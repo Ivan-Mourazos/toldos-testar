@@ -185,3 +185,12 @@ describe("goma perimetral en la hoja (17/12/2026)", () => {
     expect(filaGoma(hojaGanado(gan, calcGanado(gan)).grupos)).toEqual(["BLANCO 8 MM · 10 M"]);
   });
 });
+
+it("solo imprime los acabados especiales que se montan", () => {
+  const extra = { bastillaAbajo: "doble", ollao: "grande", ollaoAcabado: " np " } as const;
+  const texto = JSON.stringify(hojaDeLona(extra));
+  expect(texto).toContain("DOBLE (4,5)");
+  expect(texto).toContain("N14 NP");
+  expect(JSON.stringify(hojaDeLona({ ...extra, modoOllaos: "SIN OLLAOS" }))).not.toContain("N14");
+  expect(hojaDeLona({ bastillaAbajo: "normal", ollao: "normal" })).toEqual(hojaDeLona());
+});

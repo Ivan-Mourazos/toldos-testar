@@ -18,7 +18,7 @@ import AR2605132 from '../../remolques/corte/__fixtures__/AR2605132.json' with {
 import { PaginaHoja } from '../hoja/PaginaHoja';
 import { AvisoOllaosAdaptados } from './AvisoOllaosAdaptados';
 import { FormularioBaqueton } from './FormularioBaqueton';
-import { FormularioLona } from './FormularioLona';
+import { elegirBastilla, FormularioLona } from './FormularioLona';
 import { ResultadosLona } from './Resultados';
 
 // Iván, 01/12/2026: remolques sin ollaos. Las posiciones a mano que hubiera de antes se conservan, pero no cuentan.
@@ -92,4 +92,22 @@ describe('remolque sin ollaos', () => {
       if (k === 0) expect(textos.some((t) => t.includes('B.N. (3)'))).toBe(true);
     }
   });
+});
+
+it('muestra el acabado solo con ollao grande y mantiene la bastilla sin ollaos', () => {
+  const pintar = (grande: boolean, sin = false) => renderToStaticMarkup(<FormularioLona
+    input={{ ...emptyLona(), modoOllaos: sin ? 'SIN OLLAOS' : 'REPARTIDOS', ollao: grande ? 'grande' : 'normal' }}
+    materiales={[]} onChange={() => {}} />);
+  expect(pintar(true)).toContain('Acabado del ollao');
+  expect(pintar(false)).not.toContain('Acabado del ollao');
+  expect(pintar(true, true)).toContain('Bastilla de abajo');
+  expect(pintar(true, true)).not.toContain('Grande N14');
+});
+
+it('propone el N14 con la doble y limpia el acabado al volver a normal sin tocar enfundar', () => {
+  const doble = elegirBastilla({ ...emptyLona(), bastillaEnfundar: true }, 'doble');
+  expect(doble).toMatchObject({ bastillaAbajo: 'doble', ollao: 'grande', bastillaEnfundar: true });
+  const normal = elegirBastilla({ ...doble, ollaoAcabado: 'LP' }, 'normal');
+  expect(normal).toMatchObject({ bastillaAbajo: 'normal', ollao: 'normal', bastillaEnfundar: true });
+  expect(normal.ollaoAcabado).toBeUndefined();
 });

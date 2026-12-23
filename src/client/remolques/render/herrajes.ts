@@ -11,10 +11,10 @@ export const NORMAL_LADO: Record<LadoBorde, Vec3> = {
 const TUBO_OLLAO = 0.25;
 
 /** Aro del ollao en el plano XY, mirando a +Z. */
-export const geometriaOllao = () => new THREE.TorusGeometry(DIAMETRO_OLLAO / 2 - TUBO_OLLAO, TUBO_OLLAO, 10, 24);
+export const geometriaOllao = (diametro = DIAMETRO_OLLAO) => new THREE.TorusGeometry(diametro / 2 - TUBO_OLLAO, TUBO_OLLAO, 10, 24);
 
 /** El agujero oscuro dentro del aro. */
-export const geometriaHueco = () => new THREE.CircleGeometry(DIAMETRO_OLLAO / 2 - TUBO_OLLAO, 16);
+export const geometriaHueco = (diametro = DIAMETRO_OLLAO) => new THREE.CircleGeometry(diametro / 2 - TUBO_OLLAO, 16);
 
 /** Une piezas en una sola geometría sin índice; si no se pueden unir, falla con un mensaje claro. */
 function unir(partes: THREE.BufferGeometry[], que: string): THREE.BufferGeometry {

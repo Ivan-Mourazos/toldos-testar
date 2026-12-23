@@ -1,3 +1,5 @@
+import { prepararPedidoHoja } from '../../remolques/hoja/pedido.ts';
+import { crearPedidoRemolques } from '../../remolques/flujo/pedido.ts';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PARAMS } from '../../remolques/calc/params.ts';
 import { emptyBaqueton, emptyLona } from '../../remolques/entradas-vacias.ts';
@@ -89,4 +91,17 @@ describe('contenidoBorradorRemolques', () => {
       numeroPedido: 'AR.26.04286', cliente: 'TALLERES CAL', fecha: '2026-10-01', lineas: [linea], paramsGuardados: DEFAULT_PARAMS,
     });
   });
+});
+
+it('conserva los acabados al guardar, corregir y reutilizar el pedido', () => {
+  const acabados = { bastillaAbajo: 'doble', ollao: 'grande', ollaoAcabado: 'NP' } as const;
+  const input = { ...lona, ...acabados, goma: { codigo: 'GOMAELBLAN6MM' }, cabecera: linea.input.cabecera, largo: 307, ancho: 187, altoDelante: 102,
+    tipoPerfil: 'TIPO 02', aguas: 6, recogeDelante: 'NO', recogeAtras: 'CORREAS', bastillaEnfundar: true,
+    ventana: false, rotulacion: false, modoOllaos: 'REPARTIDOS', pasoOllaos: 30, material: 'PVC 580 AZUL 5015' } as const;
+  const cuerpo = cuerpoGuardar([{ ...linea, input }], DEFAULT_PARAMS, 'IVÁN', false);
+  const datos = prepararPedidoHoja(cuerpo.elementos, DEFAULT_PARAMS);
+  const pedido = crearPedidoRemolques({ datos, autoria: { technician: 'IVÁN', reviewer: '' }, existente: null, ahora: '2026-12-23T09:00:00Z' });
+  for (const modo of ['corregir', 'reutilizar'] as const) {
+    expect(lineasDesdePedidoGuardado(JSON.parse(JSON.stringify(pedido)), modo, 'IVÁN', '2026-12-23')[0].input).toMatchObject(acabados);
+  }
 });

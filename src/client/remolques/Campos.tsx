@@ -71,6 +71,7 @@ export function CampoNum(props: {
 }
 
 export function CampoTexto(props: {
+  placeholder?: string;
   label: string; value: string; onChange: (v: string) => void; span?: Rejilla; name?: string; error?: string;
 }) {
   const errorId = useId();
@@ -78,6 +79,7 @@ export function CampoTexto(props: {
     <label className={`rem-campo${props.error ? ' is-invalido' : ''}${cols(props.span)}`}>
       <span>{props.label}</span>
       <input
+        placeholder={props.placeholder}
         name={props.name}
         data-campo={props.name}
         autoComplete="off"

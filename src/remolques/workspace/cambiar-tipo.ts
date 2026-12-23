@@ -17,7 +17,11 @@ export type TipoCambiable = "lona" | "baqueton";
 export function cambiarTipoLinea(linea: LineaPedido, nuevo: TipoCambiable, ficha: FichaCliente | null, params: CalcParams = DEFAULT_PARAMS): LineaPedido {
   if (linea.tipo === nuevo || linea.tipo === "ganado") return linea;
   const antes = linea.input as LonaInput | BaquetonInput;
+  // Al volver a lona, recuperar sus acabados sin aplicarlos al baquetón.
   const comun = {
+    ...("bastillaAbajo" in antes && { bastillaAbajo: antes.bastillaAbajo }),
+    ...("ollao" in antes && { ollao: antes.ollao }),
+    ...("ollaoAcabado" in antes && { ollaoAcabado: antes.ollaoAcabado }),
     cabecera: { ...antes.cabecera }, cantidad: antes.cantidad, largo: antes.largo, ancho: antes.ancho,
     material: antes.material, rotulacion: antes.rotulacion, observaciones: antes.observaciones,
   };

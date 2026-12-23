@@ -1,3 +1,4 @@
+import { bajo, MAX_ACABADO } from '../../remolques/calc/bastilla.ts';
 import { errorChaflanConAguas, esquinaChaflan } from "../../remolques/geometry/chaflan.ts";
 import React, { useId, useRef, useState } from 'react';
 import type { AskForConfirmation } from '../components/NotificationCenter';
@@ -155,6 +156,11 @@ function CamposPuertaLateral({ puerta, cambiar, errores }: {
   );
 }
 
+export function elegirBastilla(input: LonaInput, valor: string): LonaInput {
+  return valor === 'doble' ? { ...input, bastillaAbajo: 'doble', ollao: 'grande' }
+    : { ...input, bastillaAbajo: 'normal', ollao: 'normal', ollaoAcabado: undefined };
+}
+
 export function FormularioLona({ input, materiales, gomas = GOMAS_SEED, params, errores = {}, metrosTela = 0, ofsPedido, delCliente = [], onChange, onCampoTocado, onConfirm }: {
   input: LonaInput;
   materiales: Material[];
@@ -186,9 +192,10 @@ export function FormularioLona({ input, materiales, gomas = GOMAS_SEED, params, 
     radioAbajo: radioRemolque(input.radioChaflanAbajo), radioArriba: radioRemolque(input.radioChaflanArriba),
   }) : null;
   const RECOGIDAS = opcionesConEtiqueta(p.recogidas.map((r) => r.nombre));
+  const { extra } = bajo(input);
   const ajuste = ajusteContorno(p, input.tipoPerfil, {
     abajo: input.radioChaflanAbajo, arriba: input.radioChaflanArriba,
-  });
+  }) + 2 * extra;
   // Escrito: el que teclea el técnico (o el SCAD de un pedido viejo). Si no hay, el campo lleva el que calcula la
   // web, que es el que se usa (Iván, 21/10/2026; calcLona hace lo mismo).
   const contornoLegacy = input.contorno == null && (input.contornoScad ?? 0) > 0;
@@ -207,7 +214,7 @@ export function FormularioLona({ input, materiales, gomas = GOMAS_SEED, params, 
   const contornoAtrasExacto = contornoAutomatico(input, p.demasiaLonaHecha, true);
   const contornoVisible = (input.contorno ?? 0) > 0
     ? input.contorno!
-    : contornoLegacy ? Math.max((input.contornoScad ?? 0) - ajuste, 0) : contornoExacto ?? 0;
+    : contornoLegacy ? Math.max((input.contornoScad ?? 0) + 2 * extra - ajuste, 0) : contornoExacto ?? 0;
   const contornoAtrasEscrito = (input.contornoAtras ?? 0) > 0;
   const contornoAtrasVisible = contornoAtrasEscrito ? input.contornoAtras! : contornoAtrasExacto ?? 0;
   const faltaDato = porPlano && errorPlano ? 'plano, las aguas y los radios' : input.tipoPerfil === 'TIPO 04' && !porPlano && !(input.chaflan ?? 0)
@@ -401,8 +408,18 @@ export function FormularioLona({ input, materiales, gomas = GOMAS_SEED, params, 
         <CampoSelect name="recogeAtras" span={2} delCliente={dc('recogeAtras')} label="Atrás" value={input.recogeAtras} opciones={RECOGIDAS}
           sinElegir="Elige la recogida" error={errores.recogeAtras}
           onChange={(v) => set('recogeAtras', v)} />
-        <CampoSiNo name="bastillaEnfundar" delCliente={dc('bastillaEnfundar')} label="Bastilla enfundar" error={errores.bastillaEnfundar}
+        <CampoSiNo name="bastillaEnfundar" span={2} delCliente={dc('bastillaEnfundar')} label="Bastilla enfundar" error={errores.bastillaEnfundar}
           value={input.bastillaEnfundar} onChange={(v) => set('bastillaEnfundar', v)} />
+        <CampoSelect name="bastillaAbajo" span={2} label="Bastilla de abajo" value={input.bastillaAbajo ?? 'normal'}
+          opciones={[{ value: 'normal', label: 'Normal (3)' }, { value: 'doble', label: 'Doble (4,5)' }]}
+          onChange={v => onChange(elegirBastilla(input, v))} />
+        {input.modoOllaos !== 'SIN OLLAOS' && <>
+          <CampoSelect name="ollao" span={2} label="Ollao" value={input.ollao ?? 'normal'}
+            opciones={[{ value: 'normal', label: 'Normal' }, { value: 'grande', label: 'Grande N14' }]}
+            onChange={v => set('ollao', v === 'grande' ? 'grande' : 'normal')} />
+          {input.ollao === 'grande' && <CampoTexto name="ollaoAcabado" span={2} label="Acabado del ollao (opcional)" placeholder="LP, NP…"
+            value={input.ollaoAcabado ?? ''} onChange={v => set('ollaoAcabado', v.slice(0, MAX_ACABADO))} />}
+        </>}
       </PasoFormulario>
 
       <PasoFormulario numero={4} titulo="Ajustes finales" columnas={4}>

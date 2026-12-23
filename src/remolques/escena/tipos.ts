@@ -68,7 +68,8 @@ export interface CuerpoLona {
   perfilDelante: Perfil2D;
   perfilAtras: Perfil2D;
   largo: number;
-  /** Alto del dobladillo de la bastilla de enfundar; 0 sin bastilla. */
+  diametroOllao?: number;
+  /** Alto del dobladillo; 0 sin bastilla. */
   bastilla: number;
   /** Cumbrera a mitad del largo, de lado a lado; cabezas rectangulares. */
   cumbreraTransversal?: number;

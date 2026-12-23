@@ -382,3 +382,13 @@ del contorno incluso con la delantera fija. Las hebillas de las correas suman ta
 La trasera conserva «Alto detrás» y su opción actual, sin cambiar los datos guardados ni sus cortes.
 El dibujo, las cotas del paño y la hoja indican la delantera más corta y mantienen el alto del remolque.
 Las demás medidas del 5589 no se deducen de este caso ni se fijan como valores por defecto.
+
+## Bajo doble en lonas altas
+
+AR2606053 es el único caso visto. Las dos vueltas de 4,5 cm dejan el terminado
+a 9 cm del corte en vez de 3,5. Su plano sitúa la marca de ollao 1 cm dentro
+del terminado, a 10 cm del corte. Se suman 5,5 cm al alto de cada cabeza y
+a cada lateral, 11 cm al desarrollo completo. La curva se ajusta aparte.
+El largo sigue dependiendo de la bastilla de enfundar. Las correas y hebillas
+se miden desde el terminado. Las marcas laterales de oreja conservan sus
+distancias de 45 y 115 mm.

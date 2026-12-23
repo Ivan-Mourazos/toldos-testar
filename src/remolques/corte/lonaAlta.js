@@ -7,7 +7,7 @@
 // - Trasero que recoge con goma (o cualquier recogida más ancha que «NO»): el perfil del delantero más una
 //   oreja a cada lado (recto: hasta 5 cm del borde de arriba; arquillado: hasta donde acaba la curva; con
 //   aguas: el hombro − 6).
-// - Ollaos a 4,5 cm del borde, la lona hecha centrada en cada paño; en las orejas, dos más (4,5 y 11,5).
+// - Ollaos a 1 cm del terminado, la lona hecha centrada en cada paño; en las orejas, dos más (4,5 y 11,5).
 // - Marcas de rotulador: centro de cada cabeza; en el contorno, el centro y los hombros en los dos extremos.
 // - Ventana: rectángulo de rotulador en el delantero, centrado, con las esquinas de arriba a 5 cm en
 //   vertical del terminado de lo que tienen encima; y su tapa (ventana + 3 cm), una por ventana, donde mejor quepa.
@@ -20,6 +20,7 @@
 // - Puentes ESVA detrás (NORTE): igual, con el rebaje de su demasía configurada (190 en 44 de 52 cortes reales).
 // Fuera de esta versión (se cortan a mano): TIPO 04 y los demás puentes.
 
+import { bajo, BASE_NORMAL } from '../calc/bastilla.ts';
 import { findRecogida } from '../calc/params.ts';
 import { alturasCorreas, esCorreas } from '../calc/correas.ts';
 import { recorteDelantero, aguasLongitudinales } from '../calc/lona.ts';
@@ -31,7 +32,7 @@ import {
   SOLAPAS_PUERTA_VELCRO, textoVelcroPuerta,
 } from '../calc/puerta-lateral.ts';
 
-const ROLLO = 2500, BORDE = 45, R_OLLAO = 2.5;
+const ROLLO = 2500, R_OLLAO = 2.5;
 // Lo que una cabeza puede bajar más que el remolque con la oreja hasta abajo; con más, recorte (mm).
 const MAX_OREJA_HASTA_ABAJO = 200;
 // La rosa de terminado de las cabezas va 1 cm por dentro del corte de arriba (plano.js); la ventana, 5 cm por debajo.
@@ -215,10 +216,13 @@ export function aguasArquilladas(f, w, h) {
 }
 
 // Correas (AR2504631, Iván 13/11/2026): la raya, justo por debajo de cada cinta, para saber dónde coserla. La
-// lona hecha empieza a 3,5 cm del corte de abajo; en la oreja la raya va de 3 a 5 cm de su borde y en el contorno,
+// lona hecha empieza después de la bastilla; en la oreja la raya va de 3 a 5 cm de su borde y en el contorno,
 // para la hebilla, de 1 a 3 cm de la punta.
-const BASE_HECHA = 35;
-export const rayasCorreas = (altoOreja) => alturasCorreas((altoOreja - BASE_HECHA) / 10).map((a) => BASE_HECHA + a * 10);
+const bajoMm = (i) => {
+  const { base, marca } = bajo(i);
+  return { base: base * 10, borde: marca * 10 };
+};
+export const rayasCorreas = (altoOreja, base = BASE_NORMAL * 10) => alturasCorreas((altoOreja - base) / 10).map((a) => base + a * 10);
 
 // Recto con aguas (AR2605769, Iván, 26/11/2026; como a mano en AR2505086): las aguas son las del terminado, 1 cm
 // por dentro de cada lado del perfil de corte de ancho `w` (mm). El corte va paralelo, así que en su mitad
@@ -248,7 +252,7 @@ export const ganchosIntermedios = (ys) => ys.slice(1).map((y, k) => r1((ys[k] + 
 
 // `orejaDesde` (mm): el paño baja más que el remolque y lleva el recorte; abajo, solo el perfil, y la oreja
 // empieza a esa altura, donde acaban los laterales (AR2605589; Iván, 09/12/2026).
-function cabeza(f, w, h, oreja, ollaos, hecha, ventana, cremallera = false, puentes = false, marcaDesdeHecha, correas = false, ganchos = false, sinOllaos = false, orejaDesde = 0) {
+function cabeza({ base, borde }, f, w, h, oreja, ollaos, hecha, ventana, cremallera = false, puentes = false, marcaDesdeHecha, correas = false, ganchos = false, sinOllaos = false, orejaDesde = 0) {
   const W = w + 2 * oreja, p = pieza(W, h);
   const ag = f.tipo === 'TIPO 03' ? aguasArquilladas(f, w, h) : null;
   const ch = f.tipo === 'TIPO 04' ? esquinasChaflan(f, w, h) : null;
@@ -300,27 +304,27 @@ function cabeza(f, w, h, oreja, ollaos, hecha, ventana, cremallera = false, puen
   }
   // Ollaos sobre la lona hecha, centrada en el perfil; en las orejas, dos más (si el remolque lleva ollaos).
   const off = x0 + (w - hecha * 10) / 2;
-  for (const pos of ollaos) p.ollaos.push([off + pos * 10, BORDE]);
-  if (oreja && !puentes && !correas && !ganchos && !sinOllaos) for (const d of [45, 115]) if (d < oreja) p.ollaos.push([d, y0 + BORDE], [W - d, y0 + BORDE]);
+  for (const pos of ollaos) p.ollaos.push([off + pos * 10, borde]);
+  if (oreja && !puentes && !correas && !ganchos && !sinOllaos) for (const d of [45, 115]) if (d < oreja) p.ollaos.push([d, y0 + borde], [W - d, y0 + borde]);
   if (oreja && ganchos) {
-    // Ganchos corazón: la oreja, sin ollaos; la raya C.S. de la lona hecha (3,5 cm sobre la base) hasta lo alto de
+    // Ganchos corazón: la oreja, sin ollaos; la raya C.S. de la lona hecha hasta lo alto de
     // la oreja, entera en el plano (`p.ganchosCs`) y en el corte sus dos puntas, como la cremallera.
     const xs = [off + CS_DESDE_HECHA, off + hecha * 10 - CS_DESDE_HECHA];
-    p.ganchosCs = xs.map((x) => [x, 35, x, altoOreja]);
-    p.ganchos = posicionesGanchos(35, altoOreja);
-    for (const x of xs) { marca(p, x, 35, x, 60); marca(p, x, altoOreja - 25, x, altoOreja); }
+    p.ganchosCs = xs.map((x) => [x, base, x, altoOreja]);
+    p.ganchos = posicionesGanchos(base, altoOreja);
+    for (const x of xs) { marca(p, x, base, x, base + 25); marca(p, x, altoOreja - 25, x, altoOreja); }
   }
   if (oreja && correas) {
     // En el plano se dibuja cada cinta entera (`p.correas`: la altura de su borde de abajo).
-    p.correas = rayasCorreas(altoOreja);
+    p.correas = rayasCorreas(altoOreja, base);
     for (const y of p.correas) { marca(p, 30, y, 50, y); marca(p, W - 30, y, W - 50, y); }
   }
-  // Puentes de HPL: las orejas sin ollaos y, a 1 cm por dentro de cada lado del perfil, una marca abajo (de 3,5
-  // a 5,5 cm) y otra bajo el alto de la oreja (AR2605078).
+  // Puentes de HPL: las orejas sin ollaos y, a 1 cm por dentro de cada lado del perfil, una marca de 2 cm
+  // desde el terminado de abajo y otra bajo el alto de la oreja (AR2605078).
   // NORTE: 10 cm hacia dentro desde la hecha (Iván, 02/11/2026; seis DXF contrastados).
   // La recogida propia lo indica; sin ese dato se conserva el corte histórico de HPL.
   const distanciaMarca = marcaDesdeHecha == null ? 10 : (w - hecha * 10) / 2 + marcaDesdeHecha * 10;
-  if (oreja && puentes) for (const x of [x0 + distanciaMarca, x1 - distanciaMarca]) { marca(p, x, 35, x, 55); marca(p, x, altoOreja - 20, x, altoOreja); }
+  if (oreja && puentes) for (const x of [x0 + distanciaMarca, x1 - distanciaMarca]) { marca(p, x, base, x, base + 20); marca(p, x, altoOreja - 20, x, altoOreja); }
   // Marca del centro arriba.
   marca(p, x0 + w / 2, h - 10, x0 + w / 2, h - 25);
   // Lo que tiene encima cada punto del perfil: el borde de arriba, la pendiente de las aguas o la curva del arquillado.
@@ -335,14 +339,14 @@ function cabeza(f, w, h, oreja, ollaos, hecha, ventana, cremallera = false, puen
     return h;
   };
   // Cabeza que recoge con cremallera (Iván, 20/10/2026; AR2604990, AR2603438): una raya a 5 cm de cada lado
-  // del perfil, desde 3,5 cm sobre la base hasta 4,5 cm por debajo de lo que tiene encima. En el plano va
+  // del perfil, desde el terminado de abajo hasta 4,5 cm por debajo de lo que tiene encima. En el plano va
   // entera (`p.cremallera`); en el corte se recorta: el arranque de abajo y una T arriba.
   if (cremallera) {
     p.cremallera = [];
     for (const x of [x0 + 50, x1 - 50]) {
       const arriba = encima(x) - 45;
-      p.cremallera.push([x, 35, x, arriba]);
-      marca(p, x, 35, x, 60);
+      p.cremallera.push([x, base, x, arriba]);
+      marca(p, x, base, x, base + 25);
       marca(p, x, arriba - 25, x, arriba);
       marca(p, x - 10, arriba, x + 10, arriba);
     }
@@ -393,6 +397,7 @@ function marcarPuerta(pieza, puerta, punto, ladoEmpate) {
 // cabeza recoge con correas.
 function contorno(el, marcasHombro, rebajeLado = 0, marcasAtras = marcasHombro, hebillas = {}, ganchos = {}) {
   const r = el.result, i = el.input;
+  const { base, borde } = bajoMm(i);
   const A = r.panoContorno.ancho * 10, B = r.panoContorno.alto * 10, Bt = (r.panoContorno.altoAtras ?? r.panoContorno.alto) * 10;
   const m = Bt !== B ? HOLGURA_TRAPECIO : 0, H = Math.max(B, Bt) + 2 * m, p = pieza(A, H);
   // Bordes de abajo y de arriba a lo largo de la lona.
@@ -411,9 +416,9 @@ function contorno(el, marcasHombro, rebajeLado = 0, marcasAtras = marcasHombro, 
   const esDerecho = r.puertaLateral?.lado === 'derecho';
   marcarPuerta(p, r.puertaLateral, (s, h) => {
     const u = uDelante + s;
-    return [u, esDerecho ? yb(u) + 35 + h : yt(u) - 35 - h];
+    return [u, esDerecho ? yb(u) + base + h : yt(u) - base - h];
   }, esDerecho ? 0 : 1);
-  for (const pos of lat) { const u = uAtras - pos * 10; p.ollaos.push([u, yb(u) + BORDE], [u, yt(u) - BORDE]); }
+  for (const pos of lat) { const u = uAtras - pos * 10; p.ollaos.push([u, yb(u) + borde], [u, yt(u) - borde]); }
   // Hebillas de las correas: en cada punta que recoja con correas, una raya de 1 a 3 cm de la punta en los dos
   // laterales, a la altura de la cinta del paño (AR2504631: 18,5 y 56 cm del borde).
   p.hebillas = [];
@@ -423,16 +428,16 @@ function contorno(el, marcasHombro, rebajeLado = 0, marcasAtras = marcasHombro, 
       p.hebillas.push([u === 10 ? 0 : A, v]);
     }
   }
-  // Ganchos corazón: en cada punta que recoge con ellos, una raya en los dos laterales, de la lona hecha (3,5 cm del
-  // borde) a lo alto de la oreja de su paño, con los ganchos a mitad de camino entre los del paño. Detrás va en el
+  // Ganchos corazón: en cada punta que recoge con ellos, una raya en los dos laterales, de la lona hecha
+  // a lo alto de la oreja de su paño, con los ganchos a mitad de camino entre los del paño. Detrás va en el
   // doblez de la bastilla; delante, a 17 cm por dentro de la lona hecha (0210217). En el corte, sus dos puntas.
   p.ganchosCs = [];
   for (const [g, u] of [[ganchos.delante, uDelante + CS_CONTORNO_DELANTE], [ganchos.atras, A - DOBLEZ_BASTILLA]]) {
     if (!g) continue;
     for (const [y0, s] of [[yb(u), 1], [yt(u), -1]]) {
-      p.ganchosCs.push({ u, desde: y0 + s * 35, hasta: y0 + s * g.alto, ganchos: g.ys.map((y) => y0 + s * y) });
+      p.ganchosCs.push({ u, desde: y0 + s * base, hasta: y0 + s * g.alto, ganchos: g.ys.map((y) => y0 + s * y) });
       // Detrás con bastilla, el arranque ya lo marca el doblez.
-      if (!(g === ganchos.atras && i.bastillaEnfundar)) marca(p, u, y0 + s * 35, u, y0 + s * 60);
+      if (!(g === ganchos.atras && i.bastillaEnfundar)) marca(p, u, y0 + s * base, u, y0 + s * (base + 25));
       marca(p, u, y0 + s * (g.alto - 25), u, y0 + s * g.alto);
     }
   }
@@ -440,8 +445,8 @@ function contorno(el, marcasHombro, rebajeLado = 0, marcasAtras = marcasHombro, 
   if (i.bastillaEnfundar) {
     // Bastilla de enfundar (PAMILAKAN; Iván, 20/10/2026, y sus cortes a mano AR2604990, AR2603438…): delante y
     // detrás se dobla a 10 cm de la punta. En el corte se marcan los dos extremos del doblez junto a los
-    // bordes (de 3,5 a 6 cm) y el centro a 6–7,5 cm de la punta; sin marcas de hombro.
-    for (const u of [DOBLEZ_BASTILLA, A - DOBLEZ_BASTILLA]) { marca(p, u, yb(u) + 35, u, yb(u) + 60); marca(p, u, yt(u) - 35, u, yt(u) - 60); }
+    // bordes (2,5 cm desde el terminado) y el centro a 6–7,5 cm de la punta; sin marcas de hombro.
+    for (const u of [DOBLEZ_BASTILLA, A - DOBLEZ_BASTILLA]) { marca(p, u, yb(u) + base, u, yb(u) + base + 25); marca(p, u, yt(u) - base, u, yt(u) - base - 25); }
     marca(p, 60, centro, 75, centro); marca(p, A - 60, centro, A - 75, centro);
     return p;
   }
@@ -450,7 +455,7 @@ function contorno(el, marcasHombro, rebajeLado = 0, marcasAtras = marcasHombro, 
     // de la punta de los lados, una raya junto a cada borde y otra junto a cada lado del rebaje.
     marca(p, 10, centro, 25, centro); marca(p, A - reb - 10, centro, A - reb - 25, centro);
     const u = A - 200, y1 = yb(A) + rebajeLado, y2 = yt(A) - rebajeLado;
-    marca(p, u, yb(u) + 35, u, yb(u) + 55); marca(p, u, y1 - 20, u, y1); marca(p, u, y2, u, y2 + 20); marca(p, u, yt(u) - 55, u, yt(u) - 35);
+    marca(p, u, yb(u) + base, u, yb(u) + base + 20); marca(p, u, y1 - 20, u, y1); marca(p, u, y2, u, y2 + 20); marca(p, u, yt(u) - base - 20, u, yt(u) - base);
     return p;
   }
   // En cada punta, el centro y, si esa cabeza cierra con orejas, los dos hombros (`null`: no cierra).
@@ -927,8 +932,8 @@ function cabezasLona(el) {
   // Trasero más largo que el remolque: hasta 20 cm, la oreja baja hasta abajo; con más, recorte y la oreja desde
   // donde acaban los laterales (Iván, 09/12/2026).
   const recorteOrejaAtras = Math.round(-bajaTrasera) > MAX_OREJA_HASTA_ABAJO ? -bajaTrasera : 0;
-  const d = cabeza(f, anchoPerfil, del.alto * 10, orejaDelante, ollaosDel, hecha.ancho, ventana, /CREMALLERA/.test(i.recogeDelante ?? ''), false, undefined, correasDel, ganchosDel, sinOllaos);
-  const t = cabeza(f, anchoPerfilTra, tra.alto * 10, oreja, ollaosAtr, hecha.anchoAtras ?? hecha.ancho, null, /CREMALLERA/.test(i.recogeAtras ?? ''), puentes && oreja > 0,
+  const d = cabeza(bajoMm(i), f, anchoPerfil, del.alto * 10, orejaDelante, ollaosDel, hecha.ancho, ventana, /CREMALLERA/.test(i.recogeDelante ?? ''), false, undefined, correasDel, ganchosDel, sinOllaos);
+  const t = cabeza(bajoMm(i), f, anchoPerfilTra, tra.alto * 10, oreja, ollaosAtr, hecha.anchoAtras ?? hecha.ancho, null, /CREMALLERA/.test(i.recogeAtras ?? ''), puentes && oreja > 0,
     puentes && oreja > 0 ? marcaOrejaPuentes(el.paramsSnapshot, i.recogeAtras) : undefined, correasAtr, ganchosAtr, sinOllaos, recorteOrejaAtras);
   // Marcas del hombro en cada punta del contorno, solo si esa cabeza cierra con orejas (Iván, 21/10/2026: «solo
   // se hacen si el paño cierra con oreja o similar»; si no, solo la del centro, como a mano en AR2605088 con
@@ -962,6 +967,7 @@ export function piezasLona(el) {
 
 // Dos laterales enteros y un techo. El techo monta encima; el límite del solape se rotula en los laterales.
 function piezasContornoSoldado(el, n = 1, pre = '') {
+  const { base, borde } = bajoMm(el.input);
   const g = el.result.contornoSoldado?.desarrollo;
   if (!g) throw Error('Faltan las medidas del contorno con soldaduras.');
   const poligono = (puntos, w, h) => {
@@ -988,7 +994,7 @@ function piezasContornoSoldado(el, n = 1, pre = '') {
   }
   const r = el.result;
   const posiciones = el.input.modoOllaos === 'REPARTIDOS' ? completas(r.ollaos.largo, r.reparto.laterales) : r.reparto.laterales;
-  for (const pos of posiciones) lateral.ollaos.push([(g.lateral.desdeDelante + r.lonaHecha.largo - pos) * 10, BORDE]);
+  for (const pos of posiciones) lateral.ollaos.push([(g.lateral.desdeDelante + r.lonaHecha.largo - pos) * 10, borde]);
   const laterales = [lateral, structuredClone(lateral)];
   const { marcasHombro, marcasAtras, hebillas } = cabezasLona(el);
   // Hebillas de las correas: en el lateral entero, de 1 a 3 cm de la punta que recoge con correas.
@@ -999,7 +1005,7 @@ function piezasContornoSoldado(el, n = 1, pre = '') {
   if (el.input.bastillaEnfundar) {
     marca(techo, 60, techo.h / 2, 75, techo.h / 2);
     marca(techo, techo.w - 60, techo.h / 2, techo.w - 75, techo.h / 2);
-    for (const p of laterales) for (const x of [DOBLEZ_BASTILLA, p.w - DOBLEZ_BASTILLA]) marca(p, x, 35, x, 60);
+    for (const p of laterales) for (const x of [DOBLEZ_BASTILLA, p.w - DOBLEZ_BASTILLA]) marca(p, x, base, x, base + 25);
   } else {
     marca(techo, 10, techo.h / 2, 25, techo.h / 2);
     marca(techo, techo.w - 10, techo.h / 2, techo.w - 25, techo.h / 2);

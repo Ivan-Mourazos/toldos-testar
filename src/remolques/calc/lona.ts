@@ -1,3 +1,4 @@
+import { bajo } from "./bastilla.ts";
 import { errorChaflanConAguas, type DefinicionChaflan } from "../geometry/chaflan.ts";
 import { contornoCalculado } from "../geometry/contorno.ts";
 import { excelRound } from "./redondeo.ts";
@@ -70,6 +71,9 @@ export interface LonaInput extends DefinicionChaflan {
   tipoPerfil: TipoPerfil | "";
   /** "" = sin elegir. "NO" es una respuesta, no la ausencia de una. */
   recogeDelante: string; recogeAtras: string;
+  bastillaAbajo?: "normal" | "doble";
+  ollao?: "normal" | "grande";
+  ollaoAcabado?: string;
   /** null = sin elegir. false es «no lleva», que es una decisión distinta. */
   bastillaEnfundar: boolean | null;
   ventana: boolean | null;
@@ -232,9 +236,10 @@ export function calcLona(input: LonaInput, params: CalcParams): LonaResult {
     anchoAtras: r1(anchoAtras + demasia),
   };
 
+  const { extra } = bajo(input);
   const ajuste = ajusteContorno(params, input.tipoPerfil, {
     abajo: input.radioChaflanAbajo, arriba: input.radioChaflanArriba,
-  });
+  }) + 2 * extra;
   const contornoLegacy = longitudinal ? 0 : Math.max(input.contornoScad ?? 0, 0);
   const usaContornoLegacy = input.contorno == null && contornoLegacy > 0;
   // Sin contorno escrito (vacío o cero), el que calcula la web; el escrito a mano manda.
@@ -242,10 +247,10 @@ export function calcLona(input: LonaInput, params: CalcParams): LonaResult {
     ? input.contorno!
     : contornoAutomatico(input, demasia) ?? 0;
   const contornoIntroducido = usaContornoLegacy
-    ? r1(Math.max(contornoLegacy - ajuste, 0))
+    ? r1(Math.max(contornoLegacy + 2 * extra - ajuste, 0))
     : contornoNuevo;
   const contornoAjustado = usaContornoLegacy
-    ? contornoLegacy
+    ? contornoLegacy + 2 * extra
     : contornoIntroducido > 0
       ? r1(contornoIntroducido + ajuste)
       : 0;
@@ -259,7 +264,7 @@ export function calcLona(input: LonaInput, params: CalcParams): LonaResult {
 
   const panoDelantero: Pano = {
     ancho: r1(input.ancho + recDel.delante + deltaDemasia),
-    alto: r1(input.altoDelante - recorteDelantero(input) - (longitudinal ? input.aguas ?? 0 : 0) + params.demasiaAlto),
+    alto: r1(input.altoDelante - recorteDelantero(input) - (longitudinal ? input.aguas ?? 0 : 0) + params.demasiaAlto + extra),
     etiqueta: "PAÑO DELANTERO",
   };
   const demasiaTrasera = USAR_COLUMNA_ATRAS ? recAtr.atras : recAtr.delante;
@@ -268,7 +273,7 @@ export function calcLona(input: LonaInput, params: CalcParams): LonaResult {
   const anchoPanoTrasero = recAtr.panoTraseroConAnchoDelante ? input.ancho : anchoAtras;
   const panoTrasero: Pano = {
     ancho: r1(anchoPanoTrasero + demasiaTrasera + deltaDemasia),
-    alto: r1(altoAtras - (longitudinal ? input.aguas ?? 0 : 0) + params.demasiaAlto),
+    alto: r1(altoAtras - (longitudinal ? input.aguas ?? 0 : 0) + params.demasiaAlto + extra),
     etiqueta: "PAÑO TRASERO",
   };
 
@@ -291,7 +296,7 @@ export function calcLona(input: LonaInput, params: CalcParams): LonaResult {
     const extraExtremos = (demasiaContorno + deltaDemasia - demasia) / 2;
     const desarrollo = desarrolloContornoSoldado({
       largo: lonaHecha.largo, ancho: lonaHecha.ancho, alto: input.altoDelante, aguas: input.aguas!,
-      solape: solapeSoldadura(input), bastilla: params.ajusteContornoBase / 2,
+      solape: solapeSoldadura(input), bastilla: params.ajusteContornoBase / 2 + extra,
       extraDelante: extraExtremos + recDel.lateralSoloDelante,
       extraAtras: extraExtremos + recAtr.lateralSoloAtras,
     });
@@ -367,6 +372,7 @@ export function calcLona(input: LonaInput, params: CalcParams): LonaResult {
   if (input.recogeDelante === "CORREAS" || input.recogeAtras === "CORREAS") {
     notas.push("CORREAS: orejas sin ollaos; cinta en el paño y hebilla en el lateral, cosidas sobre las rayas del corte.");
   }
+  if (extra) notas.push("Bastilla doble de 4,5 cm abajo.");
   if (input.bastillaEnfundar) notas.push("Bastilla de enfundar: paño contorno con demasía 13.");
   if (recorteDelantero(input) > 0) {
     notas.push(`Paño delantero de ${r1(input.altoDelante - recorteDelantero(input) - (longitudinal ? input.aguas ?? 0 : 0)).toLocaleString("es-ES")} a la línea por arriba: queda ${r1(recorteDelantero(input)).toLocaleString("es-ES")} cm más corto por abajo que el remolque.`);

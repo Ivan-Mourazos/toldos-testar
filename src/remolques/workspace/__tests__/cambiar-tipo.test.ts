@@ -52,3 +52,10 @@ describe("cambiar el tipo de un elemento sin salir del pedido", () => {
     expect(cambiarTipoLinea(baqueton, "baqueton", ficha)).toBe(baqueton);
   });
 });
+
+it("recupera el bajo de la lona al volver de baquetón", () => {
+  const acabados = { bastillaAbajo: "doble", ollao: "grande", ollaoAcabado: "LP" } as const;
+  const linea = cambiarTipoLinea(baqueton, "lona", null);
+  const cambio = cambiarTipoLinea({ ...linea, input: { ...linea.input, ...acabados } }, "baqueton", null);
+  expect(cambiarTipoLinea(cambio, "lona", null).input).toMatchObject(acabados);
+});

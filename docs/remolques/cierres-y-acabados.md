@@ -165,3 +165,13 @@ No se dibuja: no se sabe su sitio exacto. Solo se indica si lleva o no.
 (varias formas), puentes de Hijos de Pedro López de cerca y ganchos corazón de cerca.
 También ventana con persiana, traseras con goma y ollaos de cerca (IMG_3930 a IMG_3935).
 Pendientes: cremallera y bastilla de cerca.
+
+## Bastilla de abajo y ollao N14
+
+La bastilla normal de 3 cm y la doble de 4,5 son independientes de la de
+enfundar. Al elegir doble se propone el ollao grande N14. Se puede cambiar
+aparte e indicar el acabado, por ejemplo LP (latón pulido) o NP (níquel pulido).
+Sin ollaos se indica solo la bastilla. Los lados de las orejas siguen con BN 3.
+
+El AR2606053 es el único caso visto con doble. De su plano sale la marca
+del ollao a 1 cm hacia dentro desde el terminado.

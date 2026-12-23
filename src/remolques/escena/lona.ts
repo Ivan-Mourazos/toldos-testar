@@ -1,3 +1,4 @@
+import { bajo, VUELTA_DOBLE } from "../calc/bastilla.ts";
 import { errorChaflanConAguas } from "../geometry/chaflan.ts";
 import { recorteDelantero, aguasLongitudinales, type LonaInput, type LonaResult } from "../calc/lona.ts";
 import type { CalcParams, TipoPerfil } from "../calc/params.ts";
@@ -10,6 +11,9 @@ import { ALTO_CAJON, BASTILLA } from "./constantes.ts";
 import { cotasAguas, cotasCuerpo, cotasPlanoSuperior, cotasPuertaLateral, cotasVentana, etiquetasMarcas } from "./cotas.ts";
 import type { CuerpoLona, EscenaRemolque, Perfil2D, PuertaLateralEscena, Vec3 } from "./tipos.ts";
 import { ventanaLona } from "./ventana.ts";
+
+// Diámetro aproximado solo para dibujar el aro N14.
+const DIAMETRO_N14 = 2.8;
 
 /** El mismo criterio que el dibujo técnico: sin la forma decidida y sus medidas no hay nada que dibujar. */
 export function lonaDibujable(input: LonaInput): boolean {
@@ -73,9 +77,11 @@ export function escenaLona(input: LonaInput, res: LonaResult, params: CalcParams
   // más largo, baja por debajo de la base lo que tiene de más (AR2605589: −17).
   const traseraDesde = input.traseraPorArriba && input.altoAtras > 0 ? input.altoDelante - input.altoAtras : 0;
   const delanteraDesde = recorteDelantero(input);
+  const { doble, n14 } = bajo(input);
   const cuerpo: CuerpoLona = {
     tipo: "lona", perfilDelante: perfiles.delante, perfilAtras: perfiles.atras, largo,
-    bastilla: input.bastillaEnfundar ? BASTILLA : 0,
+    ...(n14 ? { diametroOllao: DIAMETRO_N14 } : {}),
+    bastilla: doble ? VUELTA_DOBLE : input.bastillaEnfundar ? BASTILLA : 0,
     ...(aguasLongitudinales(input) ? { cumbreraTransversal: Math.max(hD, hA) } : {}),
     ...(traseraDesde !== 0 ? { traseraDesde } : {}),
     ...(delanteraDesde > 0 ? { delanteraDesde } : {}),
@@ -86,7 +92,7 @@ export function escenaLona(input: LonaInput, res: LonaResult, params: CalcParams
   const medidas = { largo, anchoDelante: wD, anchoAtras: wA };
   // Los ollaos de detrás, en el borde del trasero cuando baja más que el remolque.
   const bordes = { delante: delanteraDesde, atras: Math.min(traseraDesde, 0), laterales: 0 };
-  const ollaos = marcasOllaos(res.reparto, medidas, bordes);
+  const ollaos = marcasOllaos(res.reparto, medidas, bordes, doble ? VUELTA_DOBLE / 2 : undefined);
   const ganchos = marcasGanchos(posicionesGanchos(res.reparto, res.ganchos), Boolean(res.ganchos), medidas, cajon, bordes);
   const chasis = chasisDe(cajon);
   const caja = cajaDe(Math.max(wD, wA) / 2, Math.max(hD, hA), largo, chasis);

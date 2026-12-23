@@ -24,8 +24,8 @@ export const semianchoCajon = (c: Cajon, z: number) =>
 
 const marca = (lado: LadoBorde, posicion: number, punto: Vec3, normal: Vec3): Marca => ({ lado, posicion, punto, normal });
 
-export function marcasOllaos(reparto: RepartoLados, m: MedidasCuerpo, bordes: Bordes): Marca[] {
-  const y = (borde: number) => borde + OLLAO_AL_BORDE;
+export function marcasOllaos(reparto: RepartoLados, m: MedidasCuerpo, bordes: Bordes, distancia = OLLAO_AL_BORDE): Marca[] {
+  const y = (borde: number) => borde + distancia;
   return [
     ...reparto.atras.map((p) => marca("atras", p, [-m.anchoAtras / 2 + p, y(bordes.atras), 0], [0, 0, -1])),
     ...reparto.delante.map((p) => marca("delante", p, [m.anchoDelante / 2 - p, y(bordes.delante), m.largo], [0, 0, 1])),

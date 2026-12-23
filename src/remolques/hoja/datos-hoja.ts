@@ -1,3 +1,4 @@
+import { bajo } from "../calc/bastilla.ts";
 import { aguasLongitudinales, recorteDelantero, type LonaInput, type LonaResult } from "../calc/lona.ts";
 import { GOMAS_SEED, textoGomaHoja } from "../calc/goma.ts";
 import type { BaquetonInput, BaquetonResult } from "../calc/baqueton.ts";
@@ -69,6 +70,7 @@ function filaGoma(i: LonaInput | BaquetonInput | GanadoInput): Dato[] {
 }
 
 export function hojaLona(i: LonaInput, r: LonaResult): CuerpoHoja {
+  const borde = bajo(i);
   // vacío (0) = igual que delante
   const altoAtras = i.altoAtras > 0 ? i.altoAtras : i.altoDelante;
   const sesgado = (i.anchoAtras ?? 0) > 0 && i.anchoAtras !== i.ancho;
@@ -139,6 +141,8 @@ export function hojaLona(i: LonaInput, r: LonaResult): CuerpoHoja {
               : ["MIRAR EL CROQUIS"],
           }] : []),
           // Fase 4: la bastilla cambia el corte y la hoja vieja no la decía.
+          ...(borde.doble ? [{ etiqueta: "BASTILLA ABAJO", valores: ["DOBLE (4,5)"] }] : []),
+          ...(borde.n14 ? [{ etiqueta: "OLLAOS", valores: [borde.n14] }] : []),
           { etiqueta: "BASTILLA ENFUNDAR", valores: [siNo(i.bastillaEnfundar)] },
           { etiqueta: "ROTULACIÓN", valores: [siNo(i.rotulacion)] },
           ...filaGoma(i),

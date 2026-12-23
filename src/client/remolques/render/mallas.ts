@@ -70,14 +70,19 @@ export function construirMallas(
 
   // Con bastilla, el dobladillo cubre los ollaos del borde de abajo: el aro va encima y el hueco delante.
   const bastilla = escena.cuerpo.tipo === 'lona' ? escena.cuerpo.bastilla : 0;
+  const diametro = escena.cuerpo.tipo === 'lona' ? escena.cuerpo.diametroOllao : undefined;
   const ollaos: Array<{ punto: Vec3; normal: Vec3; extra: number }> = [
     ...escena.ollaos.map(({ punto, normal }) => ({ punto, normal, extra: bastilla > 0 && punto[1] <= bastilla ? DESFASE_BASTILLA : 0 })),
     ...cierres.ollaos.map(({ punto, normal }) => ({ punto, normal, extra: 0 })),
   ];
-  if (ollaos.length > 0) {
-    grupo.add(instancias(geometriaOllao(), materiales.laton, ollaos.map((o) => sobreCara(o.punto, o.normal, SEPARACION_ARO + o.extra))));
-    grupo.add(instancias(geometriaHueco(), materiales.hueco, ollaos.map((o) => sobreCara(o.punto, o.normal, SEPARACION_HUECO + o.extra))));
-  }
+  // Las orejas mantienen sus aros normales.
+  const grupos = diametro ? [ollaos.slice(0, escena.ollaos.length), ollaos.slice(escena.ollaos.length)] : [ollaos];
+  grupos.forEach((grupoOllaos, k) => {
+    if (!grupoOllaos.length) return;
+    const medida = k === 0 ? diametro : undefined;
+    grupo.add(instancias(geometriaOllao(medida), materiales.laton, grupoOllaos.map((o) => sobreCara(o.punto, o.normal, SEPARACION_ARO + o.extra))));
+    grupo.add(instancias(geometriaHueco(medida), materiales.hueco, grupoOllaos.map((o) => sobreCara(o.punto, o.normal, SEPARACION_HUECO + o.extra))));
+  });
   const ganchos = [...escena.ganchos, ...cierres.ganchos];
   if (ganchos.length > 0) {
     grupo.add(instancias(geometriaGancho(), materiales.herraje, ganchos.map((g) => sobreCara(g.punto, g.normal, 0.15))));
