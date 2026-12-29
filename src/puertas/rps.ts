@@ -1,6 +1,7 @@
 import { materialesAbrigo } from './abrigo.ts';
 import { nuevaPuerta } from './calcular.ts';
 import { REGLAS_SYSTEM_DOCK } from './systemDock.ts';
+import { alvarellosDesdeRps } from './alvarellosRps.ts';
 import { araujoDesdeRps } from './araujoRps.ts';
 import { cortinasDesdeRps } from './cortinaRps.ts';
 import { fichaPorCodigo } from './clientes.ts';
@@ -69,6 +70,11 @@ export function puertasDesdeRps(lineas: LineaPuertaRps[], { clienteCodigo = '' }
         frente:largo?numero(largo):0,alto:par?numero(par[2]):0,cantidad:l.cantidad,of:l.of.trim(),observaciones:[l.articulo,l.descripcion,l.comentario].filter(Boolean).join(' · ')});
       if (!par) avisos.push(`Saco confeccionado · OF ${l.of}: falta el aplastado; compruébalo con el pedido.`);
       if (/DI[AÁ]METRO/i.test(texto)) avisos.push(`Saco confeccionado · OF ${l.of}: RPS dice diámetro. Confirma que ${par?.[2]??'la medida'} cm es el aplastado antes de generar.`);
+      continue;
+    }
+    if(ficha.id==='alvarellos') {
+      const leida=alvarellosDesdeRps(l);
+      if(leida) { if(leida.puerta) puertas.push(leida.puerta); avisos.push(...leida.avisos); }
       continue;
     }
     if(ficha.calculo==='araujo') {

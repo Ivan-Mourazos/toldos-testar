@@ -190,6 +190,32 @@ export function centros(m: ModeloEnrolle, avance: number): Punto[] {
   return m.tubos.map(t => avance >= t.marca ? t : centroLibre(p, t.marca - avance, desfase, entrada, c, s));
 }
 
+/** Criba rápida para probar muchas marcas sobre el mismo contorno, sin reconstruirlo
+ * hasta elegir el tubo siguiente. Solo muestrea la entrada, luego se revisa el ciclo entero. */
+export function admiteTubo(m: ModeloEnrolle, plana: number, anguloMinimo: number, minimo: number): number {
+  const { exterior, desfase } = medidas(m.cfg);
+  const entrada = m.cfg.conFunda ? radioMedioTubo(m.cfg) : 0;
+  // Dos medias entradas solapadas ya dejan menos de un diámetro entre centros.
+  const ultimo = m.tubos.at(-1);
+  if (ultimo && plana - m.desplegar(ultimo.marca) < Math.PI * entrada) return -Infinity;
+  const medioArco = Math.min(plana, Math.PI * entrada / 2);
+  const marca = m.proyectar(plana) - medioArco * (1 - 2 / Math.PI);
+  let mejor = Infinity;
+  const pasos = entrada && m.tubos.length ? 2 : 0;
+  for (let paso = 0; paso <= pasos; paso++) {
+    const distancia = paso * entrada / 2;
+    const p = en(m.cfg, m.camino, marca - distancia);
+    const c = Math.cos(p.a);
+    if (!paso && c > Math.cos(anguloMinimo * Math.PI / 180)) return -Infinity;
+    const q = centroLibre(p, distancia, desfase, entrada, c, Math.sin(p.a));
+    for (const t of m.tubos) {
+      mejor = Math.min(mejor, Math.hypot(q.x - t.x, q.y - t.y) - 2 * exterior);
+      if (mejor < minimo) return mejor;
+    }
+  }
+  return mejor;
+}
+
 /** Ángulo de apoyo de cada tubo respecto al perfil, en grados de 0 a 180. */
 export function angulosAlPerfil(m: ModeloEnrolle): number[] {
   return m.tubos.map(t => {

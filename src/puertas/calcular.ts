@@ -12,7 +12,7 @@ import { calcularAraujo } from './araujo.ts';
 import { calcularBelts } from './belts.ts';
 import { calcularPuertasLuz } from './puertasluz.ts';
 import { calcularSantaPau } from './santapau.ts';
-import { abajoRejillaTgm, aumentoArribaTgm, calcularTgm, envoltorioTgm, rayasSoldaduraEtTgm } from './tgm.ts';
+import { abajoRejillaTgm, aumentoArribaTgm, calcularTgm, envoltorioTgm, marcaArribaTgm, rayasSoldaduraEtTgm, SANDWICH_ENROLLE, tiraLateralTgm } from './tgm.ts';
 import { fichaDePuerta, puertaHabilitada, usaCotasCliente } from './clientes.ts';
 import { anchoCristalVentanal, esRejilla, EXTRA_CACHO_VENTANAL, panoContinuoEnrollable, rejillaEnteraEnrollable, ROLLO_REJILLA, semianchoEtVentanal, SOLAPE_VENTANAL, tramosRejilla, ventanalesEnrollable } from './ventanalesEnrollable.ts';
 import { ventanalesApilable } from './ventanalesApilable.ts';
@@ -23,7 +23,7 @@ import { bajoDobleSaco, desnivelSuelo, envoltorioDobleSaco, espejarPieza, inclin
 export const MODELOS_PUERTAS: Record<ModeloPuerta, string> = { PUERTAENR: 'Enrollable', PUERTAPLE: 'Apilable', PUERTAUTO: 'Autorreparable', SYSTEMDOCK: 'System Dock', ABRIGO: 'Abrigo', SACOARENA: 'Saco confeccionado', CORTINARIEL: 'Cortina con riel', CORTINASINRIEL: 'Cortina sin riel' };
 export const REGLAS_ENROLLABLE = { solapeEntrada:7.5, corteEntrada:8, unionNormal:2 };
 export function solapeEntradaEnrollable(p: Puerta): number {
-  return p.tgm?.lona === 'pvc' ? p.tgm.anchoEt : REGLAS_ENROLLABLE.solapeEntrada;
+  return p.tgm?.lona === 'pvc' || p.tgm?.arriba === 'et' ? p.tgm.anchoEt : REGLAS_ENROLLABLE.solapeEntrada;
 }
 const n = (x: number) => Math.round(x * 10000) / 10000;
 const positivo = (x: number) => Number.isFinite(x) && x > 0 && x <= 3000;
@@ -126,13 +126,15 @@ function calcularDerivadaSinEt7038(p: Puerta): ResultadoPuerta {
   const bastilla = p.tgm?.laterales === 'bastilla' ? p.tgm.bastilla ?? 0 : 0;
   const envoltorio = envoltorioTgm(p);
   if (p.tgm?.laterales === 'bastilla' && !positivo(bastilla)) aviso('TGM_BASTILLA', 'Introduce la bastilla por lado en el pedido.');
+  const tira = tiraLateralTgm(p);
+  if (p.tgm?.laterales === 'tira' && !(positivo(tira) && 2 * tira < p.frente)) aviso('TGM_TIRA', 'Escribe cuánto mide la tira de cada lado; las dos tienen que caber en el frente.');
   if (p.tgm && p.tgm.abajo !== 'saco' && p.tgm.soldadura !== undefined && !positivo(p.tgm.soldadura ?? 0))
     aviso('TGM_SOLDADURA', 'Introduce una soldadura del último tubo mayor que cero.');
   if (envoltorio && (envoltorio.bajoLona < 0.5 || !positivo(envoltorio.terminado) ||
       envoltorio.bajoLona + p.tgm!.diametroTubo / 10 > envoltorio.terminado ||
       envoltorio.alto < 16 || p.frente <= 6 || envoltorio.terminado + envoltorio.soldadura >= p.alto))
     aviso('TGM_ENVOLTORIO', 'Revisa el saco terminado. El tubo debe caber bajo la raya del cierre con al menos 5 mm libres sobre el doblez. Comprueba también el espacio para la pestaña y la soldadura.');
-  if (avisos.some(a => ['TGM_BASTILLA', 'TGM_ENVOLTORIO', 'TGM_SOLDADURA'].includes(a.codigo))) return r;
+  if (avisos.some(a => ['TGM_BASTILLA', 'TGM_TIRA', 'TGM_ENVOLTORIO', 'TGM_SOLDADURA'].includes(a.codigo))) return r;
   const escuadrado = llevaEscuadrado(p);
   const ancho = p.frente + (!escuadrado && p.modelo === 'PUERTAPLE' && p.frente > 600 ? 2 : 0);
   const lateral = (ancho - p.frente) / 2;
@@ -264,7 +266,7 @@ function calcularDerivadaSinEt7038(p: Puerta): ResultadoPuerta {
   if (p.modelo === 'PUERTAENR') {
     const e = p.enrollable, ventanales=ventanalesEnrollable(p);
     const solapeEt = solapeEntradaEnrollable(p);
-    const mitadEt = semianchoEtVentanal(p), aumentoArriba = aumentoArribaTgm(p);
+    const mitadEt = semianchoEtVentanal(p), aumentoArriba = aumentoArribaTgm(p), marcaArriba = marcaArribaTgm(p);
     const soldaduraEt = rayasSoldaduraEtTgm(p);
     // Puertas genéricas: la raya va en el otro borde de su E.T., al ancho que tenga; Portanova, a 7,5.
     const bordeEt = usaCotasCliente(p) ? solapeEt : 7.5;
@@ -308,7 +310,8 @@ function calcularDerivadaSinEt7038(p: Puerta): ResultadoPuerta {
         const tubo = p.tgm?.lona === 'pvc' && u.tubo ? tubos.find(t => t.tubo === u.tubo) : undefined;
         return tubo ?? { eje: u.altura + aumentoBajo, solape: u.solape, tubo: u.tubo };
       });
-      const plan=repartirPanos({desde:0,hasta:h,frente:ancho + 2 * bastilla,rollo:p.rollo,tubos,normal:true,indicados:indicados.length?indicados:undefined});
+      const evitar=p.tgm?.arriba==='et'?p.entradas.map(t=>({desde:t.altura-origen-solapeEt/2,hasta:t.altura-origen+solapeEt/2})):[];
+      const plan=repartirPanos({desde:0,hasta:h,frente:ancho + 2 * bastilla,rollo:p.rollo,tubos,normal:true,evitar,indicados:indicados.length?indicados:undefined});
       const antes=paneles.length;
       reparto(plan,ciega?'Paño':`Paño ${nombre}`);
       r.uniones.push(...plan.uniones.map(u=>({altura:u.eje+origen,solape:u.solape,tubo:u.tubo})));
@@ -325,7 +328,7 @@ function calcularDerivadaSinEt7038(p: Puerta): ResultadoPuerta {
       }
       else if(!e.sinEtArriba && !soldaduraEt) marcarEn(origen + bordeEt, -1);
       const cabecera = ciega || nombre === 'superior';
-      if(cabecera) marcarEn(origen+h-2*aumentoArriba);
+      if(cabecera) marcarEn(origen+h-marcaArriba);
       else if(!e.sinEtAbajo && !soldaduraEt) marcarEn(origen+h-bordeEt,1);
       for(const [i,t] of p.entradas.entries()) {
         if(plan.uniones.some(u=>u.tubo===i+1)||etVentanal(t))continue;
@@ -333,8 +336,9 @@ function calcularDerivadaSinEt7038(p: Puerta): ResultadoPuerta {
           const mediaLuz = solapeEt / 2 - soldaduraEt;
           for(const y of [t.altura-mediaLuz,t.altura+mediaLuz]) marcarEn(y);
         } else {
-          const y=t.altura-solapeEt/2;
-          if(y>origen+bordeEt && y<origen+h-(cabecera?2*aumentoArriba:bordeEt)-.001)marcarEn(y,1);
+          // Las de Alvarellos llevan la raya en el borde de arriba, con la flecha hacia la E.T.
+          const arriba=p.tgm?.arriba==='et', y=t.altura+(arriba?solapeEt:-solapeEt)/2;
+          if(y>origen+bordeEt && y<origen+h-(cabecera?marcaArriba:bordeEt)-.001)marcarEn(y,arriba?-1:1);
         }
       }
     }
@@ -429,9 +433,13 @@ function calcularDerivadaSinEt7038(p: Puerta): ResultadoPuerta {
     p.entradas.forEach((t,i)=>{if(!incorporadas.has(i+1)&&!etVentanal(t))entrada(t,i);});
     if (bajoRejilla) {
       // El tubo de abajo va en la E.T. sándwich y el saco, si lo lleva, es de PVC aparte soldado en ella (AR2605499).
+      const conEtArriba = p.tgm?.arriba === 'et';
+      if (conEtArriba) agregar(pieza('E.T. sándwich de arriba', 'entrada', p.frente, SANDWICH_ENROLLE.corte, materialEntrada));
       agregar(pieza('E.T. sándwich', 'entrada', p.frente, bajoRejilla.corteSandwich, materialEntrada));
-      if (bajoRejilla.corteSaco) agregar(pieza('Saco de PVC', 'entrada', p.frente, bajoRejilla.corteSaco, materialEntrada));
+      if (bajoRejilla.corteSaco) agregar(pieza(conEtArriba ? 'Faldilla' : 'Saco de PVC', 'entrada', p.frente, bajoRejilla.corteSaco, materialEntrada));
     }
+    // Una por lado, a todo el alto de la lona sin contar lo que cuelga por debajo.
+    if (tira) agregar(pieza('Tira lateral', 'entrada', n(p.alto - (bajoRejilla?.colgado ?? 0)), tira, materialEntrada, p.rollo, 2));
   } else if (p.modelo === 'PUERTAPLE') {
     const a = p.apilable, alturas = alturasTubos(p);
     const suelo = a.sueloInclinado, desnivel = desnivelSuelo(p);

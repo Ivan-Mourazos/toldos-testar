@@ -1,7 +1,7 @@
 import { alturasTubos, calcularPuerta, desfaseCintas, solapeEntradaEnrollable } from './calcular.ts';
 import { esSoloSaco, puertaDelSaco } from './soloSaco.ts';
 import { huecosSinEscuadrado, llevaEscuadrado } from './escuadrado.ts';
-import { abajoRejillaTgm, aumentoArribaTgm, envoltorioTgm, rayasSoldaduraEtTgm, SANDWICH_TGM } from './tgm.ts';
+import { abajoRejillaTgm, aumentoArribaTgm, envoltorioTgm, rayasSoldaduraEtTgm, SANDWICH_ENROLLE, tiraLateralTgm } from './tgm.ts';
 import { alzadoAraujo } from './alzadoAraujo.ts';
 import { alzadoBelts, alzadoPuertasLuz } from './alzadoBeltsLuz.ts';
 import { alzadoSantaPau } from './alzadoSantaPau.ts';
@@ -157,7 +157,7 @@ export function geometriaAlzado(p: Puerta, resultado: ResultadoPuerta, letra = '
   const hitosDerecha = ple
     ? [0, ...tubos, H]
     : enr
-      ? [...new Set([0, ...tubos, ...(envoltorio ? [envoltorio.eje] : []), ...(rejilla ? [rejilla.colgado, rejilla.bajoLona] : []), ...(ventanales.length ? ejesVentanal.map(y => H - y) : []), H])]
+      ? [...new Set([0, ...tubos, ...(envoltorio ? [envoltorio.eje] : []), ...(rejilla ? p.tgm?.arriba === 'et' ? [rejilla.colgado] : [rejilla.colgado, rejilla.bajoLona] : []), ...(ventanales.length ? ejesVentanal.map(y => H - y) : []), H])]
           .filter(y => y >= 0 && y <= H)
           .sort((a, b) => a - b)
       // Autorreparable: la soldadura del saco y los empates, desde su rematado (antes 14 y +12 fijos, del rematado de 12).
@@ -227,8 +227,17 @@ export function geometriaAlzado(p: Puerta, resultado: ResultadoPuerta, letra = '
       texto: { x: -bastilla - 6, y: -18, ancla: 'end' } });
   }
 
+  // Alvarellos: tiras de PVC en los laterales y, arriba, la E.T. sándwich del tubo de enrolle.
+  const tira = tiraLateralTgm(p), etArriba = enr && p.tgm?.arriba === 'et';
+  if (tira) for (const x of [tira, F - tira]) linea('puerta-cota', x, 0, x, H - (rejilla?.colgado ?? 0));
+
   // Cabecera según modelo
-  if (bastillaArriba) {
+  if (etArriba) {
+    const alto = SANDWICH_ENROLLE.terminado;
+    rect('puerta-entrada-alzado', 0, 0, F, alto);
+    linea('puerta-rotulador', p.margenMarcas, alto, F - p.margenMarcas, alto);
+    nota(`E.T. SÁNDWICH Ø${p.tgm!.diametroEnrolle.toLocaleString('es-ES')}`, F / 2, alto / 2 + 2, 7);
+  } else if (bastillaArriba) {
     rect('puerta-pano', 0, -aumentoArriba, F, aumentoArriba);
     linea('puerta-cota', 0, 0, F, 0);
     texto(`BASTILLA NORMAL (${aumentoArriba.toLocaleString('es-ES')} cm)`, F / 2, -10, 'middle', 'puerta-texto-cabecera');
@@ -327,12 +336,12 @@ export function geometriaAlzado(p: Puerta, resultado: ResultadoPuerta, letra = '
         if (sinSaco || Math.abs(y - (H - hSaco)) > .001) linea('puerta-rotulador', p.margenMarcas, y, F - p.margenMarcas, y);
       }
     } else if (!pvcTgm || !resultado.uniones.some(u => u.tubo && Math.abs(H - b.y - u.altura) < .01)) {
-      const sentido = ejesSobreVentanal.has(b.y) ? 1 : -1;
+      const sentido = etArriba || ejesSobreVentanal.has(b.y) ? 1 : -1;
       marca(b.y - sentido * (p.tgm && enr ? solapeEntradaEnrollable(p) : b.alto) / 2, sentido);
     }
   }
   if (bastillaArriba) linea('puerta-rotulador', p.margenMarcas, aumentoArriba, F - p.margenMarcas, aumentoArriba);
-  else marca(auto ? 30 : ple ? p.apilable.bolsillo / 2 : 3.5);
+  else if (!etArriba) marca(auto ? 30 : ple ? p.apilable.bolsillo / 2 : 3.5);
   const inicioMarcaSaco = formas.length;
   if (sacoIntegrado) {
     // El doblez del saco unido es la puerta rematada: raya rosa, sin rotulador (Iván, 25/11/2026).
@@ -353,10 +362,10 @@ export function geometriaAlzado(p: Puerta, resultado: ResultadoPuerta, letra = '
       nota('SACO ENVOLVENTE', F / 2, Math.max(H, pie + cierre) + 12, 5);
     }
     if (rejilla) {
-      const ySandwich = H - rejilla.colgado - SANDWICH_TGM.terminado;
-      rect('puerta-entrada-alzado', 0, ySandwich, F, SANDWICH_TGM.terminado);
-      linea('puerta-tubo', 0, ySandwich + SANDWICH_TGM.terminado / 2, F, ySandwich + SANDWICH_TGM.terminado / 2);
-      nota('E.T. SÁNDWICH', F / 2, ySandwich + SANDWICH_TGM.terminado / 2 - 2, 5);
+      const { terminado } = rejilla, ySandwich = H - rejilla.colgado - terminado;
+      rect('puerta-entrada-alzado', 0, ySandwich, F, terminado);
+      linea('puerta-tubo', 0, ySandwich + terminado / 2, F, ySandwich + terminado / 2);
+      nota('E.T. SÁNDWICH', F / 2, ySandwich + terminado / 2 - 2, 5);
       // Lo que cuelga ya va acotado en la cadena de la derecha.
       if (rejilla.colgado > 0) rect('puerta-saco', 0, H - rejilla.colgado, F, rejilla.colgado);
     }

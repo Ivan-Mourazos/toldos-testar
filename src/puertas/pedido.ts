@@ -65,16 +65,17 @@ export function leerPedidoPuertas(valor: unknown): PedidoPuertas {
         ||!Number.isFinite(t.diametroEnrolle)||!medidaTubo(t.diametroTubo)||!Number.isFinite(t.grosor)||!Number.isInteger(t.nTubos)
         ||(t.abajo!=='tubo'&&t.abajo!=='saco'&&t.abajo!=='envolvente')||!objeto(ajustes)
         ||!['margen','desvio','altoPerfil','anchoPerfil','anguloPerfil'].every(k=>Number.isFinite(ajustes[k]))
-        ||ajustes.engorde!==undefined&&!(typeof ajustes.engorde==='number'&&ajustes.engorde>=0&&ajustes.engorde<=5))return error();
+        ||ajustes.engorde!==undefined&&!(typeof ajustes.engorde==='number'&&ajustes.engorde>=0&&ajustes.engorde<=5)
+        ||ajustes.tramoMaximo!==undefined&&!(typeof ajustes.tramoMaximo==='number'&&ajustes.tramoMaximo>=0&&ajustes.tramoMaximo<=30000))return error();
       if(t.cotasHoja!=null&&(!lista(t.cotasHoja,99)||!t.cotasHoja.every(n=>Number.isFinite(n))))return error();
       if(t.tubosManual!==null&&(!Array.isArray(t.tubosManual)||!t.tubosManual.every(n=>Number.isFinite(n))))return error();
       if(['cierreBajo','marcaCierre'].some(k=>t[k]!==undefined&&!cotas(t,[k])))return error();
-      if(t.laterales!==undefined && t.laterales!=='corte' && t.laterales!=='bastilla')return error();
-      if(['bastilla','bastillaArriba','soldaduraEt','terminado','soldadura'].some(k=>t[k]!=null && !cotas(t,[k])))return error();
+      if(t.laterales!==undefined && t.laterales!=='corte' && t.laterales!=='bastilla' && t.laterales!=='tira')return error();
+      if(['bastilla','tira','bastillaArriba','soldaduraEt','terminado','soldadura'].some(k=>t[k]!=null && !cotas(t,[k])))return error();
       if(t.lona!==undefined&&t.lona!=='pvc'&&t.lona!=='rejilla')return error();
       if(t.materialEt!==undefined&&t.materialEt!=='LAC650'&&t.materialEt!=='LAC900')return error();
       if(t.varilla!==undefined&&t.varilla!=='blanca'&&t.varilla!=='negra')return error();
-      if(t.arriba!==undefined&&t.arriba!=='varilla'&&t.arriba!=='bastilla')return error();
+      if(t.arriba!==undefined&&t.arriba!=='varilla'&&t.arriba!=='bastilla'&&t.arriba!=='et')return error();
       if(t.sacoUnido!==undefined&&typeof t.sacoUnido!=='boolean')return error();
       if(t.ventanal!==undefined&&(!objeto(t.ventanal)||!Number.isInteger(t.ventanal.tramo)))return error();
       faltanDatosTgm ||= camposTgmConValorDeFicha.some(k=>t[k]===undefined);

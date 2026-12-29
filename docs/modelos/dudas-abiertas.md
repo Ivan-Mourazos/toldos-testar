@@ -137,7 +137,7 @@ sin pisarlos. [Estudio geométrico preliminar](./puertas-enrollado-tubos.md).
 - **Q-ENR-P02:** recorrido y contacto de la lona pendientes de contrastar con un enrollado físico.
 - **Q-ENR-P03:** pendiente incorporar crecimiento entre tubos, comprobar dos/tres/cuatro vueltas iniciales y continuar el patrón si se supera el primer grupo.
 - **Q-ENR-P04:** pendiente confirmar la separación admisible entre refuerzos por funcionamiento y resistencia. El ajuste geométrico no certifica esa condición.
-- **Q-ENR-P05 · Remates con tubo de Ø50.** El cierre de abajo (14 cm, Q-TGM05) y la E.T. sándwich de rejilla (31 cm, Q-TGM07) se tomaron con Ø42. Falta saber cuánto llevan con Ø50. Mientras, la web avisa y no cambia la medida.
+- **Q-ENR-P05 · Remates con tubo de Ø50.** El cierre de abajo (14 cm, Q-TGM05) y la E.T. sándwich de rejilla (31 cm, Q-TGM07) se tomaron con Ø42. Falta saber cuánto llevan con Ø50. Mientras, la web avisa y no cambia la medida. En rejilla, resuelto el 29/12/2026 con los planos de Alvarellos: 33,5 cortada y 14,1 terminada.
 - **Q-ENR-P06 · Ancho de E.T. según el tubo.** Por defecto sale 14,5 cm, medida de Ø42; el AR2605784, con Ø50, lleva 17. Falta confirmar si 17 es la norma para Ø50. Mientras, se escribe a mano.
 - **Q-ENR-P07 · Tramo máximo sin tubo.** Para separar los tubos, el reparto puede dejar tramos largos (1293 mm en el AR2605784). Falta saber si hay un máximo. Mientras, la web avisa cuando se aleja más de 100 mm del reparto igual.
 
@@ -799,3 +799,7 @@ Producto nuevo. 21 preguntas para Alberto en [carpas-dudas.md](./carpas-dudas.md
 ## Lona piscina · 21/12/2026
 
 Tres dudas para Jaime y Alberto (Q-PIS01 a Q-PIS03): paño estrecho a retal, 15 cm de cinta y cómo se imputan rejilla, goma y tira de stock. Detalle en [piscinas.md](./piscinas.md#4-dudas-para-jaime-y-alberto).
+
+## Alvarellos · 29/12/2026
+
+Tres dudas abiertas (Q-ALV01, Q-ALV03 y Q-ALV04): máximo de 120 cm entre tubos, otros diámetros y las de PVC con ventana. Detalle en [puertas-alvarellos.md](./puertas-alvarellos.md#dudas).

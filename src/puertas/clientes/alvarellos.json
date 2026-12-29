@@ -1,0 +1,19 @@
+{
+  "id": "alvarellos",
+  "nombre": "Alvarellos",
+  "codigoRps": "048310",
+  "unidadHoja": "cm",
+  "habilitado": true,
+  "calculo": "tgm",
+  "rollos": { "rollo": 300, "rolloCristal": 140, "rolloSaco": 300 },
+  "rollosConfirmados": false,
+  "remates": "Lona de rejilla enrollable: E.T. sándwich de PVC para el tubo de enrolle y para el de abajo, tubos en E.T. por el revés y tiras de PVC en los laterales",
+  "perfiles": {},
+  "rotulos": { "espaciador": "", "cremallera": "", "plantilla": "general" },
+  "tipos": [ { "id": "enrollable", "nombre": "Enrollable de rejilla", "modelo": "PUERTAENR" } ],
+  "articulos": { "PUERTAENR": "enrollable" },
+  "enrolle": { "diametroEnrolle": 90, "diametroTubo": 50, "grosor": 0.8, "engorde": 0.4, "anadido": 0, "anchoEt": 17, "nTubos": 4,
+    "lona": "rejilla", "materialEt": "LAC650",
+    "margen": 5, "desvio": 100, "tramoMaximo": 1200, "altoPerfil": 0, "anchoPerfil": 10, "anguloPerfil": 25, "cierreBajo": 14, "marcaCierre": 23 },
+  "inicio": { "material": "REJILLA ESPECIAL", "color": "VERDE 6026", "arriba": "et", "abajo": "tubo", "laterales": "tira", "tira": 10 }
+}

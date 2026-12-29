@@ -512,7 +512,7 @@ function ajustarPortanovaYTgm(p: Puerta, resultado: ResultadoPuerta, base: Geome
     const idxOf = formas.findIndex(f => f.tipo === 'texto' && f.lineas[0] === ofTxt);
     const idxReves = formas.findIndex(f => f.tipo === 'texto' && f.lineas[0] === 'REVÉS');
     const idxA1 = formas.findIndex(f => f.tipo === 'texto' && f.lineas[0] === `${letra}1`);
-    if (idxOf >= 0 && idxReves >= 0 && idxA1 >= 0) {
+    if (idxOf >= 0 && idxReves >= 0 && idxA1 >= 0 && p.tgm.arriba !== 'et') {
       const tOf = formas[idxOf] as TextoAlzado;
       const tocaObstaculo = resultado.uniones.some(u => Math.abs((H - u.altura) - tOf.y) < 18)
         || tubos.some(t => Math.abs((H - t) - tOf.y) < 14)

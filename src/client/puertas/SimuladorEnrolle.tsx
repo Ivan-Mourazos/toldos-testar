@@ -134,6 +134,7 @@ export function SimuladorEnrolle({ enrolle: original, manual = false, soloManual
     return { ...original, cfg, colocacion: { ...original.colocacion, parejas: revisarCiclo(modelo), angulos: angulosAlPerfil(modelo), diametroFinal: diametroFinal(modelo) } };
   }, [original, grosor, holgada]);
   const { largo, cfg, colocacion, ajustes, conSaco } = enrolle;
+  const conPerfil = cfg.altoPerfil > 0;
   const ultimoFijo = enrolle.ultimoFijo ?? !conSaco;
   const modelo = useMemo(() => construir(cfg, colocacion.marcas, largo), [cfg, colocacion.marcas, largo]);
   const radio = radioMedioTubo(cfg);
@@ -265,8 +266,8 @@ export function SimuladorEnrolle({ enrolle: original, manual = false, soloManual
           Colocar los tubos a mano
         </label>}
         <table className="simulador-enrolle__tabla">
-          <caption>Marcas en lona plana desde el perfil fleco (mm)</caption>
-          <thead><tr><th scope="col">Tubo</th><th scope="col">Reparto igual</th><th scope="col">Colocado</th><th scope="col">Diferencia</th><th scope="col">Ángulo al perfil</th></tr></thead>
+          <caption>{conPerfil ? 'Marcas en lona plana desde el perfil fleco (mm)' : 'Marcas en lona plana desde el borde de arriba (mm)'}</caption>
+          <thead><tr><th scope="col">Tubo</th><th scope="col">Reparto igual</th><th scope="col">Colocado</th><th scope="col">Diferencia</th>{conPerfil && <th scope="col">Ángulo al perfil</th>}</tr></thead>
           <tbody>{colocacion.marcas.map((m, k) => <tr key={k}>
             <th scope="row">{k + 1}</th>
             <td>{numero(colocacion.iguales[k])}</td>
@@ -274,7 +275,7 @@ export function SimuladorEnrolle({ enrolle: original, manual = false, soloManual
               ? <InputDecimal aria-label={`Marca del tubo ${k + 1} (mm)`} value={m} onValor={v => cambiarMarca(k, v)} />
               : numero(m)}</td>
             <td>{numero(m - colocacion.iguales[k])}</td>
-            <td>{numero(colocacion.angulos[k])}°</td>
+            {conPerfil && <td>{numero(colocacion.angulos[k])}°</td>}
           </tr>)}</tbody>
         </table>
         {manual && ultimoFijo && <p className="puerta-ayuda">{conSaco ? 'La E.T. inferior queda fija en la soldadura del saco.' : 'El último tubo queda fijo en el cierre.'}</p>}

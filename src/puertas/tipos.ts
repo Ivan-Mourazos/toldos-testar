@@ -123,15 +123,16 @@ export interface Puerta {
     anchoEt: number; // cm de corte
     lona: 'pvc' | 'rejilla';
     materialEt: 'LAC650' | 'LAC900'; // Solo para las tiras aparte de la rejilla.
-    arriba?: 'varilla' | 'bastilla';
+    arriba?: 'varilla' | 'bastilla' | 'et'; // «et»: E.T. sándwich de PVC para el tubo de enrolle, solo en rejilla (Alvarellos).
     bastillaArriba?: number | null; // cm de aumento sobre el doblez.
     soldaduraEt?: number | null; // cm de soldadura en cada borde de la E.T.
     ventanal?: { tramo: number }; // Tramo entre E.T., numerado desde abajo.
     varilla?: 'blanca' | 'negra'; // Varilla de arriba: blanca 5,5 o negra 4,5; la web la pregunta.
     cierreBajo: number; // cm de lona por debajo del bajo terminado (Q-TGM05)
     marcaCierre: number; // cm desde el borde del corte (Q-TGM05)
-    laterales?: 'corte' | 'bastilla';
+    laterales?: 'corte' | 'bastilla' | 'tira';
     bastilla?: number | null;
+    tira?: number | null; // cm de la tira de PVC de cada lado, por dentro del frente.
     terminado?: number | null;
     soldadura?: number | null;
     abajo: 'tubo' | 'saco' | 'envolvente'; // La medida del saco se guarda en enrollable.saco.
@@ -139,7 +140,7 @@ export interface Puerta {
     grosor: number; // mm
     cotasHoja?: number[] | null; // cm de centro a centro, de abajo arriba.
     tubosManual: number[] | null; // mm desde el perfil; null para reparto automático
-    ajustes: { margen: number; desvio: number; altoPerfil: number; anchoPerfil: number; anguloPerfil: number; engorde?: number }; // mm y grados
+    ajustes: { margen: number; desvio: number; altoPerfil: number; anchoPerfil: number; anguloPerfil: number; engorde?: number; tramoMaximo?: number }; // mm y grados
   };
   /** Opcionales: los documentos anteriores conservan su interpretación y sus bytes. */
   clientePuertas?: string;

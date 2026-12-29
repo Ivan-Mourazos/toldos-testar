@@ -24,7 +24,15 @@ export const SOLDADURA_BASE_TGM = 5; // cm, referencia de cierreBajo y marcaCier
 // Iván, 11/12/2026: con 5 tubos pesa demasiado y el tubo de enrolle coge forma.
 // Iván, 21/12/2026: pasa a ser un aviso; con más tubos se puede seguir.
 export const MAX_TUBOS_TGM = 4;
-const demasiadosTubos = (p: Puerta) => !usaCotasCliente(p) && (p.tgm?.nTubos ?? 0) > MAX_TUBOS_TGM;
+// Alvarellos: su lona más alta necesita cinco (Iván, 29/12/2026, AR2606015).
+export const maxTubosTgm = (p: Puerta) => p.tgm?.arriba === 'et' ? 5 : MAX_TUBOS_TGM;
+const demasiadosTubos = (p: Puerta) => !usaCotasCliente(p) && (p.tgm?.nTubos ?? 0) > maxTubosTgm(p);
+
+/** Tubos que hacen falta para que ningún tramo pase del máximo del cliente. Sin máximo o sin alto, los que tenga. */
+export function tubosPorTramoMaximo(p: Puerta, alto: number): number {
+  const maximo = p.tgm?.ajustes.tramoMaximo;
+  return maximo && positivo(alto) ? Math.ceil(decima(alto * 10) / maximo) : p.tgm?.nTubos ?? 0;
+}
 
 export function rotuloCierreTgm(p: Puerta) {
   if (!p.tgm || p.tgm.abajo === 'saco' || p.tgm.lona === 'rejilla') return null;
@@ -36,6 +44,17 @@ export function rotuloCierreTgm(p: Puerta) {
 // Plano de Jaime en AR2605499 (Iván, 19/11/2026): en rejilla el tubo de abajo va en una E.T. sándwich de PVC
 // cortada de 31 que pisa 5 cm la rejilla; el bajo terminado queda 13,3 por debajo de la raya de soldar.
 export const SANDWICH_TGM = { corte: 31, solape: 5, terminado: 13.3 } as const;
+// Con Ø50, en los planos de Alvarellos (AR2603208, AR2604895, AR2606015): cortada de 33,5 y 14,1 terminada. Los dos
+// tamaños cumplen lo mismo: la vuelta del tubo más 17,8 de corte, y el tubo más 9,1 de terminado.
+const TUBOS_SANDWICH = [42, 50];
+export const sandwichTgm = (diametroTubo: number) => diametroTubo > 42 ? {
+  corte: Math.round((Math.PI * diametroTubo / 10 + 17.8) * 2) / 2, solape: SANDWICH_TGM.solape, terminado: decima(diametroTubo / 10 + 9.1),
+} : SANDWICH_TGM;
+// La del tubo de enrolle de Ø90, de los mismos planos: la rejilla se corta 15 por debajo del borde de arriba.
+export const SANDWICH_ENROLLE = { diametro: 90, corte: 50.5, solape: 5, terminado: 20 } as const;
+export const TIRA_LATERAL = 10;
+/** cm de la tira de PVC de cada lado; 0 si no lleva. */
+export const tiraLateralTgm = (p: Puerta) => p.tgm?.laterales === 'tira' ? p.tgm.tira === undefined ? TIRA_LATERAL : p.tgm.tira ?? 0 : 0;
 
 /** Bajo de la rejilla TGM en cm: lo que cuelga el saco de PVC por debajo de la lona y dónde acaba el corte. */
 export function abajoRejillaTgm(p: Puerta) {
@@ -43,9 +62,10 @@ export function abajoRejillaTgm(p: Puerta) {
   if (t?.lona !== 'rejilla') return null;
   // Q-TGM14: el saco cuelga su medida útil y se corta de 31 + 2 × lo que cuelga (61 para un saco de 15).
   const colgado = t.abajo === 'saco' ? (sacoUtil(p) ?? 0) / 10 : t.abajo === 'envolvente' ? t.terminado ?? 0 : 0;
-  const bajoLona = decima(colgado + SANDWICH_TGM.terminado - SANDWICH_TGM.solape);
-  return { colgado, bajoLona, marca: SANDWICH_TGM.solape, corteSandwich: SANDWICH_TGM.corte,
-    corteSaco: colgado > 0 ? decima(SANDWICH_TGM.corte + 2 * colgado) : null };
+  const sandwich = sandwichTgm(t.diametroTubo);
+  const bajoLona = decima(colgado + sandwich.terminado - sandwich.solape);
+  return { colgado, bajoLona, marca: sandwich.solape, terminado: sandwich.terminado, corteSandwich: sandwich.corte,
+    corteSaco: colgado > 0 ? decima(sandwich.corte + 2 * colgado) : null };
 }
 
 /** Cotas en cm desde el doblez del saco hasta la raya compartida con el cierre. */
@@ -60,10 +80,15 @@ export function envoltorioTgm(p: Puerta) {
 }
 
 export const BASTILLA_ARRIBA_TGM = 4.5;
-// El aumento sube desde el borde terminado y la raya queda a esa misma distancia hacia dentro.
-export const aumentoArribaTgm = (p: Puerta) => p.tgm?.arriba === 'bastilla'
+// El aumento sube desde el borde terminado y la raya queda a esa misma distancia hacia dentro. Con E.T. sándwich arriba,
+// el aumento es negativo: la rejilla se queda por debajo del borde.
+export const aumentoArribaTgm = (p: Puerta) => p.tgm?.arriba === 'et' ? SANDWICH_ENROLLE.solape - SANDWICH_ENROLLE.terminado
+  : p.tgm?.arriba === 'bastilla'
   ? p.tgm.bastillaArriba === undefined ? BASTILLA_ARRIBA_TGM : p.tgm.bastillaArriba ?? 0
   : 3.5;
+
+/** cm desde el corte de arriba de la lona hasta su raya. */
+export const marcaArribaTgm = (p: Puerta) => p.tgm?.arriba === 'et' ? SANDWICH_ENROLLE.solape : 2 * aumentoArribaTgm(p);
 
 export const soldaduraEtTgm = (p: Puerta) => p.tgm?.ventanal || usaCotasCliente(p) ? p.tgm?.soldaduraEt ?? 0 : 0;
 /** Rayas de soldadura en las E.T. (TGM con ventanal). Puertas genéricas las marca como Portanova: una raya en el
@@ -77,8 +102,10 @@ function medidasEnrolleTgm(p: Puerta) {
   if (!manual && (![t.altoHueco, t.diametroEnrolle, t.diametroTubo, t.grosor].every(positivo)
     || !Number.isInteger(t.nTubos) || t.nTubos < 1)) return null;
 
-  const altoLona = manual ? p.alto : t.altoTotal !== null && positivo(t.altoTotal) ? t.altoTotal : t.altoHueco + t.anadido;
   const rejilla = abajoRejillaTgm(p);
+  // La faldilla de Alvarellos cuelga por debajo del alto pedido (AR2604895: 451 + 15).
+  const faldilla = t.arriba === 'et' ? rejilla?.colgado ?? 0 : 0;
+  const altoLona = manual ? p.alto : t.altoTotal !== null && positivo(t.altoTotal) ? t.altoTotal : decima(t.altoHueco + t.anadido + faldilla);
   // En rejilla el tubo de abajo siempre va en la E.T. sándwich, también con saco.
   const conSaco = !rejilla && t.abajo === 'saco';
   // El enrolle se cuenta desde la varilla. Con tubo abajo termina en el eje del tubo del cierre (Q-TGM04).
@@ -128,7 +155,8 @@ export function enrolleTgm(p: Puerta): EnrolleTgm | null {
   };
   const ajustes: AjustesEnrolle = { margen, desvio, engorde,
     // Sin perfil no hay nada que pisar. En los pedidos anteriores se deja como estaba, para no mover sus tubos.
-    anguloPerfil: altoPerfil > 0 || engorde === undefined ? anguloPerfil : 0 };
+    anguloPerfil: altoPerfil > 0 || engorde === undefined ? anguloPerfil : 0,
+    ...(t.ajustes.tramoMaximo ? { tramoMaximo: t.ajustes.tramoMaximo } : {}) };
   // El último eje sigue el bajo. Si cambia el alto o el saco, conserva los pasos de la hoja.
   const guardadas = t.tubosManual;
   const manual = ultimoFijo && guardadas?.length === t.nTubos
@@ -211,7 +239,9 @@ function avisosMedidaTubo(p: Puerta): ResultadoPuerta['avisos'] {
   const medioTubo = Math.PI * (t.diametroTubo + t.grosor) / 2;
   if (t.anchoEt * 10 <= medioTubo) avisos.push({ codigo: 'TGM_ET_TUBO', nivel: 'error',
     texto: `La E.T. de ${numero(t.anchoEt)} cm no da la vuelta al tubo de Ø${o} y queda sin lona para soldar. Pon una E.T. más ancha.` });
-  if (t.diametroTubo > TUBO_DE_LOS_REMATES && (t.abajo === 'tubo' || t.lona === 'rejilla')) avisos.push({ codigo: 'TGM_CIERRE_TUBO', nivel: 'aviso',
+  if (t.arriba === 'et' && Math.abs(t.diametroEnrolle - SANDWICH_ENROLLE.diametro) > 1.5) avisos.push({ codigo: 'TGM_ET_ENROLLE', nivel: 'aviso',
+    texto: `La E.T. de arriba está medida para un tubo de enrolle de Ø${SANDWICH_ENROLLE.diametro}. Comprueba que cabe el de Ø${numero(t.diametroEnrolle)}.` });
+  if (t.diametroTubo > TUBO_DE_LOS_REMATES && (t.lona === 'rejilla' ? !TUBOS_SANDWICH.includes(t.diametroTubo) : t.abajo === 'tubo')) avisos.push({ codigo: 'TGM_CIERRE_TUBO', nivel: 'aviso',
     texto: `El cierre de abajo está medido para un tubo de Ø${TUBO_DE_LOS_REMATES}. Comprueba que cabe el de Ø${o}.` });
   return avisos;
 }
@@ -222,7 +252,9 @@ export function calcularTgm(p: Puerta, calcularEnrollable: (p: Puerta) => Result
     avisos: [{ codigo, nivel: 'error', texto }],
   });
   const t = p.tgm;
-  if (t?.arriba === 'bastilla') {
+  if (t?.arriba === 'et') {
+    if (t.lona !== 'rejilla') return vacio('TGM_ET_ARRIBA', 'La E.T. sándwich de arriba es solo para lonas de rejilla. Elige varilla o bastilla.');
+  } else if (t?.arriba === 'bastilla') {
     if (!positivo(aumentoArribaTgm(p))) return vacio('TGM_BASTILLA_ARRIBA', 'Escribe cuánto mide la bastilla en «Bastilla de arriba».');
   } else if (t && !t.varilla) {
     return vacio('TGM_VARILLA', 'Elige la varilla de arriba: blanca (5,5) o negra (4,5).');
@@ -250,6 +282,7 @@ export function calcularTgm(p: Puerta, calcularEnrollable: (p: Puerta) => Result
     return vacio('TGM_TRAMO_VENTANAL', 'Indica en qué tramo entre dos E.T. va el ventanal, contando desde abajo.');
   const r = calcularEnrollable(derivada);
   const tubos = demasiadosTubos(p) ? [{ codigo: 'TGM_MAX_TUBOS', nivel: 'aviso' as const,
-    texto: `Las puertas TGM llevan ${MAX_TUBOS_TGM} tubos como máximo: con más pesa demasiado y el tubo de enrolle se dobla.` }] : [];
+    texto: p.tgm?.arriba === 'et' ? `Con más de ${maxTubosTgm(p)} tubos la lona pesa demasiado y el tubo de enrolle se dobla.`
+      : `Las puertas TGM llevan ${MAX_TUBOS_TGM} tubos como máximo: con más pesa demasiado y el tubo de enrolle se dobla.` }] : [];
   return { ...r, avisos: [...tubos, ...avisosMedidaTubo(p), ...(e?.colocacion.avisos ?? []), ...r.avisos] };
 }

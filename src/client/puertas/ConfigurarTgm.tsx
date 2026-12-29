@@ -1,8 +1,8 @@
 import React, { useId, useMemo, useState } from 'react';
 import { calcularPuertaDerivada } from '../../puertas/calcular.ts';
-import { fichaPorId, usaCotasCliente } from '../../puertas/clientes.ts';
+import { fichaDePuerta, fichaPorId, usaCotasCliente } from '../../puertas/clientes.ts';
 import { sacoIntegradoEnrollable } from '../../puertas/saco.ts';
-import { BASTILLA_ARRIBA_TGM, calcularTgm, cotaDelVentanalTgm, derivarPuertaTgm, enrolleTgm, marcasDesdeCotasTgm, MAX_TUBOS_TGM, SOLDADURA_BASE_TGM, tramoVentanalDesdeCota } from '../../puertas/tgm.ts';
+import { BASTILLA_ARRIBA_TGM, calcularTgm, cotaDelVentanalTgm, derivarPuertaTgm, enrolleTgm, marcasDesdeCotasTgm, maxTubosTgm, SOLDADURA_BASE_TGM, TIRA_LATERAL, tramoVentanalDesdeCota, tubosPorTramoMaximo } from '../../puertas/tgm.ts';
 import type { Puerta } from '../../puertas/tipos.ts';
 import { SelectField } from '../components/SelectField';
 import { SegmentedField } from '../components/SegmentedField';
@@ -27,7 +27,10 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
 }) {
   const t = p.tgm!;
   const deLaHoja = usaCotasCliente(p);
-  const cliente = deLaHoja ? 'Puertas genéricas' : 'TGM';
+  const cliente = deLaHoja ? 'Puertas genéricas' : fichaDePuerta(p).nombre;
+  // Alvarellos: confección fija de rejilla con E.T. sándwich arriba; se pide el alto de la lona, no el del hueco.
+  const conEtArriba = t.arriba === 'et';
+  const valoresFicha = (fichaDePuerta(p).enrolle ?? fichaPorId('tgm')!.enrolle)!;
   const ayudaCotas = useId();
   const [pestana, setPestana] = useState<PestanaTgm>('medidas');
   const [borradorCotas, setBorradorCotas] = useState<string | null>(null);
@@ -68,8 +71,14 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
   }
 
   function restaurarAjustes() {
-    const { margen, desvio, altoPerfil, anchoPerfil, anguloPerfil, engorde } = fichaPorId('tgm')!.enrolle!;
-    ajustes({ margen, desvio, altoPerfil, anchoPerfil, anguloPerfil, engorde });
+    const { margen, desvio, altoPerfil, anchoPerfil, anguloPerfil, engorde } = valoresFicha;
+    ajustes({ margen, desvio, altoPerfil, anchoPerfil, anguloPerfil, engorde, ...(valoresFicha.tramoMaximo ? { tramoMaximo: valoresFicha.tramoMaximo } : {}) });
+  }
+
+  /** Con el alto cambia cuántos tubos hacen falta, salvo que el número venga de la hoja. Los colocados a mano ya no valen. */
+  function cambiarAltoLona(altoHueco: number, anadido: number) {
+    const deLaCuenta = t.nTubos === tubosPorTramoMaximo(p, t.altoHueco + t.anadido) || !t.altoHueco;
+    medidas({ altoHueco, anadido, tubosManual: null, ...(deLaCuenta ? { nTubos: tubosPorTramoMaximo(p, altoHueco + anadido) } : {}) }, { alto: altoHueco });
   }
 
   function elegirLona(opcion: string) {
@@ -85,17 +94,24 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
     <div className="puerta-config-alzado puerta-config-tgm">
       <section className="puerta-config panel panel-vidrio" aria-label={`Configurador ${cliente}`}>
         <header><h2>Datos de la puerta</h2><span>{cliente}</span></header>
-        <div className="tira-3d puerta-pestanas" role="tablist" aria-label="Partes de la puerta">{PESTANAS_TGM.map(([k, nombre]) => <button type="button" role="tab" key={k}
+        <div className="tira-3d puerta-pestanas" role="tablist" aria-label="Partes de la puerta">{PESTANAS_TGM.map(([k, nombre]) => [k, k === 'saco' && conEtArriba ? 'Faldilla' : nombre] as const).map(([k, nombre]) => <button type="button" role="tab" key={k}
           aria-selected={pestana === k} className={`pestana ${pestana === k ? 'pestana-activa' : ''}`} onClick={() => setPestana(k)}>{nombre}</button>)}</div>
         {pestana === 'medidas' && <div className="puerta-campos form-rejilla">
           {texto('OF de puerta', 'of')}
           <Numero titulo="Cantidad de puertas iguales" unidad="cantidad" valor={p.cantidad || null} cambiar={v => datos({ cantidad: Math.trunc(v ?? 0) })} />
           <Numero titulo="Frente (mm)" valor={p.frente || null} cambiar={v => datos({ frente: v ?? 0 })} />
-          {deLaHoja ? <Numero titulo="Alto terminado (mm)" valor={p.alto || null} cambiar={v => datos({ alto: v ?? 0 })} /> : <>
+          {deLaHoja ? <Numero titulo="Alto terminado (mm)" valor={p.alto || null} cambiar={v => datos({ alto: v ?? 0 })} />
+            : conEtArriba ? <>
+          <Numero titulo="Alto del pedido (mm)" valor={t.altoHueco || null} cambiar={v => cambiarAltoLona(v ?? 0, t.anadido)} />
+          <Numero titulo="Añadido para enrollar (mm)" valor={t.anadido} cambiar={v => cambiarAltoLona(t.altoHueco, v ?? 0)} />
+          <p className="puerta-ayuda puerta-campo-ancho">{t.altoHueco > 0 && <>La lona sale de <strong>{((t.altoHueco + t.anadido) * 10).toLocaleString('es-ES', { maximumFractionDigits: 1 })} mm</strong> de alto. </>}
+            Si el pedido da el alto del hueco, escribe lo que se añade para enrollar; si ya da el total, deja 0.</p>
+          </> : <>
           <Numero titulo="Alto del hueco (mm)" valor={t.altoHueco || null} cambiar={v => medidas({ altoHueco: v ?? 0 }, { alto: v ?? 0 })} />
           <Numero titulo={t.ventanal && t.abajo === 'saco' ? 'Alto total con saco (mm)' : 'Alto total (mm, opcional)'} valor={t.altoTotal} cambiar={altoTotal => medidas({ altoTotal })} />
           </>}
           {texto('Color de puerta', 'color')}
+          {!conEtArriba && <>
           <SegmentedField label="Lona" value={t.lona === 'rejilla' ? 'Rejilla' : 'PVC'} options={['PVC', 'Rejilla']} onChange={elegirLona} />
           <SegmentedField label="Arriba" value={t.arriba === 'bastilla' ? 'Bastilla' : 'Varilla'} options={['Varilla', 'Bastilla']}
             onChange={v => medidas({ arriba: v === 'Bastilla' ? 'bastilla' : 'varilla' })} />
@@ -104,7 +120,8 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
             cambiar={bastillaArriba => medidas({ bastillaArriba })} />
             : <SegmentedField label="Varilla de arriba" value={t.varilla === 'blanca' ? 'Blanca 5,5' : t.varilla === 'negra' ? 'Negra 4,5' : ''}
               options={['Blanca 5,5', 'Negra 4,5']} missing={!t.varilla} onChange={v => medidas({ varilla: v === 'Blanca 5,5' ? 'blanca' : 'negra' })} />}
-          {!deLaHoja && <label className="puerta-casilla puerta-campo-ancho">
+          </>}
+          {!deLaHoja && !conEtArriba && <label className="puerta-casilla puerta-campo-ancho">
             <input type="checkbox" checked={Boolean(t.ventanal)} onChange={e => {
               setBorradorCotas(null);
               setErrorCotas('');
@@ -115,12 +132,12 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
         </div>}
         {pestana === 'et' && <div className="puerta-campos form-rejilla">
           {!deLaHoja && <>
-          <Numero titulo={`Número de tubos (máx. ${MAX_TUBOS_TGM})`} unidad="cantidad" valor={t.nTubos || null} cambiar={v => medidas({ nTubos: Math.trunc(v ?? 0) })} />
+          <Numero titulo={`Número de tubos (máx. ${maxTubosTgm(p)})`} unidad="cantidad" valor={t.nTubos || null} cambiar={v => medidas({ nTubos: Math.trunc(v ?? 0) })} />
           <Numero titulo="Diámetro de los tubos (mm)" unidad="mm" valor={t.diametroTubo || null} cambiar={v => medidas({ diametroTubo: v ?? 0 })} />
           </>}
           <Numero titulo="Ancho de E.T. (mm)" valor={t.anchoEt || null} cambiar={v => medidas({ anchoEt: v ?? 0 }, { enrollable: { ...p.enrollable, anchoEt: v ?? 0 } })} />
           {!deLaHoja && <>
-          <Numero titulo="Añadido para enrollar (mm)" valor={t.anadido} cambiar={v => medidas({ anadido: v ?? 0 })} />
+          {!conEtArriba && <Numero titulo="Añadido para enrollar (mm)" valor={t.anadido} cambiar={v => medidas({ anadido: v ?? 0 })} />}
           <Numero titulo="Diámetro de enrolle (mm)" unidad="mm" valor={t.diametroEnrolle || null} cambiar={v => medidas({ diametroEnrolle: v ?? 0 })} />
           </>}
           {deLaHoja && <>
@@ -146,7 +163,10 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
           </>}
         </div>}
         {pestana === 'saco' && <div className="puerta-campos form-rejilla">
-          <SegmentedField label="Abajo" value={t.abajo === 'envolvente' ? 'Tubo con saco envolvente' : t.abajo === 'saco' ? 'Saco' : 'Tubo'} options={['Saco', 'Tubo', 'Tubo con saco envolvente']} onChange={v => {
+          {conEtArriba ? <SegmentedField label="Faldilla" value={t.abajo === 'saco' ? 'Sí' : 'No'} options={['No', 'Sí']}
+            onChange={v => medidas({ abajo: v === 'Sí' ? 'saco' : 'tubo' }, { enrollable: { ...p.enrollable, sinSaco: v === 'No',
+              ...(v === 'Sí' && t.abajo !== 'saco' ? { saco: 150 } : {}) } })} />
+            : <SegmentedField label="Abajo" value={t.abajo === 'envolvente' ? 'Tubo con saco envolvente' : t.abajo === 'saco' ? 'Saco' : 'Tubo'} options={['Saco', 'Tubo', 'Tubo con saco envolvente']} onChange={v => {
             const abajo = v === 'Saco' ? 'saco' : v === 'Tubo' ? 'tubo' : 'envolvente';
             if (abajo === t.abajo) return;
             // En la hoja, el ventanal sigue en la misma cota aunque cambie lo de abajo.
@@ -154,13 +174,13 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
             const tramo = cota === null ? null : tramoVentanalDesdeCota({ ...p, tgm: { ...t, abajo } }, cota);
             medidas({ abajo, ...(deLaHoja && t.ventanal ? { ventanal: tramo === null ? undefined : { tramo } } : {}) },
               { enrollable: { ...p.enrollable, sinSaco: abajo !== 'saco' } });
-          }} />
+          }} />}
           {deLaHoja && t.abajo === 'saco' && t.lona !== 'rejilla' && <SegmentedField label="Saco" value={sacoUnido ? 'Unido a la puerta' : 'Aparte'}
             options={['Unido a la puerta', 'Aparte']} onChange={v => medidas({ sacoUnido: v === 'Unido a la puerta' })} />}
           {deLaHoja && t.abajo === 'saco' && t.lona !== 'rejilla' && <p className="puerta-ayuda puerta-campo-ancho">
             {sacoUnido ? 'Unido: sale de la misma lona de la puerta, doblado y soldado en la E.T. de abajo.' : 'Aparte: pieza suelta que se une con velcro.'}
           </p>}
-          {t.abajo === 'saco' && <Numero titulo="Saco útil (mm)" unidad="mm" valor={p.enrollable.saco ?? null}
+          {t.abajo === 'saco' && <Numero titulo={conEtArriba ? 'Lo que cuelga la faldilla (mm)' : 'Saco útil (mm)'} unidad="mm" valor={p.enrollable.saco ?? null}
             cambiar={saco => datos({ enrollable: { ...p.enrollable, saco } })} />}
           {t.abajo === 'envolvente' && <Numero titulo="Saco terminado (mm)" valor={t.terminado ?? null} cambiar={terminado => medidas({ terminado })} />}
           {t.abajo !== 'saco' && t.lona !== 'rejilla' && <Numero titulo="Soldadura del último tubo (mm)" valor={t.soldadura === undefined ? SOLDADURA_BASE_TGM : t.soldadura} cambiar={soldadura => medidas({ soldadura })} />}
@@ -170,11 +190,13 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
         <div className="puerta-campos form-rejilla">
           {texto('Material de lona', 'material')}
           <Numero titulo="Rollo de lona (mm)" valor={p.rollo} cambiar={v => datos({ rollo: v ?? 0 })} />
-          {t.lona === 'rejilla' && <SelectField label={t.abajo === 'saco' ? 'PVC de las E.T. y del saco' : 'PVC de las E.T.'} value={t.materialEt} options={['LAC650', 'LAC900']}
+          {t.lona === 'rejilla' && <SelectField label={conEtArriba ? 'PVC de las E.T. y de las tiras' : t.abajo === 'saco' ? 'PVC de las E.T. y del saco' : 'PVC de las E.T.'} value={t.materialEt} options={['LAC650', 'LAC900']}
             optionLabel={v => v} onChange={v => medidas({ materialEt: v === 'LAC650' ? 'LAC650' : 'LAC900' })} />}
           {!deLaHoja && <Numero titulo="Grosor de la lona (mm)" unidad="mm" valor={t.grosor || null} cambiar={v => medidas({ grosor: v ?? 0 })} />}
-          <SegmentedField label="Laterales" value={t.laterales === 'bastilla' ? 'Bastilla' : 'Al corte'} options={['Al corte', 'Bastilla']}
-            onChange={v => medidas({ laterales: v === 'Bastilla' ? 'bastilla' : 'corte' })} />
+          {conEtArriba ? <Numero titulo="Tira de PVC de cada lado (mm)" valor={t.tira === undefined ? TIRA_LATERAL : t.tira}
+            cambiar={tira => medidas({ tira })} />
+            : <SegmentedField label="Laterales" value={t.laterales === 'bastilla' ? 'Bastilla' : 'Al corte'} options={['Al corte', 'Bastilla']}
+            onChange={v => medidas({ laterales: v === 'Bastilla' ? 'bastilla' : 'corte' })} />}
           {t.laterales === 'bastilla' && <Numero titulo="Bastilla por lado (mm)" valor={t.bastilla ?? null}
             cambiar={bastilla => medidas({ bastilla })} />}
           <label className="field puerta-campo puerta-campo-ancho"><span>Nota en el plano (opcional)</span>
@@ -187,9 +209,12 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
             <Numero titulo="Margen mínimo (mm)" unidad="mm" valor={t.ajustes.margen} cambiar={v => ajustes({ margen: v ?? 0 })} />
             <Numero titulo="Engorde del rollo por vuelta (mm)" unidad="mm" valor={t.ajustes.engorde ?? null} cambiar={v => ajustes({ engorde: v ?? 0 })} />
             <Numero titulo="Desvío máximo (mm)" unidad="mm" valor={t.ajustes.desvio} cambiar={v => ajustes({ desvio: v ?? 0 })} />
+            {t.ajustes.tramoMaximo !== undefined && <Numero titulo="Máximo entre dos tubos (mm)" unidad="mm" valor={t.ajustes.tramoMaximo} cambiar={v => ajustes({ tramoMaximo: v ?? 0 })} />}
+            {!conEtArriba && <>
             <Numero titulo="Alto del perfil fleco (mm)" unidad="mm" valor={t.ajustes.altoPerfil} cambiar={v => ajustes({ altoPerfil: v ?? 0 })} />
             <Numero titulo="Ancho del perfil fleco (mm)" unidad="mm" valor={t.ajustes.anchoPerfil} cambiar={v => ajustes({ anchoPerfil: v ?? 0 })} />
             <Numero titulo="Ángulo mínimo al perfil (°)" unidad="cantidad" valor={t.ajustes.anguloPerfil} cambiar={v => ajustes({ anguloPerfil: v ?? 0 })} />
+            </>}
           </div>
           <button type="button" className="ghost-button" onClick={restaurarAjustes}>Restaurar valores por defecto</button>
         </details>}

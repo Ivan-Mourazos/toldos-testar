@@ -18,7 +18,11 @@ export interface FichaClientePuertas {
     diametroEnrolle: number; diametroTubo: number; grosor: number; engorde: number; anadido: number; anchoEt: number; nTubos: number;
     margen: number; desvio: number; altoPerfil: number; anchoPerfil: number; anguloPerfil: number;
     cierreBajo: number; marcaCierre: number;
+    /** mm de máximo entre un tubo y otro. Con él, la web propone cuántos tubos lleva según el alto. */
+    tramoMaximo?: number;
   } & Pick<NonNullable<Puerta['tgm']>, 'lona' | 'materialEt'>;
+  /** Con qué confección y material empieza una puerta nueva de este cliente. */
+  inicio?: Pick<Puerta, 'material' | 'color'> & Pick<NonNullable<Puerta['tgm']>, 'arriba' | 'abajo' | 'laterales' | 'tira'>;
 }
 /** Node lee la carpeta; Vite incluye esos mismos JSON al compilar. No hay una lista de clientes en el código. */
 function archivosNode(): Record<string,unknown> {
@@ -39,8 +43,9 @@ export function validarFichaClientePuertas(valor:unknown):FichaClientePuertas {
 
 function valoresEnrolleValidos(e: FichaClientePuertas['enrolle']): boolean {
   return !!e && Number.isFinite(e.engorde) && e.engorde >= 0 && Number.isFinite(e.altoPerfil) && e.altoPerfil >= 0
+    && Number.isFinite(e.anadido) && e.anadido >= 0 && (e.tramoMaximo === undefined || Number.isFinite(e.tramoMaximo) && e.tramoMaximo > 0)
     && (e.lona === 'pvc' || e.lona === 'rejilla') && (e.materialEt === 'LAC650' || e.materialEt === 'LAC900')
-    && [e.diametroEnrolle, e.diametroTubo, e.grosor, e.anadido, e.anchoEt, e.nTubos, e.margen, e.desvio, e.anchoPerfil, e.anguloPerfil,
+    && [e.diametroEnrolle, e.diametroTubo, e.grosor, e.anchoEt, e.nTubos, e.margen, e.desvio, e.anchoPerfil, e.anguloPerfil,
       e.cierreBajo, e.marcaCierre]
       .every(n => Number.isFinite(n) && n > 0);
 }

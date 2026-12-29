@@ -154,3 +154,50 @@ describe('colocar tubos', () => {
     expect(c.desvioUsado).toBe(100);
   });
 });
+
+describe('reparto con límite de tramo y rollo flojo', () => {
+  const cfg = { ...tgm, diametroEnrolle: 90, diametroTubo: 50, conFunda: true };
+  const robusto = { ...conPerfil, engorde: 0.4 };
+
+  it.each([5422, 5326])('separa cinco tubos en los seis supuestos con %i mm', largo => {
+    const c = colocarTubos(cfg, robusto, { largo, nTubos: 5, conSaco: false });
+    expect(c.casos).toHaveLength(6);
+    expect(c.peor!.pareja.separacion).toBeGreaterThanOrEqual(5);
+    expect(c.avisos.filter(a => a.codigo !== 'DESVIO_EXCEDIDO')).toEqual([]);
+    expect(c.marcas.every(m => Number.isInteger(m * 10))).toBe(true);
+  });
+
+  it('con cinco tubos encuentra otro reparto si el máximo excluye el mejor sin límite', () => {
+    const datos = { largo: 5422, nTubos: 5, conSaco: false };
+    const c = colocarTubos(cfg, { ...robusto, tramoMaximo: 1340 }, datos);
+    expect(c.marcas.every((m, i) => m - (c.marcas[i - 1] ?? 0) <= 1340)).toBe(true);
+    expect(c.peor!.pareja.separacion).toBeGreaterThanOrEqual(5);
+  });
+
+  it('identifica los tramos largos a mano, incluido el saco', () => {
+    const c = colocarTubos(cfg, { ...robusto, tramoMaximo: 900 }, {
+      largo: 3100, nTubos: 2, conSaco: true, manual: [1000, 2050],
+    });
+    const largos = c.avisos.filter(a => a.codigo === 'TRAMO_LARGO');
+    expect(largos.map(a => a.nivel)).toEqual(['aviso', 'aviso', 'aviso']);
+    expect(largos[0].texto).toMatch(/perfil.*tubo 1.*1000.*900/);
+    expect(largos[1].texto).toMatch(/tubo 1.*tubo 2.*1050.*900/);
+    expect(largos[2].texto).toMatch(/tubo 2.*saco.*1050.*900/);
+  });
+
+  it('prefiere respetar el máximo aunque sin él quede más separación', () => {
+    const datos = { largo: 3392, nTubos: 3, conSaco: false };
+    const libre = colocarTubos(cfg, robusto, datos);
+    expect(libre.marcas[1] - libre.marcas[0]).toBeGreaterThan(1310);
+    const c = colocarTubos(cfg, { ...robusto, tramoMaximo: 1310 }, datos);
+    expect(c.marcas.every((m, i) => m - (c.marcas[i - 1] ?? 0) <= 1310)).toBe(true);
+    expect(c.peor!.pareja.separacion).toBeGreaterThanOrEqual(5);
+    expect(c.avisos.some(a => a.codigo === 'TRAMO_LARGO')).toBe(false);
+  });
+
+  it('avisa cuando el largo impide respetar el máximo', () => {
+    const c = colocarTubos(cfg, { ...robusto, tramoMaximo: 1000 }, { largo: 3392, nTubos: 3, conSaco: false });
+    expect(c.avisos.some(a => a.codigo === 'TRAMO_LARGO')).toBe(true);
+    expect(c.peor!.pareja.separacion).toBeGreaterThanOrEqual(5);
+  });
+});

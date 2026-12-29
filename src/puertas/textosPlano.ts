@@ -3,7 +3,7 @@ import { anchoArial } from '../domain/corteLona/texto.js';
 import type { Puerta, ResultadoPuerta } from './tipos.ts';
 import { sacoPuerta, sacoSoldadoEnEtTgm, sacoUtil, soldaduraSacoEnrollable, utilSacoExterior } from './saco.ts';
 import { fichaDePuerta } from './clientes.ts';
-import { abajoRejillaTgm, rotuloCierreTgm } from './tgm.ts';
+import { abajoRejillaTgm, rotuloCierreTgm, SANDWICH_ENROLLE, tiraLateralTgm } from './tgm.ts';
 import { rotuloEntradaApilable, ventanalesApilable } from './ventanalesApilable.ts';
 
 export interface CajaTexto {
@@ -135,16 +135,40 @@ export function plantillaTextosPuerta(p: Puerta, resultado: ResultadoPuerta = ca
     ...(p.modelo === 'PUERTAENR' && p.enrollable.T > 0 && !p.enrollable.sinVentanal && !p.enrollable.ventanasPequenas ? [p.enrollable.T] : []));
   const lateral = (id: string, texto: string, x: number, y: number, tamano: number) => add(id, texto, x, y, tamano, undefined, -90);
 
+  /** Alvarellos: cada paño lleva su código en el hueco libre más alto entre las E.T.; el mayor, también REVÉS y la OF. */
+  function rotulosEntreEntradas() {
+    const rejilla = abajoRejillaTgm(p)!, medio = p.tgm!.anchoEt / 2;
+    const ocupado = [[0, SANDWICH_ENROLLE.terminado], ...tubos.map(y => [H - y - medio, H - y + medio]), [H - rejilla.colgado - rejilla.terminado, H]]
+      .sort((a, b) => a[0] - b[0]);
+    const panos = resultado.piezas.filter(x => x.clase === 'pano' && x.origenAlzado).sort((a, b) => b.origenAlzado![1] - a.origenAlzado![1]);
+    const mayor = panos.reduce((m, x, i) => x.alto > panos[m].alto ? i : m, 0);
+    panos.forEach((x, i) => {
+      const fin = H - x.origenAlzado![1];
+      let hueco = [0, 0], y = fin - x.alto;
+      for (const [desde, hasta] of [...ocupado, [fin, fin]]) {
+        const tope = Math.min(desde, fin);
+        if (tope - y > hueco[1] - hueco[0]) hueco = [y, tope];
+        y = Math.max(y, hasta);
+      }
+      const alto = hueco[1] - hueco[0], centro = (hueco[0] + hueco[1]) / 2;
+      const rotulos: Array<[string, string]> = [[`pano-${i + 1}`, `A${i + 1}`], ...i === mayor ? [['reves', 'REVÉS'], ['of', of]] as Array<[string, string]> : []];
+      const tamano = Math.min(20, alto / (rotulos.length * 1.5));
+      rotulos.forEach(([id, valor], k) => add(id, valor, F / 2, centro + (k - (rotulos.length - 1) / 2) * tamano * 1.4, tamano));
+    });
+  }
+
   // Alturas y distribución de AR2604638/4725 y AR2605036; las cajas libres adaptan la plantilla a cada pedido.
   if (p.modelo !== 'PUERTAUTO') {
     const b = p.tgm?.laterales === 'bastilla' ? p.tgm.bastilla ?? 0 : 0;
     // En TGM la bastilla se rotula como Jaime: «B.N. (10)».
-    const rotulo = b > 0 ? (p.tgm ? `B.N. (${b.toLocaleString('es-ES')})` : `BASTILLA DE ${b.toLocaleString('es-ES')} CM`) : 'AL CORTE';
+    const tira = tiraLateralTgm(p);
+    const rotulo = tira > 0 ? `TIRA (${tira.toLocaleString('es-ES')})` : b > 0 ? (p.tgm ? `B.N. (${b.toLocaleString('es-ES')})` : `BASTILLA DE ${b.toLocaleString('es-ES')} CM`) : 'AL CORTE';
     lateral('al-corte-izq', rotulo, -9 - b, techo / 2, p.modelo === 'PUERTAPLE' ? 8 : 7);
     lateral('al-corte-der', rotulo, F + 9 + b, techo / 2, p.modelo === 'PUERTAPLE' ? 8 : 7);
   }
 
-  if (p.modelo === 'PUERTAENR') {
+  if (p.modelo === 'PUERTAENR' && p.tgm?.arriba === 'et') rotulosEntreEntradas();
+  else if (p.modelo === 'PUERTAENR') {
     const e = p.enrollable;
     const T = e.ventanasPequenas ? 0 : e.T > 0 ? e.T : H * 0.35;
     add('pano-sup', 'A1', F / 2, techo * 0.23, grande);

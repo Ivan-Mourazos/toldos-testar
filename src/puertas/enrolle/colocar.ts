@@ -1,5 +1,5 @@
 import type { AvisoPuerta } from '../tipos.ts';
-import { angulosAlPerfil, construir, diametroFinal, revisarCiclo, separacionFinal, type ConfigEnrolle, type MemoriaContornos, type Pareja } from './geometria.ts';
+import { admiteTubo, angulosAlPerfil, construir, diametroFinal, revisarCiclo, separacionFinal, type ConfigEnrolle, type MemoriaContornos, type ModeloEnrolle, type Pareja } from './geometria.ts';
 
 export interface AjustesEnrolle {
   margen: number;
@@ -8,6 +8,8 @@ export interface AjustesEnrolle {
   /** mm de más que puede crecer cada vuelta sobre el grosor de la lona (aire, bastillas, E.T.). Sin valor, el pedido es
    * anterior al 29/12/2026: conserva su reparto, calculado con un solo grosor, y solo se revisa. */
   engorde?: number;
+  /** Longitud máxima en mm de cada tramo, incluido el que llega al saco. */
+  tramoMaximo?: number;
 }
 /** El rollo en un supuesto: su pareja de tubos más justa y su diámetro. `holgada`: la lona pasa recta junto al tubo. */
 export interface CasoEnrolle { grosor: number; holgada: boolean; pareja: Pareja | null; diametroFinal: number }
@@ -174,10 +176,16 @@ function buscar(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos: DatosColocar
   // El mínimo de todo el enrollado decide entre las mejores al terminar el rollo.
   const [primera, ...finalistas] = [...new Set(pulidas)].sort(compararFinal).slice(0, robusto ? 6 : 3);
   const nota = (c: Colocacion) => (cfgs.length > 1 ? c.peor?.pareja : c.parejas[0])?.separacion ?? Infinity;
-  let mejor = evaluar(cfg, ajustes, largo, primera.marcas, iguales, desvio, memorias);
+  // Redondear antes de revisar el ciclo. Se conserva el extremo exacto y el cálculo de pedidos antiguos.
+  const revisar = (c: Candidata) => {
+    const marcas = ajustes.engorde === undefined || iguales.length > 5 ? c.marcas
+      : c.marcas.map((m, k) => k < moviles ? Math.round(m * 10) / 10 : m);
+    return evaluar(cfg, ajustes, largo, marcas, iguales, desvio, memorias);
+  };
+  let mejor = revisar(primera);
   for (const candidata of finalistas) {
     if (candidata.sobrePerfil !== primera.sobrePerfil) break;
-    const resultado = evaluar(cfg, ajustes, largo, candidata.marcas, iguales, desvio, memorias);
+    const resultado = revisar(candidata);
     if (nota(resultado) > nota(mejor)) mejor = resultado;
   }
   return mejor;
@@ -241,7 +249,101 @@ export function colocarTubos(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos:
   return { ...colocacion, marcas: [...colocacion.marcas], avisos: [...colocacion.avisos] };
 }
 
+// Cada tubo ya colocado conserva su posición al añadir los siguientes. Si falla
+// una pareja, descartamos de golpe todos los repartos que empiezan igual.
+function buscarPorTramos(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos: DatosColocar, iguales: number[]): Colocacion | undefined {
+  const { largo, nTubos, conSaco } = datos;
+  const { margen, desvio, tramoMaximo = Infinity } = ajustes;
+  const tramos = nTubos + Number(conSaco);
+  if (!nTubos || largo > tramos * tramoMaximo + 1e-8) return;
+  const cfgs = supuestos(cfg, ajustes.engorde ?? 0);
+  const memorias: MemoriaContornos[] = cfgs.map(() => new Map());
+  const finalistas: Array<{ marcas: number[]; nota: number }> = [];
+  const marcas: number[] = [];
+  // Probar primero cerca del reparto igual. Acotar el trabajo también cuando
+  // sobran huecos y muy pocas ramas se descartan (tubos pequeños o con saco).
+  const divisiones = nTubos <= 3 ? 60 : Number.isFinite(tramoMaximo) ? 14 : 12;
+  const pasos = [0];
+  for (let i = 1; i <= divisiones && desvio > 0; i++) {
+    const paso = Math.floor(3.5 * desvio * i / divisiones * 10) / 10;
+    pasos.push(-paso, paso);
+  }
+  let restantes = 2200;
+  function probar(nota: number) {
+    const k = marcas.length;
+    const anterior = marcas[k - 1] ?? 0;
+    const pendientes = tramos - k - 1;
+    const modelos: ModeloEnrolle[] = [];
+    const opciones = pendientes ? pasos : [0];
+    for (const paso of opciones) {
+      if (restantes <= 0) return;
+      const marca = pendientes ? Math.round((iguales[k] + paso) * 10) / 10 : largo;
+      const tramo = marca - anterior;
+      if (tramo < TRAMO_MINIMO || tramo > tramoMaximo + 1e-8 || largo - marca < pendientes * TRAMO_MINIMO
+        || (pendientes && largo - marca > pendientes * tramoMaximo + 1e-8)) continue;
+      const corte = Math.max(margen, finalistas[1]?.nota ?? -Infinity);
+      let valor = nota;
+      for (let i = 0; i < cfgs.length; i++) {
+        const modelo = modelos[i] ??= construir(cfgs[i], marcas, largo, memorias[i]);
+        valor = Math.min(valor, admiteTubo(modelo, marca, i === 0 ? ajustes.anguloPerfil : 0, corte));
+        if (valor < corte) break;
+      }
+      if (valor < corte) continue;
+      marcas.push(marca);
+      if (marcas.length === nTubos) {
+        finalistas.push({ marcas: marcas.slice(), nota: valor });
+        finalistas.sort((a, b) => b.nota - a.nota).splice(2);
+      } else {
+        restantes--;
+        probar(valor);
+      }
+      marcas.pop();
+    }
+  }
+  probar(Infinity);
+  for (const { marcas } of finalistas) {
+    const usado = Math.round(Math.max(...marcas.map((m, i) => Math.abs(m - iguales[i]))) * 10) / 10;
+    const c = evaluar(cfg, ajustes, largo, marcas, iguales, usado, memorias);
+    if (c.avisos.length) continue;
+    if (usado > desvio + 1e-8) avisarDesvio(c, desvio);
+    return c;
+  }
+}
+
+const SUBIR_TRAMO = [1, 1.04, 1.08, 1.12, 1.16];
+
 function calcularColocacion(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos: DatosColocar): Colocacion {
+  const { largo, nTubos, conSaco, manual } = datos;
+  const { tramoMaximo, engorde } = ajustes;
+  const automatico = engorde !== undefined && manual?.length !== nTubos && nTubos <= 5;
+  let limitada: Colocacion | undefined;
+  if (tramoMaximo !== undefined && automatico) {
+    // Si con el máximo no hay sitio, se sube poco a poco: antes 125 que saltar a un tramo de 150.
+    for (const veces of SUBIR_TRAMO) {
+      limitada = buscarPorTramos(cfg, { ...ajustes, tramoMaximo: tramoMaximo * veces }, datos, repartoIgual(largo, nTubos, conSaco));
+      if (limitada) break;
+    }
+  }
+  const c = limitada ?? calcularSinLimite(cfg, ajustes, datos);
+  if (tramoMaximo !== undefined && engorde !== undefined) {
+    // Con un máximo entre tubos, eso es lo que manda: alejarse del reparto igual ya no dice nada.
+    c.avisos = c.avisos.filter(a => a.codigo !== 'DESVIO_EXCEDIDO');
+    const puntos = conSaco ? [...c.marcas, largo] : c.marcas;
+    puntos.forEach((marca, i) => {
+      const tramo = marca - (puntos[i - 1] ?? 0);
+      if (tramo <= tramoMaximo + 1e-8) return;
+      const desde = i === 0 ? cfg.altoPerfil > 0 ? 'perfil' : 'borde de arriba' : 'tubo ' + i;
+      const hasta = i === nTubos ? 'saco' : 'tubo ' + (i + 1);
+      c.avisos.push({
+        codigo: 'TRAMO_LARGO', nivel: 'aviso',
+        texto: `El tramo del ${desde} al ${hasta} mide ${decimales(tramo)} mm y el máximo es ${decimales(tramoMaximo)} mm.`,
+      });
+    });
+  }
+  return c;
+}
+
+function calcularSinLimite(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos: DatosColocar): Colocacion {
   const { largo, nTubos, conSaco, manual } = datos;
   const { desvio } = ajustes;
   const iguales = repartoIgual(largo, nTubos, conSaco);
@@ -252,12 +354,14 @@ function calcularColocacion(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos: 
   const anterior = ajustes.engorde === undefined;
   // Lo que valga con la lona apretada, revisado después en todos los supuestos.
   const soloApretado = () => {
-    const apretado = calcularColocacion(cfg, { ...ajustes, engorde: 0 }, datos);
+    const apretado = calcularSinLimite(cfg, { ...ajustes, engorde: 0 }, datos);
     const c = evaluar(cfg, ajustes, largo, apretado.marcas, iguales, apretado.desvioUsado);
     return { ...c, avisos: [...apretado.avisos.filter(a => a.codigo === 'DESVIO_EXCEDIDO'), ...c.avisos] };
   };
-  // Con más de cuatro tubos casi nunca caben en todos los supuestos y la búsqueda se haría eterna en la pantalla.
-  if (ajustes.engorde && nTubos > 4) return soloApretado();
+  if (ajustes.engorde && nTubos > 5) return soloApretado();
+  if (ajustes.engorde && nTubos === 5) {
+    return buscarPorTramos(cfg, { ...ajustes, tramoMaximo: undefined }, datos, iguales) ?? soloApretado();
+  }
   const memorias: MemoriaContornos[] = Array.from({ length: 6 }, () => new Map());
   // En los pedidos anteriores solo cuenta lo que contaba entonces, para que salga el mismo reparto.
   const cabe = (c: Colocacion) => !c.avisos.some(a => !anterior || a.codigo !== 'TUBOS_JUSTOS');
@@ -270,15 +374,23 @@ function calcularColocacion(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos: 
     if (cabe(c)) { fuera = c; break; }
   }
   if (!fuera) {
+    if (ajustes.engorde && nTubos === 4) {
+      const alternativa = buscarPorTramos(cfg, { ...ajustes, tramoMaximo: undefined }, datos, iguales);
+      if (alternativa) return alternativa;
+    }
     if (anterior || !dentro.avisos.some(a => a.nivel === 'error')) return dentro;
     // Ningún reparto aguanta en todos los supuestos: al menos, que valga con la lona apretada, como hasta ahora.
     const apretado = soloApretado();
     return apretado.avisos.some(a => a.nivel === 'error') ? dentro : apretado;
   }
+  avisarDesvio(fuera, desvio);
+  return fuera;
+}
+
+function avisarDesvio(fuera: Colocacion, desvio: number) {
   fuera.avisos.unshift({
     codigo: 'DESVIO_EXCEDIDO',
     nivel: 'aviso',
     texto: `Para separar los tubos, algún tramo se aleja del reparto igual más de ${mm(desvio)} mm. Revisa las posiciones.`,
   });
-  return fuera;
 }

@@ -50,14 +50,15 @@ export function nuevaPuertaDeCliente(cliente:string,tipo:string):Puerta {
   const base=nuevaPuerta(t.modelo);
   const medidas = t.calculo === 'medidas';
   const e = medidas ? fichaPorId('tgm')!.enrolle : f.calculo === 'tgm' ? f.enrolle : undefined;
-  return {...base,clientePuertas:f.id,tipoPuerta:t.id,...f.rollos,...(base.abrigo?{rollo:base.rollo}:{}),
+  const {material,color,...confeccion}=f.inicio??{};
+  return {...base,...(f.inicio?{material:material!,color:color!}:{}),clientePuertas:f.id,tipoPuerta:t.id,...f.rollos,...(base.abrigo?{rollo:base.rollo}:{}),
     ...(f.calculo==='santapau'?{santapau:{revision:'5363' as const,aumentoBajo:REGLAS_SANTA_PAU.aumentoBajo,altoFaldon:35,ladoCerrado:'sin confirmar' as const,refuerzos:true,anchoRefuerzo:REGLAS_SANTA_PAU.anchoRefuerzo},sacoDiagonalesAmarillas:true}:{}),
     ...(f.calculo==='belts'?{belts:configBeltsInicial(t.id),enrollable:{...base.enrollable,ventanasPequenas:true,sinVentanal:false}}:{}),
     ...(f.calculo==='puertasluz'?{puertasluz:configPuertasLuzInicial(t.id),materialSaco:'LAC900 AMARILLO',sacoDiagonalesAmarillas:true,enrollable:{...base.enrollable,ventanasPequenas:true,sinVentanal:false}}:{}),
     ...(f.calculo==='araujo'?{materialSaco:'LAC900 AMARILLO',araujo:{forma:t.forma??'sueltos',perfil:f.perfilInicial??Object.keys(f.perfiles)[0],tramos:[nuevoTramoAraujo(t.piezaInicial??'tramo')]}}:{}),
     ...(e?{
       // Puertas genéricas empieza sin saco: el tubo de abajo va en el cierre hasta que se elija saco.
-      enrollable:{...base.enrollable,sinVentanal:true,anchoEt:e.anchoEt,...(medidas?{sinSaco:true}:{})},
+      enrollable:{...base.enrollable,sinVentanal:true,anchoEt:e.anchoEt,...(medidas||f.inicio?.abajo==='tubo'?{sinSaco:true}:{})},
       ventanasConfirmadas:true,
       tgm:{
         altoHueco:0,altoTotal:null,anadido:e.anadido,diametroEnrolle:e.diametroEnrolle,nTubos:e.nTubos,
@@ -65,7 +66,9 @@ export function nuevaPuertaDeCliente(cliente:string,tipo:string):Puerta {
         lona:e.lona,materialEt:e.materialEt,
         ...(medidas ? { cotasHoja: null, anchoEt: 0, nTubos: 0, abajo: 'tubo' as const, sacoUnido: true } : {}),
         cierreBajo:e.cierreBajo,marcaCierre:e.marcaCierre,
-        ajustes:{margen:e.margen,desvio:e.desvio,altoPerfil:e.altoPerfil,anchoPerfil:e.anchoPerfil,anguloPerfil:e.anguloPerfil,engorde:e.engorde},
+        ajustes:{margen:e.margen,desvio:e.desvio,altoPerfil:e.altoPerfil,anchoPerfil:e.anchoPerfil,anguloPerfil:e.anguloPerfil,engorde:e.engorde,
+          ...(e.tramoMaximo?{tramoMaximo:e.tramoMaximo}:{})},
+        ...confeccion,
       },
     }:{})};
 }
