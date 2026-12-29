@@ -37,6 +37,7 @@ import { ConfigurarPuertasLuz } from './ConfigurarPuertasLuz';
 import { ConfigurarSantaPau } from './ConfigurarSantaPau';
 import { ConfigurarTgm } from './ConfigurarTgm';
 import { SimuladorPuerta } from './SimuladorEnrolle';
+import { admiteRealista } from './realista/piezasFrente';
 import { cabeceraInicialPuertas } from '../components/clientesInicioPuertas';
 import { admiteSoloSaco, esSoloSaco } from '../../puertas/soloSaco.ts';
 import { fichaDePuerta, fichaPorCodigo, fichaPorId, puertaHabilitada, tipoDePuerta } from '../../puertas/clientes.ts';
@@ -77,9 +78,11 @@ function Huecos({huecos,cambiar}:{huecos:Hueco[];cambiar:(h:Hueco[])=>void}) {
   </div>)}<button type="button" className="ghost-button" onClick={()=>cambiar([...huecos,{x:0,y:0,ancho:12,alto:7.5,radio:0.5}])}>Añadir hueco</button></div>;
 }
 type PestanaPuerta='medidas'|'et'|'ventanas'|'saco'|'otros';
-function Configurar({p,cambiar,corte,derecha='alzado',letra='A',vistas}:{p:Puerta;cambiar:(p:Puerta)=>void;corte?:React.ReactNode;derecha?:'alzado'|'corte';letra?:string;vistas?:React.ReactNode}) {
+function Configurar({p,cambiar,corte,derecha:elegida='alzado',letra='A',vistas}:{p:Puerta;cambiar:(p:Puerta)=>void;corte?:React.ReactNode;derecha?:'alzado'|'realista'|'corte';letra?:string;vistas?:React.ReactNode}) {
   const [pestana,setPestana]=useState<PestanaPuerta>('medidas');
   const formularioFluido=useContenidoFluido<HTMLElement>(pestana);
+  // Solo TGM tiene dibujo realista; las demás no llegan a ofrecerlo.
+  const derecha=elegida==='realista'?'alzado':elegida;
   const dibujoFluido=useContenidoFluido(derecha);
   const ficha=fichaDePuerta(p);
   if(p.modelo==='ABRIGO')return <ConfigurarAbrigo p={p} cambiar={cambiar} vista={vistas} corte={derecha==='corte'?corte:null}/>;
@@ -90,7 +93,7 @@ function Configurar({p,cambiar,corte,derecha='alzado',letra='A',vistas}:{p:Puert
   if(p.santapau)return <ConfigurarSantaPau p={p} cambiar={cambiar} corte={corte} derecha={derecha} letra={letra} vistas={vistas}/>;
   if(p.belts)return <ConfigurarBelts p={p} cambiar={cambiar} corte={corte} derecha={derecha} letra={letra} vistas={vistas}/>;
   if(p.puertasluz)return <ConfigurarPuertasLuz p={p} cambiar={cambiar} corte={corte} derecha={derecha} letra={letra} vistas={vistas}/>;
-  if(p.tgm)return <ConfigurarTgm p={p} cambiar={cambiar} corte={corte} derecha={derecha} letra={letra} vistas={vistas}/>;
+  if(p.tgm)return <ConfigurarTgm p={p} cambiar={cambiar} corte={corte} derecha={elegida} letra={letra} vistas={vistas}/>;
   const resultado=calcularPuerta(p);
   // System Dock: una lona rectangular; sin cristal, saco, tubos ni ventanas (src/puertas/systemDock.ts).
   const sd=p.modelo==='SYSTEMDOCK';
@@ -529,7 +532,7 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
     ...p, largosRollo: ponerLargoRollo(p.largosRollo, clave, metros),
   }));
   const flujo = useFlujoCorte({ pedido, usuario, notify, askForConfirmation, activo });
-  const [derecha, setDerecha] = useState<'alzado' | 'corte'>('alzado');
+  const [derecha, setDerecha] = useState<'alzado' | 'realista' | 'corte'>('alzado');
   const [guardando, setGuardando] = useState(false);
   const [trayendo, setTrayendo] = useState(false);
   const [editandoCodigo, setEditandoCodigo] = useState<string | null>(null);
@@ -843,6 +846,7 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
   );
 
   const piezaActiva = pedido.elementos[indice].input;
+  const conRealista = admiteRealista(piezaActiva), ladoDerecho = derecha === 'realista' && !conRealista ? 'alzado' : derecha;
   const cortinaActiva = esCortina(piezaActiva);
   const soloCortinas = pedido.elementos.every(e => esCortina(e.input));
   const nombrePieza = abrigo ? 'pieza' : sd || cortinaActiva ? 'lona' : sacos ? 'saco' : 'puerta';
@@ -877,8 +881,8 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
       }}>{!cortinaActiva && <Trash2 size={16}/>}Quitar {nombrePieza}</button>}
     </div>
     {/* El conmutador va dentro de la columna del dibujo y lo acompaña al bajar por el formulario. */}
-    <div className="puerta-espacio" ref={elementoFluido}><Configurar key={pedido.elementos[indice].id} p={pedido.elementos[indice].input} cambiar={p=>setPedido({...pedido,elementos:pedido.elementos.map((e,i)=>i===indice?{...e,input:p}:e)})} corte={<CorteResumen vista={vistaCorte} largos={pedido.largosRollo} cambiarLargo={cambiarLargo} enCm={soloCortinas}/>} derecha={derecha} letra={awningLetter(indice)}
-      vistas={<div className="tira-3d puerta-vistas" role="group" aria-label="Ver junto al configurador">{(['alzado','corte'] as const).map(v=><button type="button" key={v} className={`pestana ${derecha===v?'pestana-activa':''}`} aria-pressed={derecha===v} onClick={()=>setDerecha(v)}>{v==='alzado'?'Alzado':'Corte'}</button>)}</div>}/></div>
+    <div className="puerta-espacio" ref={elementoFluido}><Configurar key={pedido.elementos[indice].id} p={pedido.elementos[indice].input} cambiar={p=>setPedido({...pedido,elementos:pedido.elementos.map((e,i)=>i===indice?{...e,input:p}:e)})} corte={<CorteResumen vista={vistaCorte} largos={pedido.largosRollo} cambiarLargo={cambiarLargo} enCm={soloCortinas}/>} derecha={ladoDerecho} letra={awningLetter(indice)}
+      vistas={<div className="tira-3d puerta-vistas" role="group" aria-label="Ver junto al configurador">{(conRealista?['alzado','realista','corte'] as const:['alzado','corte'] as const).map(v=><button type="button" key={v} className={`pestana ${ladoDerecho===v?'pestana-activa':''}`} aria-pressed={ladoDerecho===v} onClick={()=>setDerecha(v)}>{v==='alzado'?'Alzado':v==='realista'?'Realista':'Corte'}</button>)}</div>}/></div>
     {vistaPreviaAbierta && (
       <div ref={vistaPreviaDialogRef} className="pdf-preview-backdrop" role="dialog" aria-modal="true" aria-label="Vista previa del planteamiento">
         <div className="pdf-preview-window" data-fluido="">

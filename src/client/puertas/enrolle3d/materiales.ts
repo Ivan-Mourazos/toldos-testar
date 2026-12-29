@@ -58,7 +58,7 @@ export function colorEntrada(color: string): string {
   return `#${c.setHSL(h, s * 0.85, l > 0.55 ? l - 0.13 : l + 0.13, THREE.SRGBColorSpace).getHexString()}`;
 }
 
-export function crearMateriales(color: string, rejilla: boolean) {
+export function crearMateriales(color: string, rejilla: boolean, tonoEt = colorEntrada(color)) {
   const trama = normales(128, tafetan, rejilla ? 5 : 1.7), ondas = normales(128, aguas, 0.35);
   const huecos = rejilla ? lienzo(64, 64, ctx => {
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 64, 64);
@@ -85,7 +85,7 @@ export function crearMateriales(color: string, rejilla: boolean) {
     }
   });
   const acero = new THREE.MeshStandardMaterial({ color: '#c3c9cf', metalness: 0.88, roughness: 0.62, roughnessMap: cepillado, envMapIntensity: 1.15 });
-  const tonoEt = colorEntrada(color), et = lona(tonoEt, false);
+  const et = lona(tonoEt, false);
   et.vertexColors = true;
   return {
     lona: lona(color, rejilla), cantoLona: borde(color), et, cantoEt: borde(tonoEt), acero,

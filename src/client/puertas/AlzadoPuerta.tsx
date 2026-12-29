@@ -68,7 +68,7 @@ function Texto({ t, araujo, minTamano }: { t: TextoAlzado; araujo: boolean; minT
   );
 }
 
-function Cota({ c, araujo }: { c: CotaAlzado; araujo: boolean }) {
+export function Cota({ c, araujo }: { c: CotaAlzado; araujo: boolean }) {
   const v = esVertical(c);
   const [a, b] = v ? [c.y1, c.y2] : [c.x1, c.x2];
   const linea = (s1: number, t1: number, s2: number, t2: number, clase = 'puerta-cota') =>

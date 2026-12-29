@@ -8,6 +8,7 @@ import type { Puerta } from '../../puertas/tipos.ts';
 import { SelectField } from '../components/SelectField';
 import { SegmentedField } from '../components/SegmentedField';
 import { AlzadoPuerta } from './AlzadoPuerta';
+import { PuertaRealista } from './realista/PuertaRealista';
 import { NumeroPuerta as Numero } from './NumeroPuerta';
 import { SimuladorEnrolle, SimuladorPuerta } from './SimuladorEnrolle';
 import { TramosHoja } from './TramosHoja';
@@ -22,7 +23,7 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
   p: Puerta;
   cambiar: (p: Puerta) => void;
   corte?: React.ReactNode;
-  derecha: 'alzado' | 'corte';
+  derecha: 'alzado' | 'realista' | 'corte';
   letra: string;
   vistas?: React.ReactNode;
 }) {
@@ -247,7 +248,9 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
       </section>
       <div className="puerta-derecha">
         <div className="puerta-dibujo">
-          {vistas}{derecha === 'corte' && corte ? corte : <AlzadoPuerta puerta={derivada} resultado={resultado} letra={letra} />}
+          {vistas}{derecha === 'corte' && corte ? corte
+            : derecha === 'realista' ? <PuertaRealista puerta={derivada} resultado={resultado} letra={letra} />
+            : <AlzadoPuerta puerta={derivada} resultado={resultado} letra={letra} />}
         </div>
         <section className="puerta-avisos panel panel-vidrio" aria-label="Comprobaciones de puerta">
           <h2>Qué falta o revisar <span>{errores} pendientes</span></h2>

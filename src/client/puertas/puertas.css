@@ -256,13 +256,13 @@ html:root #root .puerta-editor .puerta-dibujo .puerta-vistas { position:absolute
   grid-column:2; grid-row:1 / span 5; position:sticky; top:var(--puerta-techo,76px); align-self:start;
   height:var(--puerta-alto,calc(100dvh - 88px)); min-width:0; min-height:0; display:flex; flex-direction:column;
 }
-.puerta-editor .puerta-config-tgm .puerta-dibujo { grid-row:1 / span 6; }
+.puerta-editor .puerta-config-tgm .puerta-dibujo { grid-row:1 / span 6; --puerta-vistas-ancho:245px; }
 .puerta-editor-cortina .puerta-dibujo { grid-row:2 / span 4; }
 .puerta-editor .puerta-dibujo > :is(.puerta-alzado,.puerta-corte-resumen) {
   flex:1; margin:0; max-height:none; min-width:0; min-height:0; display:flex; flex-direction:column; overflow:auto; padding:12px;
 }
-.puerta-editor .puerta-alzado header { margin-bottom:4px; padding-right:160px; flex-wrap:wrap; gap:4px 12px; }
-.puerta-editor .puerta-corte-resumen > h2 { padding-right:160px; min-height:40px; }
+.puerta-editor .puerta-alzado header { margin-bottom:4px; padding-right:var(--puerta-vistas-ancho,160px); flex-wrap:wrap; gap:4px 12px; }
+.puerta-editor .puerta-corte-resumen > h2 { padding-right:var(--puerta-vistas-ancho,160px); min-height:40px; }
 .puerta-editor .puerta-alzado > :not(svg) { flex-shrink:0; }
 .puerta-editor .puerta-alzado > svg { flex:1; width:100%; height:0; min-height:0; margin:6px 0; aspect-ratio:auto; }
 .puerta-editor .puerta-corte-resumen figure { flex:1 0 160px; min-height:0; display:flex; flex-direction:column; margin-top:12px; }
@@ -328,3 +328,14 @@ html:root #root .puerta-editor .puerta-dibujo .puerta-vistas { position:absolute
 .cortina-leyenda .puerta-pano { border:1px solid var(--text); background:var(--surface); }
 .cortina-leyenda .cortina-cortada { border:1px dashed var(--text-muted); background:var(--cortina-bastilla); }
 .cortina-pie-alzado ul { margin:4px 0 0; padding-inline-start:18px; line-height:1.45; }
+
+/* Dibujo realista: el render debajo y las cotas del alzado encima, con el mismo encuadre. */
+.puerta-realista__dibujo { position:relative; flex:1; min-height:300px; margin:6px 0; overflow:hidden; border-radius:6px; background:var(--zone); }
+.puerta-realista__lienzo { position:absolute; inset:0; }
+.puerta-realista__lienzo--cargando { display:grid; place-items:center; color:var(--text-muted); font-size:12px; }
+.puerta-realista__lienzo canvas { display:block; width:100%; height:100%; }
+.puerta-realista__dibujo > svg { position:absolute; inset:0; width:100%; height:100%; }
+.puerta-alzado.puerta-realista svg .puerta-cota-texto { fill:var(--text); }
+.puerta-realista .es-sobre-lona { filter:drop-shadow(0 0 1px rgb(17 20 24 / 85%)); }
+.puerta-realista .es-sobre-lona .puerta-cota { stroke:#fff; }
+.puerta-alzado.puerta-realista svg .es-sobre-lona text { fill:#fff; stroke:rgb(17 20 24 / 70%); stroke-width:2.4px; paint-order:stroke; stroke-linejoin:round; }

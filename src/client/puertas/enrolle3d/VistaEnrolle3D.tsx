@@ -1,11 +1,10 @@
 import React, { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Minus, Plus, Scan } from 'lucide-react';
 import type { PerfilEnrolle } from '../perfilEnrolle';
-import { crearPostprocesadoAO, esTemaOscuro, type PostprocesadoAO } from '../../remolques/render/entornoTaller';
 import { crearEscenaEnrolle, type DatosEnrolle3D, type EscenaEnrolle } from './escena';
+import { crearMotor, type Motor3D } from './motor';
 
 // Render 3D del enrolle. Se carga aparte (React.lazy) para que three.js no pese en el resto de la web, y pinta solo
 // cuando cambia algo: el avance, la vista, el tamaño, el tema o al girarlo.
@@ -20,31 +19,13 @@ interface Props {
   onFallo: () => void;
   ref?: React.Ref<MandoEnrolle>;
 }
-interface Motor {
-  renderer: THREE.WebGLRenderer; escena: THREE.Scene; sol: THREE.DirectionalLight; suelo: THREE.Mesh; camara: THREE.PerspectiveCamera;
-  controles: OrbitControls; ao: PostprocesadoAO; rollo: EscenaEnrolle | null;
-  ancho: number; alto: number; moviendo: boolean; lento: number; antes: number; liberar(): void;
+interface Motor extends Motor3D {
+  suelo: THREE.Mesh; controles: OrbitControls; rollo: EscenaEnrolle | null;
+  ancho: number; alto: number; moviendo: boolean; lento: number; antes: number;
 }
 
 const NOMBRE: Record<VistaEnrolle, string> = { perfil: 'de perfil', detalle: 'en tres cuartos', entera: 'de la puerta entera' };
-const EXPOSICION = 1.05;
-const FONDO = { claro: ['#f7f9fc', '#d5dde7'], oscuro: ['#3d4650', '#1e242b'] };
 const MIRADA: Record<VistaEnrolle, [number, number, number]> = { perfil: [-0.1, 0.07, 1], detalle: [-0.85, 0.42, 1], entera: [-1, 0.13, 0.5] };
-
-/** El fondo pasa por el mismo revelado que la puerta, que quema los oscuros: se deshace antes para ver el color pedido. */
-function sinRevelar(color: string): string {
-  const c = new THREE.Color(color), minimo = Math.min(c.r, c.g, c.b), resta = minimo < 0.04 ? Math.sqrt(minimo / 6.25) - minimo : 0.04;
-  return `#${c.setRGB(...([c.r, c.g, c.b].map(v => Math.min(1, (v + resta) / EXPOSICION)) as [number, number, number])).getHexString()}`;
-}
-
-function pintarFondo(textura: THREE.CanvasTexture, oscuro: boolean) {
-  const canvas = textura.image as HTMLCanvasElement, ctx = canvas.getContext('2d')!;
-  const [centro, borde] = FONDO[oscuro ? 'oscuro' : 'claro'];
-  const g = ctx.createRadialGradient(128, 104, 10, 128, 128, 190);
-  g.addColorStop(0, sinRevelar(centro)); g.addColorStop(1, sinRevelar(borde));
-  ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
-  textura.needsUpdate = true;
-}
 
 export default function VistaEnrolle3D({ datos, diametro, vista, onFallo, ref }: Props) {
   const caja = useRef<HTMLDivElement>(null), rotulos = useRef<HTMLDivElement>(null), motor = useRef<Motor | null>(null);
@@ -119,66 +100,33 @@ export default function VistaEnrolle3D({ datos, diametro, vista, onFallo, ref }:
 
   useEffect(() => {
     const div = caja.current!;
-    let renderer: THREE.WebGLRenderer;
-    try { renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); } catch { actual.current.onFallo(); return; }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.toneMappingExposure = EXPOSICION;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
-    renderer.shadowMap.autoUpdate = false;
-    const lienzo = renderer.domElement, alPerder = () => actual.current.onFallo();
-    lienzo.setAttribute('role', 'img');
-    lienzo.addEventListener('webglcontextlost', alPerder);
-    div.appendChild(lienzo);
-
-    const escena = new THREE.Scene(), pmrem = new THREE.PMREMGenerator(renderer), sala = new RoomEnvironment();
-    const entorno = pmrem.fromScene(sala, 0.03);
-    sala.dispose(); pmrem.dispose();
-    escena.environment = entorno.texture;
-    escena.environmentRotation.y = 0.9;
-    const lienzoFondo = document.createElement('canvas'); lienzoFondo.width = lienzoFondo.height = 256;
-    const fondo = new THREE.CanvasTexture(lienzoFondo); fondo.colorSpace = THREE.SRGBColorSpace;
-    escena.background = fondo;
-    const sol = new THREE.DirectionalLight(0xfff8ee, 2.3);
-    sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -0.0003; sol.shadow.radius = 6;
+    const base = crearMotor(div, { fov: 20, sombra: { radio: 3.2, intensidad: 0.85 }, alPerder: () => actual.current.onFallo(), alCambiarTema: () => pintar() });
+    if (!base) { actual.current.onFallo(); return; }
     const suelo = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.ShadowMaterial({ opacity: 0.12 }));
     suelo.rotation.x = -Math.PI / 2; suelo.receiveShadow = true; suelo.userData.sinAO = true;
-    escena.add(sol, sol.target, suelo);
-    const tema = () => {
-      const oscuro = esTemaOscuro();
-      pintarFondo(fondo, oscuro);
-      escena.environmentIntensity = oscuro ? 0.8 : 1;
-      sol.intensity = oscuro ? 2.2 : 2.6;
-    };
-    tema();
-    const camara = new THREE.PerspectiveCamera(20, 1, 1, 5000), controles = new OrbitControls(camara, lienzo);
+    base.escena.add(suelo);
+    const controles = new OrbitControls(base.camara, base.renderer.domElement);
     controles.enablePan = false; controles.enableZoom = false;
     const m: Motor = {
-      renderer, escena, sol, suelo, camara, controles, ao: crearPostprocesadoAO(renderer, escena, camara, 2, 2, { radio: 3.2, intensidad: 0.85 }),
-      rollo: null, ancho: 0, alto: 0, moviendo: false, lento: 0, antes: 0,
+      ...base, suelo, controles, rollo: null, ancho: 0, alto: 0, moviendo: false, lento: 0, antes: 0,
       liberar() {
-        controles.dispose(); m.ao.liberar(); m.rollo?.liberar(); entorno.dispose(); fondo.dispose(); sol.dispose();
+        controles.dispose(); m.rollo?.liberar();
         suelo.geometry.dispose(); (suelo.material as THREE.Material).dispose();
-        lienzo.removeEventListener('webglcontextlost', alPerder);
-        renderer.dispose(); renderer.forceContextLoss(); lienzo.remove();
+        base.liberar();
       },
     };
     motor.current = m;
     controles.addEventListener('start', () => { m.moviendo = true; });
     controles.addEventListener('change', () => { if (m.moviendo) pintar(); });
     controles.addEventListener('end', () => { m.moviendo = false; pintar(); });
-    const cambioTema = new MutationObserver(() => { tema(); pintar(); });
-    cambioTema.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     const tamano = new ResizeObserver(([{ contentRect: { width, height } }]) => {
       if (!width || !height) return;
       m.ancho = width; m.alto = height;
-      camara.aspect = width / height;
-      renderer.setSize(width, height, false); m.ao.redimensionar(width, height);
+      m.redimensionar(width, height);
       encuadrar();
     });
     tamano.observe(div);
-    return () => { tamano.disconnect(); cambioTema.disconnect(); motor.current = null; m.liberar(); };
+    return () => { tamano.disconnect(); motor.current = null; m.liberar(); };
   }, [encuadrar, pintar]);
 
   useEffect(() => {
