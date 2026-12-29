@@ -116,7 +116,7 @@ export function escenaLona(input: LonaInput, res: LonaResult, params: CalcParams
     ventana,
     ...(puertaLateral ? { puertaLateral } : {}),
     cotas: [
-      ...cotasCuerpo(cuerpo, chasis.suelo),
+      ...cotasCuerpo(cuerpo, chasis.suelo, caja.max[0]),
       ...(input.tipoPerfil === "TIPO 04" && input.modoChaflan === "plano-aguas"
         ? cotasPlanoSuperior(cuerpo, input.anchoPlanoSuperior!, { delante: hD, atras: hA }) : []),
       ...(conAguas ? cotasAguas(cuerpo, input.aguas ?? 0, { delante: hD, atras: hA }) : []),

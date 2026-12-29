@@ -12,10 +12,10 @@ import { tuboDelRotulo } from '../../../puertas/tuboEt.ts';
 import { nuevaPuertaDeCliente } from '../../../puertas/nuevaPuertaCliente.ts';
 import { puertaParaAlzadoTgm } from '../../../puertas/tgm.ts';
 import type { Puerta } from '../../../puertas/tipos.ts';
-import { colorBaseMaterial } from '../../../remolques/geometry/color-lona.ts';
+import { colorBaseMaterial, tintaSobre } from '../../../remolques/geometry/color-lona.ts';
 import { geometriaPantallaPuerta } from '../alzadoPantalla';
 import { CampoTuboEt, comprobacionTubo, dudaDeTubo } from './CampoTuboEt';
-import { anchoTexto, huecosDe, separar, tintaSobre, zonaCota, zonaRotulo, type CotaFrente } from './cotasFrente';
+import { anchoTexto, huecosDe, separar, zonaCota, zonaRotulo, type CotaFrente } from './cotasFrente';
 import { admiteRealista, dibujoFrente, relieveEntrada } from './piezasFrente';
 import { PuertaRealista } from './PuertaRealista';
 

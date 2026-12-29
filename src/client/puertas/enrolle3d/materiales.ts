@@ -41,6 +41,9 @@ const aguas = (u: number, v: number) => {
   return Math.sin(T * u + 0.4) + 0.7 * Math.sin(T * (u + v) + 2.1) + 0.5 * Math.sin(T * (2 * v - u) + 4) + 0.3 * Math.sin(T * (3 * u + v) + 1);
 };
 
+/** Los hilos de la lona y las aguas que le hacen los brillos. Se repiten cada `LADO_TRAMA` y cada 70 cm. */
+export const relieveLona = (fuerza = 1.7) => ({ trama: normales(128, tafetan, fuerza), ondas: normales(128, aguas, 0.35) });
+
 /** El canto: PVC, tejido de poliéster claro y PVC, con la junta oscura que separa una vuelta de la siguiente. */
 function canto(color: THREE.Color) {
   const claro = color.clone().lerp(new THREE.Color('#ffffff'), 0.62).getStyle(), tono = color.getStyle(), junta = color.clone().multiplyScalar(0.22).getStyle();
@@ -59,7 +62,7 @@ export function colorEntrada(color: string): string {
 }
 
 export function crearMateriales(color: string, rejilla: boolean, tonoEt = colorEntrada(color)) {
-  const trama = normales(128, tafetan, rejilla ? 5 : 1.7), ondas = normales(128, aguas, 0.35);
+  const { trama, ondas } = relieveLona(rejilla ? 5 : 1.7);
   const huecos = rejilla ? lienzo(64, 64, ctx => {
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 64, 64);
     ctx.fillStyle = '#4a4a4a';

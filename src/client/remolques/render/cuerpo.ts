@@ -9,6 +9,10 @@ const ARRUGA = 0.35;
 export const DESFASE_BASTILLA = 0.3;
 /** Largo de cada tramo del contorno a lo largo del remolque. */
 const TRAMO_Z = 10;
+/** En pantalla, más fino: con tramos largos las arrugas del techo salían a trazos. */
+const TRAMO_Z_ARRUGAS = 4;
+/** Lo que dobla la bastilla normal de abajo (calc/bastilla.ts). */
+const BASTILLA_NORMAL = 3;
 
 function longitudes(perfil: Perfil2D): number[] {
   const s = [0];
@@ -32,12 +36,12 @@ function normales(perfil: Perfil2D): Perfil2D {
 
 /** `arrugas`: en pantalla, sí; en la hoja impresa, no: sus sombras solo ensucian el gris. */
 export function geometriaContorno(c: CuerpoLona, arrugas = true): THREE.BufferGeometry {
-  const arruga = arrugas ? ARRUGA : 0;
+  const arruga = arrugas ? ARRUGA : 0, tramo = arrugas ? TRAMO_Z_ARRUGAS : TRAMO_Z;
   const n = c.perfilDelante.length;
   // Una fila exacta en la mitad conserva el pico aunque el largo no sea múltiplo de TRAMO_Z.
   const longitudinal = c.cumbreraTransversal != null;
-  const filas = longitudinal ? 2 * Math.max(1, Math.ceil(c.largo / (2 * TRAMO_Z))) + 1
-    : Math.max(2, Math.ceil(c.largo / TRAMO_Z) + 1);
+  const filas = longitudinal ? 2 * Math.max(1, Math.ceil(c.largo / (2 * tramo))) + 1
+    : Math.max(2, Math.ceil(c.largo / tramo) + 1);
   const s = longitudes(c.perfilDelante);
   const posiciones: number[] = [];
   const uvs: number[] = [];
@@ -130,6 +134,17 @@ function piezasBastilla(c: CuerpoLona): Pieza[] {
     franja(V(wA + f, 0), V(wD + f, c.largo), c.bastilla),
     franja(V(-wA - f, 0), V(-wD - f, c.largo), c.bastilla),
   ].map((geometria) => ({ geometria, material: 'lonaOscura' as const }));
+}
+
+/** Solo en pantalla: la raya de la soldadura de la bastilla normal, que va doblada por dentro. */
+export function soldaduraBastilla(c: CuerpoLona): Pieza[] {
+  if (c.bastilla > 0) return [];
+  const wA = c.perfilAtras[c.perfilAtras.length - 1][0], wD = c.perfilDelante[c.perfilDelante.length - 1][0], f = 0.04;
+  const y = BASTILLA_NORMAL, yD = Math.max(0, c.delanteraDesde ?? 0) + y, yA = (c.traseraDesde ?? 0) + y;
+  const raya = (a: [number, number, number], b: [number, number, number]): Pieza =>
+    ({ geometria: tuboPoligonal([new THREE.Vector3(...a), new THREE.Vector3(...b)], 0.12), material: 'lonaOscura' });
+  return [raya([-wD, yD, c.largo + f], [wD, yD, c.largo + f]), raya([-wA, yA, -f], [wA, yA, -f]),
+    raya([wA + f, y, 0], [wD + f, y, c.largo]), raya([-wA - f, y, 0], [-wD - f, y, c.largo])];
 }
 
 /** Costura de cada cara con el contorno: el perfil sin la base. */

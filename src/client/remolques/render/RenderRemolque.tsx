@@ -142,6 +142,9 @@ export default function RenderRemolque({ escena, vista, conCotas, onFallo, nota 
     // Desde arriba la sombra del suelo sale como una losa gris pegada a un lado del remolque; en
     // las vistas de frente el suelo queda de canto y no se ve. Solo la 3/4 lleva hormigón.
     const verSuelo = d.vista !== 'arriba';
+    // Mirando recto hacia abajo, la lanza devolvía entero el panel de luz del techo y en claro no se
+    // distinguía del fondo: en esa vista los reflejos se giran para que coja la parte oscura de la sala.
+    m.escena.environmentRotation.x = verSuelo ? 0 : 0.9;
     const conHormigon = d.vista === 'tres-cuartos';
     // En 3/4, el suelo de hormigón opaco ya recibe la sombra real del sol: evitamos doblarla.
     m.suelo.visible = verSuelo && !conHormigon;
@@ -371,7 +374,7 @@ export default function RenderRemolque({ escena, vista, conCotas, onFallo, nota 
       {/* React no toca los hijos de este div: ahí va el lienzo de three.js. */}
       <div className="rem-render-lienzo" ref={lienzo} />
       {rotulos && <CapaRotulos rotulos={rotulos} ancho={tamano.ancho} alto={tamano.alto} />}
-      {cotas && <CapaCotas cotas={cotas} ancho={tamano.ancho} alto={tamano.alto} />}
+      {cotas && <CapaCotas cotas={cotas} ancho={tamano.ancho} alto={tamano.alto} color={escena.color} />}
       {nota && <p className="rem-render-nota">{nota}</p>}
       <div className="rem-render-zoom" role="group" aria-label="Zoom del dibujo">
         <button type="button" className="chip-3d" aria-label="Alejar dibujo" title="Alejar dibujo" disabled={zoom <= 50} onClick={() => cambiarZoom(-25)}><Minus aria-hidden="true" /></button>

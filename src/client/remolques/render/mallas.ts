@@ -4,7 +4,7 @@ import type { EscenaRemolque, Vec3 } from '../../../remolques/escena/tipos.ts';
 import { piezasCajon } from './cajon';
 import { piezasChasis, piezasChasisDetallado, type PiezaDetallada } from './chasis';
 import { piezasCierres } from './cierres';
-import { DESFASE_BASTILLA, piezasCuerpo } from './cuerpo';
+import { DESFASE_BASTILLA, piezasCuerpo, soldaduraBastilla } from './cuerpo';
 import { geometriaGancho, geometriaGoma, geometriaHueco, geometriaOllao, tuboPoligonal } from './herrajes';
 import type { ClaveMaterial, Materiales, MaterialesExtra } from './materiales';
 import { sobreCara } from './piezas';
@@ -56,6 +56,7 @@ export function construirMallas(
   const detallado = Boolean(extra && !aristas);
   // En la hoja impresa, sin arrugas: sus sombras solo ensucian el gris.
   piezasCuerpo(escena.cuerpo, { arrugas: !aristas }).forEach((p) => anadir(p));
+  if (detallado && escena.cuerpo.tipo === 'lona') soldaduraBastilla(escena.cuerpo).forEach((p) => anadir(p));
   piezasCajon(escena.cajon, escena.cuerpo.tipo === 'lona', { uvEnCm: detallado }).forEach((p) => anadir(p));
   (detallado ? piezasChasisDetallado(escena.chasis) : piezasChasis(escena.chasis)).forEach((p) => anadir(p));
   const cierres = piezasCierres(escena.cierres);

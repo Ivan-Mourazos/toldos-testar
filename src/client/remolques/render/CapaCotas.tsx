@@ -1,14 +1,16 @@
 import React, { useId } from 'react';
 import type { CotasPantalla, RotuloPantalla } from './proyeccion';
-import { trazarCota } from './trazadoCota';
+import { separarMarcas, trazarCota } from './trazadoCota';
+import { tintaSobre } from '../../../remolques/geometry/color-lona.ts';
 
 // Cotas encima del render, en SVG: el texto se lee igual de nítido en cualquier vista. Cómo va cada
 // una (flechas por fuera si es corta, el alto de la ventana dentro si fuera no cabe): trazadoCota.
-export function CapaCotas({ cotas, ancho, alto }: { cotas: CotasPantalla; ancho: number; alto: number }) {
+// Las de los ollaos van sobre la lona: su tinta, clara u oscura, según el color de la lona.
+export function CapaCotas({ cotas, ancho, alto, color }: { cotas: CotasPantalla; ancho: number; alto: number; color: string }) {
   const id = useId().replace(/:/g, '');
   const flecha = `rem-render-flecha-${id}`;
   const flechaFuera = `rem-render-flecha-fuera-${id}`;
-  const estilo = { anchoLienzo: ancho, letra: 11, flecha: 8, hueco: 8, bajaVertical: 4, subeHorizontal: 6, bajaHorizontal: 14 };
+  const estilo = { anchoLienzo: ancho, letra: 13, flecha: 8, hueco: 9, bajaVertical: 4.5, subeHorizontal: 6, bajaHorizontal: 16 };
   return (
     <svg className="rem-render-cotas" width={ancho} height={alto} viewBox={`0 0 ${ancho} ${alto}`} aria-hidden="true">
       <defs>
@@ -31,8 +33,8 @@ export function CapaCotas({ cotas, ancho, alto }: { cotas: CotasPantalla; ancho:
           </g>
         );
       })}
-      {cotas.marcas.map((m, i) => (
-        <text key={`m${i}`} className="rem-render-marca" x={m.x} y={m.y} textAnchor="middle">{m.texto}</text>
+      {separarMarcas(cotas.marcas, 12).map((m, i) => (
+        <text key={`m${i}`} className={`rem-render-marca${m.hacia === 'arriba' ? ` es-tinta-${tintaSobre(color)}` : ''}`} x={m.x} y={m.y} textAnchor="middle">{m.texto}</text>
       ))}
     </svg>
   );

@@ -10,8 +10,9 @@ const S = SEPARACION_COTA;
 /** Vista en la que se lee cada lado; el izquierdo no tiene vista propia. */
 const VISTA_DEL_LADO: Record<LadoBorde, Vista | null> = { delante: "delante", atras: "detras", derecho: "lateral", izquierdo: null };
 
-/** `suelo`: donde apoyan las ruedas. Las cotas de abajo van por debajo, para no cruzar las ruedas. */
-export function cotasCuerpo(cuerpo: CuerpoLona | CuerpoBaqueton, suelo: number): CotaEscena[] {
+/** `suelo`: donde apoyan las ruedas. Las cotas de abajo van por debajo, para no cruzar las ruedas.
+ *  `lado`: hasta dónde sale el guardabarros. Desde arriba, el largo se acota por fuera de él. */
+export function cotasCuerpo(cuerpo: CuerpoLona | CuerpoBaqueton, suelo: number, lado: number): CotaEscena[] {
   const yAbajo = suelo - S;
   const L = cuerpo.largo;
   if (cuerpo.tipo === "lona") {
@@ -30,7 +31,7 @@ export function cotasCuerpo(cuerpo: CuerpoLona | CuerpoBaqueton, suelo: number):
     const altoA = cuerpo.altosPedido?.atras ?? hA;
     return [
       { vistas: ["lateral", "tres-cuartos"], desde: [wMax / 2, yAbajo, 0], hasta: [wMax / 2, yAbajo, L], texto: fmt(L) },
-      { vistas: ["arriba"], desde: [wMax / 2 + S, 0, 0], hasta: [wMax / 2 + S, 0, L], texto: fmt(L) },
+      { vistas: ["arriba"], desde: [Math.max(wMax / 2, lado) + S, 0, 0], hasta: [Math.max(wMax / 2, lado) + S, 0, L], texto: fmt(L) },
       { vistas: ["delante", "tres-cuartos"], desde: [-wD / 2, yAbajo, L], hasta: [wD / 2, yAbajo, L], texto: fmt(wD) },
       { vistas: ["arriba"], desde: [-wD / 2, 0, L + S], hasta: [wD / 2, 0, L + S], texto: fmt(wD) },
       { vistas: ["detras"], desde: [-wA / 2, yAbajo, 0], hasta: [wA / 2, yAbajo, 0], texto: fmt(wA) },
@@ -46,7 +47,7 @@ export function cotasCuerpo(cuerpo: CuerpoLona | CuerpoBaqueton, suelo: number):
   const W = cuerpo.ancho;
   return [
     { vistas: ["lateral", "tres-cuartos"], desde: [W / 2, yAbajo, 0], hasta: [W / 2, yAbajo, L], texto: fmt(L) },
-    { vistas: ["arriba"], desde: [W / 2 + S, 0, 0], hasta: [W / 2 + S, 0, L], texto: fmt(L) },
+    { vistas: ["arriba"], desde: [Math.max(W / 2, lado) + S, 0, 0], hasta: [Math.max(W / 2, lado) + S, 0, L], texto: fmt(L) },
     { vistas: ["delante", "tres-cuartos"], desde: [-W / 2, yAbajo, L], hasta: [W / 2, yAbajo, L], texto: fmt(W) },
     { vistas: ["arriba"], desde: [-W / 2, 0, L + S], hasta: [W / 2, 0, L + S], texto: fmt(W) },
     { vistas: ["detras"], desde: [-W / 2, yAbajo, 0], hasta: [W / 2, yAbajo, 0], texto: fmt(W) },

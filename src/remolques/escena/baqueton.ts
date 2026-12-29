@@ -35,7 +35,7 @@ export function escenaBaqueton(input: BaquetonInput, res: BaquetonResult): Escen
     gomas: gomasDe(ollaos, ganchos),
     cierres: [],
     ventana: null,
-    cotas: cotasCuerpo(cuerpo, chasis.suelo),
+    cotas: cotasCuerpo(cuerpo, chasis.suelo, caja.max[0]),
     etiquetas: etiquetasMarcas(ollaos, ganchos),
     rotulos: rotulosDe(caja),
     caja,

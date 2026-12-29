@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { LineaCota } from './proyeccion';
-import { trazarCota, type EstiloCota } from './trazadoCota';
+import type { LineaCota, MarcaCota } from './proyeccion';
+import { separarMarcas, trazarCota, type EstiloCota } from './trazadoCota';
 
 // Cómo se dibuja cada cota en la pantalla y en la hoja (Iván, 01/10/2026): con unas aguas pequeñas
 // (≈ 8 cm) las flechas casi se tocaban, y con un remolque estrecho y una ventana ancha el número del
@@ -73,5 +73,22 @@ describe('dónde va el número', () => {
       expect(t.linea.x1).toBe(260);
       expect(t.texto).toMatchObject({ x: 252, anchor: 'end' });
     });
+  });
+});
+
+describe('números de los ollaos', () => {
+  const fila = (paso: number): MarcaCota[] => ['2,5', '32,1', '61,7', '91,3', '120,9', '150,5'].map((texto, i) => ({ x: 100 + i * paso, y: 200, texto, hacia: 'arriba' }));
+
+  it('con sitio, todos en la misma fila', () => {
+    expect(separarMarcas(fila(60), 12)).toEqual(fila(60));
+  });
+
+  it('sin sitio, el que tocaría al anterior sube un renglón y ninguno pisa a otro', () => {
+    const m = separarMarcas(fila(34), 12);
+    expect(m.map((x) => x.texto)).toEqual(fila(34).map((x) => x.texto));
+    expect(new Set(m.map((x) => x.y)).size).toBe(2);
+    m.forEach((a, i) => m.slice(i + 1).forEach((b) => {
+      if (Math.abs(a.y - b.y) < 12) expect(b.x - a.x).toBeGreaterThan((a.texto.length + b.texto.length) * 12 * 0.62 / 2);
+    }));
   });
 });

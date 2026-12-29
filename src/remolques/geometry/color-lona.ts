@@ -72,3 +72,9 @@ export function coloresMaterial(material: string): ColoresLona {
     lateral: aplicarValor(base, VALOR_PLANO.lateral),
   };
 }
+
+/** Tinta clara u oscura para escribir encima de un color. Con la luz del dibujo, la lona se ve algo más clara que su color. */
+export function tintaSobre(color: string): 'clara' | 'oscura' {
+  const lineal = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * lineal[0] + 0.7152 * lineal[1] + 0.0722 * lineal[2] > 0.2 ? 'oscura' : 'clara';
+}

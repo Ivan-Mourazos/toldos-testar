@@ -6,7 +6,7 @@ import { DEFAULT_PARAMS } from '../../../remolques/calc/params.ts';
 import { construirEscena } from '../../../remolques/escena/index.ts';
 import { escenaDePrueba } from './casos-prueba';
 import { DIAMETRO_GOMA } from '../../../remolques/escena/constantes.ts';
-import { geometriaContorno } from './cuerpo';
+import { geometriaContorno, soldaduraBastilla } from './cuerpo';
 import { geometriaGoma, NORMAL_LADO } from './herrajes';
 import { construirMallas, liberarGrupo } from './mallas';
 import { crearMateriales } from './materiales';
@@ -19,6 +19,18 @@ const mallasCon = (grupo: THREE.Group, material: THREE.Material) => {
 };
 
 describe('mallas del render', () => {
+  it('marca la soldadura de la bastilla normal a 3 cm del borde; con la doble o la de enfundar ya se ve el dobladillo', () => {
+    const { cuerpo } = escenaDePrueba();
+    if (cuerpo.tipo !== 'lona') throw new Error('tenía que ser una lona');
+    const rayas = soldaduraBastilla(cuerpo);
+    expect(rayas).toHaveLength(4);
+    for (const { geometria } of rayas) {
+      geometria.computeBoundingBox();
+      expect((geometria.boundingBox!.min.y + geometria.boundingBox!.max.y) / 2).toBeCloseTo(3, 1);
+    }
+    expect(soldaduraBastilla({ ...cuerpo, bastilla: 4.5 })).toEqual([]);
+  });
+
   it('el contorno de la lona ocupa la lona hecha, con arrugas de pocos milímetros', () => {
     const escena = escenaDePrueba();
     if (escena.cuerpo.tipo !== 'lona') throw new Error('no es lona');

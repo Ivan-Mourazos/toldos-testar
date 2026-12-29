@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LADO_TRAMA, relieveLona } from '../../puertas/enrolle3d/materiales';
 
 // Materiales del render: lona de PVC (tejido con algo de brillo), chapa galvanizada, latón de
 // los ollaos, goma blanca y herrajes; y, del remolque genérico, neumáticos, pilotos rojos y ámbar. Las texturas se pintan en un canvas; en las pruebas (sin
@@ -29,61 +30,6 @@ function lienzo(lado: number, pintar: (ctx: CanvasRenderingContext2D) => void): 
   textura.wrapS = THREE.RepeatWrapping;
   textura.wrapT = THREE.RepeatWrapping;
   return textura;
-}
-
-/** Trama y urdimbre del tejido: las UV van en centímetros, así que se repite cada 2 cm. */
-function texturaTejido() {
-  const t = lienzo(64, (ctx) => {
-    ctx.fillStyle = '#808080';
-    ctx.fillRect(0, 0, 64, 64);
-    for (let i = 0; i < 64; i += 4) {
-      ctx.fillStyle = i % 8 ? '#9a9a9a' : '#6a6a6a';
-      ctx.fillRect(i, 0, 2, 64);
-      ctx.fillRect(0, i, 64, 2);
-    }
-  });
-  t?.repeat.set(0.5, 0.5);
-  return t;
-}
-
-/**
- * Ondulaciones suaves de la lona tensada (cada 1,6 m): la lona nunca queda plana como una chapa y
- * el brillo del PVC se ve justo en esas ondas. Es un mapa de normales hecho de senos con
- * frecuencias enteras, así que se repite sin costuras. Va en la capa de barniz (clearcoat): la
- * trama del tejido sigue en el bumpMap de la base, y three.js no mezcla bumpMap y normalMap en la
- * misma capa.
- */
-const PERIODO_ONDAS = 200;
-const ONDAS: Array<[number, number, number, number]> = [
-  // [frecuencia u, frecuencia v, amplitud, fase]
-  [1, 0, 1, 0.3], [0, 1, 0.8, 1.7], [1, 1, 0.55, 2.9], [2, -1, 0.4, 0.8],
-  [2, 1, 0.2, 4.1], [-1, 2, 0.18, 5.2],
-];
-function texturaOndas() {
-  const lado = 256;
-  const t = lienzo(lado, (ctx) => {
-    const imagen = ctx.createImageData(lado, lado);
-    for (let y = 0; y < lado; y += 1) {
-      for (let x = 0; x < lado; x += 1) {
-        let du = 0;
-        let dv = 0;
-        for (const [fu, fv, a, fase] of ONDAS) {
-          const c = a * Math.cos(2 * Math.PI * (fu * x + fv * y) / lado + fase);
-          du += c * fu;
-          dv += c * fv;
-        }
-        const n = new THREE.Vector3(-du * 0.05, -dv * 0.05, 1).normalize();
-        const i = (y * lado + x) * 4;
-        imagen.data[i] = (n.x * 0.5 + 0.5) * 255;
-        imagen.data[i + 1] = (n.y * 0.5 + 0.5) * 255;
-        imagen.data[i + 2] = (n.z * 0.5 + 0.5) * 255;
-        imagen.data[i + 3] = 255;
-      }
-    }
-    ctx.putImageData(imagen, 0, 0);
-  });
-  t?.repeat.set(1 / PERIODO_ONDAS, 1 / PERIODO_ONDAS);
-  return t;
 }
 
 /** Malla mosquitera de la ventana: hilos opacos y huecos transparentes de 1,5 mm. A la distancia del
@@ -427,19 +373,22 @@ function texturaPiloto() {
  * acrílicos con emisión. La lona conserva exactamente su color y legibilidad.
  */
 export function crearMaterialesPantalla(color: string, { texturas }: { texturas: boolean }): MaterialesPantalla {
-  const tejido = texturas ? texturaTejido() : null;
   const rejilla = texturas ? texturaRejilla() : null;
-  const ondas = texturas ? texturaOndas() : null;
+  // La misma lona que en las puertas. Aquí las UV van en centímetros.
+  const relieve = texturas ? relieveLona() : null;
+  relieve?.trama.repeat.setScalar(1 / LADO_TRAMA);
+  relieve?.ondas.repeat.setScalar(1 / 70);
   const galv = texturas ? texturasGalvanizado() : null;
   const aceroRug = texturas ? texturaAceroCepillado() : null;
   const ruedaTex = texturas ? texturasNeumatico() : null;
   const pilotoBump = texturas ? texturaPiloto() : null;
 
   const lona = (tono: THREE.Color) => new THREE.MeshPhysicalMaterial({
-    color: tono, roughness: 0.48, metalness: 0, clearcoat: 0.24, clearcoatRoughness: 0.38,
-    envMapIntensity: 0.52,
-    side: THREE.DoubleSide, bumpMap: tejido, bumpScale: 0.15,
-    clearcoatNormalMap: ondas, clearcoatNormalScale: new THREE.Vector2(0.45, 0.45),
+    color: tono, roughness: 0.6, metalness: 0, clearcoat: 0.18, clearcoatRoughness: 0.42,
+    // El techo refleja de lleno el panel de luz de la sala: con más brillo, el rojo salía rosa.
+    envMapIntensity: 0.5, specularIntensity: 0.4,
+    side: THREE.DoubleSide, normalMap: relieve?.trama ?? null, normalScale: new THREE.Vector2(0.45, 0.45),
+    clearcoatNormalMap: relieve?.ondas ?? null, clearcoatNormalScale: new THREE.Vector2(0.6, 0.6),
   });
 
   const base: Materiales = {

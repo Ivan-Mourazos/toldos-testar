@@ -121,6 +121,11 @@ describe("rótulos DELANTE y DETRÁS", () => {
     expect(delante.alinear).toBe("middle");
   });
 
+  it("desde arriba, la cota del largo va por fuera del guardabarros", () => {
+    const largo = lona.cotas.find((c) => c.vistas.includes("arriba") && c.desde[2] !== c.hasta[2])!;
+    expect(largo.desde[0]).toBeGreaterThan(lona.caja.max[0]);
+  });
+
   it("de frente y de espaldas, como título encima de la lona", () => {
     const [delante] = de(lona, "delante");
     const [detras] = de(lona, "detras");

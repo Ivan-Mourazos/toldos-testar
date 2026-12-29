@@ -1,14 +1,14 @@
 import React, { Suspense, useCallback, useMemo, useState } from 'react';
 import { tipoDePuerta } from '../../../puertas/clientes.ts';
 import type { Puerta, ResultadoPuerta, TuboEt } from '../../../puertas/tipos.ts';
-import { colorBaseMaterial } from '../../../remolques/geometry/color-lona.ts';
+import { colorBaseMaterial, tintaSobre } from '../../../remolques/geometry/color-lona.ts';
 import { LimiteFallo } from '../../remolques/DibujoRemolque';
 import { soporteWebGL } from '../../remolques/soporteWebGL';
 import { AlzadoPuerta } from '../AlzadoPuerta';
 import { geometriaPantallaPuerta } from '../alzadoPantalla';
 import { medidaPuerta } from '../medidasPuertas';
 import { CampoTuboEt, dudaDeTubo } from './CampoTuboEt';
-import { tintaSobre, type CotaFrente } from './cotasFrente';
+import type { CotaFrente } from './cotasFrente';
 import { dibujoFrente } from './piezasFrente';
 
 const LienzoFrente3D = React.lazy(() => import('./LienzoFrente3D'));

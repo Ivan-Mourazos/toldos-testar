@@ -341,14 +341,17 @@
 .rem-render-cotas text {
   fill: var(--text);
   font-family: var(--font);
-  font-size: 11px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   paint-order: stroke;
   stroke: var(--surface);
   stroke-width: 3px;
 }
-.rem-render-cotas .rem-render-marca { font-size: 10px; font-weight: 500; }
+.rem-render-cotas .rem-render-marca { font-size: 12px; }
+/* Sobre la lona manda su color, no el tema. */
+.rem-render-cotas .es-tinta-clara { fill: #fff; stroke: rgb(12 15 19 / 62%); }
+.rem-render-cotas .es-tinta-oscura { fill: #12161b; stroke: rgb(255 255 255 / 72%); }
 /* DELANTE / DETRÁS: con el estilo de las cotas pero más discretos (texto secundario, versalitas espaciadas). */
 .rem-render-rotulos { inset: 0; pointer-events: none; position: absolute; z-index: 1; }
 /* La recogida de la cara, al pie de la vista de delante y de la de detrás: como los rótulos. */
@@ -384,6 +387,8 @@
   border-radius: 0.5rem;
   bottom: 0.5rem;
   display: flex;
+  /* De pie, para no tapar la cota de abajo. */
+  flex-direction: column-reverse;
   gap: 4px;
   left: 0.5rem;
   padding: 3px;

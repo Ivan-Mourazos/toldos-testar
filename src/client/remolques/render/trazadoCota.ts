@@ -1,4 +1,4 @@
-import type { LineaCota } from './proyeccion';
+import type { LineaCota, MarcaCota } from './proyeccion';
 
 // Cómo se dibuja una cota ya proyectada, igual en la pantalla (CapaCotas) y en la hoja de taller
 // (CapaCotasHoja); cada una pone sus medidas en `EstiloCota`. Dos casos que antes salían mal
@@ -75,4 +75,24 @@ export function trazarCota(l: LineaCota, e: EstiloCota): TrazadoCota {
     ? { x: tx + lado * e.hueco, y: ty + e.bajaVertical, anchor: lado < 0 ? 'end' : 'start' }
     : { x: tx, y: l.textoDebajo ? ty + e.bajaHorizontal : ty - e.subeHorizontal, anchor: 'middle' };
   return { linea, fuera, colas, texto };
+}
+
+/**
+ * Los números de los ollaos en un visor pequeño se juntaban («120,9150,5»). El que tocaría al de su
+ * izquierda sube un renglón (o lo baja, si va por debajo); con sitio, todos siguen en la misma fila.
+ */
+export function separarMarcas(marcas: MarcaCota[], letra: number): MarcaCota[] {
+  const medio = (m: MarcaCota) => (m.texto.length * letra * ANCHO_CIFRA) / 2;
+  const puestas: MarcaCota[] = [];
+  const salida = [...marcas];
+  const orden = marcas.map((_, i) => i).sort((a, b) => marcas[a].x - marcas[b].x);
+  for (const i of orden) {
+    const m = { ...marcas[i] };
+    const paso = (m.hacia === 'arriba' ? -1 : 1) * letra * 1.15;
+    const choca = () => puestas.some((p) => Math.abs(p.y - m.y) < letra && Math.abs(p.x - m.x) < medio(p) + medio(m) + letra * 0.4);
+    for (let renglon = 0; renglon < 2 && choca(); renglon++) m.y += paso;
+    puestas.push(m);
+    salida[i] = m;
+  }
+  return salida;
 }
