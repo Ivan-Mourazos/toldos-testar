@@ -7,7 +7,7 @@ import type { Puerta } from './tipos.ts';
 // «MEDIDAS 466,3 X 335,2 CM», «MEDIAS 614,7 X…» o «PARA ESTRUCTURA DE 333 X 339,2 CM» (AR2606134, 6135 y 6015).
 const ARTICULOS = ['PUERTAENR', 'LONAEC', 'LCERRTEXTIL'];
 const numero = (texto: string) => Number(texto.replace(',', '.'));
-/** Lo que traen las ocho hojas vistas: 70 de alto, en el segundo tramo desde abajo. */
+/** Lo que traen las ocho hojas vistas: 70 de alto, que es el corte del cristal (medio rollo de 140), en el segundo tramo desde abajo. */
 export const VENTANA_HABITUAL = { alto: 70, tramo: 2 } as const;
 const FRENTE_MAXIMO = 1500; // cm; más ancha ya no es esta puerta: la de 22,80 m del AR2606135 lleva tubos de Ø60 y otra confección.
 

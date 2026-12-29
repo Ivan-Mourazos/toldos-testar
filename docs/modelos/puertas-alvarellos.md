@@ -52,11 +52,12 @@ Medida en los planos AR2604410 y AR2606014, y comprobada en el AR2605784 y el AR
 | Abajo, tubo Ø50 | E.T. en la propia lona: 13,5 de más y raya a 13,5 por encima del borde |
 | Laterales | Bastilla de 10, con la raya donde llega el borde: a 20 del corte |
 | Ventana | Centrada en el frente y entre los dos tubos de su tramo. Se marca con rotulador; no se corta el hueco |
-| Cristal | Transparente de 650 micras (Iván, 29/12/2026), 2 más por cada lado para soldar |
+| Cristal | Transparente de 650 micras. Cortado de 70 de alto y se ven 66; de ancho, 2 más por cada lado (Iván, 29/12/2026) |
 | Fuelle, si lo lleva | De la misma lona: 33,5 + 2 × lo que cuelga (13 → 59,5; 15 → 63,5). Cuelga por debajo del alto pedido |
 
 - La ventana se puede mover para que los tubos no se monten, y no hay más mínimo hasta la E.T. que la soldadura del
   cristal (Iván, 29/12/2026). El reparto le guarda ese sitio.
+- El rollo de transparente es de 140: con 70 de corte salen dos cristales a lo ancho y se aprovecha el rollo.
 - En las hojas vistas la ventana mide 70 de alto y va en el segundo tramo desde abajo: es lo que propone la web.
 - En gris plata, las E.T. salen en gris 7038 como en el resto de puertas (Iván, 03/12/2026 y, para
   Alvarellos, 29/12/2026) y el fuelle, en plata.
@@ -83,5 +84,5 @@ Medida en los planos AR2604410 y AR2606014, y comprobada en el AR2605784 y el AR
 - **Q-ALV02 · Medida del AR2606015 (contestada).** Iván, 29/12/2026: la diferencia entre RPS (492,2) y el plano (542,2)
   son los 50 cm que se dan para el enrolle de arriba.
 - **Q-ALV03 · Otros diámetros.** La E.T. sándwich está medida con Ø90 arriba y Ø50 abajo. Con otros tubos la web avisa.
-- **Q-ALV04 · Alto de la ventana (contestada).** Los 70 de la hoja son lo que se ve, con cristal de 74 (Iván, 29/12/2026). En el
-  AR2604410 y el AR2606014 se habían dibujado 66 vistos con cristal de 70.
+- **Q-ALV04 · Alto de la ventana (contestada).** Los 70 de la hoja son el corte del cristal, medio rollo de 140, y se ven 66
+  (Iván, 29/12/2026), como en el AR2604410 y el AR2606014.

@@ -129,7 +129,7 @@ export interface Puerta {
     bastillaArriba?: number | null; // cm de aumento sobre el doblez.
     soldaduraEt?: number | null; // cm de soldadura en cada borde de la E.T.
     ventanal?: { tramo: number }; // Tramo entre E.T., numerado desde abajo.
-    ventana?: { ancho: number; alto: number; tramo: number }; // cm vistos, centrada en su tramo; el 1 es el de abajo (Alvarellos).
+    ventana?: { ancho: number; alto: number; tramo: number }; // cm: ancho visto y alto del cristal cortado, centrada en su tramo; el 1 es el de abajo (Alvarellos).
     faldilla?: number | null; // cm que cuelga el fuelle por debajo del tubo de abajo, en lona de PVC (Alvarellos).
     varilla?: 'blanca' | 'negra'; // Varilla de arriba: blanca 5,5 o negra 4,5; la web la pregunta.
     cierreBajo: number; // cm de lona por debajo del bajo terminado (Q-TGM05)

@@ -142,8 +142,10 @@ function tramoVentanaTgm(p: Puerta) {
 function ventanaTgm(p: Puerta, altoLona: number, marcas: number[]): Puerta['ventanas'] {
   const v = p.tgm?.ventana, sitio = tramoVentanaTgm(p);
   if (!v || !sitio) return [];
+  // El cristal se corta de 70 para sacar dos a lo ancho del rollo de 140: se ven 66 (Iván, 29/12/2026).
+  const visto = decima(v.alto - 2 * SOLDADURA_CRISTAL);
   const techo = altoLona - (marcas[sitio.tramo - 1] ?? 0) / 10 - sitio.arriba, suelo = altoLona - marcas[sitio.tramo] / 10 + sitio.abajo;
-  return [{ x: (p.frente - v.ancho) / 2, y: decima((techo + suelo - v.alto) / 2), ancho: v.ancho, alto: v.alto, radio: 0, radioCristal: 0, marcado: true }];
+  return [{ x: (p.frente - v.ancho) / 2, y: decima((techo + suelo - visto) / 2), ancho: v.ancho, alto: visto, radio: 0, radioCristal: 0, marcado: true }];
 }
 
 /** Cotas entre ejes, desde el tubo inferior hasta el superior, en cm. */
@@ -195,7 +197,7 @@ export function enrolleTgm(p: Puerta): EnrolleTgm | null {
   const ventana = tramoVentanaTgm(p);
   const colocacion = colocarTubos(cfg, ajustes, { largo, nTubos: t.nTubos, conSaco, manual,
     ...(ventana && positivo(t.ventana!.alto) ? { minimo: { tramo: ventana.tramo,
-      largo: decima((t.ventana!.alto + 2 * SOLDADURA_CRISTAL + ventana.arriba + ventana.abajo) * 10) } } : {}) });
+      largo: decima((t.ventana!.alto + ventana.arriba + ventana.abajo) * 10) } } : {}) });
   const cierreBajo = aumentoCierreTgm(t);
   return { cfg, ajustes, largo, conSaco, ultimoFijo, altoLona, anchoEt: t.anchoEt, cierreBajo, colocacion };
 }
@@ -293,8 +295,8 @@ export function calcularTgm(p: Puerta, calcularEnrollable: (p: Puerta) => Result
   if (t?.ventanal && (t.lona !== 'pvc' || (!manual && t.laterales === 'bastilla')))
     return vacio('TGM_VENTANAL', manual ? 'Selecciona lona de PVC para confeccionar el ventanal.'
       : 'El ventanal de lado a lado se confecciona en PVC con los laterales al corte.');
-  if (t?.ventana && !(positivo(t.ventana.ancho) && positivo(t.ventana.alto)))
-    return vacio('TGM_VENTANA', 'Escribe el ancho y el alto de la ventana como vienen en la hoja.');
+  if (t?.ventana && !(positivo(t.ventana.ancho) && t.ventana.alto > 2 * SOLDADURA_CRISTAL))
+    return vacio('TGM_VENTANA', 'Escribe el ancho y el alto de la ventana con las medidas de la hoja.');
   if (t?.ventana && !tramoVentanaTgm(p))
     return vacio('TGM_TRAMO_VENTANA', `Elige en qué tramo va la ventana, contando desde abajo: del 1 al ${t.nTubos}.`);
   if (t?.faldilla === 0) return vacio('TGM_FUELLE', 'Escribe cuánto cuelga el fuelle por debajo del tubo de abajo.');

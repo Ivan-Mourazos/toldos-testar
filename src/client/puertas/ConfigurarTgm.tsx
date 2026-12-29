@@ -172,10 +172,10 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
               onChange={v => medidas({ faldilla: v === 'Sí' ? t.faldilla ?? 0 : null })} />
             {t.ventana && <>
               <Numero titulo="Ancho de la ventana (mm)" valor={t.ventana.ancho || null} cambiar={v => medidas({ ventana: { ...t.ventana!, ancho: v ?? 0 } })} />
-              <Numero titulo="Alto de la ventana (mm)" valor={t.ventana.alto || null} cambiar={v => medidas({ ventana: { ...t.ventana!, alto: v ?? 0 } })} />
+              <Numero titulo="Alto del cristal cortado (mm)" valor={t.ventana.alto || null} cambiar={v => medidas({ ventana: { ...t.ventana!, alto: v ?? 0 } })} />
               <Numero titulo="Tramo de la ventana desde abajo" unidad="cantidad" valor={t.ventana.tramo || null} cambiar={v => medidas({ ventana: { ...t.ventana!, tramo: Math.trunc(v ?? 0) } })} />
               {texto('Material transparente', 'materialCristal')}
-              <p className="puerta-ayuda puerta-campo-ancho">Va centrada entre los dos tubos de su tramo. Las medidas son lo que se ve; el cristal sale 20 mm más por cada lado para soldar.</p>
+              <p className="puerta-ayuda puerta-campo-ancho">Va centrada entre los dos tubos de su tramo{t.ventana.alto > 4 && <> y se ven <strong>{((t.ventana.alto - 4) * 10).toLocaleString('es-ES', { maximumFractionDigits: 1 })} mm</strong> de alto</>}. Con 700 de corte salen dos cristales a lo ancho del rollo de 1400. El ancho es el que se ve; el cristal lleva 20 mm más por cada lado.</p>
             </>}
             {typeof t.faldilla === 'number' && <Numero titulo="Lo que cuelga el fuelle (mm)" valor={t.faldilla || null} cambiar={v => medidas({ faldilla: v ?? 0 })} />}
           </> : conEtArriba ? <SegmentedField label="Faldilla" value={t.abajo === 'saco' ? 'Sí' : 'No'} options={['No', 'Sí']}
