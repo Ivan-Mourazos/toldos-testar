@@ -20,6 +20,12 @@ it.each([
   expect(detectar(nombre, carpeta)).toEqual({ aplica: true, pedido, tramos: [{ largoM: 4.27, altoCm: 182, textos: ['PVC 900 GRIS'] }] });
 });
 
+it('el ancho del rollo es el alto del trozo aunque el trozo sea más corto (AR2605887)', () => {
+  const de = (anchoMm, altoMm, largoMm) => detectarStockPlano('AR2605887.dwg', '', { tramos: [{ anchoMm, altoMm, largoMm, textos: [] }] }).tramos[0];
+  expect(de(900, 3000, 900)).toEqual({ largoM: 0.9, altoCm: 300, textos: [] });
+  expect(de(2500, 8000, 8000)).toEqual({ largoM: 8, altoCm: 250, textos: [] });
+});
+
 it('excluye COMBURSA y los planos de la web', () => {
   expect(detectar('LOTE 05-12.dwg')).toEqual({ aplica: false, motivo: 'sin-pedido' });
   expect(detectar('AR2600001.dxf', '', true)).toEqual({ aplica: false, motivo: 'web' });

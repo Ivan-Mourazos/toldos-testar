@@ -53,4 +53,43 @@ describe('tramosDelCorte', () => {
     const tramos = tramosDelCorte(rect(0, 0, 4000, 1500), [], [{ eje: 'x', a: { x: 0, y: 0 }, b: { x: 20000, y: 0 }, largo: 20000 }]);
     expect(tramos).toEqual([{ anchoMm: 4000, altoMm: 1500, largoMm: 4000, porCota: false, textos: [] }]);
   });
+
+  it('un rollo con huecos entre piezas cuenta entero por su cota total, no a trozos', () => {
+    // Como AR2606101: 21,95 m de rollo con piezas separadas más de 50 cm. Contaba 20,88 sumando trozos,
+    // y en los estrechos tomaba como largo los 2,50 m del ancho del rollo.
+    const piezas = [
+      ...rect(0, 0, 5167, 2500), ...rect(7500, 0, 7800, 2460), l(10000, 0, 10000, 2500),
+      ...rect(12600, 0, 12900, 2460), l(15300, 0, 15300, 2500), ...rect(17700, 1000, 20900, 1300),
+      ...rect(18500, 2200, 18505, 2205), l(21950, 0, 21950, 2500),
+    ];
+    const textos = [{ x: 2000, y: 2700, texto: 'LONA PISCINA AZUL/NEGRO' }, { x: 21000, y: 2700, texto: 'DERECHO' }];
+    expect(tramosDelCorte(piezas, textos, [
+      { eje: 'x', a: { x: 0, y: 550 }, b: { x: 21950, y: 0 }, largo: 21950 },
+      { eje: 'y', a: { x: 0, y: 0 }, b: { x: 0, y: 2500 }, largo: 2500 },
+    ])).toEqual([{ anchoMm: 21950, altoMm: 2500, largoMm: 21950, porCota: true, textos: ['LONA PISCINA AZUL/NEGRO', 'DERECHO'] }]);
+  });
+
+  it('la cota total de un rollo no se lleva los trozos de otro que va debajo', () => {
+    const piezas = [...rect(0, 4000, 1000, 6500), ...rect(9000, 4000, 10000, 6500), ...rect(3000, 0, 5000, 2500)];
+    const tramos = tramosDelCorte(piezas, [], [{ eje: 'x', a: { x: 0, y: 4000 }, b: { x: 10000, y: 4000 }, largo: 10000 }]);
+    expect(tramos.map(t => t.largoMm)).toEqual([10000, 2000]);
+  });
+
+  it('un trozo más corto que el ancho del rollo cuenta a lo largo del rollo', () => {
+    // Como AR2605887: 90 cm de un rollo de 3 m, con las dos cotas puestas. Contaba 3 m.
+    const [tramo] = tramosDelCorte(rect(0, 0, 900, 3000), [], [
+      { eje: 'y', a: { x: 0, y: 0 }, b: { x: 0, y: 3000 }, largo: 3000 },
+      { eje: 'x', a: { x: 0, y: 0 }, b: { x: 900, y: 0 }, largo: 900 },
+    ]);
+    expect(tramo).toMatchObject({ largoMm: 900, porCota: true });
+  });
+
+  it('un corte dibujado de pie, más alto que cualquier rollo, cuenta por su alto', () => {
+    expect(tramosDelCorte(rect(0, 0, 2500, 8000), [], [])[0].largoMm).toBe(8000);
+  });
+
+  it('una cota que solo mide una parte no recorta el largo del trozo', () => {
+    const tramos = tramosDelCorte(rect(0, 0, 7000, 2500), [], [{ eje: 'x', a: { x: 0, y: 0 }, b: { x: 5000, y: 0 }, largo: 5000 }]);
+    expect(tramos[0]).toMatchObject({ largoMm: 7000, porCota: false });
+  });
 });

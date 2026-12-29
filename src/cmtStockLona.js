@@ -1,3 +1,4 @@
+import { dibujadoDePie } from './cmt/preparacion/lonasCorte.ts';
 import { cuentaStockPlano, ERROR_STOCK_PLANO, PEDIDO_PLANO, sumarLonasPlano } from './cmt/stockPlano.ts';
 import { CODIGO_RPS } from './remolques/stockMaterial.ts';
 import { lonaDeTramo } from './stockLonaTextos.js';
@@ -18,7 +19,7 @@ export function detectarStockPlano(nombre, carpeta, { planoWeb, tramos = [] }) {
     pedido: fichero && enCarpeta && fichero !== enCarpeta ? '' : fichero ?? enCarpeta,
     tramos: tramos.map(t => ({
       largoM: Math.round(t.largoMm / 10) / 100,
-      altoCm: Math.round(Math.min(t.anchoMm, t.altoMm) / 10),
+      altoCm: Math.round((dibujadoDePie(t) ? t.anchoMm : t.altoMm) / 10),
       textos: t.textos,
     })),
   };
