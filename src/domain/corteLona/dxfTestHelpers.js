@@ -64,7 +64,9 @@ export function sinEstiloImpresion(dxf) {
     (_, c, s) => c + (s ? String(viejo).padStart(6) : viejo));
   const originales = antes(antes(capas, 'CUTTER', 122, puertas ? 3 : 112), 'curv', puertas ? 150 : 122, puertas ? 3 : 112);
   // Araujo, Belts y Puertas Luz no llevaban color propio en las ventanas; los planos de planoTaller.ts sí, como en «ejes» y «borrar».
-  const resto = src.slice(fin), ventanas = puertas || /\n {2}2\ncorte \(vent\)\n/.test(capas) || /\n {2}8\n(?:ejes\n 62\n23|borrar\n 62\n40)\n/.test(resto) ? resto.replaceAll('\n  8\ncurv\n 62\n150\n', '\n  8\ncurv\n 62\n3\n')
+  // El cristal iba en la capa «corte (vent)» (los huecos con radios) o en DISCO1, siempre en azul 5.
+  const resto = src.slice(fin).replace(/\n {2}0\n(?:LINE|LWPOLYLINE)\n(?:(?!\n {2}0\n)[\s\S])*/g, (e) => e.replace('\n  8\nDISCO1\n 62\n150\n370\n    18\n',
+    /LWPOLYLINE\n/.test(e) && /\n 42\n/.test(e) ? '\n  8\ncorte (vent)\n 62\n5\n' : '\n  8\nDISCO1\n 62\n5\n')), ventanas = puertas || /\n {2}2\ncorte \(vent\)\n/.test(capas) || /\n {2}8\n(?:ejes\n 62\n23|borrar\n 62\n40)\n/.test(resto) ? resto.replaceAll('\n  8\ncurv\n 62\n150\n', '\n  8\ncurv\n 62\n3\n')
     : resto.replace(/(\n {2}8\n(?:corte \(vent\)|DISCO1)\n) 62\n5\n/g, '$1');
   const dibujo = ventanas.replace(/\n 62\n150(?=\n(?: {2}6\n[^\n]+\n 48\n[^\n]+\n)?100\nAcDb)/g, '');
   return (src.slice(0, inicio) + originales + dibujo).replaceAll('\nzwcad.ctb\n', '\nCOLOR.ctb\n').replaceAll('\n', nl);

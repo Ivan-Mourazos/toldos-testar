@@ -4,12 +4,13 @@ import { CLASE_INDICACION } from './alzadoBeltsLuz.ts';
 import { sumarLienzo } from './lienzo.ts';
 import type { Puerta, Punto, ResultadoPuerta } from './tipos.ts';
 import { anchoArial } from '../domain/corteLona/texto.js';
+import { CRISTAL } from '../domain/corteLona/estiloImpresion.js';
 
 /** Vista previa del mismo lienzo CAD. Solo el SVG aproxima los arcos por segmentos. */
 export function alzadoSantaPau(p:Puerta,r:ResultadoPuerta,letra:string):GeometriaAlzado{
  const F=p.frente||300,H=p.alto||400,cad=dibujoSantaPau(p,r,letra),formas:FormaAlzado[]=[];
  sumarLienzo(cad,detalleSantaPau(p.santapau!.altoFaldon),F+105,-H+110);
- const clase=(c:string)=>c==='texto'?CLASE_INDICACION:c==='marca'?'puerta-marca':c==='corte (vent)'?'puerta-cristal':['referencias','referencia-1','ejes','borrar'].includes(c)?'puerta-referencia':'puerta-pano';
+ const clase=(c:string)=>c==='texto'?CLASE_INDICACION:c==='marca'?'puerta-marca':c===CRISTAL.capa?'puerta-cristal':['referencias','referencia-1','ejes','borrar'].includes(c)?'puerta-referencia':'puerta-pano';
  const puntos=(ps:Punto[]):Punto[]=>ps.map(([x,y])=>[x,-y]);
  for(const t of cad.polilineas)formas.push({tipo:'polilinea',clase:clase(t.capa),puntos:puntos([...t.puntos,...t.cerrada?[t.puntos[0]]:[]])});
  for(const t of cad.lineas)formas.push({tipo:'linea',clase:clase(t.capa),x1:t.x1,y1:-t.y1,x2:t.x2,y2:-t.y2,...(['ejes','borrar'].includes(t.capa)?{trazos:'3 2'}:{})});

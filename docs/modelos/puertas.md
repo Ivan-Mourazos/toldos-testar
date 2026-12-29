@@ -137,7 +137,7 @@ El plano CAD de apilable usa `planoTaller.ts`, contrastado con AR2605036 y AR260
 contorno y bordes del empate en DISCO1; cabecera, bajo y huecos de entradas en referencias;
 ejes de tubo en ejes (color 23), borde de entrada suelta en borrar (40) y marcas en ROTULADOR,
 con FLECHA2. Cada ventana conserva el hueco en curv (3) y el cristal con sus solapes en
-corte (vent) (5), con polilíneas curvas. Refuerzos y velcros van en referencia-1 (11),
+DISCO1 con azul de ventana (150) desde el 28/12/2026, con polilíneas curvas. Refuerzos y velcros van en referencia-1 (11),
 con sus sombreados. Q-PU04 cerrada por Iván el 22/10/2026, por la noche: los refuerzos
 son solo dibujo; no cambian el corte ni crean piezas.
 Textos y llamadas se centran y alinean; los códigos bajan desde A1. Cantidad, REVÉS y OF
@@ -179,7 +179,7 @@ Las entradas y los sacos de apilables y autorreparables no llevan marca central 
 rotulador. Los huecos laterales de las entradas se dejan abiertos hacia fuera, con
 solo los dos radios interiores, tanto en las entradas sueltas como en las incorporadas
 al empate; los huecos interiores de cintas siguen cerrados. Todos van en CUTTER.
-Los orillos no llevan DISCO1 y los cortes colineales compartidos se dibujan una sola vez.
+Los orillos no llevan DISCO1, salvo en sacos, cristales y cachos de resto: ahí va una raya suelta, a 0,5 cm de cada lado, para poder borrarla en el programa de la máquina (Iván, 29/12/2026). Los cortes colineales compartidos se dibujan una sola vez.
 El resumen de la alternativa de saco partido representa las dos mitades pegadas, con
 el corte común fusionado; conserva las marcas de unión de cada mitad.
 
@@ -276,7 +276,7 @@ Todas llevan los brazos horizontales de 0,5 hacia dentro a la Y superior. El pa�
 
 La web exige confirmación del modelo y de ventanas o puerta ciega, medidas positivas, material/color y los anchos reales de rollo. Comprueba cadena de tubos, ventanas fuera del frente o del alto, ventanas que invaden un tubo o un empate, huecos solapados, radios imposibles, huecos fuera de su entrada, cantidades y empates inválidos, y piezas que no caben ni girándolas. Advierte si una apilable tiene texto «enrollable» o «varilla superior»: manda el dibujo. Las variantes fuera de fase se señalan.
 
-La colocación conserva medidas y materiales, permite giro y comparte cortes rectos: fusiona tramos colineales y elimina DISCO1 sobre los orillos. Las marcas y los números de unión van a ROTULADOR. Se reutiliza `escribirDxf2004` y su plantilla AC1018 con capas del bot. Se obtiene un único DXF en memoria por pedido, con materiales y alternativas apilados verticalmente y separados; las alternativas quedan rotuladas para elegir una.
+La colocación conserva medidas y materiales, permite giro y comparte cortes rectos: fusiona tramos colineales y elimina DISCO1 sobre los orillos (en sacos, cristales y cachos de resto deja la raya suelta a 0,5 cm). Las marcas y los números de unión van a ROTULADOR. Se reutiliza `escribirDxf2004` y su plantilla AC1018 con capas del bot. Se obtiene un único DXF en memoria por pedido, con materiales y alternativas apilados verticalmente y separados; las alternativas quedan rotuladas para elegir una.
 
 `POST /api/puertas/corte/vista-previa` solo acepta el documento del configurador, valida su estructura y devuelve resultados, avisos y geometría, sin DXF ni rutas de archivo. No recibe servicios de escritura, almacenes, RPS ni CoordinaOT. Sin OF dibuja **SIN OF** y el generador no ofrece archivo. Tampoco ofrece archivo si hay errores de confección. En fase 1 no existe ninguna ruta de descarga o envío.
 

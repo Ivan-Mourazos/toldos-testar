@@ -392,7 +392,7 @@ export function PedidoPiscinasDetalle({
           continue;
         }
         if (respuesta.status === 409 && datos.cambioCorte) {
-          if (!await preguntarCambioCorte(onConfirm, () => abrirCorteGuardado(`${ruta}/corte-dwg`))) return;
+          if (!await preguntarCambioCorte(onConfirm, () => abrirCorteGuardado(`${ruta}/corte-dwg`), datos.avisos)) return;
           aceptarHuellaCorte = datos.huella;
           continue;
         }

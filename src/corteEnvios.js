@@ -16,7 +16,7 @@ const fallo = (codigo, mensaje) => Object.assign(new Error(mensaje), { statusCod
 
 /** Destinos y registro comunes a cualquier producto. Los adaptadores solo calculan el DXF y guardan el pedido. */
 export async function enviarCorte({ pedido, order, settings, usuario, destino, confirmBot = false, confirmOverwrite = false,
-  elementos, coordina, comprobarCorte, preparar, guardarRegistro, obtenerActual = async () => pedido, tecnicoDestino, prepararSolo = false, ahora = () => new Date(), nombres = AWNING_NOUNS, nota = '', excepcionCorte = undefined, avisos = [], pilotoCmt = pilotoCmtConfigurado, convertir = dxfACmt }) {
+  elementos, coordina, comprobarCorte, preparar, guardarRegistro, obtenerActual = async () => pedido, tecnicoDestino, prepararSolo = false, ahora = () => new Date(), nombres = AWNING_NOUNS, nota = '', excepcionCorte = undefined, avisos = /** @type {string[]} */ ([]), pilotoCmt = pilotoCmtConfigurado, convertir = dxfACmt }) {
   if (!settings.productionEnabled) throw fallo(403, 'Modo simulación: no se ha escrito ni enviado el corte.');
   if (!usuario) throw fallo(400, 'Elige quién eres en «Soy» antes de mandar o guardar el corte.');
   const desdeHistorial = destino === 'maquina';

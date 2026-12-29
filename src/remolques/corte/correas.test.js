@@ -1,5 +1,6 @@
 // Recogida con correas: el AR2504631 de Remolques Jalón (lona JTL240 arquillada con aguas, 241 × 136 × 82, aguas 8,2 desde el hombro virtual (17 desde donde empieza la curva) y hombros de radio 10),
-// abierta en las dos esquinas de atrás con dos correas por esquina (Iván, 13/11/2026).
+// abierta en las dos esquinas de atrás con dos correas por esquina (Iván, 13/11/2026). La de arriba baja 1 mm desde que las
+// aguas son las del terminado (28/12/2026).
 import { describe, expect, it } from 'vitest';
 import { emptyLona } from '../entradas-vacias.ts';
 import { calcLona } from '../calc/lona.ts';
@@ -21,15 +22,15 @@ describe('recogida con correas (AR2504631)', () => {
     expect(el.result.panoDelantero.ancho).toBe(139);
   });
 
-  it('orejas sin ollaos y una raya bajo cada correa, a 18,5 y 56 cm del corte, como a mano, de 3 a 5 cm del borde', () => {
+  it('orejas sin ollaos y una raya bajo cada correa, a 18,5 y 55,9 cm del corte (56 a mano), de 3 a 5 cm del borde', () => {
     const { t, oreja } = piezasLona(elemento());
     const p = t.p;
     expect(oreja).toBe(120);
-    expect(p.correas).toEqual([185, 560]);
+    expect(p.correas).toEqual([185, 559]);
     // Ningún ollao en las orejas: todos caen dentro del perfil.
     for (const [x] of p.ollaos) expect(x > oreja && x < p.w - oreja).toBe(true);
     const r = rayas(p);
-    for (const y of [185, 560]) {
+    for (const y of [185, 559]) {
       expect(r).toContainEqual([30, y, 50, y]);
       expect(r).toContainEqual([p.w - 30, y, p.w - 50, y]);
     }
@@ -45,17 +46,17 @@ describe('recogida con correas (AR2504631)', () => {
     const { c } = piezasLona(elemento());
     const { A, yb, yt } = c.geo;
     const r = rayas(c);
-    for (const v of [185, 560]) {
+    for (const v of [185, 559]) {
       expect(r).toContainEqual([A - 10, yb(A) + v, A - 30, yb(A - 30) + v]);
       expect(r).toContainEqual([A - 10, yt(A) - v, A - 30, yt(A - 30) - v]);
     }
-    expect(c.hebillas).toEqual([[A, 185], [A, 560]]);
+    expect(c.hebillas).toEqual([[A, 185], [A, 559]]);
     expect(r.some(([u1, , u2]) => u1 === 10 && u2 === 30)).toBe(false);
   });
 
   it('correas delante también: rayas en el delantero y hebillas en la punta de delante', () => {
     const { d, c } = piezasLona(elemento({ recogeDelante: 'CORREAS' }));
-    expect(d.p.correas).toEqual([185, 560]);
+    expect(d.p.correas).toEqual([185, 559]);
     expect(c.hebillas.filter(([u]) => u === 0)).toHaveLength(2);
   });
 

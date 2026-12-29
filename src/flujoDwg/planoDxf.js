@@ -249,7 +249,7 @@ export function svgPrimitivas(primitivas, { zona = { x0: 0, y0: 0, x1: 297, y1: 
   for (const [i, p] of primitivas.entries()) {
     // Los fondos (franjas del saco, velcro), claros: así se lee lo que llevan encima.
     const c = (p.tipo === 'sombreado' && p.solido && FONDO_BLANCO[p.color]) || (COLOR_BLANCO[p.color] ?? '#666'); let cuerpo = '';
-    const grosor = papel ? grosorCapa(p.capa, p.deCota) : trazo, linea = `stroke="${c}"${grosor === trazo ? '' : ` stroke-width="${grosor}"`}`;
+    const grosor = papel ? grosorCapa(p.capa, p.deCota, p.color) : trazo, linea = `stroke="${c}"${grosor === trazo ? '' : ` stroke-width="${grosor}"`}`;
     if (p.tipo === 'raya') {
       if (p.curva) {
         const largo = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]), r = largo * (1 + p.curva ** 2) / (4 * Math.abs(p.curva));

@@ -1,5 +1,6 @@
 import { sinEstiloImpresion } from '../domain/corteLona/dxfTestHelpers.js';
 import { describe, expect, it } from 'vitest';
+import { AZUL_VENTANA } from '../domain/corteLona/estiloImpresion.js';
 import { createHash } from 'node:crypto';
 import { calcularPuerta, yEnTramo } from './calcular.ts';
 import { corteHistorico } from './__fixtures__/corteHistorico.ts';
@@ -53,7 +54,7 @@ describe('Enrollable Portanova con ventanas pequeñas · AR2605470', () => {
     expect(geometriaAlzado(p, calcularPuerta(p)).formas.filter(f => f.tipo === 'rect' && f.clase === 'puerta-cristal')).toHaveLength(6);
     const l = dibujarAlzadoEnrollable(p, 'A').lienzo;
     expect(l.polilineas.filter(a => a.capa === 'curv')).toHaveLength(6);
-    expect(l.polilineas.filter(a => a.capa === 'corte (vent)')).toHaveLength(6);
+    expect(l.polilineas.filter(a => a.capa === 'DISCO1' && a.color === AZUL_VENTANA)).toHaveLength(6);
     expect(l.cotas.filter(c => c.valor === 122)).toHaveLength(6);
     for(const y of [75.5,141]) {
       expect(geometriaAlzado(p,calcularPuerta(p)).formas.filter(f=>f.tipo==='rect'&&f.clase==='puerta-cristal'&&f.y===530-y-40)).toHaveLength(3);

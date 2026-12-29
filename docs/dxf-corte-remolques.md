@@ -348,6 +348,14 @@ ese radio + 1 cm, como el arquillado. La oreja del trasero llega hasta el arco o
 hombro − 6 cm, como con aguas. En el plano, la rosa va 1 cm por dentro con los arcos de radio − 1 cm.
 Contrastado (21/10/2026) con los 10 cortes a mano con chaflán de Euro Remolque (INCAR, «Tipo 04», 2025-2026): en cada hombro, arco de 80 contra el lado, tramo recto a unos 45° y arco de 85 contra el techo, igual en todas las medidas. Con chaflán 14 y radios 7 (lado) y 7,5 (techo) la web sale igual que a mano a 1-2 mm (AR2604263). AR2600511 lleva el chaflán sin radios.
 
+## Arquillado con aguas (TIPO 03, 28/12/2026)
+
+La caída del corte se calcula como en el perfil con aguas (`caidaCorteAguas`), para que la lona terminada tenga las aguas
+pedidas y su borde mida lo mismo que el contorno: antes sobraban de 1,7 a 2,6 mm y ahora la diferencia no llega a 0,4. La
+marca del centro parte de la línea rosa real, también con el pico en radio, y no del pico teórico. La oreja baja 1 mm.
+Cada cabeza ocupa en el rollo hasta su pico real (29/12/2026): con radio en la cumbrera, por el teórico quedaba un hueco hasta la
+raya de la pieza de al lado (2,4 mm en AR2605192, 1 mm en AR2604390).
+
 ## Marcas del hombro detrás (21/10/2026)
 
 En el contorno, las marcas del hombro de la punta de detrás van a la altura de la oreja del trasero, y las de

@@ -38,9 +38,10 @@ export async function confirmarCorteDwg({ ruta, orderCode, usuario, notify }: {
   }
   try {
     const respuesta = await fetch(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderCode, savedBy: usuario }) });
-    const datos = await respuesta.json().catch(() => ({})) as { error?: string };
+    const datos = await respuesta.json().catch(() => ({})) as { error?: string; avisos?: string[] };
     if (!respuesta.ok) throw new Error(datos.error || 'No se pudo confirmar el corte.');
-    notify('Ya puedes guardar para revisión. Si vuelves a cambiar el borrador en ZWCAD, confírmalo otra vez.', { tone: 'success', title: 'Corte confirmado' });
+    notify(['Ya puedes guardar para revisión. Si vuelves a cambiar el borrador en ZWCAD, confírmalo otra vez.', ...datos.avisos ?? []].join(' '),
+      { tone: datos.avisos?.length ? 'warning' : 'success', title: 'Corte confirmado' });
     return true;
   } catch (error) {
     notify(error instanceof Error ? error.message : 'No se pudo confirmar el corte.', { tone: 'error', title: 'Corte sin confirmar' });

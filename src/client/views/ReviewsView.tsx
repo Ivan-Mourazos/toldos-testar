@@ -359,7 +359,7 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
         }
 
         if (response.status === 409 && data.cambioCorte) {
-          if (!await preguntarCambioCorte(onConfirm, () => abrirCorteToldos(targetCode))) return;
+          if (!await preguntarCambioCorte(onConfirm, () => abrirCorteToldos(targetCode), data.avisos)) return;
           aceptarHuellaCorte = data.huella;
           continue;
         }

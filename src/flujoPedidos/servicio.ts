@@ -728,6 +728,7 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
       const original = c.destino === 'maquina' && ultimoEnvioCorte(pedido);
       let nota = original ? 'Reenvío del DXF original del último envío registrado.' : salida.nota;
       let dwg: Awaited<ReturnType<typeof corteDelDwg>> | null = null;
+      let avisosCorte: string[] = [];
       if (pedido.corteConfirmado && !original) {
         // Pasado a revisión en CoordinaOT y aprobado otra vez después del cambio: sale sin preguntar.
         const ofs = uniqueOfs(elementosAprobacion(pedidoEntrega(pedido)));
@@ -735,6 +736,7 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
         const comprobado = await flujo.antesDeMandar(pedido.corteConfirmado, c.aceptarCambioCorte === true, usuario, aprobadoEn);
         if ("respuesta" in comprobado) return comprobado.respuesta;
         dwg = comprobado.dwg;
+        avisosCorte = comprobado.avisos ?? [];
         nota = [nota, comprobado.nota].filter(Boolean).join(' ');
       }
       // Fase 4: al mandar al bot, las presentaciones del DWG revisado en PDF, en planteamientos como AR…-10.pdf (Iván,
@@ -746,7 +748,7 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
         if ("respuesta" in destino) return destino.respuesta;
         pdf = destino;
       }
-      const respuesta = await enviarCorteCompartido({ nota, pedido, order: { orderCode: codigoEntrega(pedido), technician: pedido.summary.technician }, settings: await deps.ajustes(),
+      const respuesta = await enviarCorteCompartido({ nota, avisos: avisosCorte, pedido, order: { orderCode: codigoEntrega(pedido), technician: pedido.summary.technician }, settings: await deps.ajustes(),
         usuario, destino: c.destino, tecnicoDestino: c.tecnicoDestino, prepararSolo, confirmBot: c.confirmBot === true, confirmOverwrite: c.confirmOverwrite === true,
         elementos: elementosAprobacion(pedidoEntrega(pedido)), coordina: deps.coordina, nombres: producto.nombres(pedido),
         comprobarCorte: () => {}, preparar: () => dwg ? [{ filename: `${codigoEntrega(pedido)}.dxf`, contents: Buffer.from(colorOpcionesDxf(dwg.dxf), "latin1") }] : prepararDxf(pedido),
@@ -773,7 +775,7 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
         return { status: 200, cuerpo: { ...(respuesta.cuerpo as object), presentaciones: hecho.presentaciones, ...(avisos.length ? { avisos } : {}) } };
       } catch (error) {
         registrar(`Pedido ${orderCode}: el corte salió al bot, pero no se pudo guardar el PDF de las presentaciones: ${(error as Error).stack ?? (error as Error).message}`);
-        return { status: 200, cuerpo: { ...(respuesta.cuerpo as object), avisos: [`El corte ya está en el bot, pero no se pudo guardar el PDF de las presentaciones: ${(error as Error).message}`] } };
+        return { status: 200, cuerpo: { ...(respuesta.cuerpo as object), avisos: [...((respuesta.cuerpo as { avisos?: string[] }).avisos ?? []), `El corte ya está en el bot, pero no se pudo guardar el PDF de las presentaciones: ${(error as Error).message}`] } };
       }
     } finally {
       if (!bloqueado) ocupados.delete(orderCode);

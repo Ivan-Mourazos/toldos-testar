@@ -10,6 +10,7 @@ import { dibujarCortina } from './planoCortina.ts';
 import { esCortina } from './cortina.ts';
 import { awningLetter } from '../domain/awningCompleteness.js';
 import { escribirDxfPlano } from '../domain/corteLona/presentacion.js';
+import { CRISTAL, rayasCristal } from '../domain/corteLona/estiloImpresion.js';
 import { anchoArial, textoSeguro } from '../domain/corteLona/texto.js';
 import { alturasTubos, calcularPuerta, desfaseCintas } from './calcular.ts';
 import { huecosSinEscuadrado, llevaEscuadrado } from './escuadrado.ts';
@@ -30,7 +31,8 @@ type Lienzo = LienzoEnrollable;
 import { columnasDeFilas, escalaEnZona, modeloCortePortanova, repartirVentanasCorte, type FilaCorte, type Zona } from './repartoCorte.ts';
 const vacio = (): Lienzo => ({ lineas: [], polilineas: [], textos: [], cotas: [], inserciones: [], sombreados: [], arcos: [], circulos: [] });
 const num = (v: number) => v.toLocaleString('es-ES', { maximumFractionDigits: 2 });
-const linea = (l: Lienzo, capa: string, x1: number, y1: number, x2: number, y2: number) => l.lineas.push({ capa, x1, y1, x2, y2 });
+const linea = (l: Lienzo, capa: string, x1: number, y1: number, x2: number, y2: number, color?: number) =>
+  l.lineas.push({ capa, x1, y1, x2, y2, ...(color == null ? {} : { color }) });
 const texto = (l: Lienzo, valor: string, x: number, y: number, h: number, giro = 0, capa = 'texto') =>
   l.textos.push({ capa, valor: capa === 'ROTULADOR' ? valor : textoSeguro(valor), x, y, h, centrado: true, giro });
 /** Cm entre sacos o cristales de la misma fila del corte: sitio para la cota de la derecha del saco partido. */
@@ -53,8 +55,8 @@ function rotuloFila(l: Lienzo, textos: EntidadesPuertas['textos'], y: number) {
     x += anchoArial(`${a.valor}    `, alto);
   }
 }
-const contorno = (l: Lienzo, capa: string, puntos: Punto[]) => puntos.forEach((a, i) => {
-  const b = puntos[(i + 1) % puntos.length]; linea(l, capa, ...a, ...b);
+const contorno = (l: Lienzo, capa: string, puntos: Punto[], color?: number) => puntos.forEach((a, i) => {
+  const b = puntos[(i + 1) % puntos.length]; linea(l, capa, ...a, ...b, color);
 });
 const rect = (l: Lienzo, capa: string, x: number, y: number, w: number, h: number): Punto[] => {
   const puntos: Punto[] = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
@@ -367,8 +369,8 @@ export function dibujarAlzadoTaller(p: Puerta, letra: string, identificar = fals
     for (const pieza of r.piezas) {
       if (!pieza.origenAlzado || !['pano', 'cacho', 'cristal'].includes(pieza.clase)) continue;
       const [x, y] = pieza.origenAlzado;
-      contorno(l, pieza.clase === 'cristal' ? 'corte (vent)' : 'DISCO1',
-        pieza.contorno.map(([px, py]) => [x + px, -H + y + py]));
+      contorno(l, 'DISCO1',
+        pieza.contorno.map(([px, py]) => [x + px, -H + y + py]), pieza.clase === 'cristal' ? CRISTAL.color : undefined);
     }
     for (const v of ventanales) {
       const y = -H + (v.visibleDesde + v.visibleHasta) / 2;
@@ -757,9 +759,9 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
           const y = arriba - p.alto;
           // Lo del bot dentro de la pieza (Iván, 24/10/2026, flujo del DWG: el corte del plano es el que se manda): rayas,
           // radios, marcas, mininúmeros y sus textos.
-          const dentro = entidadesDePieza(c, c.colocadas.find(t => t.pieza.id === p.id)!, { cerrarOrillo: true });
+          const dentro = entidadesDePieza(c, c.colocadas.find(t => t.pieza.id === p.id)!, { cerrarOrillo: true, union: { arriba: i > 0, abajo: i < g.length - 1 } });
           // El cristal, en azul, como en el plano a mano de AR2605134 (el color no va al bot: solo cuenta la capa).
-          if (p.clase === 'cristal') dentro.lineas = dentro.lineas.map(a => (a.capa === 'DISCO1' ? { ...a, color: 5 } : a));
+          if (p.clase === 'cristal') dentro.lineas = rayasCristal(dentro.lineas);
           sumarEntidades(dibujo, dentro, 0, y);
           piezasVista.push({ x0: x0 + xo, x1: x0 + xo + p.ancho, y0: y, y1: arriba });
           const anterior = g[i - 1], siguiente = g[i + 1];
@@ -974,7 +976,7 @@ export function escribirPlanoTaller(pedido: PedidoPuertas, cortes: CortePuertas[
   return escribir({ ...dibujo, corte: rotulos?.corte ?? corteModelo, zonas: { toldos: za, corte: zc, corteReal: zc }, corteDerecho: true,
     corteGirable: !portanova && !sinGiro, hojas: soloAbrigo?[{nombre:'ABRIGO',zona:za,cajetin:{OF:'VARIAS',HOJA:'1/1',MATERIAL:'LONA 3 MM / PVC ALPHA 580'}}]:hojasPuertas(pedido, zonasHoja, cortes),
     ...(portanova ? { ajustarVentanaALaZona: true } : {}),
-    bloques: [bloqueFlechaEnrollable], coloresModelo: { ejes: 23, borrar: 40, curv: 3, 'corte (vent)': 5 },
+    bloques: [bloqueFlechaEnrollable], coloresModelo: { ejes: 23, borrar: 40, curv: 3 },
     ...(reparto ? presentacionPortanova(pedido, cabecera, { toldos: za }, reparto, rotulos?.textosPapel ?? []) : {}),
   }, { pedido: pedido.orderCode, of: soloAbrigo?'VARIAS':unicos(ps.map(p => p.of)), cliente: textoSeguro(cabecera.cliente), tecnico: textoSeguro(cabecera.tecnico),
     revisor: textoSeguro(cabecera.revisor), fecha: cabecera.fecha.split('-').reverse().map((v, i) => i === 2 ? v.slice(2) : v).join('/'), pagina: '1/1',

@@ -37,8 +37,9 @@ describe('Correcciones de Iván: marcas y piezas independientes de Araujo',()=>{
       expect(arriba[0]).toBeCloseTo(arriba[1],5);techos.push(arriba[0]);
       fila.forEach(([,alto,radio],i)=>{
         const ancho=anchos[i],x=numero(ancho,13),y=numero(ancho,23);
-        // El escritor ancla las auxiliares de los cristales redondeados al inicio de sus tramos rectos.
-        const altura=cotas.find(r=>Math.abs(numero(r,42)-alto)<1e-6&&Math.abs(numero(r,13)-x-radio/100)<1e-6&&Math.abs(numero(r,23)-y+radio/100)<1e-6);
+        // El escritor ancla las auxiliares de los cristales redondeados al inicio de sus tramos rectos; el de abajo, en el
+        // orillo, empieza medio centímetro más adentro (Iván, 29/12/2026).
+        const altura=cotas.find(r=>Math.abs(numero(r,42)-alto)<1e-6&&Math.abs(numero(r,13)-x-(radio&&radio+.5)/100)<1e-6&&Math.abs(numero(r,23)-y+radio/100)<1e-6);
         expect(altura).toBeDefined();
         expect(numero(altura!,10)).toBeLessThan(x);
         expect(numero(ancho,20)).toBeLessThan(y);
@@ -49,12 +50,12 @@ describe('Correcciones de Iván: marcas y piezas independientes de Araujo',()=>{
       expect(registros.filter(r=>r.tipo==='MTEXT'&&valor(r,8)==='texto'&&valor(r,1)===material)).toHaveLength(1);
   });
   it.each([
-    ['5365',araujo5365,'7a13e4efa98b06300f9ad9c2404beffbed70ce9da78ff2c79122dc85431ee158'],
+    ['5365',araujo5365,'7e6e556562ba3ba3e8ab8027de768f241d71a6bbdc601ed8207d4e423dc3f831'],
     ['5733',araujo5733,'dfb2d81607dfa6912683e7548f28efb46f512fd9faf28faeb3b255d389da6573'],
-    ['4292',araujo4292,'3f57fa61183d49ece5cbafc013d3ef4d6edbb89f96387f3f8c1d2828d8c0213e'],
-    ['4373',araujo4373,'1b1f099792bba0332e1cfcf3b8de5de091310f74bc02c01a5d5b91c9efe44704'],
-    ['2391',araujo2391,'50b4afdb2599400494ebdbc0adeedd2565b8835c5122096352015b06a63a683d'],
-    ['6255',araujo6255,'13899dceed5068c019d25dfce79182f625ab859af00889591ff3b0d4df233162'],
+    ['4292',araujo4292,'703bd9dcff349289a90e97077ac8c915ac3bffafbb136121a6d13e71deb47c96'],
+    ['4373',araujo4373,'62a9910ac5e3dcfaab86b345be6185448387fbab2df89660dbb23c103b953b1e'],
+    ['2391',araujo2391,'a3809ee8a2e930e57b23587e738bda2296c30f614498435fb959c3e10fdbac16'],
+    ['6255',araujo6255,'aaa1e687f611038a0b288d9ca6ebf734187360e0572e190b36485f4a14585e0b'],
   ] as const)('%s: el resultado completo y el DXF del bot conservan la huella de b8c23c3',(_codigo,crear,huella)=>{
     const doc=pedido([crear()].flat());
     expect(createHash('sha256').update(JSON.stringify(generarCortePuertas(doc))).digest('hex')).toBe(huella);
@@ -102,10 +103,10 @@ describe('Correcciones de Iván: marcas y piezas independientes de Araujo',()=>{
     }
   });
   it.each([
-    ['5365',araujo5365,'4351cf7598699a06bc89589218fa85b19432f60b2d3241cdbaa8fd492fa22f0f'],
+    ['5365',araujo5365,'76cbff2cdb749a210fea5ce9f3fca838cf6e504202272ba1f210222527e432fe'],
     ['5733',araujo5733,'e3d4a4cbfa702c76c62f571425b374839bd0db1c050649756e8b35898d8b91a5'],
-    ['4292',araujo4292,'ccc3a53e77bebaaa813ec9fcf59ede950a2bacb6de7145b7453ee8acc47f9d0a'],
-    ['4373',araujo4373,'f2881553c5cfdf3d1a27ccb2dbc5e0aa04b815dd30ff508765e3c040fb664729'],
+    ['4292',araujo4292,'b73b8587ac76081cbc71e292f7a38a0d6f5be0015ef341d9c1afc400ec13f551'],
+    ['4373',araujo4373,'52de7fbac9b869a55c1d6985010271faa594491a50679c0435f6b4ac98876c7f'],
   ] as const)('%s: el corte, el alzado y el plano no impresos conservan la huella previa a esta revisión',(codigo,crear,huella)=>{
     const p=crear(),doc={...pedido([p]),orderCode:'AR260'+codigo};
     const datos=[generarCortePuertas(doc),[geometriaAlzado(p,calcularPuerta(p))],sinEstiloImpresion(escribirPlanoPuertas({pedido:doc,cabecera:{cliente:'ARAUJO',tecnico:'IVÁN',revisor:'',fecha:'2026-11-05'}}))];
@@ -130,9 +131,9 @@ describe('Correcciones de Iván: marcas y piezas independientes de Araujo',()=>{
     });
     expect(auxiliares.filter(c=>c.colocadas[0].pieza.clase==='cristal').map(c=>c.colocadas[0].pieza.multiplicador).sort()).toEqual([1,2]);
     for(const c of auxiliares)for(const t of c.colocadas.filter(t=>t.pieza.clase==='cristal')){
-      // La muestra del plano, cerrada; en el bot, sin el tramo del orillo (Iván, 16/12/2026).
+      // La raya del orillo, 1 cm más corta: medio por cada lado (Iván, 29/12/2026).
       const e=entidadesDePieza(c,t,{cerrarOrillo:true}),p=t.pieza;
-      expect(e.lineas.filter(q=>q.capa==='DISCO1').reduce((s,q)=>s+Math.hypot(q.x2-q.x1,q.y2-q.y1),0)).toBeCloseTo(2*(p.ancho+p.alto)-8*p.radio);
+      expect(e.lineas.filter(q=>q.capa==='DISCO1').reduce((s,q)=>s+Math.hypot(q.x2-q.x1,q.y2-q.y1),0)).toBeCloseTo(2*(p.ancho+p.alto)-8*p.radio-1);
       expect(e.arcos).toHaveLength(4);
     }
   });

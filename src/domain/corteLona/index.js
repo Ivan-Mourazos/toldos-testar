@@ -1,3 +1,4 @@
+import { rayaAbajoDeResto } from './rayaRestos.js';
 import { curtainEtFields } from '../curtainEtTube.js';
 import { calculateOrder } from '../rules.js';
 import { ajustesDeBastillas, formaBambalina } from './bambalina.js';
@@ -154,9 +155,11 @@ export function generarCorteLona(order, { ajustes = {}, ofStockSacos } = {}) {
     }
     if (grupo.sinAnidar) {
       const { piezas, posiciones, largo, alto, ...dib } = dibujoFaldones(grupo.toldos);
-      // Las piezas van apoyadas en el orillo: nunca su raya, tampoco en el cristal (Iván, 16/12/2026).
-      dib.lineas = dib.lineas.filter((l) => !(['DISCO1', 'DISCO2', 'CUTTER'].includes(l.capa) && Math.abs(l.y1 - l.y2) < 0.01
-        && (Math.abs(l.y1) < 0.01 || Math.abs(l.y1 - grupo.anchoRollo) < 0.01)));
+      // Las piezas van apoyadas en el orillo: su raya no se corta (Iván, 16/12/2026). En el cristal, que puede salir de un
+      // resto, va suelta para poder borrarla en la máquina (Iván, 29/12/2026).
+      const enOrillo = (l) => ['DISCO1', 'DISCO2', 'CUTTER'].includes(l.capa) && Math.abs(l.y1 - l.y2) < 0.01
+        && (Math.abs(l.y1) < 0.01 || Math.abs(l.y1 - grupo.anchoRollo) < 0.01);
+      dib.lineas = dib.lineas.flatMap((l) => (!enOrillo(l) ? [l] : c.cristal ? rayaAbajoDeResto(l.x1, l.x2, l.y1, l.capa) ?? [] : []));
       c.conSacos = { codigoTela: grupo.codigoTela, material: grupo.material, anchoRollo: grupo.anchoRollo,
         largo, altoTrazado: alto, piezas, posiciones, colocadas: [], sacos: [], dibujo: dib, dxf: escribirDxf2004(dib),
         codificacion: 'latin1', sinAnidar: true, soloMarcado: !c.cristal && !grupo.toldos[0].esPvc,
@@ -165,7 +168,7 @@ export function generarCorteLona(order, { ajustes = {}, ofStockSacos } = {}) {
       continue;
     }
     const completar = (corte) => {
-      const dib = dibujo(corte.colocadas, grupo.anchoRollo, { of: c.of, tela: grupo.material });
+      const dib = dibujo(corte.colocadas, grupo.anchoRollo, { of: c.of, tela: grupo.material, deRestos: c.cristal });
       // A menos de 1 cm del borde del rollo la máquina corta mal: la pieza se estira hasta el borde (Iván, 02/12/2026).
       estirarAlBorde(dib, grupo.anchoRollo);
       dib.textos.push(...(corte.textosExtra || []));

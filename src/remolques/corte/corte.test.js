@@ -42,8 +42,9 @@ describe('generarCorteRemolques', () => {
     expect(cortes).toHaveLength(1);
     const [c] = cortes;
     expect(c.opcion).toBeUndefined();
-    // El corte a mano de Iván: 570,5, con la tira B4 entera encima de las demás piezas.
-    expect(c.largo).toBe(5705);
+    // El corte a mano de Iván: 570,5, con la tira B4 entera encima de las demás piezas. Son 570,26 desde que el pico
+    // redondeado toca la pieza de al lado (29/12/2026).
+    expect(c.largo).toBeCloseTo(5702.6, 6);
     expect(c.apartes).toEqual([]);
     const textos = c.entidades.textos.map((t) => t.valor);
     expect(textos.some((v) => /B4-[12]|CORTAR DE RESTOS|OPCIÓN/.test(v))).toBe(false);
@@ -480,7 +481,7 @@ describe('generarCorteRemolques', () => {
   it('corta los puentes de Hijos de Pedro López como a mano: contorno en trapecio con rebaje detrás (AR2605078, AR2604800)', () => {
     // 200 × 130 (131,5 detrás) × 83, arquillado con aguas, dos remolques. Como a mano: contorno de 2145 de largo,
     // 2855 delante y 2870 detrás, con el techo 9 cm más corto detrás; trasero de 1725 con el perfil de 1345 y
-    // orejas de 190 hasta el hombro (715), sin ollaos en las orejas. Los lados del rebaje, iguales que las orejas
+    // orejas de 190 hasta el hombro (715 a mano, 714 con las aguas exactas en el terminado), sin ollaos en las orejas. Los lados del rebaje, iguales que las orejas
     // (Iván, 21/10/2026: a mano salieron de 752 y estaba mal).
     const { cortes, aMano } = generarCorteRemolques(AR2605078);
     expect(aMano).toEqual([]);
@@ -491,7 +492,7 @@ describe('generarCorteRemolques', () => {
     const inclinados = lineas.filter((l) => Math.abs(largo(l) - Math.hypot(2145, 7.5)) < 0.5);
     expect(inclinados).toHaveLength(2 * 2);
     expect(lineas.filter((l) => Math.abs(largo(l) - 90) < 0.5)).toHaveLength(2 * 2);
-    expect(lineas.filter((l) => Math.abs(largo(l) - (2870 - 2 * 715.1)) < 1)).toHaveLength(2);
+    expect(lineas.filter((l) => Math.abs(largo(l) - (2870 - 2 * 714)) < 1)).toHaveLength(2);
     // Ollaos: los del pedido en los laterales, delante y detrás, y ninguno en las orejas.
     const { reparto } = AR2605078.elementos[0].result;
     expect(c.entidades.circulos).toHaveLength(2 * (2 * reparto.laterales.length + reparto.delante.length + reparto.atras.length));
@@ -501,12 +502,12 @@ describe('generarCorteRemolques', () => {
     const cotas = registrosDxf(archivo.plano.dxf).filter((r) => r.tipo === 'DIMENSION').map((r) => Math.round(numero(r, 42) * 10) / 10);
     expect(cotas).toEqual(expect.arrayContaining([285.5, 278.5, 287, 280, 9]));
 
-    // AR2604800 (220 × 130/131,5 × 25, una ventana): 2345 de largo, como a mano, y lados del rebaje de 135,1.
+    // AR2604800 (220 × 130/131,5 × 25, una ventana): 2345 de largo, como a mano, y lados del rebaje de 134 (135 a mano).
     const otro = generarCorteRemolques(AR2604800);
     expect(otro.aMano).toEqual([]);
     const l2 = otro.cortes[0].entidades.lineas.filter((l) => l.capa === 'DISCO1');
     expect(l2.filter((l) => Math.abs(largo(l) - Math.hypot(2345, 7.5)) < 0.5)).toHaveLength(2);
-    expect(l2.filter((l) => Math.abs(largo(l) - (1708 - 2 * 135.1)) < 1)).toHaveLength(1);
+    expect(l2.filter((l) => Math.abs(largo(l) - (1708 - 2 * 134)) < 1)).toHaveLength(1);
   });
 
   it('corta el perfil con chaflán con el chaflán en los hombros, como lo dibuja la web', () => {

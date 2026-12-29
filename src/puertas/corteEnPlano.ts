@@ -1,4 +1,6 @@
-import type { CortePuertas, EntidadesPuertas, Punto } from './tipos.ts';
+import { rayaAbajoDeResto } from '../domain/corteLona/rayaRestos.js';
+import { BORDE_MINIMO_MM } from '../domain/corteLona/estirarAlBorde.js';
+import type { CortePuertas, EntidadesPuertas, PiezaPuerta, Punto } from './tipos.ts';
 
 // El corte del plano es el del bot (Iván, 24/10/2026, flujo del DWG): lo que se toque en ZWCAD es lo que se corta. Estas
 // funciones pasan las entidades del bot (mm) al plano (cm): un corte entero en su rollo, o lo que cae dentro de una pieza
@@ -106,17 +108,54 @@ function tramosEnPieza([x1, y1, x2, y2]: number[], contorno: number[][]): number
 const CAPAS_CORTE = ['DISCO1', 'DISCO2', 'CUTTER'];
 const capaDeCorte = (lineas: EntidadesPuertas['lineas']) => lineas.find(l => CAPAS_CORTE.includes(l.capa))?.capa ?? 'DISCO1';
 
+/** El contorno de la pieza en el rollo (mm), como la coloca el corte. */
+const contornoEnRollo = (t: Colocada) => t.pieza.contorno.map(([a, b]) => t.girada
+  ? [t.x + (t.pieza.alto - b) * 10, t.y + a * 10] : [t.x + a * 10, t.y + b * 10]);
+
+/** Sacos y cristales se pueden cortar de un resto; la lona de la puerta, no. */
+const deResto = (t: Colocada) => t.pieza.clase === 'saco' || t.pieza.clase === 'cristal';
+
+/** En los cortes que son solo de sacos o de cristales, la raya del orillo de cada pieza, suelta por los dos lados
+ * (rayaRestos.js). Se pone después de estirar al borde: la pieza que estaba a menos de 1 cm ya llega hasta él.
+ * `esDeResto`: para los cortes que son un saco aunque su pieza sea un paño (el saco confeccionado). */
+export function rayasSueltasEnOrillo(c: CortePuertas, esDeResto = c.colocadas.every(deResto)) {
+  if (!c.colocadas.length || !esDeResto) return;
+  const cortes = c.entidades.lineas.filter(l => CAPAS_CORTE.includes(l.capa) && Math.abs(l.y1 - l.y2) < .01);
+  for (const t of c.colocadas) if (!t.aparte) for (const [x0, y, x1] of tramosEnOrillo(c, t, contornoEnRollo(t), BORDE_MINIMO_MM - .01)) {
+    // Con esquinas en curva la pieza no se estira y conserva su raya, que no va por el orillo.
+    if (cortes.some(l => Math.abs(l.y1 - y) < .01 && Math.min(l.x1, l.x2) < x1 - .01 && Math.max(l.x1, l.x2) > x0 + .01)) continue;
+    const raya = rayaAbajoDeResto(x0, x1, y < c.anchoRollo / 2 ? 0 : c.anchoRollo, capaDeCorte(c.entidades.lineas));
+    if (raya) c.entidades.lineas.push(raya);
+  }
+}
+
 /** Los lados rectos del contorno que caen en el orillo del rollo, sin las esquinas redondeadas, en mm del rollo. */
-function tramosEnOrillo(c: CortePuertas, t: Colocada, contorno: number[][]): number[][] {
+function tramosEnOrillo(c: CortePuertas, t: Colocada, contorno: number[][], tolerancia = .01): number[][] {
   const r = (t.pieza.radio ?? 0) * 10, tramos: number[][] = [];
   contorno.forEach((a, i) => {
     const b = contorno[(i + 1) % contorno.length];
-    const borde = [0, c.anchoRollo].find(y => Math.abs(a[1] - y) < .01 && Math.abs(b[1] - y) < .01);
+    const borde = [0, c.anchoRollo].find(y => Math.abs(a[1] - y) < tolerancia && Math.abs(b[1] - y) < tolerancia && Math.abs(a[1] - b[1]) < .01);
     if (borde === undefined) return;
     const [x0, x1] = [Math.min(a[0], b[0]) + r, Math.max(a[0], b[0]) - r];
-    if (x1 - x0 > .01) tramos.push([x0, borde, x1, borde]);
+    if (x1 - x0 > .01) tramos.push([x0, a[1], x1, a[1]]);
   });
   return tramos;
+}
+
+/** La raya de abajo de una muestra (cm), separada de los lados como en rayaRestos.js. Con el lado de abajo inclinado, se queda. */
+function soltarRayaDeAbajo(salida: EntidadesPuertas, p: PiezaPuerta) {
+  const fondo = Math.min(...p.contorno.map(q => q[1])), r = p.radio ?? 0, CERCA = .05;
+  p.contorno.forEach((a, i) => {
+    const b = p.contorno[(i + 1) % p.contorno.length];
+    if (Math.abs(a[1] - b[1]) > .001 || a[1] - fondo > CERCA) return;
+    const [x0, x1] = [Math.min(a[0], b[0]) + r, Math.max(a[0], b[0]) - r];
+    const suyas = salida.lineas.filter(l => CAPAS_CORTE.includes(l.capa) && Math.abs(l.y1 - a[1]) < CERCA && Math.abs(l.y2 - a[1]) < CERCA
+      && Math.min(l.x1, l.x2) > x0 - CERCA && Math.max(l.x1, l.x2) < x1 + CERCA);
+    const raya = suyas.length ? rayaAbajoDeResto(x0 * 10, x1 * 10, suyas[0].y1 * 10, suyas[0].capa) : null;
+    if (!raya) return;
+    salida.lineas = salida.lineas.filter(l => !suyas.includes(l));
+    salida.lineas.push({ capa: raya.capa, x1: raya.x1 / 10, y1: suyas[0].y1, x2: raya.x2 / 10, y2: suyas[0].y1 });
+  });
 }
 
 /** Los textos del bot que no son de ninguna pieza (el título «MATERIAL · CORTE», REVÉS…), en el orden del bot. */
@@ -131,9 +170,13 @@ export function textosFuera(c: CortePuertas): EntidadesPuertas['textos'] {
  * Lo del bot dentro de una pieza colocada, en cm y en el sistema de la pieza: sin girar, con su esquina de abajo a la
  * izquierda en el origen. Las líneas que la cruzan (cortes compartidos con sus vecinas) se recortan a su caja.
  * `cerrarOrillo`: para las muestras del plano, que no van contra el borde del rollo. El lado que en el rollo apoyaba en
- * el orillo no lleva raya en el bot (Iván, 16/12/2026), pero suelta la pieza tiene que salir cerrada.
+ * el orillo no lleva raya en el bot (Iván, 16/12/2026), pero suelta la pieza tiene que salir cerrada. En sacos y
+ * cristales, esa raya va separada de los lados, para poder borrarla en la máquina (Iván, 29/12/2026). También la de abajo
+ * de cada muestra, tocara o no el orillo en la fila del rollo: en el plano va sola, apoyada en el borde de su resto.
+ * `union`: los lados por los que la muestra va pegada a la otra mitad del saco; esa raya es de las dos y va entera.
  */
-export function entidadesDePieza(c: CortePuertas, t: Colocada, { cerrarOrillo = false } = {}): EntidadesPuertas {
+export function entidadesDePieza(c: CortePuertas, t: Colocada, { cerrarOrillo = false, union = {} }:
+  { cerrarOrillo?: boolean; union?: { arriba?: boolean; abajo?: boolean } } = {}): EntidadesPuertas {
   const p = t.pieza, [w, h] = t.girada ? [p.alto, p.ancho] : [p.ancho, p.alto];
   const caja = { x0: t.x, y0: t.y, x1: t.x + w * 10, y1: t.y + h * 10 };
   const dentro = (x: number, y: number) => x >= caja.x0 - .01 && x <= caja.x1 + .01 && y >= caja.y0 - .01 && y <= caja.y1 + .01;
@@ -146,7 +189,7 @@ export function entidadesDePieza(c: CortePuertas, t: Colocada, { cerrarOrillo = 
   const salida = vacias();
   // El contorno de la pieza en el rollo (mm), como lo coloca el corte: de su caja solo vale lo que cae en ella. Con las
   // cabezas del saco inclinado o una pestaña, la caja coge trozos de las rayas de la vecina (Iván, 26/10/2026, AR2605035).
-  const contorno = p.contorno.map(([a, b]) => t.girada ? [t.x + (p.alto - b) * 10, t.y + a * 10] : [t.x + a * 10, t.y + b * 10]);
+  const contorno = contornoEnRollo(t);
   for (const a of c.entidades.lineas) {
     const r = recortar([a.x1, a.y1, a.x2, a.y2], caja);
     if (!r) continue;
@@ -156,9 +199,23 @@ export function entidadesDePieza(c: CortePuertas, t: Colocada, { cerrarOrillo = 
     }
   }
   if (cerrarOrillo) for (const tramo of tramosEnOrillo(c, t, contorno)) {
+    // Girada en el rollo, en la muestra ese lado es uno de los verticales y va entero.
+    const entera = t.girada || (tramo[1] < c.anchoRollo / 2 ? union.abajo : union.arriba);
+    if (deResto(t) && !entera) {
+      if (c.entidades.lineas.some(l => CAPAS_CORTE.includes(l.capa) && Math.abs(l.y1 - tramo[1]) < .01 && Math.abs(l.y2 - tramo[1]) < .01
+        && Math.min(l.x1, l.x2) >= tramo[0] - .01 && Math.max(l.x1, l.x2) <= tramo[2] + .01)) continue;
+      const raya = rayaAbajoDeResto(tramo[0], tramo[2], tramo[1]);
+      if (!raya) continue;
+      tramo.splice(0, 4, raya.x1, raya.y1, raya.x2, raya.y2);
+    }
     const [p1, p2] = [local(tramo[0], tramo[1]), local(tramo[2], tramo[3])];
+    // En un corte solo de sacos el bot ya trae la suelta (rayasSueltasEnOrillo): la entera la sustituye, no se le suma.
+    const enElTramo = (x: number, y: number) => x > Math.min(p1[0], p2[0]) - .01 && x < Math.max(p1[0], p2[0]) + .01
+      && y > Math.min(p1[1], p2[1]) - .01 && y < Math.max(p1[1], p2[1]) + .01;
+    salida.lineas = salida.lineas.filter(l => !(CAPAS_CORTE.includes(l.capa) && enElTramo(l.x1, l.y1) && enElTramo(l.x2, l.y2)));
     salida.lineas.push({ capa: capaDeCorte(salida.lineas), x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1] });
   }
+  if (cerrarOrillo && deResto(t) && !union.abajo) soltarRayaDeAbajo(salida, p);
   for (const a of c.entidades.arcos) {
     if (!dentro(a.x, a.y)) continue;
     const [x, y] = local(a.x, a.y);

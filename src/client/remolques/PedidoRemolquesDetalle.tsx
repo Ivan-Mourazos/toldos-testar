@@ -289,7 +289,7 @@ export function PedidoRemolquesDetalle({ orderCode, refreshKey, currentUser, onB
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ destinoEntrega, confirmarEntrega: Boolean(destinoEntrega), confirmOverwrite, aceptarHuellaCorte, aceptarCorteNoRegenerado, savedBy: currentUser }),
-        }, async (respuesta) => ({ respuesta, datos: await respuesta.json() as CortePendiente & { needsPrepararEntrega?: boolean; error?: string; cambioCorte?: boolean; huella?: string; needsConfirmation?: boolean; existing?: string[]; unchanged?: boolean; nombre?: string } }),
+        }, async (respuesta) => ({ respuesta, datos: await respuesta.json() as CortePendiente & { needsPrepararEntrega?: boolean; error?: string; cambioCorte?: boolean; huella?: string; needsConfirmation?: boolean; existing?: string[]; unchanged?: boolean; nombre?: string; avisos?: string[] } }),
         () => onToast('Reintentando…', { tone: 'info' }));
         if (respuesta.status === 409 && datos.needsPrepararEntrega) {
           const preparado = await guardarToldosEditable({ ...{ elementos: pedido.elementos.map(e => ({ version: e.version, tipo: e.tipo, input: e.input })), params: pedido.params, clienteRps: pedido.clienteRps }, destinoEntrega, confirmarEntrega: true, confirmarEntradaEntrega: true, savedBy: currentUser, confirmOverwrite: true, confirmPlanoOverwrite: true, decisionCorte: 'regenerar' }, onConfirm, async () => {}, '/api/remolques/pedidos');
@@ -303,7 +303,7 @@ export function PedidoRemolquesDetalle({ orderCode, refreshKey, currentUser, onB
           continue;
         }
         if (respuesta.status === 409 && datos.cambioCorte) {
-          if (!await preguntarCambioCorte(onConfirm, () => abrirCorteGuardado(`/api/remolques/pedidos/${encodeURIComponent(codigo)}/corte-dwg`))) return;
+          if (!await preguntarCambioCorte(onConfirm, () => abrirCorteGuardado(`/api/remolques/pedidos/${encodeURIComponent(codigo)}/corte-dwg`), datos.avisos)) return;
           aceptarHuellaCorte = datos.huella;
           continue;
         }

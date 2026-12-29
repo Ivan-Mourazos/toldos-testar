@@ -96,8 +96,12 @@ describe('Saco confeccionado de Portanova', () => {
     expect(bot.noConvertibles).toEqual([]);
     const largos = bot.lineas.filter(l=>l.capa==='DISCO1').map(l=>Math.hypot(l.x2-l.x1,l.y2-l.y1));
     expect(largos.filter(n=>Math.abs(n-20130)<.01)).toHaveLength(2);
-    expect(largos.filter(n=>Math.abs(n-10075)<.01)).toHaveLength(4);
-    expect(largos.filter(n=>Math.abs(n-210)<.01)).toHaveLength(6);
+    // Las dos mitades comparten un lado, que se corta una vez; el del orillo va suelto, 1 cm más corto (orilloSuelto.test.ts).
+    expect(largos.filter(n=>Math.abs(n-10075)<.01)).toHaveLength(2);
+    expect(largos.filter(n=>Math.abs(n-10065)<.01)).toHaveLength(1);
+    // Y sus cabeceras, seguidas: una raya de 42 cm por lado, además de las dos de la pieza sin empate.
+    expect(largos.filter(n=>Math.abs(n-210)<.01)).toHaveLength(2);
+    expect(largos.filter(n=>Math.abs(n-420)<.01)).toHaveLength(2);
   });
 
   it('admite una puerta y un saco en el mismo pedido sin alterar el corte de la puerta', () => {

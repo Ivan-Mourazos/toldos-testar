@@ -1,5 +1,6 @@
 import { AIRE_SOBRE_AVISOS_CM, COLOR_OPCIONES } from './opcionesRestos.ts';
 import { separacionCorte } from '../domain/corteLona/presentacion.js';
+import { CRISTAL, rayasCristal } from '../domain/corteLona/estiloImpresion.js';
 import { anchoArial, textoSeguro } from '../domain/corteLona/texto.js';
 import { awningLetter } from '../domain/awningCompleteness.js';
 import { esCortina } from './cortina.ts';
@@ -26,7 +27,7 @@ export { sumarLienzo } from './lienzo.ts';
 type Zona = { x0: number; y0: number; x1: number; y1: number };
 interface Texto { capa: string; x: number; y: number; h: number; valor: string; giro?: number; centrado?: boolean; ancla?: number; ancho?: number }
 export interface LienzoEnrollable {
-  lineas: Array<{ capa: string; x1: number; y1: number; x2: number; y2: number }>;
+  lineas: Array<{ capa: string; x1: number; y1: number; x2: number; y2: number; color?: number }>;
   polilineas: Array<{ capa: string; puntos: Punto[]; cerrada: boolean; curvas?: number[]; color?: number }>;
   textos: Texto[];
   /** `alineada`: paralela a sus dos puntos, con la línea a `desvio` (a la izquierda de 1 → 2), como el saco inclinado. */
@@ -146,9 +147,9 @@ export function dibujarAlzadoEnrollable(puerta: Puerta, letra: string, identific
       if (m > 0) rectangulo(l, 'DISCO1', -1 - bastilla, -ultimo.corteHasta, m + 1 + bastilla, alto);
       if (m > 0) rectangulo(l, 'DISCO1', F - m, -ultimo.corteHasta, m + 1 + bastilla, alto);
       // La rejilla, en los tramos que caben en el rollo (empate de 2 cm donde se acaban los 3 m, como en calcular).
-      if (!rejillaEntera) rectangulo(l, 'DISCO1', desdeCristal, -v.corteHasta, anchoCristal, alto, 5);
+      if (!rejillaEntera) rectangulo(l, 'DISCO1', desdeCristal, -v.corteHasta, anchoCristal, alto, CRISTAL.color);
       else for (const t of tramosRejilla(p.alto - ultimo.corteHasta, p.alto - v.corteDesde, anchoCristal, p.rolloCristal).tramos)
-        rectangulo(l, 'DISCO1', desdeCristal, t.desde - p.alto, anchoCristal, t.hasta - t.desde, 5);
+        rectangulo(l, 'DISCO1', desdeCristal, t.desde - p.alto, anchoCristal, t.hasta - t.desde, CRISTAL.color);
     }
     if (m > 0) {
       // El número no cabe entre las dos rayas y pisaba el borde: por fuera de la puerta o, con dos cifras, por dentro,
@@ -444,8 +445,8 @@ export function dibujarCorte(cortes: CortePuertas[], _pedido: PedidoPuertas): { 
     for (const [j, { c, t }] of g.entries()) {
       const p = t.pieza, y = arriba - p.alto, xMuestra = -.8974 + x0 + xo;
       // El cristal, en azul, como en el plano a mano de AR2605134 (el color no va al bot: solo cuenta la capa).
-      const pieza = entidadesDePieza(c, t, { cerrarOrillo: true });
-      if (p.clase === 'cristal') pieza.lineas = pieza.lineas.map(a => (a.capa === 'DISCO1' ? { ...a, color: 5 } : a));
+      const pieza = entidadesDePieza(c, t, { cerrarOrillo: true, union: { arriba: j > 0, abajo: j < g.length - 1 } });
+      if (p.clase === 'cristal') pieza.lineas = rayasCristal(pieza.lineas);
       sumar(l, pieza, xMuestra, y);
       // Encima de la fila, grandes (Iván, 24/10/2026: hasta 20 cm), los textos del bot que no son de ninguna pieza: el título
       // «MATERIAL · CORTE» y REVÉS, uno detrás de otro. Son los mismos que van al bot.

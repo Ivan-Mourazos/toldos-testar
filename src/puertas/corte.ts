@@ -6,6 +6,7 @@ import { largoRolloMm } from './largosRollo.ts';
 import { escribirDxf2004 } from '../domain/corteLona/dxfCorte.js';
 import { rayaAbajoDeResto } from '../domain/corteLona/rayaRestos.js';
 import { estirarAlBorde } from '../domain/corteLona/estirarAlBorde.js';
+import { unirRectas } from '../domain/corteLona/unirRectas.js';
 import { anchoArial } from '../domain/corteLona/texto.js';
 import { sacosEnRectangulos, valorarSacos } from '../domain/corteLona/colocacion.js';
 import { calcularPuerta } from './calcular.ts';
@@ -20,7 +21,7 @@ import { piezaSinMargenes } from './escuadrado.ts';
 import { colocacionSantaPau } from './colocacionSantaPau.ts';
 import { rotulosSantaPau } from './rotulosSantaPau.ts';
 import { cajaLinea, componerRotulo } from './rotulosAraujo.ts';
-import { recortar } from './corteEnPlano.ts';
+import { rayasSueltasEnOrillo, recortar } from './corteEnPlano.ts';
 import { esRejilla } from './ventanalesEnrollable.ts';
 import { buscarColocacion, huecosLibres, huecosMaximos, PRESUPUESTO_TETRIS, type PresupuestoCorte, type RectanguloCorte } from '../domain/corteLona/colocacionTetris.ts';
 import type { AvisoPuerta, CortePuertas, EntidadesPuertas, Hueco, PedidoPuertas, PiezaPuerta, Punto, VistaPuertas } from './tipos.ts';
@@ -52,7 +53,7 @@ export const RENGLON_TITULO_MM = 280;
 export const SEPARACION_EXTRA_FILAS = 40;
 
 export function fusionarCortesPuertas(entidades: EntidadesPuertas, rollo?: number, capa = 'DISCO1') {
-  const grupos = new Map<string, number[][]>();
+  const rectos: Array<['h' | 'v', number, number, number]> = [];
   const resto: EntidadesPuertas['lineas'] = [];
   for (const l of entidades.lineas) {
     if (l.capa !== capa) {
@@ -66,24 +67,11 @@ export function fusionarCortesPuertas(entidades: EntidadesPuertas, rollo?: numbe
       resto.push(l);
       continue;
     }
-    const c = horizontal ? l.y1 : l.x1;
-    const k = `${horizontal ? 'h' : 'v'}${c.toFixed(3)}`;
-    const tramos = grupos.get(k) ?? [];
-    tramos.push(horizontal ? [Math.min(l.x1, l.x2), Math.max(l.x1, l.x2)] : [Math.min(l.y1, l.y2), Math.max(l.y1, l.y2)]);
-    grupos.set(k, tramos);
+    rectos.push(horizontal ? ['h', l.y1, l.x1, l.x2] : ['v', l.x1, l.y1, l.y2]);
   }
-  for (const [k, tramos] of grupos) {
-    tramos.sort((a, b) => a[0] - b[0]);
-    const unidos: number[][] = [];
-    for (const t of tramos) {
-      const u = unidos.at(-1);
-      if (u && t[0] <= u[1] + 0.001) u[1] = Math.max(u[1], t[1]);
-      else unidos.push([...t]);
-    }
-    const c = Number(k.slice(1));
-    for (const [a, b] of unidos) {
-      resto.push(k[0] === 'h' ? { capa, x1: a, y1: c, x2: b, y2: c } : { capa, x1: c, y1: a, x2: c, y2: b });
-    }
+  for (const [eje, recta, a, b] of unirRectas(rectos)) {
+    const c = Number(recta.toFixed(3));
+    resto.push(eje === 'h' ? { capa, x1: a, y1: c, x2: b, y2: c } : { capa, x1: c, y1: a, x2: c, y2: b });
   }
   entidades.lineas = resto;
 }
@@ -783,8 +771,8 @@ function colocar(
         : opcion === 'saco-entero'
           ? 'SACO ENTERO'
           : 'SACO EN DOS';
-    // Sacos y cristales, en todas las puertas, sin «REVÉS» (Iván, 26/10/2026); el orillo ya no se corta en ninguno
-    // (Iván, 16/12/2026). La lona de
+    // Sacos y cristales, en todas las puertas, sin «REVÉS» (Iván, 26/10/2026); la raya del orillo, en ellos, va suelta
+    // (Iván, 29/12/2026). La lona de
     // los paños se corta por el revés: va en el mismo renglón que el material y del mismo tamaño, porque es muy
     // importante y antes se veía poco (Iván, 06/11/2026). El corte principal no lleva «CORTE».
     const santaPau = grupo.every(p=>p.id.includes(':santapau-'));
@@ -944,8 +932,10 @@ export function generarCortePuertas(
   const deSystemDock = new Set(systemDock.map(l => l.pieza.id));
   const sacosArena = pedido.elementos.flatMap((e,i)=>e.input.modelo==='SACOARENA'?resultados[i].piezas.map(pieza=>({puerta:e.input,pieza})):[]);
   const deSacoArena = new Set(sacosArena.map(s=>s.pieza.id));
+  const confeccionados = cortarSacosArena(sacosArena);
   const cortes = [
-    ...cortarSacosArena(sacosArena),
+    // Las dos mitades del saco van apiladas y comparten un lado: se corta una sola vez.
+    ...confeccionados.map(c => { fusionarCortesPuertas(c.entidades, c.anchoRollo); return c; }),
     ...cortarSystemDock(systemDock).map(c => { fusionarCortesPuertas(c.entidades, c.anchoRollo); return c; }),
     ...colocar(principal.filter(p => !deSystemDock.has(p.id)&&!deSacoArena.has(p.id)), 'principal', codigosPano, esEnrollable, esAutorreparable, presupuesto, ofStockSacos, esAraujo, esPiezaCortina,
       { limiteRollo: (material, ancho) => largoRolloMm(pedido.largosRollo, material, ancho), avisar: a => avisos.push(a) }),
@@ -953,7 +943,8 @@ export function generarCortePuertas(
     ...colocar(partido, 'saco-partido', codigosPano, esEnrollable, esAutorreparable, presupuesto),
   ];
   // A menos de 1 cm del borde del rollo la máquina corta mal: la pieza se estira hasta el borde (Iván, 02/12/2026).
-  for (const c of cortes) estirarAlBorde(c.entidades, c.anchoRollo);
+  // La raya del orillo, solo en sacos y cristales y suelta, para poder borrarla en la máquina (Iván, 29/12/2026).
+  for (const c of cortes) { estirarAlBorde(c.entidades, c.anchoRollo); rayasSueltasEnOrillo(c, confeccionados.includes(c) || undefined); }
   // El título de Santa Pau queda centrado sobre su rollo, sin tocar cortes ni marcas.
   if(pedido.elementos.every(e=>e.input.santapau))for(const c of cortes)for(const t of c.entidades.textos.filter(t=>!t.centrado && !t.color && (c.largo > 120 || !tieneOpciones(c)))){
     t.x=c.largo/2;t.centrado=true;t.h=Math.min(TITULO_MATERIAL_MM,(c.largo-120)/anchoArial(t.valor,1));

@@ -4,6 +4,7 @@ import { bordeOndulado, HOLGURA_ONDA_MM } from './bambalina.js';
 import { dibujoPiezaEmbudo } from './embudo.js';
 import { rayaAbajoDeResto } from './rayaRestos.js';
 import { rotuloSaco } from './rotuloSaco.js';
+import { unirRectas } from './unirRectas.js';
 
 // La tira lleva B.N(2) en cada punta (tiraExtraLargoCm): las ondas, enteras, entre los dos. Si las bastillas de las
 // puntas se han cambiado, la pieza trae las suyas en `margenOnda` (despiece.js).
@@ -11,8 +12,9 @@ import { rotuloSaco } from './rotuloSaco.js';
 const PANO_BAJO_MM = 700;
 const MARGEN_ONDA = (AJUSTES_POR_DEFECTO.tiraExtraLargoCm / 2) * 10;
 
-/** Líneas de corte (DISCO1), del rotulador y textos de las piezas ya colocadas. */
-export function dibujo(colocadas, anchoRolloMm, { of, tela }) {
+/** Líneas de corte (DISCO1), del rotulador y textos de las piezas ya colocadas. `deRestos`: el corte entero puede salir
+ * de un resto (el cristal), así que la raya del orillo va, suelta (rayaRestos.js). */
+export function dibujo(colocadas, anchoRolloMm, { of, tela, deRestos = false }) {
   const horizontales = []; const verticales = []; const oblicuas = [];
   const arcos = [], propios = [];
   for (const p of colocadas) {
@@ -23,9 +25,11 @@ export function dibujo(colocadas, anchoRolloMm, { of, tela }) {
         && (Math.abs(l.y1) < 0.01 || Math.abs(l.y1 - anchoRolloMm) < 0.01);
       // De restos, la de abajo va suelta, medio centímetro dentro de cada lado (rayaRestos.js).
       const abajo = (l) => p.aparte && p.y < 0.01 && Math.abs(l.y1) < 0.01 && Math.abs(l.y2) < 0.01;
-      for (const l of d.lineas.filter((l) => !enOrillo(l))) {
-        if (!abajo(l)) oblicuas.push(l);
-        else { const r = rayaAbajoDeResto(l.x1, l.x2, 0, l.capa); if (r) oblicuas.push(r); }
+      for (const l of d.lineas) {
+        const suelta = abajo(l) || (deRestos && enOrillo(l));
+        if (!suelta && enOrillo(l)) continue;
+        const r = suelta ? rayaAbajoDeResto(l.x1, l.x2, l.y1, l.capa) : l;
+        if (r) oblicuas.push(r);
       }
       arcos.push(...d.arcos); propios.push(...d.textos);
       continue;
@@ -84,6 +88,10 @@ export function dibujo(colocadas, anchoRolloMm, { of, tela }) {
     // cuatro lados, porque no se apoyan en el orillo (la de abajo, suelta: `abajo`).
     if (y0 > 0 || p.aparte) abajo(y0, x0, x1);
     if (y1 < anchoRolloMm || p.aparte) horizontales.push([y1, x0, x1]);
+    if (deRestos && !p.aparte) for (const y of [y0, y1]) if (y <= 0 || y >= anchoRolloMm) {
+      const r = rayaAbajoDeResto(x0, x1, y);
+      if (r) oblicuas.push(r);
+    }
     verticales.push([x0, y0, y1], [x1, y0, y1]);
   }
   const lineas = [
@@ -256,15 +264,4 @@ function unionesPropias(p) {
   });
 }
 
-function unir(segs) {
-  const porLinea = new Map();
-  for (const [k, a, b] of segs) porLinea.set(k, [...(porLinea.get(k) || []), [Math.min(a, b), Math.max(a, b)]]);
-  const out = [];
-  for (const [k, list] of porLinea) {
-    list.sort((p, q) => p[0] - q[0]);
-    let [a, b] = list[0];
-    for (const [c, d] of list.slice(1)) { if (c <= b) b = Math.max(b, d); else { out.push([k, a, b]); [a, b] = [c, d]; } }
-    out.push([k, a, b]);
-  }
-  return out;
-}
+const unir = (segs) => unirRectas(segs.map(([c, a, b]) => ['', c, a, b])).map(([, c, a, b]) => [c, a, b]);

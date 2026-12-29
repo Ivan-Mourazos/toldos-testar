@@ -835,6 +835,7 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
       const original = c.destino === 'maquina' && ultimoEnvioCorte(pedido);
       let nota = original ? 'Reenvío del DXF original del último envío registrado.' : salida.nota;
       let preparar = () => deps.corte!.prepararDxf!(calculado);
+      let avisosCorte: string[] = [];
       if (pedido.corteConfirmado && !original) {
         // Pasado a revisión en CoordinaOT y aprobado otra vez después del cambio: sale sin preguntar.
         const ofs = uniqueOfs(elementosAprobacion(pedidoEntrega(pedido)));
@@ -842,10 +843,11 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
         const comprobado = await flujo.antesDeMandar(pedido.corteConfirmado, c.aceptarCambioCorte === true, usuario, aprobadoEn);
         if ("respuesta" in comprobado) return comprobado.respuesta;
         nota = [nota, comprobado.nota].filter(Boolean).join(' ');
+        avisosCorte = comprobado.avisos ?? [];
         const contents = Buffer.from(comprobado.dwg.dxf, "latin1");
         preparar = () => [{ filename: `${codigoEntrega(pedido)}.dxf`, contents }];
       }
-      return await enviarCorteCompartido({ nota, pedido, order: { orderCode: codigoEntrega(pedido), technician: pedido.summary.technician }, settings: await deps.ajustes(),
+      return await enviarCorteCompartido({ nota, avisos: avisosCorte, pedido, order: { orderCode: codigoEntrega(pedido), technician: pedido.summary.technician }, settings: await deps.ajustes(),
         usuario, destino: c.destino, tecnicoDestino: c.tecnicoDestino, prepararSolo, confirmBot: c.confirmBot === true, confirmOverwrite: c.confirmOverwrite === true,
         elementos: elementosAprobacion(pedidoEntrega(pedido)), coordina: deps.coordina, nombres: ELEMENT_NOUNS,
         comprobarCorte: () => {}, preparar, convertir: convertirCmtRemolques,

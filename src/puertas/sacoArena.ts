@@ -1,4 +1,4 @@
-import type { AvisoPuerta, CortePuertas, PiezaPuerta, Puerta, ResultadoPuerta } from './tipos.ts';
+import type { AvisoPuerta, CortePuertas, PiezaPuerta, Puerta, Punto, ResultadoPuerta } from './tipos.ts';
 
 // Planos recientes AR2602823, AR2604808 y AR2604933, estudiados por Oficina Técnica el 17/11/2026.
 // Medidas en cm. Ancho (Iván, 17/11/2026): doblada, la lona da la medida pedida y se pisan 3 cm para cerrar; la marca
@@ -63,7 +63,8 @@ export function cortarSacosArena(sacos: Array<{ puerta: Puerta; pieza: PiezaPuer
     const colocadas: CortePuertas['colocadas'] = [];
     const w = mm(m.anchoCorte), L = mm(m.largoCorte), M = mm(m.largoMitad), xEmpate = L + 500;
     const dibujar = (largo: number, x: number, y: number, nombre: string, tramo: 'entero' | 'inicio' | 'fin') => {
-      const b = { ...pieza, id: `${pieza.id}:${nombre}`, nombre, ancho: largo / 10 };
+      const b = { ...pieza, id: `${pieza.id}:${nombre}`, nombre, ancho: largo / 10,
+        contorno: pieza.contorno.map(([a, c]): Punto => [a ? largo / 10 : 0, c]) };
       colocadas.push({ pieza: b, x, y, girada: false });
       for (const [x1, y1, x2, y2] of [[x, y, x + largo, y], [x + largo, y, x + largo, y + w], [x + largo, y + w, x, y + w], [x, y + w, x, y]]) entidades.lineas.push({ capa: 'DISCO1', x1, y1, x2, y2 });
       for (const [x1, y1, x2, y2] of marcasSacoArena(largo / 10, w / 10, tramo)) entidades.lineas.push({ capa: 'ROTULADOR', x1: x + x1 * 10, y1: y + y1 * 10, x2: x + x2 * 10, y2: y + y2 * 10 });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { AZUL_VENTANA } from '../domain/corteLona/estiloImpresion.js';
 import { geometriaAlzado } from './alzado.ts';
 import { pedidoDe } from './__fixtures__/ejemplos.ts';
 import { cotas5743, puerta5743 } from './__fixtures__/tgm5743.ts';
@@ -41,7 +42,7 @@ describe('ventanal TGM del pedido AR2605743', () => {
     const { lienzo } = dibujarAlzadoEnrollable(p, 'A');
     expect(lienzo.lineas).toContainEqual({ capa: 'ROTULADOR', x1: 0, y1: -4.5, x2: 271, y2: -4.5 });
     expect(lienzo.lineas.filter(x => x.capa === 'ejes').map(x => x.y1)).toEqual([-91, -138, -206, -244]);
-    expect(lienzo.polilineas).toContainEqual({ capa: 'DISCO1', color: 5, cerrada: true,
+    expect(lienzo.polilineas).toContainEqual({ capa: 'DISCO1', color: AZUL_VENTANA, cerrada: true,
       puntos: [[0, -134], [271, -134], [271, -95], [0, -95]] });
     const derivada = puertaTgmDerivada(p, enrolleTgm(p)!);
     expect(geometriaAlzado(derivada, r).formas).toContainEqual({

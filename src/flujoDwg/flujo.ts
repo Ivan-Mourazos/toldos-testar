@@ -187,7 +187,7 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
       registrar(`No se pudo leer el plano del corte ${ruta}: ${(error as Error).message}`);
       throw new ErrorFlujoDwg(`No se pudo leer el plano del corte: ${(error as Error).message}`, 503);
     }
-    return { ...(corteDelPlano(dxf) as { error: string | null; huella?: string; fuera: unknown[]; entidades: Array<{ capa: string }> }), dxf };
+    return { ...(corteDelPlano(dxf) as { error: string | null; avisos: string[]; huella?: string; fuera: unknown[]; entidades: Array<{ capa: string }> }), dxf };
   }
 
   /** El corte de varios planos: el primero que falle, con su nombre si hay más de uno, y la huella de todos. */
@@ -198,7 +198,7 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
       if (corte.error) {
         return { error: ficheros.length > 1 ? `${f.filename}: ${corte.error}` : corte.error, fuera: corte.fuera.length, cortes: [], huella: "" };
       }
-      cortes.push(corte);
+      cortes.push({ ...corte, avisos: corte.avisos.map(a => (ficheros.length > 1 ? `${f.filename}: ${a}` : a)) });
     }
     return { error: null, fuera: 0, cortes, huella: huellaJunta(cortes.map((c) => c.huella ?? "")) };
   }
@@ -301,7 +301,7 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
     const datos: Confirmacion = { huella: leido.huella, por: autor, fecha: ahora(), filename: borradores[0].filename,
       ...(borradores.length > 1 ? { ficheros: borradores.map((b) => b.filename) } : {}) };
     await deps.confirmaciones!.guardar(orderCode, datos);
-    return { status: 200, cuerpo: { ok: true, confirmado: datos, entidades: leido.cortes.reduce((n, c) => n + c.entidades.length, 0) } };
+    return { status: 200, cuerpo: { ok: true, avisos: leido.cortes.flatMap(c => c.avisos), confirmado: datos, entidades: leido.cortes.reduce((n, c) => n + c.entidades.length, 0) } };
   }
 
   /**
@@ -485,7 +485,7 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
     // También comprueba bloques y sombreados, antes de aceptar o escribir nada.
     const dwg = await corteDelDwg(temporal);
     const cambiados = dwg.huella !== temporal.huella;
-    if (!mantener && (cambiados || pendienteAceptacion) && aceptarHuella !== dwg.huella) return { respuesta: preguntaHuella(dwg.huella) };
+    if (!mantener && (cambiados || pendienteAceptacion) && aceptarHuella !== dwg.huella) return { respuesta: preguntaHuella(dwg) };
     const carpeta = borradores.length ? carpetaDePlanos(ajustes, orderCode, technician) : '';
     const copias = deps.toldos && ajustes.corteLonaPlanoDirectory && carpetasPlanosToldos(ajustes.corteLonaPlanoDirectory, orderCode, technician).anteriores;
     const destinos = fuentes.map(p => ({ ...p, destino: borradores.length && ajustes.productionEnabled
@@ -535,14 +535,14 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
       async limpiar() {
         anteriores.clear();
         escritos.clear();
-        if (!ajustes.productionEnabled) return [] as string[];
+        if (!ajustes.productionEnabled) return dwg.avisos;
         try {
           for (const b of borradores) await rm(b.ruta, { force: true });
           await deps.confirmaciones?.borrar(orderCode);
           await deps.confirmaciones?.borrar(claveDatos(orderCode));
-          return [] as string[];
+          return dwg.avisos;
         } catch {
-          return ['El corte está guardado, pero no se pudo quitar su borrador.'];
+          return [...dwg.avisos, 'El corte está guardado, pero no se pudo quitar su borrador.'];
         }
       } };
   }
@@ -597,7 +597,7 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
       const motivo = problema || (noConvertibles ? 'Hay objetos en el recuadro CORTE que no se pueden mandar al bot. Revísalos en ZWCAD.'
         : otroFormato !== formato ? 'Este es un ' + otroFormato + '; guárdalo como ' + formato + ' en ZWCAD para usarlo.'
         : rutaComparable(candidato.ruta) === rutaComparable(destino) ? 'Este es el plano que ya usa el pedido.' : '');
-      return { contenido, dxf, huella: corte.huella ?? '', sha256: sha256Plano(contenido), valido, usable: !motivo, motivo };
+      return { contenido, dxf, avisos: corte.avisos as string[], huella: corte.huella ?? '', sha256: sha256Plano(contenido), valido, usable: !motivo, motivo };
     } catch (error) {
       registrar('No se pudo leer el candidato ' + candidato.ruta + ': ' + (error as Error).message);
       return { valido: false, usable: false, motivo: 'No se pudo leer este plano. Comprueba que abre en ZWCAD.' };
@@ -628,7 +628,7 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
         : leido.sha256 === escrito?.sha256);
       const vista = vistaId === c.id && leido.dxf ? cortesDelDxf(leido.dxf).map(corte => ({ ...corte, archivo: c.nombre })) : undefined;
       return { id: c.id, nombre: c.nombre, carpeta: lista.rutaVisible(c.carpeta), fecha: c.fecha,
-        valido: leido.valido, usable: leido.usable, motivo: leido.motivo, coincide, sha256: leido.sha256, vista };
+        valido: leido.valido, usable: leido.usable, motivo: leido.motivo, avisos: leido.avisos ?? [], coincide, sha256: leido.sha256, vista };
     }
     const candidatos = [];
     for (const c of lista.candidatos) {
@@ -681,13 +681,13 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
     }
   }
 
-  const preguntaHuella = (huella: string): Respuesta => ({ status: 409, cuerpo: { cambioCorte: true, huella,
-    error: 'El corte tiene cambios desde la última vez' } });
+  const preguntaHuella = ({ huella, avisos }: { huella: string; avisos: string[] }): Respuesta => ({ status: 409, cuerpo: { cambioCorte: true, huella, avisos,
+    error: conAvisos('El corte tiene cambios desde la última vez', avisos) } });
 
   /** Aceptación explícita por huella: una aprobación en CoordinaOT no acepta el DWG. */
   async function aceptarActual(confirmado: CorteConfirmado, huella: string | undefined, usuario: string, forzar = false) {
     const dwg = await corteDelDwg(confirmado);
-    if ((forzar || dwg.huella !== confirmado.huella) && huella !== dwg.huella) return { respuesta: preguntaHuella(dwg.huella) };
+    if ((forzar || dwg.huella !== confirmado.huella) && huella !== dwg.huella) return { respuesta: preguntaHuella(dwg) };
     return { corteConfirmado: { ...confirmado, huella: dwg.huella,
       ...(huella === dwg.huella ? { por: usuario, fecha: ahora() } : {}) }, dwg };
   }
@@ -725,7 +725,7 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
     if (noConvertibles) {
       throw new ErrorFlujoDwg(`En el recuadro CORTE hay ${noConvertibles} ${noConvertibles === 1 ? "objeto" : "objetos"} que no se pueden mandar al bot (bloques, sombreados…): explótalos o bórralos en ZWCAD.`, 409);
     }
-    return { huella: leido.huella, dxf: escribirDxf2004(juntos) as string, plano: leido.cortes[0].dxf, planos: leido.cortes.map((c) => c.dxf) };
+    return { huella: leido.huella, avisos: leido.cortes.flatMap(c => c.avisos), dxf: escribirDxf2004(juntos) as string, plano: leido.cortes[0].dxf, planos: leido.cortes.map((c) => c.dxf) };
   }
 
   /**
@@ -783,11 +783,12 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
     const permisoDesfasado = permiso?.huella && permiso.huella !== dwg.huella;
     if (mismaHuella && !permisoDesfasado) {
       const cambiado = deps.toldos && (await estadoRevisado(confirmado)).planoRevisado === 'cambiado';
-      return { dwg, nota: "", ...(cambiado ? { avisos: ['El corte sigue igual. Genera de nuevo el PDF para recoger los cambios del plano.'] } : {}) };
+      const avisos = [...(cambiado ? ['El corte sigue igual. Genera de nuevo el PDF para recoger los cambios del plano.'] : []), ...dwg.avisos];
+      return { dwg, nota: "", ...(avisos.length ? { avisos } : {}) };
     }
     const aprobado = aprobadoEn ? Date.parse(aprobadoEn) : NaN;
     if (!permisoDesfasado && Number.isFinite(aprobado) && aprobado > await ultimoCambio(confirmado)) {
-      return { dwg, nota: "Corte cambiado en el DWG y aprobado de nuevo en CoordinaOT." };
+      return { dwg, nota: "Corte cambiado en el DWG y aprobado de nuevo en CoordinaOT.", ...(dwg.avisos.length ? { avisos: dwg.avisos } : {}) };
     }
     if (deps.toldos) {
       // Iván, 03/12/2026: «Mandar igual» sin motivo; queda quién, cuándo y la huella del corte que se mandó.
@@ -796,11 +797,11 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
           nota: 'Corte cambiado tras aprobar. ' + usuario + ' decidió mandarlo igual.' };
       }
       return { respuesta: { status: 409, cuerpo: { cambioCorte: true, mandarIgual: true, huella: dwg.huella,
-        error: 'El corte del DWG ha cambiado desde que se revisó. Devuelve las OF a revisión en CoordinaOT o mándalo igual.' } } };
+        error: conAvisos('El corte del DWG ha cambiado desde que se revisó. Devuelve las OF a revisión en CoordinaOT o mándalo igual.', dwg.avisos) } } };
     }
     if (aceptarCambio !== true) {
       return { respuesta: { status: 409, cuerpo: { cambioCorte: true,
-        error: "El corte del DWG ha cambiado desde que se confirmó y se revisó. Si lo mandas, irá con esos cambios y quedará apuntado. Si hay que revisarlo, pásalo a revisión en CoordinaOT: cuando lo aprueben otra vez, saldrá sin preguntar." } } };
+        error: conAvisos("El corte del DWG ha cambiado desde que se confirmó y se revisó. Si lo mandas, irá con esos cambios y quedará apuntado. Si hay que revisarlo, pásalo a revisión en CoordinaOT: cuando lo aprueben otra vez, saldrá sin preguntar.", dwg.avisos) } } };
     }
     return { dwg, nota: `Corte cambiado en el DWG después de confirmarlo; lo mandó ${usuario} con los cambios.` };
   }
@@ -828,6 +829,9 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
 
   return { activo, borrador, confirmar, estado, alGuardar, prepararRegeneracion, corteDelDwg, planosDelDwg, enlacesRevisado, estadoRevisado, antesDeMandar, aceptarActual, buscarCandidatos, usarCandidato };
 }
+
+/** Lo que hay que decidir y, detrás, lo que el técnico tiene que saber antes. */
+const conAvisos = (texto: string, avisos: string[]) => (avisos.length ? [/[.!?]$/.test(texto) ? texto : texto + '.', ...avisos].join(' ') : texto);
 
 type Linea = { capa: string; x1: number; y1: number; x2: number; y2: number };
 type Texto = { capa: string; x: number; y: number; h: number; valor: string };

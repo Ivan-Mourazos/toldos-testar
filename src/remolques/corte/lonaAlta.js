@@ -196,10 +196,12 @@ export function esquinasChaflan(f, w, h) {
  * Arquillado con aguas (TIPO 03), como lo dibuja la web (geometry/perfil.ts) y como sale en los cortes a mano
  * (AR2604412, AR2604501, AR2604602, AR2604390): la pendiente va del hombro virtual (el lado a h − aguas) al pico
  * del centro, con un arco tangente en cada hombro y, si hay radio, otro en la cumbrera. `dx` es la distancia
- * al lado más cercano; todo en mm sobre la base de la cabeza.
+ * al lado más cercano; todo en mm sobre la base de la cabeza. Las aguas son las del terminado, como en el recto
+ * (caidaCorteAguas): con las justas en el corte, el terminado perdía 1-2 mm de aguas y no casaba con el contorno.
  */
 export function aguasArquilladas(f, w, h) {
-  const a = w / 2, theta = Math.atan2(f.aguas, a), lateral = h - f.aguas, tan = Math.tan(theta);
+  const aguas = caidaCorteAguas(f.aguas, w);
+  const a = w / 2, theta = Math.atan2(aguas, a), lateral = h - aguas, tan = Math.tan(theta);
   const tanHombro = Math.tan((Math.PI / 2 - theta) / 2);
   const rh = Math.min(f.rHombro, lateral / tanHombro);
   const t = rh * tanHombro;                                   // del hombro virtual a cada tangencia
@@ -224,7 +226,7 @@ const bajoMm = (i) => {
 };
 export const rayasCorreas = (altoOreja, base = BASE_NORMAL * 10) => alturasCorreas((altoOreja - base) / 10).map((a) => base + a * 10);
 
-// Recto con aguas (AR2605769, Iván, 26/11/2026; como a mano en AR2505086): las aguas son las del terminado, 1 cm
+// Con aguas, recto o arquillado (AR2605769, Iván, 26/11/2026; como a mano en AR2505086): las aguas son las del terminado, 1 cm
 // por dentro de cada lado del perfil de corte de ancho `w` (mm). El corte va paralelo, así que en su mitad
 // baja algo más: aguas × w / (w − 2 cm). Antes bajaba `aguas` justas y el terminado se quedaba en 12,8 de 13.
 export const caidaCorteAguas = (aguas, w) => (aguas * w) / (w - 20);
@@ -325,8 +327,6 @@ function cabeza({ base, borde }, f, w, h, oreja, ollaos, hecha, ventana, cremall
   // La recogida propia lo indica; sin ese dato se conserva el corte histórico de HPL.
   const distanciaMarca = marcaDesdeHecha == null ? 10 : (w - hecha * 10) / 2 + marcaDesdeHecha * 10;
   if (oreja && puentes) for (const x of [x0 + distanciaMarca, x1 - distanciaMarca]) { marca(p, x, base, x, base + 20); marca(p, x, altoOreja - 20, x, altoOreja); }
-  // Marca del centro arriba.
-  marca(p, x0 + w / 2, h - 10, x0 + w / 2, h - 25);
   // Lo que tiene encima cada punto del perfil: el borde de arriba, la pendiente de las aguas o la curva del arquillado.
   const encima = (x) => {
     if (ag) return ag.alto(Math.max(Math.min(x - x0, x1 - x), 0));
@@ -338,6 +338,13 @@ function cabeza({ base, borde }, f, w, h, oreja, ollaos, hecha, ventana, cremall
     }
     return h;
   };
+  // Marca del centro arriba, desde la línea rosa: 1 cm por debajo del corte de verdad, que con radio en la cumbrera
+  // queda más abajo que el pico teórico (Iván, 28/12/2026).
+  const cima = encima(x0 + w / 2);
+  marca(p, x0 + w / 2, cima - 10, x0 + w / 2, cima - 25);
+  // La pieza ocupa en el rollo hasta su pico de verdad: por el teórico quedaba un hueco (2,4 mm en AR2605192) hasta la raya
+  // de la pieza de al lado (Iván, 29/12/2026). A la décima, como las rayas que comparten dos piezas.
+  if (ag) p.h = Math.round(cima * 10) / 10;
   // Cabeza que recoge con cremallera (Iván, 20/10/2026; AR2604990, AR2603438): una raya a 5 cm de cada lado
   // del perfil, desde el terminado de abajo hasta 4,5 cm por debajo de lo que tiene encima. En el plano va
   // entera (`p.cremallera`); en el corte se recorta: el arranque de abajo y una T arriba.

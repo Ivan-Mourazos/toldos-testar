@@ -9,11 +9,18 @@ const CONTORNO = new Set(['DISCO1', 'corte', 'cortes - lona']);
 export const MENTA = 122, AZUL_VENTANA = 150;
 /** Por capa, el color de cada plantilla y el nuevo. «curv» es el hueco de la ventana en puertas (3) y una curva de corte en toldos y remolques (112). */
 export const COLOR_CAPA = { CUTTER: { 112: MENTA, 3: MENTA }, curv: { 112: MENTA, 3: AZUL_VENTANA } };
+/** El cristal de la ventana, igual en todos los productos (Iván, 12/2026): en DISCO1, porque se corta, y en azul de ventana.
+ * La capa «corte (vent)» es de plantillas antiguas: no se usa. */
+export const CRISTAL = { capa: 'DISCO1', color: AZUL_VENTANA };
+/** Las rayas de una pieza de cristal: las de corte, en azul. El color no va al bot, solo cuenta la capa. */
+export const rayasCristal = (lineas) => lineas.map(l => (l.capa === CRISTAL.capa ? { ...l, color: CRISTAL.color } : l));
 export const GROSOR = { contorno: .3, medio: .18, fino: .13 };
 /** Capas de color claro: en gris, una raya fina se imprime a puntos y casi no se ve. */
 const CLARAS = new Set(['cotas', 'CUTTER', 'curv', 'ejes']);
 /** Grosor en papel, en mm. */
-export const grosorCapa = (capa, deCota = false) => (deCota || CLARAS.has(capa) ? GROSOR.medio : CONTORNO.has(capa) ? GROSOR.contorno : GROSOR.fino);
+/** El cristal va junto al hueco: con el grosor del contorno, las dos rayas se hacían un marco. */
+const esCristal = (capa, color) => capa === CRISTAL.capa && color === CRISTAL.color;
+export const grosorCapa = (capa, deCota = false, color = undefined) => (deCota || CLARAS.has(capa) || esCristal(capa, color) ? GROSOR.medio : CONTORNO.has(capa) ? GROSOR.contorno : GROSOR.fino);
 
 /** Lo que engorda en papel la letra de color claro (mm): un número pequeño en gris medio se quedaba flojo. */
 export const cargaLetra = (capa, alto, deCota = false) => (deCota || CLARAS.has(capa) ? Math.min(.1, alto * .05) : 0);
@@ -38,7 +45,9 @@ export function estiloImpresionDxf(src) {
     const conGrosor = registro.replace(/(\n370\n)( *)[^\n]+/, (_, codigo, sangria) => codigo + comoEstaba(Math.round(grosorCapa(capa) * 100), sangria));
     return conGrosor.replace(/(\n 62\n)( *)(\d+)/, (todo, codigo, sangria, n) => (COLOR_CAPA[capa]?.[n] ? codigo + comoEstaba(COLOR_CAPA[capa][n], sangria) : todo));
   }).join('');
+  const cristal = `\n  8\n${CRISTAL.capa}\n 62\n${CRISTAL.color}\n`;
   // El COLOR.ctb de la plantilla no está en los PC de la oficina; zwcad.ctb viene con ZWCAD: imprime cada color y respeta el grosor de cada capa.
-  return (src.slice(0, inicio) + capas + src.slice(fin).replaceAll('\n  8\ncurv\n 62\n3\n', `\n  8\ncurv\n 62\n${AZUL_VENTANA}\n`))
+  return (src.slice(0, inicio) + capas + src.slice(fin).replaceAll('\n  8\ncurv\n 62\n3\n', `\n  8\ncurv\n 62\n${AZUL_VENTANA}\n`)
+    .replaceAll(cristal, `${cristal}370\n${String(Math.round(GROSOR.medio * 100)).padStart(6)}\n`))
     .replaceAll('\nCOLOR.ctb\n', '\nzwcad.ctb\n');
 }

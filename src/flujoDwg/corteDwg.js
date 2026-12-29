@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { sinCurvasRepetidas, sinRectasRepetidas } from './rayasRepetidas.js';
+import { anclaEnEspejo, renglonesEnSuSitio } from './textoManual.js';
 
 // Flujo del DWG (plan del 24/10/2026, fases 2 y 3): lo que hay dentro del recuadro CORTE del plano es el corte, aunque
 // el autor lo haya tocado en ZWCAD. Se lee el DXF del plano (el DWG pasado por ODA), se busca el recuadro por su
@@ -8,7 +10,11 @@ import { createHash } from 'node:crypto';
 
 /** Capas que corta, marca o taladra la máquina: si alguna entidad suya queda fuera de los recuadros, se avisa. */
 export const CAPAS_MAQUINA = ['DISCO1', 'DISCO2', 'CUTTER', 'ROTULADOR', 'taladro'];
-const CAPAS_FUERA_DEL_CORTE = new Set(['RECUADROS', 'cotas', 'vent-pre-noimpr']);
+/** Capas que van al bot: las de la máquina y los textos. Nada más (ni cotas, ni recuadros, ni referencias). */
+export const CAPAS_BOT = [...CAPAS_MAQUINA, 'texto'];
+const CAPAS_FUERA_DEL_CORTE = new Set(['RECUADROS', 'cotas', 'vent-pre-noimpr', 'Defpoints']);
+// En el CAD «disco1» y «DISCO1» son la misma capa.
+const NOMBRE_CAPA = new Map([...CAPAS_BOT, ...CAPAS_FUERA_DEL_CORTE].map((c) => [c.toLowerCase(), c]));
 const PRECISION = 1e4;   // el modelo va en metros: 0,1 mm
 const r = (v) => Math.round(v * PRECISION) / PRECISION || 0;
 
@@ -68,7 +74,7 @@ function explotar(insercion, bloque, bloques, profundidad = 0) {
       const interior = bloques.get(e.insercion.nombre);
       if (interior && profundidad < 5) {
         const [ix, iy] = P([e.insercion.x, e.insercion.y]);
-        salida.push(...explotar({ capa, insercion: { ...e.insercion, x: ix, y: iy, giro: e.insercion.giro + giro, sx: e.insercion.sx * sx, sy: (e.insercion.sy ?? e.insercion.sx) * sy } }, interior, bloques, profundidad + 1));
+        salida.push(...explotar({ capa, insercion: { ...e.insercion, x: ix, y: iy, giro: giro + (sx * sy < 0 ? -1 : 1) * e.insercion.giro, sx: e.insercion.sx * sx, sy: (e.insercion.sy ?? e.insercion.sx) * sy } }, interior, bloques, profundidad + 1));
       } else salida.push({ ...e, capa, puntos: e.puntos.map(P) });
       continue;
     }
@@ -82,9 +88,16 @@ function explotar(insercion, bloque, bloques, profundidad = 0) {
     });
     salida.push({ ...e, capa, segmentos: e.segmentos?.map((sg) => sg.map(P)), arcos, puntos: e.puntos.map(P),
       circulos: e.circulos?.map((q) => { const [cx, cy] = P([q.x, q.y]); return { x: cx, y: cy, r: q.r * Math.abs(sx) }; }),
-      texto: e.texto && { ...e.texto, ...Object.fromEntries(['x', 'y'].map((k, i) => [k, P([e.texto.x, e.texto.y])[i]])), h: e.texto.h * Math.abs(sy), giro: e.texto.giro + giro } });
+      texto: e.texto && { ...e.texto, ...Object.fromEntries(['x', 'y'].map((k, i) => [k, P([e.texto.x, e.texto.y])[i]])), h: e.texto.h * Math.abs(sy), giro: e.texto.giro + giro },
+      puesto: e.puesto && moverPuesto(e.puesto, P, { giro, sx, sy }) });
   }
   return salida;
+}
+/** El sitio de un texto de un bloque, con la inserción. En espejo se lee del derecho, ocupando el mismo sitio. */
+function moverPuesto(t, P, { giro, sx, sy }) {
+  const [x, y] = P([t.x, t.y]), escala = Math.abs(sy), espejo = sx * sy < 0;
+  const angulo = espejo ? giro - t.giro + (sx < 0 ? 0 : 180) : t.giro + giro + (sx < 0 ? 180 : 0);
+  return { ...t, x, y, h: t.h * escala, ancho: t.ancho * Math.abs(sx), giro: angulo, ...(espejo ? { ancla: anclaEnEspejo(t.ancla) } : {}) };
 }
 const valor = (e, codigo) => e.pares.find(([c]) => c === codigo)?.[1];
 const numero = (e, codigo, porDefecto = 0) => {
@@ -92,24 +105,35 @@ const numero = (e, codigo, porDefecto = 0) => {
   return v === undefined ? porDefecto : Number(v);
 };
 
+const EN_SU_PLANO = new Set(['ARC', 'CIRCLE', 'LWPOLYLINE', 'TEXT', 'INSERT']);
+
 /** Cada entidad, con su capa, sus piezas geométricas y los puntos que la sitúan. */
 function interpretar(e) {
-  const capa = valor(e, 8)?.trim() ?? '0';
+  const nombre = valor(e, 8)?.trim() ?? '0', capa = NOMBRE_CAPA.get(nombre.toLowerCase()) ?? nombre;
   const base = { tipo: e.tipo, capa };
+  // Estos objetos guardan sus puntos en su propio plano. Con la normal hacia abajo están vistos por detrás (los deja así algún
+  // comando de simetría o de giro en 3D): la x va al revés. Inclinados en el espacio no se saben cortar.
+  let detras = false;
+  if (EN_SU_PLANO.has(e.tipo)) {
+    const normal = [numero(e, 210), numero(e, 220), numero(e, 230, 1)];
+    if (Math.hypot(normal[0], normal[1]) > 1e-6 * Math.abs(normal[2])) return { ...base, otro: true, puntos: [[numero(e, 10), numero(e, 20)]] };
+    detras = normal[2] < 0;
+  }
+  const lado = detras ? -1 : 1;
   switch (e.tipo) {
     case 'LINE': {
       const p = [numero(e, 10), numero(e, 20)], q = [numero(e, 11), numero(e, 21)];
       return { ...base, segmentos: [[p, q]], puntos: [p, q] };
     }
     case 'LWPOLYLINE': {
-      const xs = e.pares.filter(([c]) => c === 10).map(([, v]) => Number(v));
+      const xs = e.pares.filter(([c]) => c === 10).map(([, v]) => lado * Number(v));
       const ys = e.pares.filter(([c]) => c === 20).map(([, v]) => Number(v));
       // Los abombamientos (42) van detrás de su vértice.
       const bulges = [];
       let vertice = -1;
       for (const [c, v] of e.pares) {
         if (c === 10) vertice += 1;
-        if (c === 42 && vertice >= 0) bulges[vertice] = Number(v);
+        if (c === 42 && vertice >= 0) bulges[vertice] = lado * Number(v);
       }
       const puntos = xs.map((x, i) => [x, ys[i]]);
       const cerrada = (numero(e, 70) & 1) === 1;
@@ -123,28 +147,39 @@ function interpretar(e) {
       return { ...base, segmentos, arcos, puntos };
     }
     case 'ARC': {
-      const a = { x: numero(e, 10), y: numero(e, 20), r: numero(e, 40), desde: numero(e, 50), hasta: numero(e, 51) };
+      const [desde, hasta] = detras ? [180 - numero(e, 51), 180 - numero(e, 50)] : [numero(e, 50), numero(e, 51)];
+      const a = { x: lado * numero(e, 10), y: numero(e, 20), r: numero(e, 40), desde, hasta };
       return { ...base, arcos: [a], puntos: puntosArco(a) };
     }
     case 'CIRCLE': {
-      const c = { x: numero(e, 10), y: numero(e, 20), r: numero(e, 40) };
+      const c = { x: lado * numero(e, 10), y: numero(e, 20), r: numero(e, 40) };
       return { ...base, circulos: [c], puntos: [[c.x - c.r, c.y - c.r], [c.x + c.r, c.y + c.r]] };
     }
     case 'MTEXT':
     case 'TEXT': {
       // Sin los códigos de formato del MTEXT: letras codificadas (\U+00C9), saltos de línea (\P) y llaves.
-      const texto = e.pares.filter(([c]) => c === 3 || c === 1).map(([, v]) => v).join('')
-        .replace(/\\U\+([0-9A-F]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
-        .replace(/\\P/g, ' ').replace(/\\[A-Za-z][^;\\{}]*;/g, '').replace(/[{}]/g, '');
+      const escrito = e.pares.filter(([c]) => c === 3 || c === 1).map(([, v]) => v).join('')
+        .replace(/\\U\+([0-9A-F]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
+      const sinFormato = (t) => t.replace(/\\[A-Za-z][^;\\{}]*;/g, '').replace(/[{}]/g, '');
+      const texto = sinFormato(escrito.replace(/\\P/g, ' '));
       // El MTEXT va anclado por su punto (71 = 5, centro) con la dirección en 11/21; el TEXT centrado, en 11/21.
       const centrado = e.tipo === 'MTEXT' ? numero(e, 71, 1) === 5 : numero(e, 72) === 1;
-      const p = e.tipo === 'TEXT' && centrado ? [numero(e, 11), numero(e, 21)] : [numero(e, 10), numero(e, 20)];
-      const giro = e.tipo === 'MTEXT' ? Math.atan2(numero(e, 21), numero(e, 11, 1)) * 180 / Math.PI : numero(e, 50);
-      return { ...base, texto: { valor: texto.trim(), x: p[0], y: p[1], h: numero(e, 40), giro: r(giro) || 0, centrado }, puntos: [p] };
+      const p = e.tipo === 'TEXT' && centrado ? [lado * numero(e, 11), numero(e, 21)] : [lado * numero(e, 10), numero(e, 20)];
+      const giro = r(lado * (e.tipo === 'TEXT' ? numero(e, 50)
+        : valor(e, 11) === undefined ? numero(e, 50) : Math.atan2(numero(e, 21), numero(e, 11, 1)) * 180 / Math.PI)) || 0;
+      // `texto` es lo que cuenta para la huella; `puesto`, dónde se ve de verdad, para mandarlo a la máquina (textoManual.js).
+      // Un TEXT que no está centrado por su punto medio trae en 10/20 el principio de su línea base, ya calculado por el CAD.
+      const porMedio = centrado && (e.tipo === 'MTEXT' || numero(e, 73) === 2);
+      const [x, y] = e.tipo === 'MTEXT' || porMedio ? p : [lado * numero(e, 10), numero(e, 20)];
+      const ancla = e.tipo === 'MTEXT' ? numero(e, 71, 1) || 1 : porMedio ? 5 : 7;
+      const puesto = { x, y, h: numero(e, 40), giro, ancla: detras ? anclaEnEspejo(ancla) : ancla,
+        renglones: e.tipo === 'MTEXT' ? escrito.split('\\P').map((t) => sinFormato(t).trim()) : [texto.trim()],
+        ancho: e.tipo === 'MTEXT' ? numero(e, 41) : 0, interlineado: numero(e, 44, 1) || 1, exacto: numero(e, 73, 1) === 2 };
+      return { ...base, texto: { valor: texto.trim(), x: p[0], y: p[1], h: numero(e, 40), giro, centrado }, puesto, puntos: [p] };
     }
     case 'INSERT': {
-      const p = [numero(e, 10), numero(e, 20)];
-      return { ...base, insercion: { nombre: valor(e, 2)?.trim() ?? '', x: p[0], y: p[1], giro: numero(e, 50), sx: numero(e, 41, 1), sy: numero(e, 42, 1) }, puntos: [p] };
+      const p = [lado * numero(e, 10), numero(e, 20)];
+      return { ...base, insercion: { nombre: valor(e, 2)?.trim() ?? '', x: p[0], y: p[1], giro: lado * numero(e, 50), sx: lado * numero(e, 41, 1), sy: numero(e, 42, 1) }, puntos: [p] };
     }
     case 'DIMENSION':
       return { ...base, cota: true, puntos: [[numero(e, 13), numero(e, 23)], [numero(e, 14), numero(e, 24)]] };
@@ -194,7 +229,7 @@ export function corteDelPlano(dxf) {
   const entidades = entidadesModelo(dxf);
   const marcos = recuadros(entidades);
   if (!marcos.CORTE) {
-    return { error: 'No se encuentra el recuadro CORTE en el plano: no se puede saber qué es el corte.', entidades: [], fuera: [] };
+    return { error: 'No se encuentra el recuadro CORTE en el plano: no se puede saber qué es el corte.', avisos: [], entidades: [], fuera: [] };
   }
   const corte = entidades.filter((e) => dentro(e, marcos.CORTE) && !e.cota && !CAPAS_FUERA_DEL_CORTE.has(e.capa));
   const fuera = entidades.filter((e) => CAPAS_MAQUINA.includes(e.capa)
@@ -202,11 +237,21 @@ export function corteDelPlano(dxf) {
   const error = !corte.some((e) => CAPAS_MAQUINA.includes(e.capa))
     ? 'El recuadro CORTE está vacío: no hay nada que cortar.'
     : fuera.length ? `Hay ${fuera.length} ${fuera.length === 1 ? 'línea' : 'líneas'} de corte o rotulador fuera de los recuadros: mételas en el recuadro CORTE o bórralas.` : null;
-  return { error, entidades: corte, fuera, recuadro: marcos.CORTE, huella: huellaCorte(corte) };
+  return { error, avisos: avisosCapas(corte), entidades: corte, fuera, recuadro: marcos.CORTE, huella: huellaCorte(corte) };
 }
 
-/** Capas que van al bot: las de la máquina y los textos. Nada más (ni cotas, ni recuadros, ni referencias). */
-export const CAPAS_BOT = [...CAPAS_MAQUINA, 'texto'];
+/**
+ * La web solo dibuja dentro del CORTE en capas de la máquina: lo que haya en otra (casi siempre la 0) lo ha puesto alguien a
+ * mano y no se cortaría. No para el corte, pero se dice (Iván, 28/12/2026).
+ */
+function avisosCapas(corte) {
+  const porCapa = new Map();
+  for (const { capa } of corte) if (!CAPAS_BOT.includes(capa)) porCapa.set(capa, (porCapa.get(capa) ?? 0) + 1);
+  const n = [...porCapa.values()].reduce((a, b) => a + b, 0);
+  if (!n) return [];
+  return [`En el recuadro CORTE hay ${n} ${n === 1 ? 'objeto que no va' : 'objetos que no van'} a la máquina por su capa: ${
+    [...porCapa].map(([capa, veces]) => `«${capa}» (${veces})`).join(', ')}. Si hay que cortarlo o marcarlo, cámbialo de capa en ZWCAD.`];
+}
 
 /**
  * Fase 3: el corte del plano, listo para el DXF del bot (src/domain/corteLona/dxfCorte.js): solo las capas del bot, en mm
@@ -226,12 +271,12 @@ export function entidadesBot(entidades) {
     for (const [[x1, y1], [x2, y2]] of e.segmentos ?? []) salida.lineas.push({ capa: e.capa, x1: mm(x1, ox), y1: mm(y1, oy), x2: mm(x2, ox), y2: mm(y2, oy) });
     for (const a of e.arcos ?? []) salida.arcos.push({ capa: e.capa, x: mm(a.x, ox), y: mm(a.y, oy), r: Math.round(a.r * 1e6) / 1e3, desde: a.desde, hasta: a.hasta });
     for (const c of e.circulos ?? []) salida.circulos.push({ capa: e.capa, x: mm(c.x, ox), y: mm(c.y, oy), r: Math.round(c.r * 1e6) / 1e3 });
-    if (e.texto && e.texto.valor) {
-      salida.textos.push({ capa: e.capa, x: mm(e.texto.x, ox), y: mm(e.texto.y, oy), h: Math.round(e.texto.h * 1e6) / 1e3, valor: e.texto.valor,
-        giro: e.texto.giro, centrado: e.texto.centrado, literal: e.capa === 'ROTULADOR' });
+    if (e.puesto) for (const t of renglonesEnSuSitio(e.puesto)) {
+      salida.textos.push({ capa: e.capa, x: mm(t.x, ox), y: mm(t.y, oy), h: Math.round(e.puesto.h * 1e6) / 1e3, valor: t.valor,
+        giro: e.puesto.giro, centrado: t.centrado, literal: e.capa === 'ROTULADOR' });
     }
   }
-  return { ...salida, noConvertibles };
+  return { ...salida, lineas: sinRectasRepetidas(salida.lineas), arcos: sinCurvasRepetidas(salida.arcos), circulos: sinCurvasRepetidas(salida.circulos), noConvertibles };
 }
 
 /** La huella del corte: piezas y rayas normalizadas, sin orden, sentido ni posición. */

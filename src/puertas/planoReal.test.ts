@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { AZUL_VENTANA } from '../domain/corteLona/estiloImpresion.js';
 import { numero, registrosDxf, valor } from '../domain/corteLona/dxfTestHelpers.js';
 import { pedidoDe } from './__fixtures__/ejemplos.ts';
 import { puertaPlanoReal, referenciasPlano } from './__fixtures__/planosReales.ts';
@@ -107,7 +108,7 @@ describe('Plano de oficina: referencias de pedido y zona en planosReales.ts', ()
     const cristal = cotasCorte.find(r => Math.abs(numero(r, 42) - 164) < .01)!;
     expect(cristal).toBeDefined();
     // El cristal, en azul: sus rayas son las del bot (Iván, 24/10/2026), con el color del plano.
-    expect(ent.some(r => r.tipo === 'LINE' && valor(r, 8) === 'DISCO1' && numero(r, 62) === 5
+    expect(ent.some(r => r.tipo === 'LINE' && valor(r, 8) === 'DISCO1' && numero(r, 62) === AZUL_VENTANA
       && Math.abs(numero(r, 20) - numero(cristal, 23)) < 1e-6)).toBe(true);
   });
 });

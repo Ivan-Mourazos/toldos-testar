@@ -1,6 +1,7 @@
 import { sinEstiloImpresion } from '../domain/corteLona/dxfTestHelpers.js';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { AZUL_VENTANA } from '../domain/corteLona/estiloImpresion.js';
 import { numero, registrosDxf, valor } from '../domain/corteLona/dxfTestHelpers.js';
 import { anchoArial } from '../domain/corteLona/texto.js';
 import { base, pedidoDe } from './__fixtures__/ejemplos.ts';
@@ -37,8 +38,9 @@ describe('Planos de apilables y autorreparables, según capas de oficina', () =>
 
   it.each(['AR2605036', 'AR2604906', 'AR2604526'])('%s: hueco y cristal conservan dos contornos con sus radios y colores', id => {
     const rs = alzado(id), p = puertaPlanoReal(id);
-    for (const capa of ['curv', 'corte (vent)']) {
-      const curvas = rs.filter(r => r.tipo === 'LWPOLYLINE' && valor(r, 8) === capa);
+    // El cristal, en DISCO1 y azul de ventana; «corte (vent)» es de plantillas antiguas (Iván, 12/2026).
+    for (const capa of ['curv', 'DISCO1']) {
+      const curvas = rs.filter(r => r.tipo === 'LWPOLYLINE' && valor(r, 8) === capa && (capa === 'curv' || numero(r, 62) === AZUL_VENTANA));
       expect(curvas).toHaveLength(p.ventanas.length);
       expect(curvas.every(r => (r.pares as Array<[number, string]>).some(([k, v]) => k === 42 && Math.abs(Number(v) - Math.tan(Math.PI / 8)) < 1e-6))).toBe(true);
     }
@@ -170,6 +172,7 @@ describe('Planos de apilables y autorreparables, según capas de oficina', () =>
   // CAJETIN TGM de Portanova (7816500, a escala 0,74 desde el 23/10/2026; el corte, en fila con la puerta y luego a 150 m con los recuadros DIBUJO y CORTE y el detalle del saco dentro del DIBUJO); el resto de entidades no cambia.
   // 06/11/2026: el título del corte sin «· CORTE» y «CORTAR POR EL REVÉS» en vez de «REVÉS»; textos de una línea centrados, A1/A2 lo más grandes que quepan y AL CORTE
   // y PISAR LAS E.T. centrados (Iván, AR2605429).
+  // 28/12/2026: el cristal, en azul de ventana y con su grosor. La huella sin estilo, la de después, no cambia.
   it('AR2605134 fija su presentación A4 revisada', () => {
     const p = { ...base('PUERTAENR', 212, 360), of: '0233175', cantidad: 3,
       entradas: [60, 131, 191].map(altura => ({ altura, diametro: 30 as const, largo: 212, alto: 8, huecos: [] })),
@@ -180,8 +183,8 @@ describe('Planos de apilables y autorreparables, según capas de oficina', () =>
       .filter(r => valor(r, 67) !== '1' && r.tipo !== 'DIMENSION' && !(r.tipo === 'LINE' && valor(r, 8) === 'cotas')).map(r => ({ tipo: r.tipo,
         pares: (r.pares as Array<[number, string]>).filter(([k]) => ![5, 330].includes(k)) }));
     expect(createHash('sha256').update(JSON.stringify(entidades)).digest('hex'))
-      .toBe('57b697ccd7bfa6ff4ae4dadbde149572d7ea027c0a77a0886fe814f5f6be1a8b');
+      .toBe('8732ae9f13fbe7e32c0a919c8ce1c6d7af128638928735c5207f268d8eec74e5');
     expect(createHash('sha256').update(sinEstiloImpresion(escribirPlanoPuertas({ pedido, calculado, cabecera }))).digest('hex'))
-      .toBe('6df157ac5bd271f16e64963a03fddf5ff99c858ad4ad050cb98b059375ddee15');
+      .toBe('2a5026a2eeeb7440bb6bb20ee93c661a804f5554cfdf2ba820e02e1f935e03a9');
   });
 });

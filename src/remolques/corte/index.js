@@ -5,6 +5,7 @@
 import { escribirDxf2004 } from '../../domain/corteLona/dxfCorte.js';
 import { estirarAlBorde } from '../../domain/corteLona/estirarAlBorde.js';
 import { rayaAbajoDeResto } from '../../domain/corteLona/rayaRestos.js';
+import { unirRectas } from '../../domain/corteLona/unirRectas.js';
 import { ofElemento, OF_PROVISIONAL } from './of.js';
 import { cabeEnRollo, cortarBaquetones, piezasBaqueton } from './baqueton.js';
 import { descripcionGanado, piezasGanado, soportadaGanado } from './ganado.js';
@@ -36,7 +37,7 @@ export function resumirMaterial(material) {
 // centímetro dentro de cada lado, para poder borrarla en la máquina sin llevarse otras (Iván, 17/12/2026).
 function fusionar(segs, enteras = [], apartes = enteras) {
   const r = (v) => Math.round(v * 10) / 10;
-  const grupos = new Map(), resto = [];
+  const rectos = [], resto = [];
   const dentro = (tramos) => (a, b) => tramos.find(([d, h]) => Math.min(a, b) >= d - 0.05 && Math.max(a, b) <= h + 0.05);
   const deResto = dentro(enteras), deAparte = dentro(apartes);
   const abajo = new Map();
@@ -46,9 +47,9 @@ function fusionar(segs, enteras = [], apartes = enteras) {
       const aparte = Math.abs(y1) < 0.05 && deAparte(x1, x2);
       if (aparte) { const t = abajo.get(aparte) ?? []; abajo.set(aparte, [...t, Math.min(x1, x2), Math.max(x1, x2)]); continue; }
       if ((Math.abs(y1) < 0.05 || Math.abs(y1 - ROLLO) < 0.05) && !deResto(x1, x2)) continue;
-      const k = `h${r(y1)}`; (grupos.get(k) ?? grupos.set(k, []).get(k)).push([Math.min(x1, x2), Math.max(x1, x2)]);
+      rectos.push(['h', y1, x1, x2]);
     } else if (Math.abs(x1 - x2) < 0.05) {
-      const k = `v${r(x1)}`; (grupos.get(k) ?? grupos.set(k, []).get(k)).push([Math.min(y1, y2), Math.max(y1, y2)]);
+      rectos.push(['v', x1, y1, y2]);
     } else resto.push({ capa: 'DISCO1', x1, y1, x2, y2 });
   }
   const out = [...resto];
@@ -56,12 +57,9 @@ function fusionar(segs, enteras = [], apartes = enteras) {
     const raya = rayaAbajoDeResto(Math.min(...xs), Math.max(...xs), 0);
     if (raya) out.push(raya);
   }
-  for (const [k, tramos] of grupos) {
-    tramos.sort((a, b) => a[0] - b[0]);
-    const unidos = [];
-    for (const t of tramos) { const u = unidos.at(-1); if (u && t[0] <= u[1] + 0.05) u[1] = Math.max(u[1], t[1]); else unidos.push([...t]); }
-    const c = Number(k.slice(1));
-    for (const [a, b] of unidos) out.push(k[0] === 'h' ? { capa: 'DISCO1', x1: a, y1: c, x2: b, y2: c } : { capa: 'DISCO1', x1: c, y1: a, x2: c, y2: b });
+  for (const [eje, recta, a, b] of unirRectas(rectos, { separacion: 0.1, hueco: 0.05 })) {
+    const c = r(recta);
+    out.push(eje === 'h' ? { capa: 'DISCO1', x1: a, y1: c, x2: b, y2: c } : { capa: 'DISCO1', x1: c, y1: a, x2: c, y2: b });
   }
   return out;
 }

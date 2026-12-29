@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { AZUL_VENTANA } from '../domain/corteLona/estiloImpresion.js';
 import { geometriaAlzado } from './alzado.ts';
 import { calcularPuerta } from './calcular.ts';
 import { pedidosSantaPau } from './__fixtures__/santapau.ts';
@@ -20,7 +21,7 @@ describe('Santa Pau: entidades de confección del 4815 de Iván',()=>{
   expect(l.lineas.filter(c=>c.capa==='borrar')).toHaveLength(3);
   expect(l.sombreados.filter(c=>c.patron==='ANSI31')).toHaveLength(7);
   expect(l.sombreados.filter(c=>c.patron==='ANGLE')).toHaveLength(1);
-  expect(l.polilineas).toContainEqual(expect.objectContaining({capa:'corte (vent)',puntos:[[-1,123-p.alto],[p.frente+1,123-p.alto],[p.frente+1,187-p.alto],[-1,187-p.alto]]}));
+  expect(l.polilineas).toContainEqual(expect.objectContaining({capa:'DISCO1',color:AZUL_VENTANA,puntos:[[-1,123-p.alto],[p.frente+1,123-p.alto],[p.frente+1,187-p.alto],[-1,187-p.alto]]}));
   expect(l.textos.filter(c=>c.valor==='REFUERZO EN E.T.')).toHaveLength(6);
   expect(l.textos.some(c=>c.valor==='REVÉS')).toBe(true);
   expect(l.textos.some(c=>c.valor===p.of)).toBe(true);

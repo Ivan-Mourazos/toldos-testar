@@ -16,13 +16,13 @@ const hash = (x: unknown) => createHash('sha256').update(typeof x === 'string' ?
 // 06/11/2026: el corte de las puertas sin «· CORTE» y con «CORTAR POR EL REVÉS» (Iván, AR2605429).
 // ARAUJO: actualizadas con la colocación legible del 04/11; el cálculo y las rayas del bot se conservan.
 const casos = [
-  ['5036', () => puertaPlanoReal('AR2605036'), '480cdba6b6070d461a11fed8d048d6ee4d96fb63c5caa2f02a535030ac994e1a', 'be06e2593165a2f0def142f895230951f9befa56466fc643ad6a31ce9019ab2f'],
-  ['apilable300', apilable, '3efa8063aba79ff3321562997836f87ab2829e03ba89e300f39043f612973586', '06625ca48a4a230d6ca19db20988498abbdcc9590a70f1cc3b53ae25d2216146'],
-  ['apilable600', () => ({ ...apilable(), frente: 600 }), '5c8ce6aad2242eebe43f4db5317851f29bcf4073c67c581fa505221d39ce6545', 'aa2b6ac6ae29dd53c65714ce61060f844309628733e225bd59bc7dc88f45d05c'],
+  ['5036', () => puertaPlanoReal('AR2605036'), 'c2920f538cd1a78e62e1dbacc1452bd982211b92ee2050bfb2ae76af13e03413', '0ce8076de75c7497c6e024c0d761ccf82145b87ca3a5ac6080a7c38ee7cb1bd4'],
+  ['apilable300', apilable, 'fbc23ba7f668199e64e14ce283b39bd5deea8a5e76474acda90520d275db414f', '36327f014587ec80380db4cdb66f73dded9b0e3f967b4ad4c54bdda00d5ae6f6'],
+  ['apilable600', () => ({ ...apilable(), frente: 600 }), 'ee4a01fa53736269e1c90e59df60c7ed77d4dfe26631513e4c0e1e7c7f176de6', 'ef04ebedb57e6f9808f23499aec88bb58bad373a4cc9bc7927f7a89ba0414b4d'],
   // 19/11/2026: el cálculo de la enrollable de ejemplo lleva el aviso ET_FALTA (una sola E.T.); bot y plano, iguales.
-  ['enrollable', puerta4638, '759c7e24d1099a323a3c70e356e8787c01859aca3452ec3cafd77e3e5bd7dc47', 'f635c7acf8614bb8cce4860554e1e85581a33ab37eb9ded5d2d3cc06517bb98b'],
-  ['autorreparable', autorreparable, '557069172f316a59c1f5d3bb118be78cb58859fb132456ac1e0785078f956cce', '588d6a299c65aaf6894fc78fcab19e8e1ec7c0dde0a68e35a2f7dc058508d843'],
-  ['araujo5365', araujo5365, '72e6bdc92868d2f53fd79d8988da9ed4db1ed46c65a0cdf4cb68b38ca4bea726', '4a4a5ee5b2dad512107f4893e92248802ec8fbf7ec858e9fd424bed898f8d77f'],
+  ['enrollable', puerta4638, 'c058fc41cce808957b9fbfb87660a14948ef8d4ce4272984ff35b3bb04c676e1', '223b4e276fadc00c8f63ed9e8fd9685aaf4d9a1173d0efccfc50ece0ba9977fd'],
+  ['autorreparable', autorreparable, '36778eb79198b77b377ff468d1dc3ed8399332f2942c36f3151b15fce76b9f64', '06f1596d339d1bef750991712d4cd451cc4fc2b186c1c17a6f67e432014ceef7'],
+  ['araujo5365', araujo5365, 'd9deec0bd1939097c87163c09aa1e033dd83f3520fcfdb37b5c4d0d69ad9f223', 'a02df121ae0158324e0286928e504b78690e655bc6b5e2d843204c1007f9f702'],
   ['araujo5733', araujo5733, 'ac0df5d734e0055d8c2157ef504ff41590b2faff32bd0113bd087c973b48bb8d', '37317a5f38aba560097c6507ec2b4f05e9959a18bc926785893a274f5793811b'],
 ] as const;
 

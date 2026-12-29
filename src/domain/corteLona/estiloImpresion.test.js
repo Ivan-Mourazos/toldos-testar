@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { generarCorteLona } from './index.js';
-import { AZUL_VENTANA, COLOR_BLANCO, MENTA } from './estiloImpresion.js';
+import { AZUL_VENTANA, COLOR_BLANCO, grosorCapa, MENTA } from './estiloImpresion.js';
 import { pedidoFaldon } from './fixtures/pedidoFaldon.js';
 import pedidoCortina from './fixtures/AR2605193-pedido.json' with { type: 'json' };
 import remolqueConVentana from '../../remolques/corte/__fixtures__/AR2604412.json' with { type: 'json' };
@@ -37,7 +37,9 @@ describe('los planos en pantalla y en papel', () => {
   });
   it('las ventanas van en azul: el hueco de la puerta, el cristal de la cortina y la ventana del remolque', () => {
     expect(coloresDe(puerta, p => p.capa === 'curv')).toEqual([AZUL_VENTANA]);
-    expect(coloresDe(puerta, p => p.capa === 'corte (vent)')).toEqual([5]);
+    // El cristal se corta: va en DISCO1, en azul de ventana. La capa de las plantillas antiguas ya no se dibuja (Iván, 12/2026).
+    expect(coloresDe(puerta, p => p.capa === 'DISCO1').sort()).toEqual([AZUL_VENTANA, 7]);
+    expect(coloresDe(puerta, p => p.capa === 'corte (vent)')).toEqual([]);
     const cortina = generarCorteLona(pedidoCortina, { ofStockSacos: '0230811' }).plano[0].dxf;
     expect(coloresDe(cortina, p => p.capa === 'ejes')).toEqual([AZUL_VENTANA]);
     expect(coloresDe(cortina, p => p.capa === 'DISCO1').sort()).toEqual([AZUL_VENTANA, 7]);
@@ -50,8 +52,8 @@ describe('los planos en pantalla y en papel', () => {
     const plano = escribirPlanoPuertas({ pedido, cabecera: { cliente: 'PRUEBA', tecnico: 'IVÁN', revisor: '', fecha: '2026-12-23' } });
     // Las entradas de tubo de Belts y Luz son recortes de cutter, como en Portanova.
     expect(coloresDe(plano, p => p.capa === 'curv').sort()).toEqual(nombre === 'Araujo' ? [AZUL_VENTANA] : [MENTA, AZUL_VENTANA]);
-    expect(coloresDe(plano, p => p.capa === 'corte (vent)')).toEqual([5]);
-    expect(coloresDe(plano, p => p.capa === 'DISCO1').sort()).toEqual([5, 7]);
+    expect(coloresDe(plano, p => p.capa === 'corte (vent)')).toEqual([]);
+    expect(coloresDe(plano, p => p.capa === 'DISCO1').sort()).toEqual([AZUL_VENTANA, 7]);
   });
   it.each(['REMOLCAR_ECONOMICO', 'REMOLCAR_ESTANDAR', 'CAL_MEDIDAS'])('ganado %s: la ventana del dibujo, en azul', (ganado) => {
     const input = { ...emptyGanado(ganado), material: 'LONA PVC 580 GRIS 7037 :250 AN (580)', arcosComprobados: true, goma: { codigo: 'SIN' }, ...(ganado === 'CAL_MEDIDAS' ? { medidasCal: MEDIDAS_CAL_GEMELO } : {}) };
@@ -67,10 +69,17 @@ describe('los planos en pantalla y en papel', () => {
     const vista = colores(presentacionesDxf(puerta).map(h => svgPrimitivas(h.primitivas)).join(''));
     const papel = htmlPresentaciones(puerta);
     expect(colores(papel)).toEqual(vista);
-    for (const c of [1, 3, 5, 7, 106, MENTA, AZUL_VENTANA]) expect(vista, String(c)).toContain(COLOR_BLANCO[c]);
+    for (const c of [1, 3, 7, 106, MENTA, AZUL_VENTANA]) expect(vista, String(c)).toContain(COLOR_BLANCO[c]);
     expect(papel).toContain('stroke-width="0.3"');
     expect(papel).toContain('stroke-width="0.18"');
     expect(papel).toContain('style="stroke-width:0.13"');
+  });
+  it('la raya del cristal no sale con el grosor del contorno, ni en el CAD ni en el PDF: junto al hueco se haría un marco', () => {
+    const cristales = puerta.replace(/\r\n/g, '\n').match(/\n {2}8\nDISCO1\n 62\n150\n[^\n]*\n[^\n]*\n/g);
+    expect(cristales.length).toBeGreaterThan(0);
+    expect(cristales.every(c => c.endsWith('370\n    18\n'))).toBe(true);
+    expect(grosorCapa('DISCO1', false, AZUL_VENTANA)).toBe(.18);
+    expect(grosorCapa('DISCO1', false, 7)).toBe(.3);
   });
   it('impresos en blanco y negro, ningún color se queda en un gris claro y la letra es casi negra', () => {
     const gris = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(COLOR_BLANCO[c].slice(i, i + 2), 16)); return .299 * r + .587 * g + .114 * b; };

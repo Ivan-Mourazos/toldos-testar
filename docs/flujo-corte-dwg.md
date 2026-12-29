@@ -33,6 +33,12 @@ Los pedidos **sin corte** siguen exactamente igual que ahora. Es el flujo genera
   - **Continuar con el aprobado:** se manda el corte cambiado y queda registrado quién y cuándo.
   - **Volver a revisión:** el pedido vuelve al revisor.
   Si sigue aprobado, se habilita «Mandar corte al bot».
+- **Lo que el autor toca a mano (Iván, 28/12/2026):**
+  - Los textos van al bot exactamente donde están en el plano, con sus renglones, su giro y su anclaje.
+  - Una raya repetida o pisada por otra de la misma capa se manda una sola vez.
+  - Lo que haya en el recuadro CORTE en una capa que no va a la máquina (casi siempre la 0) no para el corte, pero se avisa al
+    aceptarlo, al guardarlo y al mandarlo.
+  - Un objeto guardado «visto por detrás» (simetría 3D de ZWCAD) se lee en el sitio en el que se ve.
 - **Imprimir lo hace CoordinaOT.** Esta web solo **guarda en PDF** las presentaciones del DWG y los planteamientos.
 - **Número del PDF** (`AR…-N.pdf`):
   - **Toldos**, desde `-1`; **PVC que no son toldos**, desde `-10`.

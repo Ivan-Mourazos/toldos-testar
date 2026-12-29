@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { AZUL_VENTANA } from '../domain/corteLona/estiloImpresion.js';
 import { apilableVentanal } from './__fixtures__/apilableVentanal.ts';
 import { pedidoDe } from './__fixtures__/ejemplos.ts';
 import { alturasTubos, calcularPuerta, desfaseCintas, huecosEntrada, yEnTramo } from './calcular.ts';
@@ -37,7 +38,7 @@ describe('Ventanal de apilable y saco amarillo', () => {
     expect(corte.some(c => c.material === p.materialCristal && c.colocadas.some(x => x.pieza.ancho === 504))).toBe(true);
     expect(corte.some(c => c.material === 'LAC900 AMARILLO')).toBe(true);
     const plano = dibujarAlzadoTaller(p, 'A').lienzo;
-    expect(plano.lineas.some(x => x.capa === 'corte (vent)')).toBe(true);
+    expect(plano.lineas.some(x => x.capa === 'DISCO1' && x.color === AZUL_VENTANA)).toBe(true);
     expect(plano.textos.some(x => x.valor === 'SACO 900 GR AMARILLO')).toBe(true);
   });
 

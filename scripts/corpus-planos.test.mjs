@@ -39,6 +39,14 @@ describe('Auditoría general', () => {
     expect(corpus.muestras.every(p => p.fuente && p.dxf.includes('AC1032'))).toBe(true);
     expect(corpus.excluidas.map(e => e.familia)).not.toContain('FALDONES');
   });
+  // Para que un producto no se quede con la forma antigua cuando se mejora otro (Iván, 12/2026): aquí pasan todos.
+  it('las mismas reglas de capas en todos los productos: el cristal en DISCO1 y nada en el CORTE que la máquina no conozca', () => {
+    for (const m of corpus.muestras) {
+      const nombre = `${m.familia} ${m.ejemplo}`;
+      expect(leerPlanoTexto(m.dxf).modelo.filter(p => p.capa === 'corte (vent)'), nombre).toEqual([]);
+      expect(corteDelPlano(m.dxf).avisos, nombre).toEqual([]);
+    }
+  });
 });
 
 

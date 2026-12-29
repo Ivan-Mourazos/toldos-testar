@@ -67,7 +67,7 @@ Datos de partida, en cm: frente de la tela (`ESTR!Q26`), caída de la tela (`EST
    - A 7 cm del borde de arriba del toldo.
    - A 7 cm de la unión con la bamba.
    - En la tira, a 6,5 cm de la unión.
-5. **Corte con DISCO1**, en líneas sueltas. Los bordes comunes se cortan una sola vez y los orillos del rollo no se cortan.
+5. **Corte con DISCO1**, en líneas sueltas. Los bordes comunes se cortan una sola vez y los orillos del rollo no se cortan. En el cristal, que puede salir de un resto, el orillo lleva una raya suelta a 0,5 cm de cada lado (Iván, 29/12/2026). En el plano, cada saco y cada cristal dibujado lleva suelta su raya de abajo, tocara o no el orillo en el rollo; en un saco en dos mitades va suelta la de la mitad de abajo y entera la común.
 6. **Colocación:** todos los toldos de la misma tela van en el mismo corte, agrupados por material. Dónde va cada pieza da igual: siempre se busca aprovechar el ancho y gastar los menos metros lineales (Iván). La web apila piezas en columnas a lo ancho del rollo y gira las que caben giradas. Con hasta 13 piezas prueba todos los repartos y se queda el más corto; con más, prueba unos 500 órdenes. A igual largo prefiere menos piezas giradas. Las piezas giradas llevan sus marcas y textos girados.
 7. **Textos:** material y OF encima, y en cada pieza su letra (A, A1, A2, A BAMBA) y «REVÉS».
 

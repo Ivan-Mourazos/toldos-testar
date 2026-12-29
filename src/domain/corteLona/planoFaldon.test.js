@@ -274,8 +274,8 @@ describe('plano de faldones', () => {
     expect(entidadesBot(corte.entidades).lineas.filter(l => l.capa === 'ROTULADOR')).toHaveLength(12);
     const vista = cortesDelDxf(dxf).flatMap(c => c.vista).filter(e => e.tipo === 'linea');
     expect(vista.filter(e => e.capa === 'ROTULADOR')).toHaveLength(12);
-    // El cristal, sin la raya de abajo, que va en el orillo (Iván, 16/12/2026).
-    expect(vista.filter(e => e.capa === 'DISCO1')).toHaveLength(3);
+    // El cristal, con la raya de abajo suelta, que va en el orillo (Iván, 29/12/2026).
+    expect(vista.filter(e => e.capa === 'DISCO1')).toHaveLength(4);
     for (const medida of ['337', '204', '342', '214']) expect(dxf.includes(medida), medida).toBe(true);
   });
   // Iván, 22/12/2026: «VELCRO SUAVE REVÉS» se partía en dos y el segundo renglón pisaba el 204.
@@ -301,13 +301,19 @@ describe('plano de faldones', () => {
   });
 });
 
-// Iván, 16/12/2026: en el taller ya no quieren nunca la raya del borde del rollo, tampoco en el cristal.
-describe('el cristal de toldos no lleva raya sobre el orillo', () => {
+// Iván, 29/12/2026: el cristal puede salir de un resto, así que la raya del orillo va, a medio centímetro de cada lado.
+describe('el cristal de toldos lleva suelta la raya del orillo', () => {
   it.each([['faldón', pedidoFaldon], ['5652', pedido5652]])('%s', (_, crear) => {
     const { cortes } = generarCorteLona(crear(), { ofStockSacos: '0230811' });
     const cristales = cortes.conSacos.filter(c => c.material === 'TRANSPARENTE 650 MI');
     expect(cristales.length).toBeGreaterThan(0);
-    for (const c of cristales) expect(c.dibujo.lineas.filter(l => ['DISCO1', 'DISCO2', 'CUTTER'].includes(l.capa)
-      && Math.abs(l.y1 - l.y2) < .01 && (Math.abs(l.y1) < .01 || Math.abs(l.y1 - c.anchoRollo) < .01))).toEqual([]);
+    for (const c of cristales) {
+      const corte = c.dibujo.lineas.filter(l => ['DISCO1', 'DISCO2', 'CUTTER'].includes(l.capa));
+      const enOrillo = corte.filter(l => Math.abs(l.y1 - l.y2) < .01 && (Math.abs(l.y1) < .01 || Math.abs(l.y1 - c.anchoRollo) < .01));
+      expect(enOrillo.length).toBeGreaterThan(0);
+      const lados = corte.filter(l => Math.abs(l.x1 - l.x2) < .01);
+      for (const l of enOrillo) for (const x of [l.x1, l.x2])
+        expect(Math.min(...lados.filter(v => Math.min(v.y1, v.y2) <= l.y1 && Math.max(v.y1, v.y2) >= l.y1).map(v => Math.abs(v.x1 - x)))).toBeCloseTo(5, 3);
+    }
   });
 });

@@ -5,7 +5,7 @@ import { geometriaAlzado } from './alzado.ts';
 import { CLASE_INDICACION, CLASE_VELCRO } from './alzadoBeltsLuz.ts';
 import { calcularPuerta } from './calcular.ts';
 import { cotasImpresionAraujo, esImpresionAraujo, presentarImpresionAraujo } from './cotasImpresionAraujo.ts';
-import { AZUL_VENTANA } from '../domain/corteLona/estiloImpresion.js';
+import { AZUL_VENTANA, CRISTAL, rayasCristal } from '../domain/corteLona/estiloImpresion.js';
 import { cajaRestos, corteEnPlano, cotasRestos, entidadesDePieza, textosFuera } from './corteEnPlano.ts';
 import { ENTRE_MUESTRAS } from './planoTaller.ts';
 import { textoMlPuerta } from './metrosPorOf.ts';
@@ -13,12 +13,11 @@ import { bloqueFlechaEnrollable, dibujarCorte, hojasPuertas, lienzoAMetros, orig
 import type { CortePuertas, PedidoPuertas, Punto } from './tipos.ts';
 
 const vacio=():LienzoEnrollable=>({lineas:[],polilineas:[],textos:[],cotas:[],inserciones:[],sombreados:[],arcos:[],circulos:[]});
-const capa=(clase:string)=>clase===CLASE_INDICACION?'cotas':clase.includes('marca')?'ROTULADOR':clase.includes('referencia')?'referencias':clase.includes('eje')?'ejes':clase.includes('borrar')?'borrar':clase.includes('cristal')?'corte (vent)':clase.includes('ventana')?'curv':'DISCO1';
-const AZUL_CRISTAL=5;
-/** La plantilla de toldos no trae la capa del cristal y su «curv» es de cutter: el azul de la ventana va en cada raya. Las entradas de tubo se quedan en cutter. */
-const azul=(clase:string)=>clase.includes('entrada-tubo')?undefined:({curv:AZUL_VENTANA,'corte (vent)':AZUL_CRISTAL} as Record<string,number>)[capa(clase)];
+const capa=(clase:string)=>clase===CLASE_INDICACION?'cotas':clase.includes('marca')?'ROTULADOR':clase.includes('referencia')?'referencias':clase.includes('eje')?'ejes':clase.includes('borrar')?'borrar':clase.includes('cristal')?CRISTAL.capa:clase.includes('ventana')?'curv':'DISCO1';
+/** El «curv» de la plantilla de toldos es de cutter: el azul de la ventana va en cada raya. Las entradas de tubo se quedan en cutter. */
+const azul=(clase:string)=>!clase.includes('entrada-tubo')&&(clase.includes('cristal')||capa(clase)==='curv')?AZUL_VENTANA:undefined;
 /** El corte del cristal, en azul, como en Portanova: el color no va al bot, solo cuenta la capa. */
-const cristalAzul=<T extends {lineas:LienzoEnrollable['lineas']}>(e:T,cristal:boolean):T=>cristal?{...e,lineas:e.lineas.map(a=>a.capa==='DISCO1'?{...a,color:AZUL_CRISTAL}:a)}:e;
+const cristalAzul=<T extends {lineas:LienzoEnrollable['lineas']}>(e:T,cristal:boolean):T=>cristal?{...e,lineas:rayasCristal(e.lineas)}:e;
 function rect(l:LienzoEnrollable,c:string,x:number,y:number,w:number,h:number,r=0,tinta?:number){
   const color=tinta?{color:tinta}:{};
   if(!r){l.polilineas.push({capa:c,...color,puntos:[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],cerrada:true});return;}
@@ -125,7 +124,7 @@ export function escribirPlanoAraujo(pedido:PedidoPuertas,cortes:CortePuertas[],c
   const zc={x0:ox+zona.x0/100,y0:oy+zona.y0/100,x1:ox+zona.x1/100,y1:oy+zona.y1/100};
   const ofs=[...new Set(pedido.elementos.flatMap(e=>[e.input.of.trim(),...e.input.araujo?.tramos.map(t=>t.of?.trim()??'')??[]]).filter(Boolean))];
   return corregirRotulosPuertas({...lienzoAMetros(l,100,100),corte:lienzoAMetros(corteSanta?.lienzo??lc,ox,oy),...(santaPau
-    ?{zonas:{toldos:za,corte:zc},hojas:hojasPuertas(pedido,zonasPuertas,cortes),bloques:[{...bloqueFlechaEnrollable,capa:'marca'}],capas:[{nombre:'cortes - lona',color:7},{nombre:'corte (vent)',color:5}]}
+    ?{zonas:{toldos:za,corte:zc},hojas:hojasPuertas(pedido,zonasPuertas,cortes),bloques:[{...bloqueFlechaEnrollable,capa:'marca'}],capas:[{nombre:'cortes - lona',color:7}]}
     :{hojas,girarCorte:false,zonas:{toldos:za,corte:zc,cortes:zonasCorte.map(z=>({x0:ox+z.x0/100,y0:oy+z.y0/100,x1:ox+z.x1/100,y1:oy+z.y1/100}))}})},
     {pedido:pedido.orderCode,of:ofs.length>1?'VARIAS':ofs[0]??'',cliente:textoSeguro(cabecera.cliente),tecnico:textoSeguro(cabecera.tecnico),revisor:textoSeguro(cabecera.revisor),
       fecha:cabecera.fecha,pagina:'1/1',material:materialPlano,subtitulo}).dxf;

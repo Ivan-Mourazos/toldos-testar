@@ -10,6 +10,7 @@ interface Candidato {
   valido: boolean;
   usable: boolean;
   motivo: string;
+  avisos?: string[];
   coincide: boolean;
   sha256: string;
   vista?: CorteDelPlanoCliente[];
@@ -118,6 +119,7 @@ export function BuscarPlanoToldos({ ruta, filename, usuario, notify, cerrar, act
           <h3>{elegido.nombre}</h3>
           {seleccionado ? <>
             {seleccionado.motivo && <p>{seleccionado.motivo}</p>}
+            {seleccionado.avisos?.map(aviso => <p key={aviso} role="status">{aviso}</p>)}
             {Boolean(seleccionado.vista?.length) && <CortesDelPlano cortes={seleccionado.vista ?? []} />}
           </> : !error && <p role="status">Leyendo el plano…</p>}
         </section>}

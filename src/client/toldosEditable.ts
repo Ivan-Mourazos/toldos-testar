@@ -39,9 +39,10 @@ export async function avisoParaEditar(elementos: { of: string }[], estado: Coord
   } catch { return ''; }
 }
 
-export async function preguntarCambioCorte(preguntar: AskForConfirmation, abrir: () => Promise<unknown>) {
+export async function preguntarCambioCorte(preguntar: AskForConfirmation, abrir: () => Promise<unknown>, avisos: string[] = []) {
   const choice = await preguntar({ title: 'El corte tiene cambios desde la última vez', amplio: true,
     message: 'El corte tiene cambios desde la última vez. Puedes abrirlo para comprobarlo o aceptar el corte guardado en ZWCAD.',
+    ...(avisos.length ? { details: avisos } : {}),
     confirmLabel: 'Aceptar', alternativeLabel: 'Abrir para comprobar', alternativeTone: 'neutral', cancelLabel: 'Cancelar', tone: 'warning' });
   if (choice === 'alternative') await abrir();
   return choice === 'confirm';
@@ -107,7 +108,7 @@ export async function guardarToldosEditable(cuerpo: Record<string, unknown>, pre
       continue;
     }
     if (respuesta.status === 409 && datos.cambioCorte) {
-      if (!await preguntarCambioCorte(preguntar, abrir)) return null;
+      if (!await preguntarCambioCorte(preguntar, abrir, datos.avisos)) return null;
       entrada.aceptarHuellaCorte = datos.huella;
       continue;
     }

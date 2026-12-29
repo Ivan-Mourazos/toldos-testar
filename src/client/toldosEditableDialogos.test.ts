@@ -53,4 +53,9 @@ describe('diálogos de toldos', () => {
     expect(await preguntarCambioCorte(async () => 'confirm', abrir)).toBe(true);
     expect(abrir).toHaveBeenCalledTimes(1);
   });
+  it('antes de aceptar el corte se leen los avisos del plano', async () => {
+    const preguntar = vi.fn<AskForConfirmation>().mockResolvedValue('confirm');
+    await preguntarCambioCorte(preguntar, vi.fn(), ['Hay 1 objeto en la capa «0».']);
+    expect(preguntar).toHaveBeenCalledWith(expect.objectContaining({ details: ['Hay 1 objeto en la capa «0».'] }));
+  });
 });

@@ -24,9 +24,10 @@ describe('corte completo en la presentación', () => {
     const dxf = escribirPlanoPuertas({ pedido, ofStockSacos: '0230811', cabecera: { cliente: 'PORTANOVA', tecnico: 'IVÁN', revisor: '', fecha: '2026-11-20' } });
     const corte = corteDelPlano(dxf);
     expect(corte.error).toBeNull();
-    expect(corte.huella).toBe('5016e4b0dde60d6ccd001f756e156595021be27ebda47c622d9683ff0edef6b2');
+    expect(corte.huella).toBe('9dcde85454054a2035f4c45e46556df2a31c877c8fbdf6253190f984c83f81b4');
+    // 28/12/2026: los tres títulos, a la altura a la que están en el plano (salían 10 cm más altos). Las rayas no cambian.
     expect(createHash('sha256').update(JSON.stringify(entidadesBot(corte.entidades))).digest('hex'))
-      .toBe('5947a5ab7c722c951d853dc9b235b5cd763c434c4d7bc54e6565a17a9a0535c7');
+      .toBe('11de7bf20fbd3fd680cb9c87bf4f21051a931a9fc2c9ffe6c3d543ae74fe5a82');
     const hojas = presentacionesDxf(dxf);
     expect(hojas).toHaveLength(3);
     type Vista = { id: number; modelo: number[]; escala: number; zona: { x0: number; x1: number } };

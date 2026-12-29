@@ -4,6 +4,7 @@ import { aumentoSantaPau, REGLAS_SANTA_PAU, revisionSantaPau } from './santapau.
 import { franjasSantaPau } from './franjasSantaPau.ts';
 import { centrarSantaPau } from './centrarSantaPau.ts';
 import { anchoArial } from '../domain/corteLona/texto.js';
+import { CRISTAL } from '../domain/corteLona/estiloImpresion.js';
 
 const vacio=():LienzoEnrollable=>({lineas:[],polilineas:[],textos:[],cotas:[],inserciones:[],sombreados:[],arcos:[],circulos:[]});
 
@@ -16,9 +17,9 @@ export function dibujoSantaPau(p:Puerta,r:ResultadoPuerta,letra:string):LienzoEn
  const y=(altura:number)=>altura-H;
  const linea=(capa:string,x1:number,y1:number,x2:number,y2:number)=>l.lineas.push({capa,x1,y1:y(y1),x2,y2:y(y2)});
  const caja=(x:number,bajo:number,w:number,h:number):Punto[]=>[[x,y(bajo)],[x+w,y(bajo)],[x+w,y(bajo+h)],[x,y(bajo+h)]];
- const rect=(capa:string,x:number,bajo:number,w:number,h:number)=>{
+ const rect=(capa:string,x:number,bajo:number,w:number,h:number,color?:number)=>{
   const puntos=caja(x,bajo,w,h);
-  l.polilineas.push({capa,puntos,cerrada:true});return puntos;
+  l.polilineas.push({capa,puntos,cerrada:true,...(color==null?{}:{color})});return puntos;
  };
  const trama=(puntos:Punto[],patron:'ANSI31'|'ANGLE')=>l.sombreados.push({capa:'referencia-1',puntos,solido:false,patron});
  const texto=(valor:string,x:number,altura:number,h=7,ancla=5,giro=0)=>l.textos.push({capa:'texto',valor,x,y:y(altura),h,ancla,giro});
@@ -43,7 +44,7 @@ export function dibujoSantaPau(p:Puerta,r:ResultadoPuerta,letra:string):LienzoEn
  texto('AL CORTE',-1.43,H*.73,7,7,90);texto('AL CORTE',F+11.25,H*.73,7,7,90);
  if(v){
   const margen=v.x>0?v.x:0;
-  rect('corte (vent)',margen?margen-2:-1,v.y-2,margen?v.ancho+4:F+2,v.alto+4);
+  rect(CRISTAL.capa,margen?margen-2:-1,v.y-2,margen?v.ancho+4:F+2,v.alto+4,CRISTAL.color);
   if(margen){rect('cortes - lona',-1,v.y-2,margen+1,v.alto+4);rect('cortes - lona',F-margen,v.y-2,margen+1,v.alto+4);}
   texto(letra,F/2,v.y+v.alto/2-(actual?16.2932:0),20,actual?8:5);
   cota(F,0,F,v.y,F+11.9672,'XERA 15');cota(F,0,F,v.y+v.alto,F+25.079,'XERA 15');

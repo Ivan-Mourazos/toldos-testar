@@ -5,6 +5,7 @@ import path from 'node:path';
 import { pedidoVariasTelas } from '../domain/corteLona/fixtures/variasTelas.js';
 import { generarCorteLona } from '../domain/corteLona/index.js';
 import { archivoCorte } from '../domain/corteLona/opcionesArchivo.js';
+import { corteDelPlano } from './corteDwg.js';
 import { crearAlmacenConfirmaciones } from './confirmaciones.js';
 import { aprobacionDeTodas, crearFlujoDwg, huellaDatos, planosDe, type FicheroPlano } from './flujo.ts';
 
@@ -140,6 +141,25 @@ describe('toldos: aceptación al pasar a revisión, sin Confirmar corte', { time
     expect(await editable.aceptarActual({ ...guardado.corteConfirmado, huella: 'otra' }, huella, 'ANA')).toMatchObject({ corteConfirmado: { huella, por: 'ANA' } });
     // Una aceptación vieja no autoriza una huella distinta, aunque llegue por otra petición.
     expect(await editable.aceptarActual({ ...guardado.corteConfirmado, huella: 'otra' }, 'vieja', 'ANA')).toHaveProperty('respuesta');
+  });
+  it('un objeto en una capa que no va a la máquina se avisa al aceptar, al guardar y al mandar, sin parar el corte', async () => {
+    await editable.borrador({ orderCode: pedido.orderCode, preparar });
+    const ruta = path.join(raiz, 'borradores', nombres[1]);
+    // Una raya de corte pasada a la capa 0 en ZWCAD, por despiste.
+    const dxf = (await fs.readFile(ruta, 'utf8')).replace(/\r\n/g, '\n');
+    const registros = dxf.split(/\n(?= {2}0\n)/), enLaCero = (i: number) => registros.map((r, j) => (j === i ? r.replace('\n  8\nDISCO1\n', '\n  8\n0\n') : r)).join('\n');
+    const raya = registros.findIndex((r, i) => r.startsWith('  0\nLINE\n') && r.includes('\n  8\nDISCO1\n') && corteDelPlano(enLaCero(i)).avisos.length);
+    await fs.writeFile(ruta, enLaCero(raya));
+    const avisos = [expect.stringMatching(/BLANCA9016.*1 objeto que no va a la máquina por su capa: «0» \(1\)/)];
+    const orden = { orderCode: pedido.orderCode, technician: 'ANA', confirmOverwrite: true };
+    const pregunta = await editable.alGuardar(orden);
+    if (!pregunta || !('respuesta' in pregunta)) throw new Error('debe preguntar');
+    expect(pregunta.respuesta.cuerpo).toMatchObject({ cambioCorte: true, avisos });
+    const guardado = await editable.alGuardar({ ...orden, aceptarHuella: (pregunta.respuesta.cuerpo as { huella: string }).huella });
+    if (!guardado || 'respuesta' in guardado) throw new Error('debe guardar');
+    await guardado.escribir();
+    expect(await guardado.limpiar()).toEqual(avisos);
+    expect(await editable.antesDeMandar(guardado.corteConfirmado, undefined, 'ANA')).toMatchObject({ nota: '', avisos });
   });
   it('mantener deja guardar aunque cambiaron los datos y conserva la aceptación pendiente', async () => {
     await editable.borrador({ orderCode: pedido.orderCode, preparar, datos: 'antes' });
