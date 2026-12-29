@@ -24,6 +24,13 @@ describe('ODA aislado del taller', () => {
     await expect(crear(modo, modo === 'timeout' ? 200 : 5000).convertir(Buffer.from('DXF'))).rejects.toThrow(/ODA/);
     expect(await fs.readdir(temporal)).toEqual([]);
   });
+  it('en solo lectura lee DWG y, al crearlos, falla como si no hubiera ODA para que salga el DXF', async () => {
+    const opciones = { executable: process.execPath, executableArgs: [falso], tempRoot: temporal, soloLectura: true };
+    const oda = crearOdaConverter(opciones);
+    expect(await oda.convertir(Buffer.from('CONTENIDO'), { desde: 'dwg', hasta: 'dxf' })).toEqual(Buffer.from('CONTENIDO'));
+    await expect(oda.convertir(Buffer.from('DXF'))).rejects.toMatchObject({ cause: { code: 'ENOENT' } });
+    expect(await comprobarOda(opciones)).toMatchObject({ ok: false, aviso: expect.stringContaining('solo lee DWG') });
+  });
   it('sin configuración avisa y la comprobación nunca bloquea el despliegue', async () => {
     expect(await comprobarOda({ executable: '', tempRoot: temporal })).toMatchObject({ ok: false, aviso: expect.stringContaining('ODA') });
     expect(await comprobarOda({ executable: 'no-existe-oda', tempRoot: temporal })).toMatchObject({ ok: false });

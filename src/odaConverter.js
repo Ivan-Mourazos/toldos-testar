@@ -8,11 +8,14 @@ import { medirFaseGenerar } from './tiemposGenerar.js';
 const ejecutar = promisify(execFile);
 
 /** ODA solo recibe carpetas privadas; nunca la carpeta compartida de la oficina. */
-export function crearOdaConverter({ executable = '', executableArgs = [], tempRoot = process.env.ODA_TEMP_DIRECTORY || os.tmpdir(), timeoutMs = 60_000, env = {} } = {}) {
+export function crearOdaConverter({ executable = '', executableArgs = [], tempRoot = process.env.ODA_TEMP_DIRECTORY || os.tmpdir(), timeoutMs = 60_000, env = {},
+  soloLectura = process.env.ODA_SOLO_LECTURA === 'true' } = {}) {
   const disponible = Boolean(executable.trim());
   async function convertir(contenido, { desde = 'dxf', hasta = 'dwg' } = {}) {
     if (!disponible) throw new Error('ODA no está configurado.');
     if (!['dxf', 'dwg'].includes(desde) || !['dxf', 'dwg'].includes(hasta) || desde === hasta) throw new Error('Conversión ODA no válida.');
+    // En el Mac el conversor lee DWG pero no los crea. Con ENOENT, quien llama entrega el plano en DXF, como sin ODA.
+    if (soloLectura && hasta === 'dwg') throw new Error('En este equipo ODA solo lee DWG.', { cause: { code: 'ENOENT' } });
     await fs.mkdir(tempRoot, { recursive: true });
     const temporal = await fs.mkdtemp(path.join(tempRoot, 'toldos-oda-'));
     try {
@@ -51,6 +54,7 @@ async function archivosEn(carpeta) {
 export async function comprobarOda(opciones) {
   const oda = crearOdaConverter(opciones);
   if (!oda.disponible) return { ok: false, aviso: 'ODA_FILE_CONVERTER no está configurado; el plano se descargará como DXF 2018.' };
+  if (opciones?.soloLectura ?? process.env.ODA_SOLO_LECTURA === 'true') return { ok: false, aviso: 'El conversor de este equipo solo lee DWG; los planos se descargarán como DXF 2018.' };
   try {
     // R12 admite este DXF mínimo sin tablas ni subclases; la salida se exige DWG 2018.
     const minimo = '0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nLINE\n8\n0\n10\n0\n20\n0\n30\n0\n11\n1\n21\n1\n31\n0\n0\nENDSEC\n0\nEOF\n';
