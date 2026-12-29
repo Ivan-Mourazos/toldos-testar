@@ -64,7 +64,7 @@ export function dxfACmt(dxfTexto: string, opciones: OpcionesCmt = {}): Resultado
     const v = validar(d); resultado.dudas.push(...v.dudas); resultado.avisos.push(...v.avisos);
     let font: ReturnType<typeof leerFuente> | undefined;
     if (v.tieneTexto) {
-      const ruta = opciones.rutaFuente ?? process.env.CMT_ARIAL_PATH ?? (process.platform === 'win32' ? 'C:/Windows/Fonts/arial.ttf' : undefined);
+      const ruta = opciones.rutaFuente ?? process.env.CMT_ARIAL_PATH ?? { win32: 'C:/Windows/Fonts/arial.ttf', darwin: '/System/Library/Fonts/Supplemental/Arial.ttf' }[process.platform as string];
       if (!ruta) resultado.dudas.push({motivo: 'Falta la fuente Arial en el equipo que convierte: avisa al responsable para configurar rutaFuente o CMT_ARIAL_PATH, o elige «sin textos»'});
       else {
         try { font = conReservas(leerFuente(ruta),opciones,resultado.avisos); }

@@ -6,6 +6,8 @@ import { crearOdaConverter, comprobarOda } from './odaConverter.js';
 import revision from './domain/corteLona/fixtures/revision-AR2604784.json' with { type: 'json' };
 import { generarCorteLona } from './domain/corteLona/index.js';
 
+// El ajuste del equipo (el Mac solo lee DWG) no decide lo que se prueba aquí.
+delete process.env.ODA_SOLO_LECTURA;
 const temporal = path.resolve('tmp/oda-tests');
 const falso = path.resolve('src/fixtures/oda-falso.mjs');
 afterEach(async () => { await fs.rm(temporal, { recursive: true, force: true }); });

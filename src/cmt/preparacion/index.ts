@@ -84,7 +84,7 @@ function cajaSinGlifos(e: EntidadDxf, d: Dxf, fuente: Fuente): Caja | null {
 
 function expandirTextos(d: Dxf, o: OpcionesPreparacion, avisos: Duda[], errores: DudaLocal[]): EntidadDxf[] {
   if (o.sinTextos) return d.entities.filter(e => e.type !== 'TEXT' && e.type !== 'MTEXT');
-  const ruta = o.rutaFuente ?? process.env.CMT_ARIAL_PATH ?? (process.platform === 'win32' ? 'C:/Windows/Fonts/arial.ttf' : undefined);
+  const ruta = o.rutaFuente ?? process.env.CMT_ARIAL_PATH ?? { win32: 'C:/Windows/Fonts/arial.ttf', darwin: '/System/Library/Fonts/Supplemental/Arial.ttf' }[process.platform as string];
   let fuente: ReturnType<typeof leerFuente> | undefined;
   return d.entities.flatMap(e => {
     let dibujando = false;

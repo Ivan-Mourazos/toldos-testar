@@ -66,7 +66,8 @@ test.each(['CORTINA', 'CAMBIO CORTINA'].flatMap(model => [false, true].map(longN
     expect(bottom(izquierda), 'esquinas por encima del cristal').toBeLessThan(top(cristal));
     expect(cristal.transform[4], 'el cristal entre las dos esquinas').toBeGreaterThan(izquierda.transform[4]);
     expect(cristal.transform[4], 'el cristal entre las dos esquinas').toBeLessThan(derecha.transform[4]);
-    expect(Math.abs(cristal.transform[4] - base.transform[4]), 'cristal y base en la misma cadena').toBeLessThan(2);
+    const centro = item => item.transform[4] + item.width / 2;
+    expect(Math.abs(centro(cristal) - centro(base)), 'cristal y base en la misma cadena').toBeLessThan(1);
     expect(items.some(item => item.str === 'CRISTAL'), 'la ventana se rotula como cristal').toBe(true);
     const text = fabricPages.flatMap(({ items }) => items.map(item => item.str)).join(' ');
     if (longNotes) {

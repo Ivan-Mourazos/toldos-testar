@@ -10,6 +10,8 @@ import { pedidoVariasTelas } from './domain/corteLona/fixtures/variasTelas.js';
 let server, url, getReview, convertir, oda;
 const temporal = path.resolve('tmp/oda-rutas-tests');
 const stock = async () => ({ of: '0230811', origen: 'defecto', avisos: ['OF de stock por defecto.'] });
+// El ajuste del equipo (el Mac solo lee DWG) no decide lo que se prueba aquí.
+delete process.env.ODA_SOLO_LECTURA;
 beforeEach(async () => {
   getReview = vi.fn(async () => revision);
   convertir = vi.fn();

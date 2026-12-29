@@ -50,7 +50,7 @@ Las fracciones S producen numerador/denominador reducidos y líneas cuando proce
 Los cambios de tamaño y fuente intervienen en el reparto y altura de la línea.
 
 Arial se busca por `rutaFuente`, `CMT_ARIAL_PATH` o, en Windows,
-`C:/Windows/Fonts/arial.ttf`. Las TTF de STYLE y los controles de fuente se buscan
+`C:/Windows/Fonts/arial.ttf` (en el Mac, la Arial del sistema). Las TTF de STYLE y los controles de fuente se buscan
 junto a esa fuente; nunca se siguen rutas externas contenidas en el DXF. Una
 fuente ausente, incluida una SHX sin lector, se sustituye por Arial y se avisa.
 Las leyendas txt.shx contrastadas tienen margen cero y altura nominal h; no se

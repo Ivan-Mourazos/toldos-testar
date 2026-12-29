@@ -130,7 +130,8 @@ export function crearCarpetaPlanos({ plantilla, ahora = () => new Date() }) {
     /** Lee un plano por su ruta relativa a la carpeta de su año (este o el siguiente); nunca sale de ella. */
     async leer(ruta, anio = ahora().getFullYear()) {
       if (![0, 1].includes(anio - ahora().getFullYear())) throw Object.assign(new Error('Elige un plano DWG o DXF de la lista.'), { status: 400 });
-      if (typeof ruta !== 'string' || !ruta || ruta.length > 1024 || !EXTENSION.test(ruta) || ruta.includes('\0')) {
+      if (typeof ruta !== 'string' || !ruta || ruta.length > 1024 || !EXTENSION.test(ruta) || ruta.includes('\0')
+        || path.win32.isAbsolute(ruta)) {
         throw Object.assign(new Error('Elige un plano DWG o DXF de la lista.'), { status: 400 });
       }
       const raiz = path.resolve(await raizDe(anio));

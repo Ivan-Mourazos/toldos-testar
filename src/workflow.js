@@ -401,7 +401,8 @@ export function resolveGeneratedReviewFiles(review, settings, fileIndex) {
 
   const file = review.production?.files?.[index];
   const filename = cleanText(file?.filename);
-  if (!file || !filename || path.basename(filename) !== filename) {
+  // Con las reglas de Windows en todos los equipos: también corta por «\», que fuera de Windows no separa carpetas.
+  if (!file || !filename || path.win32.basename(filename) !== filename) {
     throw new Error('El archivo generado solicitado no es válido.');
   }
 

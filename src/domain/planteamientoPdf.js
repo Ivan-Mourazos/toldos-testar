@@ -1555,7 +1555,8 @@ function drawIrisDiagram(doc, x, y, w, h, rawAwning, calculation = {}, parameter
     const titleMode = singleW <= panelW - 8
       ? 'single'
       : twoLineW <= panelW - 8 ? 'two-line' : 'vertical';
-    const titleLineH = doc.currentLineHeight();
+    // Con Helvetica (sin las letras de Windows) la línea mide menos que la letra: nunca se juntan más que su tamaño.
+    const titleLineH = Math.max(doc.currentLineHeight(), titleFontSize);
     const titleH = titleMode === 'two-line' ? titleLineH * 2 : titleLineH;
     const titleTop = (tly + toldoBottom - titleH) / 2;
     const titleBottom = titleTop + titleH;
