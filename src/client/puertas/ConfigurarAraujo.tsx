@@ -7,7 +7,7 @@ import type { Puerta, TramoAraujo, Ventana } from '../../puertas/tipos.ts';
 import { SelectField } from '../components/SelectField';
 import { NumeroPuerta } from './NumeroPuerta';
 import { medidaPuerta as num, textoMedidasMm, type UnidadPuerta } from './medidasPuertas';
-import { AlzadoPuerta } from './AlzadoPuerta';
+import { DibujoPuerta } from './realista/PuertaRealista';
 
 function Numero({titulo,valor,cambiar,unidad='cm'}:{titulo:string;valor:number;unidad?:UnidadPuerta;cambiar:(v:number)=>void}){
   return <NumeroPuerta titulo={titulo} valor={valor} unidad={unidad} cambiar={v=>cambiar(v??0)}/>;
@@ -15,7 +15,7 @@ function Numero({titulo,valor,cambiar,unidad='cm'}:{titulo:string;valor:number;u
 function Texto({titulo,valor,cambiar}:{titulo:string;valor:string;cambiar:(v:string)=>void}){
   return <label className="field puerta-campo"><span>{titulo}</span><input aria-label={titulo} value={valor} onChange={e=>cambiar(e.target.value)}/></label>;
 }
-export function ConfigurarAraujo({p,cambiar,corte,derecha,letra,vistas}:{p:Puerta;cambiar:(p:Puerta)=>void;corte?:React.ReactNode;derecha:'alzado'|'corte';letra:string;vistas?:React.ReactNode}){
+export function ConfigurarAraujo({p,cambiar,corte,derecha,letra,vistas}:{p:Puerta;cambiar:(p:Puerta)=>void;corte?:React.ReactNode;derecha:'alzado'|'realista'|'corte';letra:string;vistas?:React.ReactNode}){
   const [pestana,setPestana]=useState('medidas');
   const a=p.araujo!,resultado=calcularPuerta(p);
   const ficha=fichaDePuerta(p),perfiles=ficha.perfiles;
@@ -106,7 +106,7 @@ export function ConfigurarAraujo({p,cambiar,corte,derecha,letra,vistas}:{p:Puert
         <div className="puerta-cierre"><label className="puerta-casilla"><input type="checkbox" checked={p.confirmada&&p.ventanasConfirmadas} onChange={e=>cambiar({...p,confirmada:e.target.checked,ventanasConfirmadas:e.target.checked})}/>Confirmado con el dibujo: tramos, bolsas, cantidades, canutillos y ventanas</label></div>
       </section>
       <div className="puerta-derecha">
-        <div className="puerta-dibujo">{vistas}{derecha==='corte'&&corte?corte:<AlzadoPuerta puerta={p} resultado={resultado} letra={letra}/>}</div>
+        <div className="puerta-dibujo">{vistas}<DibujoPuerta ver={derecha} corte={corte} puerta={p} cambiarTubo={tuboEt => cambiar({ ...p, tuboEt })} resultado={resultado} letra={letra} /></div>
         <section className="puerta-avisos panel panel-vidrio" aria-label="Comprobaciones de puerta"><h2>Qué falta o revisar <span>{resultado.avisos.filter(a=>a.nivel==='error').length} pendientes</span></h2>{resultado.avisos.length?<ul>{resultado.avisos.map((a,i)=><li key={i} className={a.nivel==='error'?'es-error':''}>{textoMedidasMm(a.texto)}</li>)}</ul>:<p>Medidas comprobadas y coherentes.</p>}</section>
       </div>
     </div>

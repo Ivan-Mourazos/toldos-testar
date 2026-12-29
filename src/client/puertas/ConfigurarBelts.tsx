@@ -8,7 +8,7 @@ import type { ConfiguracionBelts, Entrada, Puerta } from '../../puertas/tipos.ts
 import { SegmentedField } from '../components/SegmentedField';
 import { SelectField } from '../components/SelectField';
 import { SimuladorPuerta } from './SimuladorEnrolle';
-import { AlzadoPuerta } from './AlzadoPuerta';
+import { DibujoPuerta } from './realista/PuertaRealista';
 import { cintasDesdeFila, ejesDesdeTramos, leerCadena } from './cadenaDibujo';
 import { desdeMilimetros, medidaPuerta as num, textoMedidasMm, type UnidadPuerta } from './medidasPuertas';
 import { NumeroPuerta } from './NumeroPuerta';
@@ -24,7 +24,7 @@ export function ConfigurarBelts({ p, cambiar, corte, derecha, letra, vistas }: {
   p: Puerta;
   cambiar: (p: Puerta) => void;
   corte?: React.ReactNode;
-  derecha: 'alzado' | 'corte';
+  derecha: 'alzado' | 'realista' | 'corte';
   letra: string;
   vistas?: React.ReactNode;
 }) {
@@ -355,7 +355,7 @@ export function ConfigurarBelts({ p, cambiar, corte, derecha, letra, vistas }: {
       </section>
 
       <div className="puerta-derecha">
-        <div className="puerta-dibujo">{vistas}{derecha === 'corte' && corte ? corte : <AlzadoPuerta puerta={p} resultado={r} letra={letra} />}</div>
+        <div className="puerta-dibujo">{vistas}<DibujoPuerta ver={derecha} corte={corte} puerta={p} cambiarTubo={tuboEt => cambiar({ ...p, tuboEt })} resultado={r} letra={letra} /></div>
         <section className="puerta-avisos panel panel-vidrio" aria-label="Comprobaciones de puerta">
           <h2>Qué falta o revisar <span>{r.avisos.filter(a => a.nivel === 'error').length} pendientes</span></h2>
           {r.avisos.length

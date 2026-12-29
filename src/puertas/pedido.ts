@@ -1,5 +1,6 @@
 import { largosRolloValidos } from './largosRollo.ts';
-import type { PedidoPuertas, Puerta } from './tipos.ts';
+import type { PedidoPuertas, Puerta, TuboEt } from './tipos.ts';
+import { tuboValido } from './tuboEt.ts';
 import { MODELOS_PUERTAS, nuevaPuerta } from './calcular.ts';
 import { ARTICULOS_TRAMOS_ARAUJO } from './araujo.ts';
 import { fichaPorId, fichaDePuerta, usaCotasCliente } from './clientes.ts';
@@ -51,6 +52,7 @@ export function leerPedidoPuertas(valor: unknown): PedidoPuertas {
     const lista=(x:unknown,max=200): x is unknown[]=>Array.isArray(x) && x.length<=max;
     const numeros=(x:unknown,max=100)=>lista(x,max) && x.every(n=>typeof n==='number' && Number.isFinite(n) && Math.abs(n)<=3000);
     const cotas=(x:unknown,claves:string[])=>objeto(x) && claves.every(k=>typeof x[k]==='number' && Number.isFinite(x[k]) && Math.abs(x[k] as number)<=3000);
+    if(p.tuboEt!==undefined && (!cotas(p.tuboEt,['diametro']) || (p.tuboEt as TuboEt).grueso!==undefined && !cotas(p.tuboEt,['grueso']) || !tuboValido(p.tuboEt as TuboEt))) return error();
     const hueco=(x:unknown)=>cotas(x,['x','y','ancho','alto','radio']);
     if((p.modelo==='ABRIGO')!==(p.abrigo!==undefined))return error();
     if(p.abrigo!==undefined && (p.clientePuertas!=='portanova'||!objeto(p.abrigo)

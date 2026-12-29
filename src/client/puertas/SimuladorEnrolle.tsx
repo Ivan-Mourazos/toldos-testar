@@ -305,7 +305,10 @@ export function SimuladorEnrolle({ enrolle: original, manual = false, soloManual
 export function SimuladorPuerta({ p }: { p: Puerta }) {
   const propuestos = tubosSupuestos(p);
   const [escritos, setEscritos] = useState<Partial<TubosSupuestos>>({});
-  const tubos = { ...propuestos, ...escritos }, { diametroEnrolle, diametroTubo } = tubos;
+  // Al cambiar el tubo de las E.T. en la puerta, manda ese y no el que se probó aquí.
+  const [tuboAnterior, setTuboAnterior] = useState(propuestos.diametroTubo);
+  if (tuboAnterior !== propuestos.diametroTubo) { setTuboAnterior(propuestos.diametroTubo); setEscritos(x => ({ ...x, diametroTubo: undefined })); }
+  const tubos = { diametroEnrolle: escritos.diametroEnrolle ?? propuestos.diametroEnrolle, diametroTubo: escritos.diametroTubo ?? propuestos.diametroTubo }, { diametroEnrolle, diametroTubo } = tubos;
   const enrolle = useMemo(() => enrolleConTubos(p, { diametroEnrolle, diametroTubo }), [p, diametroEnrolle, diametroTubo]);
   if (!admiteEnrolle(p)) return null;
   if (!enrolle) return <section className="simulador-enrolle panel panel-vidrio" aria-label="Simulador de enrolle">
@@ -316,7 +319,7 @@ export function SimuladorPuerta({ p }: { p: Puerta }) {
       <NumeroPuerta titulo="Tubo de enrolle (mm)" unidad="mm" valor={diametroEnrolle} cambiar={v => setEscritos(x => ({ ...x, diametroEnrolle: v ?? undefined }))} />
       <NumeroPuerta titulo="Tubo de las entradas (mm)" unidad="mm" valor={diametroTubo} cambiar={v => setEscritos(x => ({ ...x, diametroTubo: v ?? undefined }))} />
     </div>
-    <p className="puerta-ayuda">Estas dos medidas no vienen en la hoja: escribe las de la puerta. Solo cambian esta simulación, no el despiece ni el plano.{(p.belts || p.santapau) && ' El tubo del bajo, si lleva, no está contado.'}</p>
+    <p className="puerta-ayuda">Escribe aquí otras medidas para probar: solo cambian esta simulación, no el despiece ni el plano. Las pletinas se cuentan como un tubo redondo de su ancho, así que su rollo real sale más fino.{(p.belts || p.santapau) && ' El tubo del bajo, si lleva, no está contado.'}</p>
     {enrolle.colocacion.avisos.map(a => <p key={a.codigo + a.texto} className="simulador-enrolle__error" role="status">{a.texto}</p>)}
   </SimuladorEnrolle>;
 }

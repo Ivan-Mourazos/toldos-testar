@@ -804,3 +804,22 @@ Tres dudas para Jaime y Alberto (Q-PIS01 a Q-PIS03): paño estrecho a retal, 15 
 ## Alvarellos · 29/12/2026
 
 Dos dudas abiertas (Q-ALV01 y Q-ALV03): máximo de 120 cm entre tubos y otros diámetros. Detalle en [puertas-alvarellos.md](./puertas-alvarellos.md#dudas).
+
+## Dibujo realista de las puertas · 29/12/2026
+
+Solo afectan a la pestaña «Realista» y a la simulación del enrolle; ni el alzado ni el corte dependen de ello.
+
+- **Q-BV04 · Saco de Belts colgado (resuelta con los planos).** El 29/12/2026 se miraron ocho planos de
+  oficina de 2024 a 2026 (AR2403480, 2501549, 2505363, 2505886, 2505965, 2600478, 2602598 y 2604762): el alto
+  de la puerta llega al bajo de la E.T. inferior y el saco va doblado por la mitad y soldado en la misma
+  soldadura que esa E.T. Con 39 de corte y la E.T. de 13, cuelga 6,5 cm por debajo. Así se pinta.
+- **Q-PR01 · Tubo de las E.T. (resuelta por rótulo y tamaño, 29/12/2026).** Si el plano rotula el tubo, manda el
+  rótulo. Iván: cuando la E.T. va justa se suelda lo mínimo; Portanova corta 8 para Ø30. Con esa cuenta (el tubo
+  pide media vuelta de hueco) un Ø40 entra en 9 soldando 1,3 cm por lado, así que el Ø40 del AR2600326 es bueno.
+  Para Ø42 se cortan de 13,5 (Iván, y así salen en los planos y en la web); TGM es la excepción, con 14,5.
+  Si no lo rotula, decide el tamaño: en 26 planos de Belts, Puertas Luz y Santa Pau, las de 12 a 14,5 cm son de
+  tubo redondo y las de 9 a 10 que nombran el tubo, salvo ese pedido, son de 30×10. El 4815 de Santa Pau pide
+  30×10 en su hoja y el 5363 lleva la misma E.T. de 9. RPS no lo aclara: no hay tubos ni pletinas en los
+  consumos ni en las ventas de estos tres clientes.
+  Donde la hoja no lo dice, la pestaña «Realista» deja escribirlo («40» o «30x10»): cambia el dibujo y el
+  enrolle y avisa si no cabe en la E.T. Se guarda en el pedido (`tuboEt`) y no toca el corte.

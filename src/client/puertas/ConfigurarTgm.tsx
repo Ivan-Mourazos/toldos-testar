@@ -7,8 +7,7 @@ import { VENTANA_HABITUAL } from '../../puertas/alvarellosRps.ts';
 import type { Puerta } from '../../puertas/tipos.ts';
 import { SelectField } from '../components/SelectField';
 import { SegmentedField } from '../components/SegmentedField';
-import { AlzadoPuerta } from './AlzadoPuerta';
-import { PuertaRealista } from './realista/PuertaRealista';
+import { DibujoPuerta } from './realista/PuertaRealista';
 import { NumeroPuerta as Numero } from './NumeroPuerta';
 import { SimuladorEnrolle, SimuladorPuerta } from './SimuladorEnrolle';
 import { TramosHoja } from './TramosHoja';
@@ -248,9 +247,7 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
       </section>
       <div className="puerta-derecha">
         <div className="puerta-dibujo">
-          {vistas}{derecha === 'corte' && corte ? corte
-            : derecha === 'realista' ? <PuertaRealista puerta={derivada} resultado={resultado} letra={letra} />
-            : <AlzadoPuerta puerta={derivada} resultado={resultado} letra={letra} />}
+          {vistas}<DibujoPuerta ver={derecha} corte={corte} puerta={derivada} cambiarTubo={tuboEt => cambiar({ ...p, tuboEt })} resultado={resultado} letra={letra} />
         </div>
         <section className="puerta-avisos panel panel-vidrio" aria-label="Comprobaciones de puerta">
           <h2>Qué falta o revisar <span>{errores} pendientes</span></h2>

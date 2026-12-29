@@ -256,7 +256,8 @@ html:root #root .puerta-editor .puerta-dibujo .puerta-vistas { position:absolute
   grid-column:2; grid-row:1 / span 5; position:sticky; top:var(--puerta-techo,76px); align-self:start;
   height:var(--puerta-alto,calc(100dvh - 88px)); min-width:0; min-height:0; display:flex; flex-direction:column;
 }
-.puerta-editor .puerta-config-tgm .puerta-dibujo { grid-row:1 / span 6; --puerta-vistas-ancho:245px; }
+.puerta-editor .puerta-config-tgm .puerta-dibujo { grid-row:1 / span 6; }
+.puerta-editor .puerta-dibujo:has(.puerta-vistas > :nth-child(3)) { --puerta-vistas-ancho:245px; }
 .puerta-editor-cortina .puerta-dibujo { grid-row:2 / span 4; }
 .puerta-editor .puerta-dibujo > :is(.puerta-alzado,.puerta-corte-resumen) {
   flex:1; margin:0; max-height:none; min-width:0; min-height:0; display:flex; flex-direction:column; overflow:auto; padding:12px;
@@ -331,11 +332,21 @@ html:root #root .puerta-editor .puerta-dibujo .puerta-vistas { position:absolute
 
 /* Dibujo realista: el render debajo y las cotas del alzado encima, con el mismo encuadre. */
 .puerta-realista__dibujo { position:relative; flex:1; min-height:300px; margin:6px 0; overflow:hidden; border-radius:6px; background:var(--zone); }
+.puerta-realista__tubo { display:grid; grid-template-columns:auto 96px minmax(0,1fr); align-items:center; gap:4px 10px; margin:2px 0; font-size:12px; }
+.puerta-realista__tubo label { font-weight:600; }
+.puerta-realista__tubo input { min-width:0; width:100%; }
+.puerta-realista__tubo small { color:var(--text-muted); font-size:12px; line-height:1.4; }
+.puerta-realista__tubo small.es-error { color:var(--error-texto); }
 .puerta-realista__lienzo { position:absolute; inset:0; }
 .puerta-realista__lienzo--cargando { display:grid; place-items:center; color:var(--text-muted); font-size:12px; }
 .puerta-realista__lienzo canvas { display:block; width:100%; height:100%; }
 .puerta-realista__dibujo > svg { position:absolute; inset:0; width:100%; height:100%; }
-.puerta-alzado.puerta-realista svg .puerta-cota-texto { fill:var(--text); }
-.puerta-realista .es-sobre-lona { filter:drop-shadow(0 0 1px rgb(17 20 24 / 85%)); }
-.puerta-realista .es-sobre-lona .puerta-cota { stroke:#fff; }
-.puerta-alzado.puerta-realista svg .es-sobre-lona text { fill:#fff; stroke:rgb(17 20 24 / 70%); stroke-width:2.4px; paint-order:stroke; stroke-linejoin:round; }
+/* La tinta de cada cota va según lo que tenga debajo; el halo es del tono contrario, para que se lea también en los bordes. */
+.puerta-realista .cota-frente { --tinta:var(--text); --halo:color-mix(in srgb, var(--zone) 82%, transparent); }
+.puerta-realista .cota-frente.es-tinta-clara { --tinta:#fff; --halo:rgb(12 15 19 / 62%); }
+.puerta-realista .cota-frente.es-tinta-oscura { --tinta:#12161b; --halo:rgb(255 255 255 / 72%); }
+.puerta-realista .cota-frente line { stroke:var(--tinta); stroke-width:1.1px; vector-effect:non-scaling-stroke; }
+.puerta-realista .cota-frente__halo line { stroke:var(--halo); stroke-width:3px; }
+.puerta-realista .cota-frente line.cota-frente__auxiliar { stroke-width:.7px; opacity:.6; }
+.puerta-realista .cota-frente__marca { fill:none; stroke:var(--tinta); stroke-width:2px; vector-effect:non-scaling-stroke; }
+.puerta-alzado.puerta-realista svg .cota-frente text { fill:var(--tinta); font-weight:600; stroke:var(--halo); stroke-width:3px; vector-effect:non-scaling-stroke; paint-order:stroke; stroke-linejoin:round; }

@@ -2,6 +2,7 @@ import { fichaPorId, usaCotasCliente } from '../clientes.ts';
 import { sacoPuerta } from '../saco.ts';
 import { engordeDelRollo, marcasDesdeCotasTgm, type EnrolleTgm } from '../tgm.ts';
 import type { Puerta } from '../tipos.ts';
+import { rotuloEntradas, tuboDeEntrada } from '../tuboEt.ts';
 import { colocarTubos } from './colocar.ts';
 
 /** Lo que la hoja de estos clientes no dice y hace falta para enrollar. En mm. */
@@ -15,10 +16,13 @@ export function admiteEnrolle(p: Puerta): boolean {
   return p.modelo === 'PUERTAENR' && !p.araujo && (!p.tgm || usaCotasCliente(p));
 }
 
-/** El tubo más grueso de la hoja y el tubo de enrolle de la ficha de TGM, mientras no se escriba otro. */
+/** El mismo tubo que enseña el dibujo realista: el escrito a mano, el del plano o el más grueso de la hoja. Y el tubo de enrolle de la ficha de TGM, mientras no se escriba otro. */
 export function tubosSupuestos(p: Puerta): TubosSupuestos {
   const base = fichaPorId('tgm')!.enrolle!;
-  return { diametroEnrolle: base.diametroEnrolle, diametroTubo: Math.max(0, ...p.entradas.map(e => e.diametro)) || base.diametroTubo };
+  const delCliente = p.belts || p.puertasluz || p.santapau;
+  const tubos = p.entradas.map(e => delCliente && e.alto > 0 ? tuboDeEntrada(e.alto, rotuloEntradas(p), p.tuboEt).tubo?.diametro ?? e.diametro
+    : p.tgm && p.tuboEt ? p.tuboEt.diametro : e.diametro);
+  return { diametroEnrolle: base.diametroEnrolle, diametroTubo: Math.max(0, ...tubos) || base.diametroTubo };
 }
 
 export function enrolleConTubos(p: Puerta, tubos: TubosSupuestos = tubosSupuestos(p)): EnrolleTgm | null {

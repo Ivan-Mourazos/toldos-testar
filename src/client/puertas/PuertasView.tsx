@@ -30,7 +30,7 @@ import { NumeroPuerta as Numero } from './NumeroPuerta';
 import { desdeMilimetros, medidaPuerta as num, numeroPuerta, textoMedidasMm } from './medidasPuertas';
 import { conEntradasDePuerta } from './ventanasPuertas';
 import type { ResumenPedido } from '../remolques/SelectorProducto';
-import { AlzadoPuerta } from './AlzadoPuerta';
+import { DibujoPuerta } from './realista/PuertaRealista';
 import { ConfigurarAraujo } from './ConfigurarAraujo';
 import { ConfigurarBelts } from './ConfigurarBelts';
 import { ConfigurarPuertasLuz } from './ConfigurarPuertasLuz';
@@ -78,22 +78,20 @@ function Huecos({huecos,cambiar}:{huecos:Hueco[];cambiar:(h:Hueco[])=>void}) {
   </div>)}<button type="button" className="ghost-button" onClick={()=>cambiar([...huecos,{x:0,y:0,ancho:12,alto:7.5,radio:0.5}])}>Añadir hueco</button></div>;
 }
 type PestanaPuerta='medidas'|'et'|'ventanas'|'saco'|'otros';
-function Configurar({p,cambiar,corte,derecha:elegida='alzado',letra='A',vistas}:{p:Puerta;cambiar:(p:Puerta)=>void;corte?:React.ReactNode;derecha?:'alzado'|'realista'|'corte';letra?:string;vistas?:React.ReactNode}) {
+function Configurar({p,cambiar,corte,derecha='alzado',letra='A',vistas}:{p:Puerta;cambiar:(p:Puerta)=>void;corte?:React.ReactNode;derecha?:'alzado'|'realista'|'corte';letra?:string;vistas?:React.ReactNode}) {
   const [pestana,setPestana]=useState<PestanaPuerta>('medidas');
   const formularioFluido=useContenidoFluido<HTMLElement>(pestana);
-  // Solo TGM tiene dibujo realista; las demás no llegan a ofrecerlo.
-  const derecha=elegida==='realista'?'alzado':elegida;
   const dibujoFluido=useContenidoFluido(derecha);
   const ficha=fichaDePuerta(p);
   if(p.modelo==='ABRIGO')return <ConfigurarAbrigo p={p} cambiar={cambiar} vista={vistas} corte={derecha==='corte'?corte:null}/>;
-  if(p.modelo==='SACOARENA')return <ConfigurarSacoArena p={p} cambiar={cambiar} corte={corte} derecha={derecha} vistas={vistas}/>;
-  if(esCortina(p))return <ConfigurarCortina p={p} cambiar={cambiar} corte={corte} derecha={derecha} vistas={vistas}/>;
+  if(p.modelo==='SACOARENA')return <ConfigurarSacoArena p={p} cambiar={cambiar} corte={corte} derecha={derecha==='corte'?'corte':'alzado'} vistas={vistas}/>;
+  if(esCortina(p))return <ConfigurarCortina p={p} cambiar={cambiar} corte={corte} derecha={derecha==='corte'?'corte':'alzado'} vistas={vistas}/>;
   if(p.clientePuertas&&!puertaHabilitada(p))return <section className="puerta-config panel panel-vidrio" aria-label="Cliente sin reglas de confección"><h2>{ficha.nombre} · confección pendiente</h2><p className="puerta-ayuda">{textoMedidasMm(ficha.aviso??'')}</p><p className="puerta-ayuda">Artículo {p.articuloOrigen||'sin indicar'} · OF {p.of||'SIN OF'} · {num(p.frente)} × {num(p.alto)} mm</p><p className="puerta-ayuda">{p.observaciones}</p></section>;
   if(p.araujo)return <ConfigurarAraujo p={p} cambiar={cambiar} corte={corte} derecha={derecha} letra={letra} vistas={vistas}/>;
   if(p.santapau)return <ConfigurarSantaPau p={p} cambiar={cambiar} corte={corte} derecha={derecha} letra={letra} vistas={vistas}/>;
   if(p.belts)return <ConfigurarBelts p={p} cambiar={cambiar} corte={corte} derecha={derecha} letra={letra} vistas={vistas}/>;
   if(p.puertasluz)return <ConfigurarPuertasLuz p={p} cambiar={cambiar} corte={corte} derecha={derecha} letra={letra} vistas={vistas}/>;
-  if(p.tgm)return <ConfigurarTgm p={p} cambiar={cambiar} corte={corte} derecha={elegida} letra={letra} vistas={vistas}/>;
+  if(p.tgm)return <ConfigurarTgm p={p} cambiar={cambiar} corte={corte} derecha={derecha} letra={letra} vistas={vistas}/>;
   const resultado=calcularPuerta(p);
   // System Dock: una lona rectangular; sin cristal, saco, tubos ni ventanas (src/puertas/systemDock.ts).
   const sd=p.modelo==='SYSTEMDOCK';
@@ -262,7 +260,7 @@ function Configurar({p,cambiar,corte,derecha:elegida='alzado',letra='A',vistas}:
       {/* Lo que falta, junto al alzado: se ve sin bajar hasta el final (Iván, 25/10/2026). */}
       <div className="puerta-derecha" ref={dibujoFluido}>
         {/* El dibujo y su conmutador Alzado/Corte van juntos: el conmutador en la cabecera, sin tapar el dibujo. */}
-        <div className="puerta-dibujo">{vistas}{derecha==='corte'&&corte?corte:<AlzadoPuerta puerta={p} resultado={resultado} letra={letra}/>}</div>
+        <div className="puerta-dibujo">{vistas}<DibujoPuerta ver={derecha} corte={corte} puerta={p} cambiarTubo={tuboEt => cambiar({ ...p, tuboEt })} resultado={resultado} letra={letra} /></div>
         <section className="puerta-avisos panel panel-vidrio" aria-label="Comprobaciones de puerta">
           <h2>Qué falta o revisar <span>{resultado.avisos.filter(a=>a.nivel==='error').length} pendientes</span></h2>
           {resultado.avisos.length?<ul>{resultado.avisos.map((a,i)=><li key={i} className={a.nivel==='error'?'es-error':''}>{textoMedidasMm(a.texto)}</li>)}</ul>:<p>Todo listo: las medidas comprobadas son coherentes.</p>}

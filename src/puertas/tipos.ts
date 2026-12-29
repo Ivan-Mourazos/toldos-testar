@@ -18,6 +18,8 @@ export interface VentanalApilable {
   tramo: number;
   margen: number;
 }
+/** Tubo de una E.T. en mm. Con `grueso` es una pletina y `diametro`, lo ancha que es. */
+export interface TuboEt { diametro: number; grueso?: number }
 export interface Entrada { altura: number; diametro: number; largo: number; alto: number; huecos: Hueco[] }
 export interface MedidasBolsillo { distancia:number; ancho:number; lado:'izquierdo'|'derecho'; altoSuperior:number|null }
 /** ARAUJO: medidas terminadas en cm, por el revés; cada bolsa conserva su propio frente. */
@@ -178,6 +180,8 @@ export interface Puerta {
   /** Solo el saco de abajo, sin la puerta: mismas reglas del saco de su modelo (Iván, 11/12/2026). */
   soloSaco?: boolean;
   entradas: Entrada[];
+  /** Tubo de las E.T. escrito a mano cuando la hoja no lo dice. No cambia el corte. */
+  tuboEt?: TuboEt;
   ventanas: Ventana[];
   // sacoPartido: casilla quitada el 02/12/2026; queda solo para leer pedidos guardados, el cálculo la ignora.
   enrollable: { T: number; D: number; margen: number; sacoPartido?:boolean;
