@@ -47,6 +47,7 @@ import { CorteResumen, useVistaCortePuertas } from './VistaCortePuertas';
 import { faltaParaAbrir, useFlujoCorte } from './flujoCorte';
 import { pedidoValido } from '../flujoCorteDwg';
 import { cintasDesdeFila, ejesDesdeTramos, leerCadena } from './cadenaDibujo';
+import { textoPendientes } from './pendientes';
 import { avanzarConIntro } from '../avanzarConIntro';
 import { uid } from '../constants';
 import { useContenidoFluido } from '../hooks/useContenidoFluido';
@@ -262,7 +263,7 @@ function Configurar({p,cambiar,corte,derecha='alzado',letra='A',vistas}:{p:Puert
         {/* El dibujo y su conmutador Alzado/Corte van juntos: el conmutador en la cabecera, sin tapar el dibujo. */}
         <div className="puerta-dibujo">{vistas}<DibujoPuerta ver={derecha} corte={corte} puerta={p} cambiarTubo={tuboEt => cambiar({ ...p, tuboEt })} resultado={resultado} letra={letra} /></div>
         <section className="puerta-avisos panel panel-vidrio" aria-label="Comprobaciones de puerta">
-          <h2>Qué falta o revisar <span>{resultado.avisos.filter(a=>a.nivel==='error').length} pendientes</span></h2>
+          <h2>Qué falta o revisar <span>{textoPendientes(resultado.avisos.filter(a=>a.nivel==='error').length)}</span></h2>
           {resultado.avisos.length?<ul>{resultado.avisos.map((a,i)=><li key={i} className={a.nivel==='error'?'es-error':''}>{textoMedidasMm(a.texto)}</li>)}</ul>:<p>Todo listo: las medidas comprobadas son coherentes.</p>}
         </section>
       </div>

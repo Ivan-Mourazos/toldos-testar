@@ -6,12 +6,12 @@
   height: max(540px, calc(100dvh - var(--topnav-height) - 98px)); }
 .cmt-lateral { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   scrollbar-gutter: stable; padding-right: 2px; }
-.cmt-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 18px 22px; border-radius: 14px; }
+.cmt-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 18px 22px; border-radius: var(--radio-panel); }
 .cmt-panel > .cmt-error { margin: 0 0 10px; }
 
 /* Zona de arrastrar: compacta; se resalta al arrastrar ficheros a cualquier parte de la mesa. */
 .cmt-entrada { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1.5px dashed var(--control-border);
-  border-radius: 12px; transition: border-color 120ms ease, background-color 120ms ease; }
+  border-radius: var(--radio-panel); transition: border-color 120ms ease, background-color 120ms ease; }
 .cmt-entrada > svg { flex: none; width: 20px; height: 20px; color: var(--text-muted); }
 .cmt-entrada > div { flex: 1; min-width: 0; }
 .cmt-entrada strong { font-size: 14px; }
@@ -20,21 +20,21 @@
 .cmt-mesa.cmt-arrastrando .cmt-entrada { border-color: var(--control-active-border); background: var(--surface-2); }
 
 /* Planos abiertos: uno por línea, el elegido marcado; la × lo cierra. */
-.cmt-abiertos { display: grid; gap: 8px; padding: 14px; border-radius: 14px; }
+.cmt-abiertos { display: grid; gap: 8px; padding: 14px; border-radius: var(--radio-panel); }
 .cmt-abiertos-cabecera { display: flex; align-items: center; gap: 10px; }
 .cmt-abiertos-cabecera > div { flex: 1; min-width: 0; }
 .cmt-abiertos-cabecera strong { font-size: 15px; }
 .cmt-abiertos-cabecera p { margin: 2px 0 0; color: var(--text-muted); font-size: 12px; }
 .cmt-abiertos ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.cmt-abiertos li { display: flex; align-items: center; gap: 4px; border-radius: 10px; transition: background-color 120ms ease; }
+.cmt-abiertos li { display: flex; align-items: center; gap: 4px; border-radius: var(--radio-panel); transition: background-color 120ms ease; }
 .cmt-abiertos li:hover { background: var(--hero-relleno, var(--surface-2)); }
 .cmt-abiertos li.cmt-abierto-activo { background: var(--hero-relleno-pulsado, var(--surface-2)); box-shadow: inset 3px 0 0 var(--tgm-yellow, var(--focus)); }
-.cmt-abierto { display: grid; flex: 1; min-width: 0; gap: 4px; justify-items: start; padding: 8px 10px; border: 0; border-radius: 10px;
+.cmt-abierto { display: grid; flex: 1; min-width: 0; gap: 4px; justify-items: start; padding: 8px 10px; border: 0; border-radius: var(--radio-panel);
   background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .cmt-abierto strong { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .cmt-abierto:focus-visible, .cmt-cerrar:focus-visible { outline: 2px solid var(--hero-anillo, var(--focus, currentColor)); outline-offset: 1px; }
 .cmt-cerrar { display: grid; place-items: center; flex: none; width: 28px; height: 28px; margin-right: 4px; padding: 0; border: 0;
-  border-radius: 8px; background: transparent; color: var(--text-muted); cursor: pointer; }
+  border-radius: var(--radio-control); background: transparent; color: var(--text-muted); cursor: pointer; }
 .cmt-cerrar:hover:not(:disabled) { background: var(--hero-relleno-pulsado, var(--surface-2)); color: var(--text); }
 .cmt-cerrar:disabled { cursor: progress; opacity: 0.4; }
 .cmt-cerrar svg { width: 16px; height: 16px; }
@@ -60,7 +60,7 @@
 .cmt-destino .segmented-field > span { white-space: nowrap; }
 .cmt-destino .segmented-control { width: auto; }
 .cmt-destino p { margin: 0; color: var(--text-muted); font-size: 13px; overflow-wrap: anywhere; }
-.cmt-estado { padding: 3px 9px; border: 1px solid; border-radius: 6px; font-size: 12px; white-space: nowrap; }
+.cmt-estado { padding: 3px 9px; border: 1px solid; border-radius: var(--radio-control); font-size: 12px; white-space: nowrap; }
 .cmt-enviado, .cmt-cargando, .cmt-progreso { margin: 0; color: var(--text-muted); font-size: 13px; }
 .cmt-cargando { display: grid; place-items: center; flex: 1; }
 .cmt-error { margin: 0; color: var(--tramo-ajustado); font-size: 14px; }
@@ -68,7 +68,7 @@
 .cmt-notas h4 { margin: 0; font-size: 13px; font-weight: 600; }
 .cmt-notas ul { margin: 6px 0 0; padding-left: 20px; }
 .cmt-notas summary { color: var(--text-muted); cursor: pointer; }
-.cmt-dudas { padding: 12px 16px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface-2); }
+.cmt-dudas { padding: 12px 16px; border: 1px solid var(--border-strong); border-radius: var(--radio-panel); background: var(--surface-2); }
 .cmt-dudas button { margin-top: 10px; }
 .cmt-fichero-pie { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
 .cmt-herramientas { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; }
@@ -79,7 +79,7 @@
 /* Vista previa y decisiones: llenan el alto libre del panel; las decisiones desplazan lo suyo si no caben. */
 .cmt-revision { display: grid; gap: 16px; flex: 1 1 auto; min-height: 320px; }
 .cmt-revision-decisiones { grid-template-columns: minmax(0, 1fr) minmax(300px, 34%); }
-.cmt-vista-corte, .cmt-pendientes { margin: 0; min-width: 0; min-height: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+.cmt-vista-corte, .cmt-pendientes { margin: 0; min-width: 0; min-height: 0; border: 1px solid var(--border); border-radius: var(--radio-panel); background: var(--surface-2); }
 .cmt-vista-corte { display: flex; flex-direction: column; padding: 12px 16px; --cmt-solape: #b25507; --cmt-tinta: #000; --cmt-cota: #13803a; }
 :root[data-theme="dark"] .cmt-vista-corte { --cmt-solape: #f0a64c; --cmt-tinta: #fff; --cmt-cota: #5fd38a; }
 .cmt-vista-corte figcaption, .cmt-pendientes h4 { margin: 0; font-size: 14px; font-weight: 600; }
@@ -112,12 +112,12 @@
 .cmt-pendientes > .primary-button { align-self: flex-start; }
 .cmt-capa { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(130px, 46%); align-items: center; gap: 10px; overflow-wrap: anywhere; }
 .cmt-capa small { display: block; color: var(--text-muted); }
-.cmt-muestra { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--border-strong); }
+.cmt-muestra { width: 12px; height: 12px; border-radius: var(--radio-dentro); border: 1px solid var(--border-strong); }
 /* La etiqueta del desplegable se lee con el lector de pantalla; a la vista ya está el nombre de la capa al lado. */
 :is(.cmt-capa, .cmt-tabla-capas) .select-field > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .cmt-confirmar, .cmt-resultado-acciones { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .cmt-confirmar small { color: var(--text-muted); }
-.cmt-capas-plano { padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+.cmt-capas-plano { padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radio-panel); background: var(--surface-2); }
 .cmt-capas-plano > summary { color: var(--text); font-weight: 600; }
 .cmt-capas-plano fieldset { display: grid; gap: 8px; min-width: 0; margin: 8px 0 0; padding: 0; border: 0; }
 .cmt-capas-plano button.ghost-button { justify-self: start; }
@@ -142,12 +142,12 @@
 
 /* Buscador de planos de la carpeta del año (23/11/2026): lista corta y paginada, estilo HeroUI. */
 /* Columna minmax(0, 1fr): una subcarpeta larga sin espacios no puede ensanchar el panel (17/12/2026). */
-.cmt-buscador { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px 24px; border-radius: 14px; }
+.cmt-buscador { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px 24px; border-radius: var(--radio-panel); }
 .cmt-buscador-cabecera { display: flex; align-items: center; gap: 12px; }
 .cmt-buscador-cabecera > div { flex: 1; min-width: 0; }
 .cmt-buscador-cabecera strong { font-size: 16px; }
 .cmt-buscador-cabecera p { margin: 4px 0 0; color: var(--hero-texto-suave, var(--text-muted)); font-size: 13px; }
-.cmt-buscador-campo { display: flex; align-items: center; width: min(360px, 40%); padding: 0 16px; border-radius: 999px;
+.cmt-buscador-campo { display: flex; align-items: center; width: min(360px, 40%); padding: 0 16px; border-radius: var(--radio-control);
   background: var(--hero-superficie, var(--surface-1)); box-shadow: var(--hero-sombra-campo, 0 0 0 1px var(--control-border)); transition: box-shadow 150ms ease; }
 .cmt-buscador-campo:focus-within { box-shadow: var(--hero-sombra-campo, 0 0 0 1px var(--control-border)), 0 0 0 1px var(--control-border-hover, currentColor); }
 /* Gana al estilo general de los campos de HeroUI: aquí la píldora es la etiqueta y el campo va dentro, transparente. */
@@ -156,7 +156,7 @@ html:root #root .cmt-buscador .cmt-buscador-cabecera .cmt-buscador-campo > input
   flex: 1; min-width: 0; height: var(--control-height); padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none;
   color: var(--text); font: inherit; font-size: 13px; outline: none; }
 .cmt-buscador-lista { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.cmt-buscador-plano { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 12px; border: 0; border-radius: 10px;
+.cmt-buscador-plano { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 12px; border: 0; border-radius: var(--radio-panel);
   background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background-color 120ms ease; }
 .cmt-buscador-plano:hover:not(:disabled) { background: var(--hero-relleno, var(--surface-2)); }
 .cmt-buscador-plano:active:not(:disabled) { background: var(--hero-relleno-pulsado, var(--surface-2)); }

@@ -3,7 +3,7 @@
   max-height: calc(100dvh - 48px);
   padding: 0;
   border: 1px solid var(--border-strong);
-  border-radius: 16px;
+  border-radius: var(--radio-panel);
   background: var(--surface);
   box-shadow: 0 18px 60px var(--glass-shadow);
   color: var(--text);
@@ -74,7 +74,7 @@
 
 .stock-plano-cuenta {
   background: var(--surface-2);
-  border-radius: 10px;
+  border-radius: var(--radio-panel);
   padding: 12px 16px;
 }
 

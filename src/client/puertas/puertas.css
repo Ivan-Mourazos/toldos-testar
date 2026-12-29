@@ -38,7 +38,7 @@
 .puerta-tramos-ventanal .puerta-casilla { min-height:44px; cursor:pointer; }
 .puerta-tramo-hoja { display:grid; grid-template-columns:subgrid; align-items:end; }
 .puerta-derecha { position:sticky; top:18px; }
-.puerta-alzado > svg { width:100%; height:calc(100vh - 190px); min-height:400px; display:block; margin:10px 0; background:var(--zone); border-radius:6px; }
+.puerta-alzado > svg { width:100%; height:calc(100vh - 190px); min-height:400px; display:block; margin:10px 0; background:var(--zone); border-radius: var(--radio-control); }
 .puerta-alzado svg text { fill:var(--text); font-family:Arial,sans-serif; font-size:var(--puerta-letra,10px); }
 .puerta-alzado svg .puerta-cota-texto { font-size:calc(var(--puerta-letra,10px) * 0.85); fill:var(--text-muted); }
 .puerta-alzado svg .puerta-texto-cabecera { font-size:calc(var(--puerta-letra,10px) * 0.9); font-weight:600; }
@@ -68,7 +68,7 @@
 .puerta-varilla { stroke:var(--text); stroke-width:3; }
 .puerta-alzado svg .puerta-saco-texto { fill:var(--surface); font-weight:600; }
 .puerta-detalles, .puerta-avisos, .puerta-piezas { margin-top:16px; }
-.puertas-pantalla summary { display:flex; align-items:center; gap:8px; cursor:pointer; list-style:none; font-size:12px; font-weight:600; padding:12px 8px; border-radius:6px; }
+.puertas-pantalla summary { display:flex; align-items:center; gap:8px; cursor:pointer; list-style:none; font-size:12px; font-weight:600; padding:12px 8px; border-radius: var(--radio-control); }
 .puertas-pantalla summary::-webkit-details-marker { display:none; }
 .puertas-pantalla summary::before { content:''; width:6px; height:6px; flex-shrink:0; border-right:1.5px solid var(--text-muted); border-bottom:1.5px solid var(--text-muted); transform:rotate(-45deg); transition:transform 140ms ease; }
 .puertas-pantalla details[open] > summary::before { transform:rotate(45deg); }
@@ -93,19 +93,19 @@
 .simulador-enrolle__cuerpo { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; margin-top:12px; }
 .simulador-enrolle__dibujo { display:grid; align-content:start; justify-items:center; gap:10px; min-width:0; }
 .simulador-enrolle__vistas { justify-self:start; }
-.enrolle-3d { position:relative; width:100%; height:clamp(300px, 58dvh, 560px); overflow:hidden; background:var(--zone); border:1px solid var(--border); border-radius:8px; }
+.enrolle-3d { position:relative; width:100%; height:clamp(300px, 58dvh, 560px); overflow:hidden; background:var(--zone); border:1px solid var(--border); border-radius: var(--radio-control); }
 .enrolle-3d--cargando { display:grid; place-items:center; color:var(--text-muted); font-size:12px; }
 .enrolle-3d__lienzo { position:absolute; inset:0; }
 .enrolle-3d__lienzo canvas { display:block; width:100%; height:100%; cursor:grab; }
 .enrolle-3d__lienzo canvas:active { cursor:grabbing; }
 .enrolle-3d__rotulos { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
-.enrolle-3d__rotulos span { position:absolute; top:0; left:0; padding:1px 6px; border-radius:6px; background:rgb(17 20 24 / 72%); color:#fff; font-size:12px; font-weight:600; }
+.enrolle-3d__rotulos span { position:absolute; top:0; left:0; padding:1px 6px; border-radius: var(--radio-control); background:rgb(17 20 24 / 72%); color:#fff; font-size:12px; font-weight:600; }
 .enrolle-3d__rotulos .es-justo { background:#b93c06; }
 .enrolle-3d__zoom { position:absolute; right:8px; bottom:8px; display:flex; gap:4px; }
-.enrolle-3d__zoom button { display:grid; place-items:center; width:28px; height:28px; padding:0; border-radius:6px; color:var(--text); cursor:pointer; }
+.enrolle-3d__zoom button { display:grid; place-items:center; width:28px; height:28px; padding:0; border-radius: var(--radio-control); color:var(--text); cursor:pointer; }
 .enrolle-3d__zoom button:disabled { color:var(--text-muted); cursor:default; opacity:.5; }
 .enrolle-3d__zoom svg { width:14px; height:14px; }
-.simulador-enrolle__dibujo > canvas { display:block; width:min(100%, 440px, 56dvh); height:auto; background:var(--zone); border:1px solid var(--border); border-radius:8px; }
+.simulador-enrolle__dibujo > canvas { display:block; width:min(100%, 440px, 56dvh); height:auto; background:var(--zone); border:1px solid var(--border); border-radius: var(--radio-control); }
 .simulador-enrolle__mandos { display:grid; grid-template-columns:1fr auto; align-items:center; gap:5px 10px; width:100%; font-size:12px; }
 .simulador-enrolle__mandos > label { font-weight:600; }
 .simulador-enrolle__mandos > output { grid-column:2; grid-row:1; font-variant-numeric:tabular-nums; color:var(--text-muted); }
@@ -113,7 +113,7 @@
 .simulador-enrolle__mandos input:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
 .simulador-enrolle__acciones { display:flex; flex-wrap:wrap; gap:6px; grid-column:1 / -1; }
 .simulador-enrolle__datos { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 8px; }
-.simulador-enrolle__datos > div { background:var(--zone); border:1px solid var(--border); border-radius:8px; padding:9px 12px; }
+.simulador-enrolle__datos > div { background:var(--zone); border:1px solid var(--border); border-radius: var(--radio-control); padding:9px 12px; }
 .simulador-enrolle__datos dt, .simulador-enrolle__datos .simulador-enrolle__detalle { color:var(--text-muted); font-size:12px; }
 .simulador-enrolle__datos dd { margin:3px 0 0; font-size:18px; font-weight:600; font-variant-numeric:tabular-nums; }
 .simulador-enrolle__datos > .es-error dd, .simulador-enrolle__error { color:var(--error-texto); }
@@ -309,7 +309,7 @@ html:root #root .puerta-editor .puerta-dibujo .puerta-vistas { position:absolute
 .cortina-alzado { --puerta-letra:14px; --cortina-bastilla:color-mix(in srgb,var(--text-muted) 20%,var(--surface)); }
 .cortina-lienzo {
   width:100%; height:calc(100vh - 190px); min-height:400px; margin:10px 0;
-  background:var(--zone); border-radius:6px;
+  background:var(--zone); border-radius: var(--radio-control);
 }
 .cortina-lienzo svg { display:block; width:100%; height:100%; }
 .puerta-editor .cortina-alzado > .cortina-lienzo { flex:1; height:0; min-height:340px; margin:6px 0; }
@@ -331,7 +331,7 @@ html:root #root .puerta-editor .puerta-dibujo .puerta-vistas { position:absolute
 .cortina-pie-alzado ul { margin:4px 0 0; padding-inline-start:18px; line-height:1.45; }
 
 /* Dibujo realista: el render debajo y las cotas del alzado encima, con el mismo encuadre. */
-.puerta-realista__dibujo { position:relative; flex:1; min-height:300px; margin:6px 0; overflow:hidden; border-radius:6px; background:var(--zone); }
+.puerta-realista__dibujo { position:relative; flex:1; min-height:300px; margin:6px 0; overflow:hidden; border-radius: var(--radio-control); background:var(--zone); }
 .puerta-realista__tubo { display:grid; grid-template-columns:auto 96px minmax(0,1fr); align-items:center; gap:4px 10px; margin:2px 0; font-size:12px; }
 .puerta-realista__tubo label { font-weight:600; }
 .puerta-realista__tubo input { min-width:0; width:100%; }

@@ -12,6 +12,7 @@ import { NumeroPuerta as Numero } from './NumeroPuerta';
 import { SimuladorEnrolle, SimuladorPuerta } from './SimuladorEnrolle';
 import { TramosHoja } from './TramosHoja';
 import { medidaPuerta, numeroPuerta, textoMedidasMm } from './medidasPuertas';
+import { textoPendientes } from './pendientes';
 
 type Tgm = NonNullable<Puerta['tgm']>;
 type PestanaTgm = 'medidas' | 'et' | 'saco' | 'otros';
@@ -250,7 +251,7 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
           {vistas}<DibujoPuerta ver={derecha} corte={corte} puerta={derivada} cambiarTubo={tuboEt => cambiar({ ...p, tuboEt })} resultado={resultado} letra={letra} />
         </div>
         <section className="puerta-avisos panel panel-vidrio" aria-label="Comprobaciones de puerta">
-          <h2>Qué falta o revisar <span>{errores} pendientes</span></h2>
+          <h2>Qué falta o revisar <span>{textoPendientes(errores)}</span></h2>
           {resultado.avisos.length > 0 && <ul>{resultado.avisos.map(a => <li key={`${a.codigo}-${a.texto}`} className={a.nivel === 'error' ? 'es-error' : undefined}>
             {textoMedidasMm(a.texto)}
           </li>)}</ul>}

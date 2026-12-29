@@ -8,6 +8,7 @@ import { SelectField } from '../components/SelectField';
 import { NumeroPuerta } from './NumeroPuerta';
 import { medidaPuerta as num, textoMedidasMm, type UnidadPuerta } from './medidasPuertas';
 import { DibujoPuerta } from './realista/PuertaRealista';
+import { textoPendientes } from './pendientes';
 
 function Numero({titulo,valor,cambiar,unidad='cm'}:{titulo:string;valor:number;unidad?:UnidadPuerta;cambiar:(v:number)=>void}){
   return <NumeroPuerta titulo={titulo} valor={valor} unidad={unidad} cambiar={v=>cambiar(v??0)}/>;
@@ -107,7 +108,7 @@ export function ConfigurarAraujo({p,cambiar,corte,derecha,letra,vistas}:{p:Puert
       </section>
       <div className="puerta-derecha">
         <div className="puerta-dibujo">{vistas}<DibujoPuerta ver={derecha} corte={corte} puerta={p} cambiarTubo={tuboEt => cambiar({ ...p, tuboEt })} resultado={resultado} letra={letra} /></div>
-        <section className="puerta-avisos panel panel-vidrio" aria-label="Comprobaciones de puerta"><h2>Qué falta o revisar <span>{resultado.avisos.filter(a=>a.nivel==='error').length} pendientes</span></h2>{resultado.avisos.length?<ul>{resultado.avisos.map((a,i)=><li key={i} className={a.nivel==='error'?'es-error':''}>{textoMedidasMm(a.texto)}</li>)}</ul>:<p>Medidas comprobadas y coherentes.</p>}</section>
+        <section className="puerta-avisos panel panel-vidrio" aria-label="Comprobaciones de puerta"><h2>Qué falta o revisar <span>{textoPendientes(resultado.avisos.filter(a=>a.nivel==='error').length)}</span></h2>{resultado.avisos.length?<ul>{resultado.avisos.map((a,i)=><li key={i} className={a.nivel==='error'?'es-error':''}>{textoMedidasMm(a.texto)}</li>)}</ul>:<p>Medidas comprobadas y coherentes.</p>}</section>
       </div>
     </div>
     <details className="puerta-piezas panel panel-vidrio"><summary>Piezas calculadas · {resultado.piezas.reduce((s,p)=>s+p.cantidad,0)}</summary><table><thead><tr><th>Pieza</th><th>Corte (mm)</th><th>Material</th><th>Cantidad</th></tr></thead><tbody>{resultado.piezas.map(x=><tr key={x.id}><td>{x.nombre}</td><td>{num(x.ancho)} × {num(x.alto)}</td><td>{x.material}</td><td>{x.cantidad}</td></tr>)}</tbody></table></details>

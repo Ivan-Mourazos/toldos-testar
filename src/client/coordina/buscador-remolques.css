@@ -57,7 +57,7 @@
 /* ── Filtros: una rejilla de campos con su rótulo encima ── */
 .buscador-filtros {
   align-items: start;
-  border-radius: 0.75rem;
+  border-radius: var(--radio-panel);
   display: grid;
   gap: 0.75rem 1rem;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -170,7 +170,7 @@
 .buscador-fila {
   align-items: center;
   border: 0;
-  border-radius: 0.75rem;
+  border-radius: var(--radio-panel);
   color: var(--text);
   cursor: pointer;
   font: inherit;
@@ -205,7 +205,7 @@
 }
 /* El estado, como píldora: los colores los pone `pildora-plantear` / `pildora-revisar`. */
 .buscador-fila > span:last-child {
-  border-radius: 0.375rem;
+  border-radius: var(--radio-control);
   border-style: solid;
   border-width: 1px;
   font-weight: 600;

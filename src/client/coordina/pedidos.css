@@ -92,11 +92,11 @@
    elegido lleva `pestana-activa` (lo pone el JSX). Sin el `tecla-3d` de antes, que le daba
    el aspecto de botón suelto y píldora. */
 .orders-scope {
-  border-radius: 0.5rem;
+  border-radius: var(--radio-control);
   display: inline-flex;
 }
 .orders-scope button {
-  border-radius: 0.375rem;
+  border-radius: var(--radio-control);
   cursor: pointer;
   font-family: inherit;
   font-size: 0.75rem;
@@ -216,7 +216,7 @@
   padding: 0;
 }
 .orders-row {
-  border-radius: 0.5rem;
+  border-radius: var(--radio-control);
   display: block;
   margin: 0;
   overflow: hidden;
@@ -277,7 +277,7 @@
 .orders-row-toggle {
   background: transparent;
   border: 0;
-  border-radius: 0.125rem;
+  border-radius: var(--radio-dentro);
   cursor: pointer;
   inset: 0;
   position: absolute;
@@ -316,7 +316,7 @@
 button.orders-code {
   background: transparent;
   border: 0;
-  border-radius: 0.125rem;
+  border-radius: var(--radio-dentro);
   cursor: pointer;
   justify-self: start;
   padding: 0;
@@ -355,7 +355,7 @@ button.orders-code:focus-visible { outline: 2px solid var(--color-brand-400); ou
   --fam: #c65a11;
   background: color-mix(in srgb, var(--fam) 9%, var(--glass-chip));
   border: 0;
-  border-radius: 0.375rem;
+  border-radius: var(--radio-control);
   color: var(--text-muted);
   flex-shrink: 0;
   font-size: 10px;
@@ -369,7 +369,7 @@ button.orders-code:focus-visible { outline: 2px solid var(--color-brand-400); ou
    «Toldos» #c65a11, «Remolques» #5a6472), delante de los modelos y en negrita. */
 .orders-kind-tag {
   --fam: #c65a11;
-  border-radius: 0.375rem;
+  border-radius: var(--radio-control);
   color: var(--text);
   flex-shrink: 0;
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
@@ -393,7 +393,7 @@ button.orders-code:focus-visible { outline: 2px solid var(--color-brand-400); ou
 .orders-borrador-tag {
   background: color-mix(in srgb, var(--color-brand-400) 22%, transparent);
   border: 1px dashed color-mix(in srgb, var(--color-brand-500) 70%, transparent);
-  border-radius: 0.375rem;
+  border-radius: var(--radio-control);
   color: var(--accent-text);
   flex-shrink: 0;
   font-size: 10px;
@@ -440,7 +440,7 @@ button.orders-code:focus-visible { outline: 2px solid var(--color-brand-400); ou
 .orders-chip {
   align-items: center;
   border: 1px solid transparent;
-  border-radius: 0.375rem;
+  border-radius: var(--radio-control);
   display: inline-flex;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
@@ -494,7 +494,7 @@ button.orders-code:focus-visible { outline: 2px solid var(--color-brand-400); ou
   align-items: center;
   background: var(--surface);
   border: 0;
-  border-radius: 0.5rem;
+  border-radius: var(--radio-control);
   box-shadow: 0 0 0 1px var(--border);
   column-gap: 0.75rem;
   display: flex;
@@ -519,7 +519,7 @@ button.orders-code:focus-visible { outline: 2px solid var(--color-brand-400); ou
 .orders-detail-list li > .orders-detail-returned,
 .rem-pedido-elemento > .orders-detail-returned {
   background: rgb(239 68 68 / 0.10);
-  border-radius: 0.25rem;
+  border-radius: var(--radio-dentro);
   color: var(--error-texto);
   flex: 1 1 100%;
   font-size: 11px;
@@ -584,7 +584,7 @@ button.orders-code:focus-visible { outline: 2px solid var(--color-brand-400); ou
   align-items: center;
   background: var(--aviso-fondo);
   border: 1px solid var(--aviso-borde);
-  border-radius: 0.5rem;
+  border-radius: var(--radio-control);
   color: var(--aviso-texto);
   display: flex;
   font-size: 0.75rem;
@@ -597,7 +597,7 @@ button.orders-code:focus-visible { outline: 2px solid var(--color-brand-400); ou
 .orders-inbox .review-empty {
   background: none;
   border: 1px dashed var(--border);
-  border-radius: 0.5rem;
+  border-radius: var(--radio-control);
   color: var(--text-muted);
   flex-direction: row;
   font-size: 0.75rem;
@@ -613,7 +613,7 @@ button.orders-code:focus-visible { outline: 2px solid var(--color-brand-400); ou
    fondo»), del color de su estado (Iván, 11/11/2026: «reutiliza los colores de paneles de
    coordina»). Sustituye al punto: el mismo color, más fácil de seguir al bajar por la lista. */
 .orders-group-title { padding-left: 0.75rem; position: relative; }
-.orders-group-title .orders-dot { border-radius: 2px; height: 0.875rem; margin-right: 0.5rem; vertical-align: -0.15rem; width: 3px; }
+.orders-group-title .orders-dot { border-radius: var(--radio-dentro); height: 0.875rem; margin-right: 0.5rem; vertical-align: -0.15rem; width: 3px; }
 /* El mes del Historial, un escalón por encima de los días que lleva dentro. */
 .orders-month + .orders-month { margin-top: 1.25rem; }
 .orders-month-title { font-size: 0.8125rem; margin-bottom: 0.5rem; }
@@ -710,7 +710,7 @@ button.orders-code:focus-visible { outline: 2px solid var(--color-brand-400); ou
 }
 /* Archivos generados: un `bloque-3d rounded-xl p-3` (MarcoFicha.tsx 253), que pone el JSX. */
 .review-production-block {
-  border-radius: 0.75rem;
+  border-radius: var(--radio-panel);
   margin: 0;
   overflow: hidden;
   padding: 0.75rem;
@@ -740,7 +740,7 @@ button.orders-code:focus-visible { outline: 2px solid var(--color-brand-400); ou
    las etiquetas de DocumentosPedido.tsx 57 (`bg-surface-2 ring-1 ring-border text-muted`). */
 .review-generated-file {
   align-items: center;
-  border-radius: 0.5rem;
+  border-radius: var(--radio-control);
   color: var(--text);
   column-gap: 0.625rem;
   display: grid;
@@ -755,7 +755,7 @@ button.orders-code:focus-visible { outline: 2px solid var(--color-brand-400); ou
 .review-generated-file-icon,
 .review-generated-file.is-pdf .review-generated-file-icon {
   background: var(--surface-2);
-  border-radius: 0.5rem;
+  border-radius: var(--radio-control);
   box-shadow: 0 0 0 1px var(--border);
   color: var(--text-muted);
   height: 2rem;
@@ -787,7 +787,7 @@ button.orders-code:focus-visible { outline: 2px solid var(--color-brand-400); ou
 }
 
 .review-readonly-order .awning-header-status {
-  border-radius: 4px;
+  border-radius: var(--radio-dentro);
 }
 
 .review-readonly-order .awning-header-status.badge-ok {

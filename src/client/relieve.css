@@ -116,7 +116,7 @@ body, .app-shell { background: var(--bg); }
 .model-picker-list { display: grid; gap: 4px; list-style: none; margin: 0; padding: 0; }
 .model-picker-option {
   align-items: center;
-  border-radius: 8px;
+  border-radius: var(--radio-control);
   display: grid;
   flex-direction: row;
   gap: 8px;
@@ -132,7 +132,7 @@ body, .app-shell { background: var(--bg); }
 .model-picker-status svg, .model-picker-legend svg { height: 17px; width: 17px; }
 .model-picker-tip {
   background: #10262b;
-  border-radius: 8px;
+  border-radius: var(--radio-control);
   box-shadow: 0 10px 28px rgb(0 0 0 / 0.28);
   color: #f4f7f6;
   font-size: 12px;
@@ -168,7 +168,7 @@ body, .app-shell { background: var(--bg); }
 
 /* Qué dibujo sale en el PDF y cómo cambiarlo (Iván, 25/09/2026): una barra encima del
    dibujo en «Despiece y dibujo». */
-.drawing-source { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; display: grid; gap: 8px; margin-bottom: 10px; padding: 10px 12px; }
+.drawing-source { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radio-panel); display: grid; gap: 8px; margin-bottom: 10px; padding: 10px 12px; }
 .drawing-source-bar { align-items: center; display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: space-between; }
 .drawing-source-current { align-items: center; display: flex; font-size: 13.5px; gap: 8px; margin: 0; }
 .drawing-source-current svg { color: var(--accent-text); flex: none; height: 18px; width: 18px; }
@@ -179,7 +179,7 @@ body, .app-shell { background: var(--bg); }
   align-items: center;
   background: #fffaf0;
   border: 2px dashed #d3a024;
-  border-radius: 10px;
+  border-radius: var(--radio-panel);
   display: grid;
   gap: 4px;
   justify-items: center;
@@ -197,7 +197,7 @@ body, .app-shell { background: var(--bg); }
 
 /* Biblioteca de dibujos: los tres pasos, a la vista (Iván, 25/09/2026). */
 .drawing-steps { counter-reset: paso; display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; margin: 0; padding: 12px 16px 0; }
-.drawing-steps li { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; counter-increment: paso; font-size: 12.5px; line-height: 1.4; padding: 8px 10px 8px 36px; position: relative; }
+.drawing-steps li { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radio-control); counter-increment: paso; font-size: 12.5px; line-height: 1.4; padding: 8px 10px 8px 36px; position: relative; }
 .drawing-steps li::before { align-items: center; border-radius: 50%; content: counter(paso); display: flex; font-size: 12px; font-weight: 800; height: 20px; justify-content: center; left: 9px; position: absolute; top: 9px; width: 20px; }
 .read-exception-plain { color: #5c4100; font-size: 12px; font-weight: 650; margin: 0; padding: 5px 8px; }
 
@@ -213,7 +213,7 @@ body, .app-shell { background: var(--bg); }
 .orders-block .orders-list {
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  border-radius: 10px;
+  border-radius: var(--radio-panel);
   display: block;
   gap: 0;
   list-style: none;
@@ -263,7 +263,7 @@ body, .app-shell { background: var(--bg); }
 }
 
 /* Aprobación de CoordinaOT en Pedidos (29/09/2026). */
-.orders-coordina-down { align-items: center; background: var(--warn-bg); border: 1px solid var(--warn); border-radius: 8px; color: var(--accent-text); display: flex; font-size: 13px; font-weight: 600; gap: 8px; margin: 0 0 10px; padding: 8px 12px; }
+.orders-coordina-down { align-items: center; background: var(--warn-bg); border: 1px solid var(--warn); border-radius: var(--radio-control); color: var(--accent-text); display: flex; font-size: 13px; font-weight: 600; gap: 8px; margin: 0 0 10px; padding: 8px 12px; }
 .orders-coordina-down svg { height: 16px; width: 16px; }
 .orders-detail-returned { color: var(--danger); display: block; font-size: 12px; grid-column: 1 / -1; margin-top: 2px; }
 /* Ocupa la línea entera del toldo, como la nota devuelta: en una columna estrecha se partía en tres. */
@@ -273,10 +273,10 @@ body, .app-shell { background: var(--bg); }
 .orders-group-title { font-size: 15px; gap: 9px; margin: 12px 0 3px; }
 .orders-group-title .orders-count { font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 800; min-width: 25px; padding: 2px 7px; text-align: center; }
 .orders-chip { border-width: 1.5px; font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 800; gap: 3px; min-height: 23px; padding: 2px 6px; white-space: nowrap; }
-.orders-detail-list li { align-items: start; border: 1px solid var(--border); border-radius: 7px; column-gap: 12px; grid-template-columns: 42px minmax(100px, 150px) minmax(100px, 115px) minmax(0, 1fr); padding: 9px 11px; row-gap: 6px; }
+.orders-detail-list li { align-items: start; border: 1px solid var(--border); border-radius: var(--radio-control); column-gap: 12px; grid-template-columns: 42px minmax(100px, 150px) minmax(100px, 115px) minmax(0, 1fr); padding: 9px 11px; row-gap: 6px; }
 .orders-detail-list li.is-warn { border-left: 3px solid #d7a629; }
-.orders-detail-returned { background: rgb(189 74 46 / 0.1); border-radius: 5px; color: #bd4a2e; font-size: 12.5px; font-weight: 600; margin: 0; padding: 7px 9px; }
-.orders-detail-approved { border-radius: 5px; margin: 0; padding: 7px 9px; }
+.orders-detail-returned { background: rgb(189 74 46 / 0.1); border-radius: var(--radio-dentro); color: #bd4a2e; font-size: 12.5px; font-weight: 600; margin: 0; padding: 7px 9px; }
+.orders-detail-approved { border-radius: var(--radio-dentro); margin: 0; padding: 7px 9px; }
 
 /* La nota de CoordinaOT va en su propia línea bajo los botones: al lado, con muchos toldos, los
    estrechaba y dejaba un hueco enorme (AR2605907). */

@@ -7,6 +7,7 @@ import { NumeroPuerta } from './NumeroPuerta';
 import { medidaPuerta as num, textoMedidasMm, type UnidadPuerta } from './medidasPuertas';
 import { SimuladorPuerta } from './SimuladorEnrolle';
 import { DibujoPuerta } from './realista/PuertaRealista';
+import { textoPendientes } from './pendientes';
 
 function Numero({titulo,valor,cambiar,unidad='cm'}:{titulo:string;valor:number;unidad?:UnidadPuerta;cambiar:(v:number)=>void}){
   return <NumeroPuerta titulo={titulo} valor={valor} unidad={unidad} cambiar={v=>cambiar(v??0)}/>;
@@ -77,7 +78,7 @@ export function ConfigurarSantaPau({p,cambiar,corte,derecha,letra,vistas}:{p:Pue
    </section>
    <div className="puerta-derecha">
     <div className="puerta-dibujo">{vistas}<DibujoPuerta ver={derecha} corte={corte} puerta={p} cambiarTubo={tuboEt => cambiar({ ...p, tuboEt })} resultado={r} letra={letra} /></div>
-    <section className="puerta-avisos panel panel-vidrio" aria-label="Comprobaciones de puerta"><h2>Qué falta o revisar <span>{r.avisos.filter(a=>a.nivel==='error').length} pendientes</span></h2><ul>{r.avisos.map((a,i)=><li key={i} className={a.nivel==='error'?'es-error':''}>{textoMedidasMm(a.texto)}</li>)}</ul></section>
+    <section className="puerta-avisos panel panel-vidrio" aria-label="Comprobaciones de puerta"><h2>Qué falta o revisar <span>{textoPendientes(r.avisos.filter(a=>a.nivel==='error').length)}</span></h2><ul>{r.avisos.map((a,i)=><li key={i} className={a.nivel==='error'?'es-error':''}>{textoMedidasMm(a.texto)}</li>)}</ul></section>
    </div>
   </div>
   <SimuladorPuerta p={p} />

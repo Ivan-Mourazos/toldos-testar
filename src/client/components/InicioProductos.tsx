@@ -65,7 +65,6 @@ export function InicioProductos({ producto, onChange, onModelo, pedidos, puertas
   const resumen=categoria && categoria!=='estandar'?pedidos[categoria]:undefined;
   // El nombre del grupo solo hace falta si hay otro del que distinguirlo (Toldos completos / Solo tela).
   const varios=grupos.length>1||Boolean(busqueda.trim());
-  let posicion=0;
   return <div ref={raiz} className="inicio-categorias" onKeyDown={e=>{if(e.key==='Escape'&&categoria){e.preventDefault();cambiar(null);}}}>
     {categoria?<section ref={panel} tabIndex={-1} className={`cat-panel${columnas<4?' es-corto':''}`} aria-label={`Modelos de ${nombres[categoria]}`} style={{viewTransitionName:'categoria-inicio','--cat-columnas':columnas} as React.CSSProperties}>
       <header className="cat-cabecera">
@@ -85,7 +84,7 @@ export function InicioProductos({ producto, onChange, onModelo, pedidos, puertas
       {grupos.length?grupos.map(grupo=><section key={grupo.nombre} aria-label={grupo.nombre}>
         {varios&&<h3 className="cat-sec">{grupo.nombre}</h3>}
         <div className="cat-rejilla">{grupo.modelos.map(modelo=><button type="button" className="cat-modelo" data-cambio-fluido key={modelo.nombre} disabled={modelo.proximamente||(!modelo.valor&&!modelo.accion)||disabled||(modelo.accion==='systemdock'&&!puertas)}
-          title={modelo.accion==='systemdock'&&!puertas?'System Dock está en pausa':modelo.proximamente?'Todavía no está disponible':undefined} style={{animationDelay:`${posicion++*14}ms`}} onClick={()=>{if(modelo.accion==='combursa')setCombursaAbierta(true);else if(modelo.accion==='systemdock')onChange('systemdock');else if(modelo.valor)onModelo(modelo.valor);}}>
+          title={modelo.accion==='systemdock'&&!puertas?'System Dock está en pausa':modelo.proximamente?'Todavía no está disponible':undefined} onClick={()=>{if(modelo.accion==='combursa')setCombursaAbierta(true);else if(modelo.accion==='systemdock')onChange('systemdock');else if(modelo.valor)onModelo(modelo.valor);}}>
           {modelo.nombre}{modelo.proximamente&&<small>Próximamente</small>}
         </button>)}</div>
       </section>):<p className="cat-vacio" role="status">No hay modelos con ese nombre.</p>}

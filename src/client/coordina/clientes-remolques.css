@@ -5,7 +5,7 @@
 .clientes-remolques-barra {
   align-items: center;
   border-left: 4px solid transparent;
-  border-radius: 0.75rem;
+  border-radius: var(--radio-panel);
   color: var(--text);
   display: flex;
   flex-wrap: wrap;

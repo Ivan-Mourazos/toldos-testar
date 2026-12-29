@@ -13,6 +13,7 @@ import { cintasDesdeFila, ejesDesdeTramos, leerCadena } from './cadenaDibujo';
 import { desdeMilimetros, medidaPuerta as num, textoMedidasMm, type UnidadPuerta } from './medidasPuertas';
 import { NumeroPuerta } from './NumeroPuerta';
 import { VentanasEntreTubos } from './PuertasView';
+import { textoPendientes } from './pendientes';
 
 type TabBelts = 'medidas' | 'et' | 'ventanas' | 'saco' | 'otros';
 
@@ -357,7 +358,7 @@ export function ConfigurarBelts({ p, cambiar, corte, derecha, letra, vistas }: {
       <div className="puerta-derecha">
         <div className="puerta-dibujo">{vistas}<DibujoPuerta ver={derecha} corte={corte} puerta={p} cambiarTubo={tuboEt => cambiar({ ...p, tuboEt })} resultado={r} letra={letra} /></div>
         <section className="puerta-avisos panel panel-vidrio" aria-label="Comprobaciones de puerta">
-          <h2>Qué falta o revisar <span>{r.avisos.filter(a => a.nivel === 'error').length} pendientes</span></h2>
+          <h2>Qué falta o revisar <span>{textoPendientes(r.avisos.filter(a => a.nivel === 'error').length)}</span></h2>
           {r.avisos.length
             ? <ul>{r.avisos.map((a, i) => <li key={i} className={a.nivel === 'error' ? 'es-error' : ''}>{textoMedidasMm(a.texto)}</li>)}</ul>
             : <p>Todo listo: las medidas comprobadas son coherentes.</p>}

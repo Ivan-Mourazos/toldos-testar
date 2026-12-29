@@ -1,7 +1,7 @@
 .review-documentos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; margin-block: 18px; }
 .review-documentos > div { min-width: 0; }
 .documento-corte:empty { display: none; }
-.documento-corte > .corte-lona, .documento-planteamiento > .corte-lona, .planteamiento-pedido { min-width: 0; margin: 0; padding: 18px; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: 12px; }
+.documento-corte > .corte-lona, .documento-planteamiento > .corte-lona, .planteamiento-pedido { min-width: 0; margin: 0; padding: 18px; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radio-panel); }
 .planteamiento-pedido { position: static; width: 100%; max-width: none; box-sizing: border-box; }
 .planteamiento-pedido[open] { display: flex; flex-direction: column; }
 .documento-cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }

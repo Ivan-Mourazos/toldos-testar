@@ -155,7 +155,7 @@
    |                        |                                              | temas: grafito en vez de verde petróleo   |
    | --accent-text          | --color-brand-800 (oscuro: brand-300)        | el texto dorado (`text-brand-800/300`)    |
    | --font / --mono        | --font-sans / --font-mono (Geist)            | la letra de CoordinaOT                    |
-   | --radius / --radius-sm | 0.75rem (rounded-xl) / 0.5rem (rounded-lg)   | radio de paneles / de botones y chips     |
+   | --radius / --radius-sm | --radio-panel / --radio-control              | radio de paneles / de botones y chips     |
    | --canto                | --border-strong al 80 %                      | el canto inferior de `chip-3d`            |
    | --brillo               | --glass-highlight                            | el brillo del canto superior              |
    | --topnav-height        | 58px (py-2.5 ×2 + h-9 + borde de la tira)    | alto de la cabecera, en px porque         |
@@ -169,8 +169,12 @@
   --accent-text: var(--color-brand-800);
   --font: var(--font-sans), Arial, Helvetica, sans-serif;
   --mono: var(--font-mono), ui-monospace, Consolas, monospace;
-  --radius: 0.75rem;
-  --radius-sm: 0.5rem;
+  /* Los tres radios de la web (hero.css): dentro de un control, el control y el panel. */
+  --radio-dentro: 4px;
+  --radio-control: 6px;
+  --radio-panel: 8px;
+  --radius: var(--radio-panel);
+  --radius-sm: var(--radio-control);
   --control-height: 32px;
   --canto: color-mix(in srgb, var(--border-strong) 80%, transparent);
   --brillo: var(--glass-highlight);

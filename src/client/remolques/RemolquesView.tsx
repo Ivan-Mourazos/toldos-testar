@@ -246,7 +246,6 @@ export function RemolquesView({ controlRef, usuario, notify, askForConfirmation,
         <section ref={elementoFluido} className="panel-vidrio rem-editor" aria-label={`Editor de ${rotuloElemento(lineaActiva, indiceActivo)}`}>
           <header className="rem-editor-cabecera">
             <div>
-              <p className="rem-editor-etiqueta">Editando dentro de {numeroPedido}</p>
               <h2>{rotuloElemento(lineaActiva, indiceActivo)}</h2>
             </div>
             {(lineaActiva.tipo === 'lona' || lineaActiva.tipo === 'baqueton') && (

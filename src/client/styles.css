@@ -34,7 +34,7 @@
   min-height: 190px;
   margin: 24px;
   padding: 28px;
-  border-radius: 12px;
+  border-radius: var(--radio-panel);
   text-align: center;
   cursor: pointer;
 }
@@ -48,7 +48,7 @@
   min-height: 250px;
   overflow: hidden;
   border: 1px solid #bfc9c7;
-  border-radius: 12px;
+  border-radius: var(--radio-panel);
 }
 .drawing-rule.is-disabled { opacity: .58; }
 .drawing-rule-rank {
@@ -58,7 +58,7 @@
   padding-top: 24px;
 }
 .drawing-rule-rank small { margin-top: 3px; font-size: .64rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; writing-mode: vertical-rl; }
-.drawing-rule-rank button { width: 30px; height: 30px; margin: 0 0 8px; padding: 5px; border: 0; border-radius: 6px; cursor: pointer; }
+.drawing-rule-rank button { width: 30px; height: 30px; margin: 0 0 8px; padding: 5px; border: 0; border-radius: var(--radio-control); cursor: pointer; }
 .drawing-rule-rank button:last-child { margin: auto 0 12px; }
 .drawing-rule-rank button:disabled { opacity: .28; cursor: default; }
 .drawing-rule-rank button svg { width: 17px; height: 17px; }
@@ -70,7 +70,7 @@
   max-height: 240px;
   flex: 1;
   object-fit: contain;
-  border-radius: 8px;
+  border-radius: var(--radio-control);
 }
 .drawing-rule-image > div:first-child { display: grid; place-items: center; align-content: center; gap: 8px; color: var(--text-muted); }
 .drawing-rule-image > div:first-child svg { width: 32px; height: 32px; }
@@ -178,7 +178,7 @@ label,
 .badge-warn,
 .badge-neutral {
   align-items: center;
-  border-radius: 999px;
+  border-radius: var(--radio-control);
   display: inline-flex;
   font-size: 12px;
   font-weight: 700;
@@ -314,7 +314,7 @@ label,
 
 .order-autofill-button {
   align-items: center;
-  border-radius: 8px;
+  border-radius: var(--radio-control);
   cursor: pointer;
   display: inline-flex;
   flex: 0 0 auto;
@@ -343,7 +343,7 @@ label,
   align-items: center;
   background: #f0f7f5;
   border: 1px solid #c8ddd8;
-  border-radius: 10px;
+  border-radius: var(--radio-panel);
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
@@ -383,7 +383,7 @@ label,
 .order-autofill-summary details ul {
   background: #fff;
   border: 1px solid #c8ddd8;
-  border-radius: 8px;
+  border-radius: var(--radio-control);
   box-shadow: 0 10px 25px rgb(20 61 65 / 14%);
   display: grid;
   gap: 4px;
@@ -442,7 +442,7 @@ label,
 .order-fabric-proposal-option {
   background: #fff;
   border: 1px solid #c8ddd8;
-  border-radius: 8px;
+  border-radius: var(--radio-control);
   color: #174e54;
   cursor: pointer;
   font-size: 11px;
@@ -939,12 +939,12 @@ label,
 .primary-button,
 .ghost-button,
 .icon-text-button {
-  border-radius: 9px;
+  border-radius: var(--radio-panel);
   min-height: 34px;
 }
 
 .icon-button {
-  border-radius: 9px;
+  border-radius: var(--radio-panel);
   height: 31px;
   min-height: 31px;
   width: 31px;
@@ -1021,7 +1021,7 @@ label,
   align-items: center;
   align-self: end;
   border: 1px solid #cbd9d5;
-  border-radius: 8px;
+  border-radius: var(--radio-control);
   cursor: pointer;
   display: inline-flex;
   gap: 6px;
@@ -1155,7 +1155,7 @@ label,
 .awning-column {
   border: 1px solid #c7d6d2;
   border-top: 3px solid #d5a21f;
-  border-radius: 10px;
+  border-radius: var(--radio-panel);
   gap: 5px 6px;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: 8px;
@@ -1290,12 +1290,12 @@ label,
 }
 
 .model-switch-prompt {
-  border-radius: 10px;
+  border-radius: var(--radio-panel);
   padding: 8px 10px;
 }
 
 .awning-status {
-  border-radius: 8px;
+  border-radius: var(--radio-control);
   font-size: 10px;
   letter-spacing: 0;
   min-height: 24px;
@@ -1338,7 +1338,7 @@ label,
 
 .rps-table-wrap {
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radio-panel);
   overflow: auto;
 }
 
@@ -1348,7 +1348,7 @@ label,
 }
 
 .despiece-card {
-  border-radius: 11px;
+  border-radius: var(--radio-panel);
   padding: 9px;
 }
 
@@ -1364,7 +1364,7 @@ label,
 }
 
 .despiece-info-block {
-  border-radius: 9px;
+  border-radius: var(--radio-panel);
   padding: 7px;
 }
 
@@ -1454,7 +1454,7 @@ label,
 }
 
 .planning-tabs {
-  border-radius: 6px;
+  border-radius: var(--radio-control);
   display: grid;
   gap: 3px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1465,7 +1465,7 @@ label,
   align-items: center;
   background: transparent;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radio-dentro);
   cursor: pointer;
   display: flex;
   font: inherit;
@@ -1498,7 +1498,7 @@ label,
 }
 
 .structure-sheet-preview {
-  border-radius: 6px;
+  border-radius: var(--radio-control);
   min-width: 0;
   overflow: hidden;
 }
@@ -1517,7 +1517,7 @@ label,
 }
 
 .structure-info-block {
-  border-radius: 6px;
+  border-radius: var(--radio-control);
   padding: 6px 8px;
 }
 
@@ -1533,7 +1533,7 @@ label,
 }
 
 .fabric-preview-table-wrap {
-  border-radius: 6px;
+  border-radius: var(--radio-control);
   overflow: auto;
 }
 
@@ -1574,7 +1574,7 @@ label,
 .result-letter {
   align-items: center;
   background: var(--tgm-yellow);
-  border-radius: 4px;
+  border-radius: var(--radio-dentro);
   display: inline-flex;
   height: 25px;
   justify-content: center;
@@ -1582,7 +1582,7 @@ label,
 }
 
 .rps-result-preview {
-  border-radius: 8px;
+  border-radius: var(--radio-control);
   display: grid;
   gap: 10px;
   min-width: 0;
@@ -1599,7 +1599,7 @@ label,
 .rps-result-icon {
   align-items: center;
   border: 1px solid var(--aviso-borde);
-  border-radius: 7px;
+  border-radius: var(--radio-control);
   display: flex;
   height: 34px;
   justify-content: center;
@@ -1701,7 +1701,7 @@ textarea {
 
 input::placeholder,
 textarea::placeholder {
-  color: #91a4a5;
+  color: var(--text-muted);
   font-weight: 500;
   opacity: 1;
 }
@@ -1779,7 +1779,7 @@ textarea:focus {
   animation: select-menu-in 120ms ease-out;
   background: rgb(251 252 251 / 0.98);
   border: 1px solid #c9d8d4;
-  border-radius: 12px;
+  border-radius: var(--radio-panel);
   box-shadow: 0 16px 36px rgb(9 36 40 / 0.18), 0 3px 8px rgb(9 36 40 / 0.08);
   display: grid;
   gap: 2px;
@@ -1801,7 +1801,7 @@ textarea:focus {
   align-items: center;
   background: transparent;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radio-control);
   display: flex;
   font-size: 11px;
   font-weight: 550;
@@ -1845,7 +1845,7 @@ textarea:focus {
 
 .segmented-control {
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radio-panel);
   flex-wrap: nowrap;
   gap: 2px;
   padding: 2px;
@@ -1854,7 +1854,7 @@ textarea:focus {
 .segmented-option {
   background: transparent;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radio-control);
   font-size: 10px;
   font-weight: 650;
   min-height: 22px;
@@ -1916,7 +1916,7 @@ textarea:focus {
   align-items: center;
   background: transparent;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radio-dentro);
   display: inline-flex;
   height: 24px;
   justify-content: center;
@@ -1935,7 +1935,7 @@ textarea:focus {
   animation: select-menu-in 120ms ease-out;
   background: rgb(251 252 251 / 0.99);
   border: 1px solid #c9d8d4;
-  border-radius: 12px;
+  border-radius: var(--radio-panel);
   box-shadow: 0 18px 42px rgb(9 36 40 / 0.22);
   display: grid;
   gap: 2px;
@@ -1953,7 +1953,7 @@ textarea:focus {
   align-items: center;
   background: transparent;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--radio-panel);
   display: flex;
   gap: 12px;
   justify-content: space-between;
@@ -2007,7 +2007,7 @@ textarea:focus {
 }
 
 .model-picker {
-  border-radius: 16px;
+  border-radius: var(--radio-panel);
   max-height: calc(100vh - 48px);
   max-width: 820px;
   overflow: auto;
@@ -2042,7 +2042,7 @@ textarea:focus {
 
 .model-picker-icon {
   align-items: center;
-  border-radius: 10px;
+  border-radius: var(--radio-panel);
   display: flex;
   height: 38px;
   justify-content: center;
@@ -2060,7 +2060,7 @@ textarea:focus {
 
 .model-picker-option {
   align-items: flex-start;
-  border-radius: 10px;
+  border-radius: var(--radio-panel);
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -2128,7 +2128,7 @@ textarea:focus {
 }
 
 .observation-lines {
-  border-radius: 8px;
+  border-radius: var(--radio-control);
   min-width: 0;
   overflow: hidden;
 }
@@ -2153,7 +2153,7 @@ textarea:focus {
   align-items: center;
   background: transparent;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radio-dentro);
   cursor: pointer;
   display: inline-flex;
   font: inherit;
@@ -2186,7 +2186,7 @@ textarea:focus {
   align-items: center;
   background: #fff;
   border: 1px solid #dce5e2;
-  border-radius: 6px;
+  border-radius: var(--radio-control);
   display: grid;
   gap: 5px;
   grid-template-columns: 24px minmax(0, 1fr) 26px;
@@ -2223,7 +2223,7 @@ textarea:focus {
   align-items: center;
   background: transparent;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radio-dentro);
   color: var(--text-muted);
   cursor: pointer;
   display: inline-flex;
@@ -2255,7 +2255,7 @@ textarea:focus {
 .awning-section-empty {
   align-items: center;
   border: 1px dashed #c9d6d2;
-  border-radius: 10px;
+  border-radius: var(--radio-panel);
   color: var(--text-muted);
   display: flex;
   font-size: 12px;
@@ -2306,7 +2306,7 @@ textarea:focus {
 }
 
 .pdf-preview-window {
-  border-radius: 16px;
+  border-radius: var(--radio-panel);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   height: min(94vh, 980px);
@@ -2347,7 +2347,7 @@ textarea,
 .icon-button,
 .toggle-switch,
 .rps-table-wrap {
-  border-radius: 6px;
+  border-radius: var(--radio-control);
 }
 
 input,
@@ -2361,7 +2361,7 @@ textarea,
   align-items: center;
   background: #ffffff;
   border: 1px solid #b8cbc5;
-  border-radius: 7px;
+  border-radius: var(--radio-control);
   color: #102a2f;
   cursor: pointer;
   display: grid;
@@ -2395,7 +2395,7 @@ textarea,
 
 .workflow-heading-icon {
   align-items: center;
-  border-radius: 8px;
+  border-radius: var(--radio-control);
   display: flex;
   height: 48px;
   justify-content: center;
@@ -2474,7 +2474,7 @@ textarea,
 .workflow-directory-results {
   background: #f7faf9;
   border: 1px solid #cbdad6;
-  border-radius: 8px;
+  border-radius: var(--radio-control);
   margin-top: 12px;
   overflow: hidden;
 }
@@ -2524,7 +2524,7 @@ textarea,
 .review-production-block {
   background: #eef6f7;
   border: 1px solid #b8d4dc;
-  border-radius: 10px;
+  border-radius: var(--radio-panel);
   margin-top: 12px;
   overflow: hidden;
 }
@@ -2555,7 +2555,7 @@ textarea,
   align-items: center;
   background: #ffffff;
   border: 1px solid #cbdeda;
-  border-radius: 8px;
+  border-radius: var(--radio-control);
   color: #16383d;
   display: grid;
   gap: 9px;
@@ -2576,7 +2576,7 @@ textarea,
 .review-generated-file strong { font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .review-generated-file small { color: var(--text-muted); font-size: 9px; }
 .review-generated-file > svg { color: #6b837f; height: 15px; width: 15px; }
-.review-generated-file-icon { align-items: center; background: #edf4f2; border-radius: 7px; color: #276b5e; display: flex; height: 34px; justify-content: center; width: 34px; }
+.review-generated-file-icon { align-items: center; background: #edf4f2; border-radius: var(--radio-control); color: #276b5e; display: flex; height: 34px; justify-content: center; width: 34px; }
 .review-generated-file-icon svg { height: 18px; width: 18px; }
 .review-generated-file.is-pdf .review-generated-file-icon { background: #fff0ea; color: #a64c2d; }
 
@@ -2610,7 +2610,7 @@ textarea,
 .review-inline-preview {
   background: var(--zone);
   border: 1px solid #ccd9d5;
-  border-radius: 10px;
+  border-radius: var(--radio-panel);
   box-shadow: var(--sombra-panel);
   margin-top: 14px;
   overflow: hidden;
@@ -2630,7 +2630,7 @@ textarea,
 .review-inline-preview > header > div > div { display: grid; gap: 1px; min-width: 0; }
 .review-inline-preview header strong { color: var(--text); font-size: 13px; }
 .review-inline-preview header small { color: var(--text-muted); font-size: 9px; }
-.review-preview-icon { align-items: center; background: var(--aviso-fondo); border-radius: 7px; color: var(--aviso-texto); display: flex; height: 30px; justify-content: center; width: 30px; }
+.review-preview-icon { align-items: center; background: var(--aviso-fondo); border-radius: var(--radio-control); color: var(--aviso-texto); display: flex; height: 30px; justify-content: center; width: 30px; }
 .review-preview-icon svg { height: 16px; width: 16px; }
 .review-preview-placeholder { align-items: center; color: #5c7470; display: flex; font-size: 11px; height: 220px; justify-content: center; }
 .review-preview-placeholder.is-error { color: #9f3328; }
@@ -2651,7 +2651,7 @@ textarea,
   align-items: center;
   background: #ffffff;
   border: 1px solid #c8d7d3;
-  border-radius: 7px;
+  border-radius: var(--radio-control);
   color: #395b5f;
   display: flex;
   flex: 0 0 auto;
@@ -2662,7 +2662,7 @@ textarea,
 
 .generated-preview-selector button > span {
   background: #e7efed;
-  border-radius: 5px;
+  border-radius: var(--radio-dentro);
   color: #486b6f;
   font-size: 8px;
   font-weight: 900;
@@ -2691,7 +2691,7 @@ textarea,
 
 .review-inline-preview .reservation-preview-sheet {
   background: #ffffff;
-  border-radius: 5px;
+  border-radius: var(--radio-dentro);
   box-shadow: 0 18px 50px rgb(0 0 0 / 0.38), 0 2px 8px rgb(0 0 0 / 0.25);
   display: grid;
   max-height: 100%;
@@ -2712,7 +2712,7 @@ textarea,
 .review-inline-preview .reservation-preview-sheet > header > div { display: grid; gap: 2px; }
 .review-inline-preview .reservation-preview-sheet > header span { color: var(--accent-text); font-size: 8px; font-weight: 900; text-transform: uppercase; }
 .review-inline-preview .reservation-preview-sheet > header strong { color: #14373c; font-size: 12px; }
-.review-inline-preview .reservation-preview-sheet > header small { background: #e2f1e9; border-radius: 999px; color: #287056; font-size: 8px; font-weight: 800; padding: 5px 8px; }
+.review-inline-preview .reservation-preview-sheet > header small { background: #e2f1e9; border-radius: var(--radio-control); color: #287056; font-size: 8px; font-weight: 800; padding: 5px 8px; }
 .review-inline-preview .reservation-preview-table-scroll { overflow: auto; }
 .review-inline-preview .reservation-preview table { border-collapse: collapse; font-size: 10px; width: 100%; }
 .review-inline-preview .reservation-preview th { background: #17383d; color: #ffffff; font-size: 8px; letter-spacing: 0.04em; padding: 9px 12px; position: sticky; text-align: left; text-transform: uppercase; top: 0; }
@@ -2736,7 +2736,7 @@ textarea,
 .pdf-carousel-toolbar button,
 .pdf-carousel-pages button {
   background: transparent;
-  border-radius: 6px;
+  border-radius: var(--radio-control);
   cursor: pointer;
   font-size: 11px;
   min-height: 28px;
@@ -2820,7 +2820,7 @@ textarea,
 }
 
 .pdf-carousel-footer strong { font-size: 10px; min-width: 92px; text-align: center; }
-.pdf-carousel-footer button { align-items: center; background: transparent; border-radius: 6px; display: flex; height: 27px; justify-content: center; width: 30px; }
+.pdf-carousel-footer button { align-items: center; background: transparent; border-radius: var(--radio-control); display: flex; height: 27px; justify-content: center; width: 30px; }
 .pdf-carousel-footer button:disabled { opacity: 0.25; }
 .pdf-carousel-footer svg { height: 15px; width: 15px; }
 
@@ -2857,7 +2857,7 @@ textarea,
   background: #ffffff;
   border: 1px solid #d7e1de;
   border-left: 3px solid #587278;
-  border-radius: 8px;
+  border-radius: var(--radio-control);
   box-shadow: 0 16px 42px rgb(9 36 40 / 0.18), 0 3px 9px rgb(9 36 40 / 0.08);
   color: var(--text);
   display: grid;
@@ -2875,7 +2875,7 @@ textarea,
 
 .notification-icon {
   align-items: center;
-  border-radius: 7px;
+  border-radius: var(--radio-control);
   display: inline-flex;
   height: 32px;
   justify-content: center;
@@ -2967,7 +2967,7 @@ textarea,
   animation: confirmation-in 170ms ease-out both;
   background: #ffffff;
   border: 1px solid rgb(255 255 255 / 0.45);
-  border-radius: 10px;
+  border-radius: var(--radio-panel);
   box-shadow: 0 28px 90px rgb(0 0 0 / 0.34);
   color: var(--text);
   max-height: min(86vh, 680px);
@@ -2983,7 +2983,7 @@ textarea,
 
 .confirmation-icon {
   align-items: center;
-  border-radius: 8px;
+  border-radius: var(--radio-control);
   display: inline-flex;
   flex: 0 0 auto;
   height: 40px;
@@ -2996,7 +2996,7 @@ textarea,
 .confirmation-heading h2 { font-size: 18px; line-height: 1.25; margin: 0; }
 
 .confirmation-details {
-  border-radius: 6px;
+  border-radius: var(--radio-control);
   display: grid;
   font-family: var(--mono);
   font-size: 11px;
@@ -3023,7 +3023,7 @@ textarea,
 
 .danger-button {
   align-items: center;
-  border-radius: 6px;
+  border-radius: var(--radio-control);
   display: inline-flex;
   font-size: 11px;
   font-weight: 800;
@@ -3051,9 +3051,9 @@ textarea,
 .structure-editor { padding: 14px; border-bottom: 1px solid var(--border); }
 .structure-editor-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .structure-editor-toolbar label { display: flex; align-items: center; gap: 8px; }
-.structure-editor button { padding: 7px 11px; border-radius: 6px; cursor: pointer; }
+.structure-editor button { padding: 7px 11px; border-radius: var(--radio-control); cursor: pointer; }
 .structure-editor button:disabled { opacity: .5; cursor: default; }
-.structure-editor input, .structure-editor select { padding: 7px; border: 1px solid #a8bcb4; border-radius: 4px; min-width: 0; }
+.structure-editor input, .structure-editor select { padding: 7px; border: 1px solid #a8bcb4; border-radius: var(--radio-dentro); min-width: 0; }
 .structure-editor p { font-size: 13px; line-height: 1.5; }
 .structure-editor-warning { padding: 10px; background: #fff3d2; color: #704a00; border-left: 3px solid #c99627; }
 .structure-edited-badge { color: #80580b; font-size: 12px; }
@@ -3084,7 +3084,7 @@ textarea,
 .structure-row-modified { background: #fff8e6; }
 /* Encima de todo y en el centro de la pantalla: dentro del panel «Despiece y dibujo» quedaba debajo de la tabla, fuera
    de la vista, y la lupa y «Añadir pieza» parecían no hacer nada (Iván, 26/10/2026). */
-.structure-article-search { position: fixed; z-index: 1000; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(720px, 92vw); max-height: 80vh; overflow: auto; box-sizing: border-box; padding: 14px; border: 2px solid #476e5d; border-radius: 8px; background: white; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35); }
+.structure-article-search { position: fixed; z-index: 1000; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(720px, 92vw); max-height: 80vh; overflow: auto; box-sizing: border-box; padding: 14px; border: 2px solid #476e5d; border-radius: var(--radio-control); background: white; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35); }
 .structure-article-search header { display: flex; justify-content: space-between; margin-bottom: 10px; }
 .structure-article-search > input { width: 100%; box-sizing: border-box; }
 .structure-article-search ul { padding: 0; list-style: none; max-height: 330px; overflow: auto; }
@@ -3105,7 +3105,7 @@ textarea,
 .rule-reference-table th, .rule-reference-table td { padding: 9px 10px; text-align: left; font-size: 12px; white-space: normal; }
 .rule-reference-toggle { display: flex; gap: 8px; align-items: center; font-size: 12px; }
 .rule-reference-toggle input { width: 16px; height: 16px; }
-.rule-reference-result { display: block; padding: 14px 16px; border-radius: 6px; font-size: 20px; font-weight: 700; }
+.rule-reference-result { display: block; padding: 14px 16px; border-radius: var(--radio-control); font-size: 20px; font-weight: 700; }
 .rule-reference-result small { display: block; margin-top: 5px; font-size: 12px; font-weight: 400; }
 .rule-reference-warning { padding: 12px; }
 /* Preserve the document and page when expanding the review viewer. */
@@ -3206,7 +3206,7 @@ dialog.review-inline-preview:modal { position: fixed; inset: 0; margin: 0; width
 /* Revisión · lote E (23/09/2026): formulario y PDF a la vez, pasos visibles, "Qué revisar"
    y devolver al técnico. */
 
-.review-state-note { align-items: flex-start; border-radius: 8px; display: flex; font-size: 12px; gap: 9px; line-height: 1.4; margin-top: 12px; padding: 9px 11px; }
+.review-state-note { align-items: flex-start; border-radius: var(--radio-control); display: flex; font-size: 12px; gap: 9px; line-height: 1.4; margin-top: 12px; padding: 9px 11px; }
 .review-state-note span { display: grid; gap: 2px; }
 .review-state-note svg { flex: 0 0 auto; height: 17px; margin-top: 1px; width: 17px; }
 .review-state-note.is-returned { background: #fdecea; border: 1px solid #f1c3bb; color: #7f2c21; }
@@ -3237,7 +3237,7 @@ dialog.review-inline-preview:modal { position: fixed; inset: 0; margin: 0; width
 .review-production-summary .review-reuse-button { align-self: center; flex: 0 0 auto; margin-left: auto; }
 
 /* Estado en la cabecera de la tarjeta y FALTA con enlaces a cada campo (lote B). */
-.awning-header-status { border-radius: 999px; font-size: 9px; font-weight: 850; justify-self: start; letter-spacing: 0.03em; padding: 2px 7px; white-space: nowrap; }
+.awning-header-status { border-radius: var(--radio-control); font-size: 9px; font-weight: 850; justify-self: start; letter-spacing: 0.03em; padding: 2px 7px; white-space: nowrap; }
 .awning-status { column-gap: 4px; flex-wrap: wrap; padding: 4px 8px; row-gap: 2px; }
 .awning-status-link { background: none; border: 0; color: inherit; cursor: pointer; font: inherit; padding: 0; text-decoration: underline; text-underline-offset: 2px; }
 .awning-status-link:hover, .awning-status-link:focus-visible { text-decoration-thickness: 2px; }
@@ -3257,7 +3257,7 @@ dialog.review-inline-preview:modal { position: fixed; inset: 0; margin: 0; width
   z-index: 15;
 }
 .parameter-section-index > span { color: var(--text-muted); font-size: 11px; font-weight: 700; margin-right: 2px; text-transform: uppercase; }
-.parameter-section-index button { align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; color: var(--text); cursor: pointer; display: inline-flex; font: inherit; font-size: 11.5px; gap: 5px; padding: 4px 10px; }
+.parameter-section-index button { align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radio-control); color: var(--text); cursor: pointer; display: inline-flex; font: inherit; font-size: 11.5px; gap: 5px; padding: 4px 10px; }
 .parameter-band, .drawing-parameters { scroll-margin-top: 120px; }
 
 .parameter-table { min-width: 0; width: auto; }
@@ -3277,7 +3277,7 @@ dialog.review-inline-preview:modal { position: fixed; inset: 0; margin: 0; width
 /* Bandeja de Pedidos (rediseño 24/09/2026). */
 .orders-search { align-items: center; display: flex; gap: 6px; margin-left: auto; min-width: 280px; }
 /* Vacío en la bandeja: una línea discreta, no un hueco de 160 px entre las dos listas. */
-.orders-inbox .review-empty { border: 1px dashed var(--border); border-radius: 8px; flex-direction: row; font-size: 12px; margin: 0; min-height: 0; padding: 10px 12px; }
+.orders-inbox .review-empty { border: 1px dashed var(--border); border-radius: var(--radio-control); flex-direction: row; font-size: 12px; margin: 0; min-height: 0; padding: 10px 12px; }
 .orders-inbox .review-empty svg { height: 16px; width: 16px; }
 .orders-row { align-items: center; display: grid; gap: 12px; grid-template-columns: 120px minmax(0, 1fr) 220px 90px; padding: 8px 12px; }
 .orders-row small { color: var(--text-muted); }
@@ -3306,7 +3306,7 @@ dialog.review-inline-preview:modal { position: fixed; inset: 0; margin: 0; width
 /* Toldos por bloques (rediseño 24/09/2026 §6): fila paginada con índice. */
 .awning-blocks { display: grid; gap: 8px; min-width: 0; }
 .awning-index { display: flex; flex-wrap: wrap; gap: 6px; }
-.awning-index-item { align-items: center; border: 1px solid var(--border-strong); border-radius: 7px; cursor: pointer; display: inline-flex; font: inherit; font-size: 12px; gap: 6px; padding: 3px 9px; }
+.awning-index-item { align-items: center; border: 1px solid var(--border-strong); border-radius: var(--radio-control); cursor: pointer; display: inline-flex; font: inherit; font-size: 12px; gap: 6px; padding: 3px 9px; }
 .awning-index-item.is-warn span { color: var(--warn); }
 .awning-index-item.is-error span, .awning-index-item.is-missing span { color: var(--danger); font-weight: 700; }
 .awning-blocks .awning-blocks-track {
@@ -3345,7 +3345,7 @@ dialog.review-inline-preview:modal { position: fixed; inset: 0; margin: 0; width
 .read-note { grid-column: 1 / -1; margin-top: 8px; }
 .read-note .read-label { color: var(--accent-text); display: block; font-size: 10px; letter-spacing: .07em; text-transform: uppercase; }
 .read-note p { font-size: 12px; }
-.read-note.has-text p { background: #fff8df; border: 1px solid #f0c64a; border-radius: 6px; color: var(--text); margin: 3px 0 0; padding: 5px 8px; }
+.read-note.has-text p { background: #fff8df; border: 1px solid #f0c64a; border-radius: var(--radio-control); color: var(--text); margin: 3px 0 0; padding: 5px 8px; }
 .read-note .read-empty { color: var(--text-muted); margin: 2px 0 0; }
 
 /* La cabecera del pedido es un fieldset para desactivarla en lectura: sin su marco. */
@@ -3376,12 +3376,12 @@ fieldset.order-strip { border: 0; margin: 0; min-inline-size: 0; padding: 0; }
 .awning-panel-body .rps-result-preview .rps-table-wrap { max-height: none; }
 /* Al editar el despiece, la tabla cabe en el panel: si no, la columna «Reserva RPS» queda fuera. */
 .awning-panel-body .structure-edit-table { min-width: 0; }
-.awning-panel-empty { background: #fff; border: 1px dashed var(--border-strong); border-radius: 8px; font-size: 13px; padding: 16px; }
+.awning-panel-empty { background: #fff; border: 1px dashed var(--border-strong); border-radius: var(--radio-control); font-size: 13px; padding: 16px; }
 .awning-panel-empty p { margin: 0 0 4px; }
 /* Dibujo de la tela en el panel: la hoja de tela del PDF de ese toldo, encima de su fila. */
-.awning-panel-drawing { border-radius: 6px; margin-bottom: 12px; overflow: hidden; }
+.awning-panel-drawing { border-radius: var(--radio-control); margin-bottom: 12px; overflow: hidden; }
 .awning-panel-drawing .pdf-carousel-stage { height: clamp(340px, 52vh, 520px); }
-.awning-panel-drawing-state { align-items: center; background: #fff; border: 1px dashed var(--border-strong); border-radius: 6px; color: var(--text-muted); display: flex; font-size: 13px; justify-content: center; margin: 0; min-height: 160px; }
+.awning-panel-drawing-state { align-items: center; background: #fff; border: 1px dashed var(--border-strong); border-radius: var(--radio-control); color: var(--text-muted); display: flex; font-size: 13px; justify-content: center; margin: 0; min-height: 160px; }
 .awning-panel-drawing-state.is-error { color: var(--danger); }
 
 /* Espaciado compacto (Iván, 25/09/2026: «demasiado espaciado»). La cabecera de cada
@@ -3396,7 +3396,7 @@ fieldset.order-strip { border: 0; margin: 0; min-inline-size: 0; padding: 0; }
 .planning-summary-panel { margin: 10px 0 0; }
 
 /* Excepción técnica en la ficha: plegada al final, antes de las observaciones. */
-.read-exception { background: var(--warn-bg); border: 1px solid var(--aviso-borde); border-radius: 6px; grid-column: 1 / -1; margin-top: 8px; order: 97; }
+.read-exception { background: var(--warn-bg); border: 1px solid var(--aviso-borde); border-radius: var(--radio-control); grid-column: 1 / -1; margin-top: 8px; order: 97; }
 .read-exception > summary { align-items: center; cursor: pointer; display: flex; font-size: 12px; font-weight: 650; gap: 10px; justify-content: space-between; list-style: none; padding: 5px 8px; }
 .read-exception > summary::-webkit-details-marker { display: none; }
 .read-exception-toggle { font-weight: 700; text-decoration: underline; }
@@ -3434,11 +3434,11 @@ fieldset.order-strip { border: 0; margin: 0; min-inline-size: 0; padding: 0; }
 /* Versión de los parámetros: una línea pequeña junto al título; la lista se abre encima. */
 .workspace-heading { align-items: center; display: flex; gap: 14px; min-width: 0; }
 .parameters-history { background: transparent; border: 0; margin: 0; min-width: 0; position: relative; }
-.parameters-history summary { border-radius: 6px; color: var(--text-muted); font-size: 12px; gap: 6px; list-style: none; max-width: 620px; padding: 3px 8px; }
+.parameters-history summary { border-radius: var(--radio-control); color: var(--text-muted); font-size: 12px; gap: 6px; list-style: none; max-width: 620px; padding: 3px 8px; }
 .parameters-history summary::-webkit-details-marker { display: none; }
 .workspace-heading .parameters-history summary span { color: var(--text-muted); display: block; font-size: 12px; font-weight: 600; letter-spacing: 0; margin: 0; overflow: hidden; text-decoration: underline dotted; text-overflow: ellipsis; text-transform: none; text-underline-offset: 3px; white-space: nowrap; }
 .parameters-history summary svg { height: 14px; width: 14px; }
-.parameters-history-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; left: 0; max-height: 60vh; overflow-y: auto; padding-top: var(--sp-2); position: absolute; top: calc(100% + 4px); width: min(560px, 80vw); z-index: 40; }
+.parameters-history-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radio-control); left: 0; max-height: 60vh; overflow-y: auto; padding-top: var(--sp-2); position: absolute; top: calc(100% + 4px); width: min(560px, 80vw); z-index: 40; }
 
 /* El paso del corte junto a sus botones, arriba, en toda la web (Iván, 26/10/2026). */
 .flujo-corte-paso { font-size: 13px; color: var(--text-muted); max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -3449,7 +3449,7 @@ fieldset.order-strip { border: 0; margin: 0; min-inline-size: 0; padding: 0; }
 .cargando-pedido {
   align-items: center;
   background: #174e54;
-  border-radius: 999px;
+  border-radius: var(--radio-control);
   box-shadow: 0 8px 24px rgba(23, 78, 84, 0.28);
   color: #fff;
   display: inline-flex;

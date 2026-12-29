@@ -88,7 +88,7 @@ body {
     linear-gradient(180deg, color-mix(in srgb, var(--glass-highlight) 30%, transparent), transparent 30%),
     var(--glass-bg);
   border: 1px solid var(--glass-border);
-  border-radius: 0.75rem;
+  border-radius: var(--radio-panel);
   box-shadow:
     0 0 0 1px var(--edge),
     0 1px 2px var(--contact),
@@ -281,7 +281,7 @@ body {
    tarjeta de toldo la dejó en la tarea de Nuevo pedido). */
 .hoja-3d {
   background: #fff;
-  border-radius: 0.75rem;
+  border-radius: var(--radio-panel);
   box-shadow:
     0 0 0 1px rgba(0, 0, 0, 0.25),
     0 2px 3px rgba(0, 0, 0, 0.35),
@@ -437,7 +437,7 @@ body {
   background: var(--glass-bg-strong);
   backdrop-filter: blur(24px) saturate(1.8);
   border: 1px solid var(--glass-border);
-  border-radius: 1rem;
+  border-radius: var(--radio-panel);
   box-shadow:
     0 0 0 1px var(--edge),
     0 1px 2px var(--contact),
@@ -609,7 +609,7 @@ html::-webkit-scrollbar-track { background: transparent; }
 
 .pestana {
   align-items: center;
-  border-radius: 0.5rem;
+  border-radius: var(--radio-control);
   display: flex;
   font-family: inherit;
   font-size: 0.75rem;
@@ -685,7 +685,7 @@ html:root .app-shell .cabecera-buscador-campo input {
 }
 .cabecera-buscador-campo kbd {
   border: 1px solid var(--border);
-  border-radius: 0.25rem;
+  border-radius: var(--radio-dentro);
   color: var(--text-muted);
   font-family: inherit;
   font-size: 9px;
@@ -713,7 +713,7 @@ html:root .app-shell .cabecera-buscador-campo input:placeholder-shown { text-ove
 .cabecera-buscador-panel {
   background: var(--glass-bg-pop);
   border: 1px solid var(--glass-border);
-  border-radius: 0.75rem;
+  border-radius: var(--radio-panel);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
   left: 0;
   padding: 0.25rem;
@@ -728,7 +728,7 @@ html:root .app-shell .cabecera-buscador-campo input:placeholder-shown { text-ove
   align-items: center;
   background: none;
   border: 0;
-  border-radius: 0.5rem;
+  border-radius: var(--radio-control);
   color: var(--text);
   cursor: pointer;
   display: flex;
@@ -751,7 +751,7 @@ html:root .app-shell .cabecera-buscador-campo input:placeholder-shown { text-ove
 .cabecera-bot-caja { flex: none; position: relative; }
 .cabecera-bot {
   align-items: center;
-  border-radius: 0.5rem;
+  border-radius: var(--radio-control);
   color: var(--text);
   display: flex;
   font-family: inherit;
@@ -777,7 +777,7 @@ html:root .app-shell .cabecera-buscador-campo input:placeholder-shown { text-ove
 .cabecera-bot-panel {
   background: var(--glass-bg-pop);
   border: 1px solid var(--glass-border);
-  border-radius: 0.75rem;
+  border-radius: var(--radio-panel);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
   color: var(--text);
   display: grid;
@@ -799,7 +799,7 @@ html:root .app-shell .cabecera-buscador-campo input:placeholder-shown { text-ove
 
 .cabecera-modo,
 .cabecera-usuario {
-  border-radius: 0.5rem;
+  border-radius: var(--radio-control);
   color: var(--text-muted);
   flex: none;
   font-family: inherit;
