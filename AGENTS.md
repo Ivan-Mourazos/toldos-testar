@@ -75,6 +75,9 @@ No des `pnpm build && pnpm pm2:reload`: la web sirve desde `dist-a`/`dist-b` (`.
   - Errores que dicen qué falló y cómo seguir, sin «Error 500» ni nombres internos.
 - Textos de la interfaz y comentarios en castellano llano. Decimales con coma
   (`toLocaleString('es-ES')`). No cites el Excel en la interfaz: la web manda.
+- **Antes de tocar planos, DXF, CMT o la colocación en el rollo, lee `docs/guia-dwg-y-corte.md`.** Si Iván decide una
+  regla nueva de corte, apúntala allí o en el documento del producto en el mismo cambio: la memoria de
+  un agente solo la ve su equipo.
 - Para cualquier decisión sobre piezas o medidas de un modelo, mira su expediente en
   `docs/modelos/` y las dudas en `docs/modelos/dudas-abiertas.md`. No inventes una regla:
   si falta un dato, déjalo anotado como duda.
