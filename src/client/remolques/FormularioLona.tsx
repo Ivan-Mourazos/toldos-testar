@@ -28,8 +28,8 @@ import {
 
 const fmt = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 1 });
 
-function Contorno({ name, label, escrito, valor, faltaDato, error, anchoDoble = false, onChange, onCalcular }: {
-  name: string; label: string; escrito: boolean; valor: number; faltaDato: string | null;
+function Contorno({ name, label, escrito, valor, calculado, faltaDato, error, anchoDoble = false, onChange, onCalcular }: {
+  name: string; label: string; escrito: boolean; valor: number; calculado: number | null; faltaDato: string | null;
   error?: string; anchoDoble?: boolean; onChange: (v: number) => void; onCalcular: () => void;
 }) {
   const [editar, setEditar] = useState(false);
@@ -37,6 +37,7 @@ function Contorno({ name, label, escrito, valor, faltaDato, error, anchoDoble = 
   const id = useId();
   const manual = editar || escrito;
   const accion = manual ? 'Volver al cálculo' : 'Escribir a mano';
+  const difiere = escrito && calculado != null && fmt(calculado) !== fmt(valor);
 
   return (
     <div className={`${manual ? 'form-campo' : 'dato-calculado'} rem-contorno${anchoDoble ? ' rem-span-2' : ''}`}>
@@ -59,7 +60,7 @@ function Contorno({ name, label, escrito, valor, faltaDato, error, anchoDoble = 
         />
       ) : <output aria-labelledby={id}>{valor > 0 ? fmt(valor) : '—'}</output>}
       <small>
-        {manual ? 'Escrito a mano' : faltaDato ? `Introduce el ${faltaDato} para calcularlo`
+        {manual ? `Escrito a mano${difiere ? `; la web calcula ${fmt(calculado)}` : ''}` : faltaDato ? `Introduce el ${faltaDato} para calcularlo`
           : valor > 0 ? <span className="rem-contorno-origen">Calculado por la web</span>
           : 'Completa las medidas para calcularlo'}
         {error && <span id={`${id}-error`} className="rem-error">{error}</span>}
@@ -156,9 +157,21 @@ function CamposPuertaLateral({ puerta, cambiar, errores }: {
   );
 }
 
-export function elegirBastilla(input: LonaInput, valor: string): LonaInput {
-  return valor === 'doble' ? { ...input, bastillaAbajo: 'doble', ollao: 'grande' }
-    : { ...input, bastillaAbajo: 'normal', ollao: 'normal', ollaoAcabado: undefined };
+export function elegirBastilla(input: LonaInput, valor: string, params: CalcParams): LonaInput {
+  if (valor !== 'doble') return { ...input, bastillaAbajo: 'normal', ollao: 'normal', ollaoAcabado: undefined };
+  const doble: LonaInput = { ...input, bastillaAbajo: 'doble', ollao: 'grande' };
+  if (input.bastillaAbajo === 'doble') return doble;
+  // AR2606053: antes de existir la doble, sus 11 cm se metían a mano en el contorno (391,4 en vez de 380,4).
+  // Al elegirla los suma la web: si lo escrito es justo eso, vuelve al cálculo para no contarlos dos veces.
+  const yaSumada = (escrito: number | undefined, atras: boolean) => {
+    const calculado = contornoAutomatico(input, params.demasiaLonaHecha, atras);
+    return (escrito ?? 0) > 0 && calculado != null && Math.abs(escrito! - calculado - 2 * bajo(doble).extra) < 0.05;
+  };
+  return {
+    ...doble,
+    ...(yaSumada(input.contorno, false) ? { contorno: undefined, contornoScad: undefined } : {}),
+    ...(yaSumada(input.contornoAtras, true) ? { contornoAtras: undefined } : {}),
+  };
 }
 
 export function FormularioLona({ input, materiales, gomas = GOMAS_SEED, params, errores = {}, metrosTela = 0, ofsPedido, delCliente = [], onChange, onCampoTocado, onConfirm }: {
@@ -211,6 +224,8 @@ export function FormularioLona({ input, materiales, gomas = GOMAS_SEED, params, 
   // pedido: validado contra la línea rosa del CAD de oficina técnica. El de detrás, igual con el
   // ancho y el alto de detrás (cero = igual que delante).
   const contornoExacto = contornoAutomatico(input, p.demasiaLonaHecha);
+  // Al cambiar de bastilla el contorno puede volver al cálculo (elegirBastilla): el campo empieza de nuevo y no se queda abierto y vacío.
+  const bastillaContorno = input.bastillaAbajo ?? 'normal';
   const contornoAtrasExacto = contornoAutomatico(input, p.demasiaLonaHecha, true);
   const contornoVisible = (input.contorno ?? 0) > 0
     ? input.contorno!
@@ -277,8 +292,8 @@ export function FormularioLona({ input, materiales, gomas = GOMAS_SEED, params, 
             onChange={(v) => onChange(conMedidaDelante(input, 'ancho', v, verDetras))} />
           <CampoNum name="altoDelante" error={errores.altoDelante} label={longitudinal ? 'Alto centro' : input.delanteraPorArriba ? 'Alto laterales (hasta abajo)' : 'Alto delante'} value={input.altoDelante}
             onChange={(v) => onChange(conMedidaDelante(sinAltoDelPedido(input), 'altoDelante', v, verDetras))} />
-          {!longitudinal && <Contorno name="contorno" label="Contorno" error={errores.contorno}
-            escrito={contornoEscrito} valor={contornoVisible} faltaDato={faltaDato}
+          {!longitudinal && <Contorno key={bastillaContorno} name="contorno" label="Contorno" error={errores.contorno}
+            escrito={contornoEscrito} valor={contornoVisible} calculado={contornoExacto} faltaDato={faltaDato}
             onChange={(v) => onChange({ ...input, contorno: v, contornoScad: undefined })}
             onCalcular={() => onChange({ ...input, contorno: undefined, contornoScad: undefined })} />}
         </div>
@@ -315,8 +330,8 @@ export function FormularioLona({ input, materiales, gomas = GOMAS_SEED, params, 
                   onChange({ ...input, traseraPorArriba: v || undefined, ...(v ? { contornoAtras: undefined } : {}) });
                 }} />
               {!input.traseraPorArriba && !longitudinal && (
-                <Contorno anchoDoble name="contornoAtras" label="Contorno detrás" error={errores.contornoAtras}
-                  escrito={contornoAtrasEscrito} valor={contornoAtrasVisible} faltaDato={faltaDato}
+                <Contorno key={bastillaContorno} anchoDoble name="contornoAtras" label="Contorno detrás" error={errores.contornoAtras}
+                  escrito={contornoAtrasEscrito} valor={contornoAtrasVisible} calculado={contornoAtrasExacto} faltaDato={faltaDato}
                   onChange={(v) => {
                     setDetrasPedido(true);
                     set('contornoAtras', v);
@@ -412,7 +427,7 @@ export function FormularioLona({ input, materiales, gomas = GOMAS_SEED, params, 
           value={input.bastillaEnfundar} onChange={(v) => set('bastillaEnfundar', v)} />
         <CampoSelect name="bastillaAbajo" span={2} label="Bastilla de abajo" value={input.bastillaAbajo ?? 'normal'}
           opciones={[{ value: 'normal', label: 'Normal (3)' }, { value: 'doble', label: 'Doble (4,5)' }]}
-          onChange={v => onChange(elegirBastilla(input, v))} />
+          onChange={v => onChange(elegirBastilla(input, v, p))} />
         {input.modoOllaos !== 'SIN OLLAOS' && <>
           <CampoSelect name="ollao" span={2} label="Ollao" value={input.ollao ?? 'normal'}
             opciones={[{ value: 'normal', label: 'Normal' }, { value: 'grande', label: 'Grande N14' }]}

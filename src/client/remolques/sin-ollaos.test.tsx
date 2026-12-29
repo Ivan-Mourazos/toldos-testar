@@ -105,9 +105,43 @@ it('muestra el acabado solo con ollao grande y mantiene la bastilla sin ollaos',
 });
 
 it('propone el N14 con la doble y limpia el acabado al volver a normal sin tocar enfundar', () => {
-  const doble = elegirBastilla({ ...emptyLona(), bastillaEnfundar: true }, 'doble');
+  const doble = elegirBastilla({ ...emptyLona(), bastillaEnfundar: true }, 'doble', DEFAULT_PARAMS);
   expect(doble).toMatchObject({ bastillaAbajo: 'doble', ollao: 'grande', bastillaEnfundar: true });
-  const normal = elegirBastilla({ ...doble, ollaoAcabado: 'LP' }, 'normal');
+  const normal = elegirBastilla({ ...doble, ollaoAcabado: 'LP' }, 'normal', DEFAULT_PARAMS);
   expect(normal).toMatchObject({ bastillaAbajo: 'normal', ollao: 'normal', bastillaEnfundar: true });
   expect(normal.ollaoAcabado).toBeUndefined();
+});
+
+// AR2606053 (29/12/2026): con el contorno calculado de 380,4, Adrián escribió 391,4 para meter a mano los 11 cm
+// de la bastilla doble. Al elegirla después, los 11 se sumaban otra vez y el paño salía de 409,4 en vez de 398,4.
+describe('contorno escrito a mano y bastilla doble', () => {
+  const pedido: LonaInput = { ...emptyLona(), largo: 307, ancho: 187, altoDelante: 102, tipoPerfil: 'TIPO 02', aguas: 6,
+    recogeDelante: 'NO', recogeAtras: 'CORREAS', bastillaEnfundar: true, contorno: 391.4 };
+  const corte = (i: LonaInput) => calcLona(i, DEFAULT_PARAMS).panoContorno;
+
+  it('no cuenta dos veces los 11 cm que ya se habían metido a mano', () => {
+    const doble = elegirBastilla(pedido, 'doble', DEFAULT_PARAMS);
+    expect(doble.contorno).toBeUndefined();
+    expect(corte(doble)?.alto).toBe(398.4);
+    expect(corte(elegirBastilla(doble, 'normal', DEFAULT_PARAMS))?.alto).toBe(387.4);
+  });
+
+  it('hace lo mismo con el contorno de detrás', () => {
+    const sesgado = { ...pedido, contorno: undefined, anchoAtras: 180 };
+    const suelto = calcLona(sesgado, DEFAULT_PARAMS);
+    const doble = elegirBastilla({ ...sesgado, contornoAtras: suelto.contornoAtrasIntroducido! + 11 }, 'doble', DEFAULT_PARAMS);
+    expect(doble.contornoAtras).toBeUndefined();
+    expect(corte(doble)?.altoAtras).toBeCloseTo(suelto.panoContorno!.altoAtras! + 11);
+  });
+
+  it('respeta cualquier otra medida escrita a mano, y reelegir la doble no la toca', () => {
+    expect(elegirBastilla({ ...pedido, contorno: 385 }, 'doble', DEFAULT_PARAMS).contorno).toBe(385);
+    expect(elegirBastilla({ ...pedido, bastillaAbajo: 'doble' }, 'doble', DEFAULT_PARAMS).contorno).toBe(391.4);
+  });
+
+  it('el campo dice lo que calcula la web cuando lo escrito no coincide', () => {
+    const html = (i: LonaInput) => renderToStaticMarkup(<FormularioLona input={i} materiales={[]} onChange={() => {}} />);
+    expect(html({ ...pedido, bastillaAbajo: 'doble' })).toContain('Escrito a mano; la web calcula 380,4');
+    expect(html({ ...pedido, contorno: 380.4 })).not.toContain('la web calcula');
+  });
 });

@@ -385,10 +385,13 @@ Las demás medidas del 5589 no se deducen de este caso ni se fijan como valores 
 
 ## Bajo doble en lonas altas
 
-AR2606053 es el único caso visto. Las dos vueltas de 4,5 cm dejan el terminado
+AR2606053 y AR2605367 dan lo mismo (el segundo, contorno de 507,5 terminado a 525,5 de corte
+y cabezas de 170 a 180). Las dos vueltas de 4,5 cm dejan el terminado
 a 9 cm del corte en vez de 3,5. Su plano sitúa la marca de ollao 1 cm dentro
 del terminado, a 10 cm del corte. Se suman 5,5 cm al alto de cada cabeza y
 a cada lateral, 11 cm al desarrollo completo. La curva se ajusta aparte.
 El largo sigue dependiendo de la bastilla de enfundar. Las correas y hebillas
 se miden desde el terminado. Las marcas laterales de oreja conservan sus
 distancias de 45 y 115 mm.
+El contorno escrito a mano es el terminado, sin bastillas. En el AR2606053 se había escrito
+391,4 (380,4 + 11) antes de existir la opción: al elegir la doble, el formulario vuelve al cálculo.
