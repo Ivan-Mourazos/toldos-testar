@@ -2,12 +2,13 @@ import { EstructuraToldos } from './EstructuraToldos';
 import { BuscarPlanoToldos } from './BuscarPlanoToldos';
 import { AccionesCorteMaquina } from './CorteMaquina';
 import { ProduccionPedido } from './ProduccionPedido';
+import { ejecutarSalidaPedido } from '../salidaPedido';
 import type { DestinoEntrega } from '../../entregasTipos';
 import React, { useEffect, useMemo, useState } from 'react';
 import { isPendingGeneration, TERMINADO_SIN_GENERAR } from '../../reviewRules.js';
 import { MenuMas } from './MenuMas';
 import { ConfirmarGestionRegistro, type GestionRegistro } from './ConfirmarGestionRegistro';
-import { CopyPlus, Download, ExternalLink, Factory, FileSearch, FileSpreadsheet, FileText } from 'lucide-react';
+import { ClipboardCheck, CopyPlus, Download, ExternalLink, Factory, FileSearch, FileSpreadsheet, FileText } from 'lucide-react';
 import type { Calculation, CoordinaStatus, ReviewPackage, RuleParameters } from '../types';
 import type { EstadoCorte } from '../corteLona';
 import { OrderView } from '../views/OrderView';
@@ -20,7 +21,7 @@ import { controlLabel } from './controlLabels';
 import { generateState, puedeEditarToldos } from '../generatePermission';
 import { AccionesPedido, CabeceraPedidoGuardado } from './AccionesPedido';
 import { HistorialEnvios } from './EnviosCorte';
-import { pedidoEntrega } from '../../entregas.js';
+import { ofsEntrega, pedidoEntrega } from '../../entregas.js';
 import type { AskForConfirmation, Notify } from './NotificationCenter';
 
 const noop = () => undefined;
@@ -79,6 +80,7 @@ export function ReviewOrderDetail({
 
   // Confirmar la regeneración guarda el corte directamente; no queda una versión local pendiente.
   const [generandoCorte, setGenerandoCorte] = useState(false);
+  const [reservando, setReservando] = useState(false);
   const estadoCorte = review?.corteLona ?? null;
   const terminado = review?.status === TERMINADO_SIN_GENERAR;
   const [busqueda, setBusqueda] = useState<string | null>(null);
@@ -142,6 +144,25 @@ export function ReviewOrderDetail({
       onClick={() => setGestion('papelera')}>Enviar a la papelera</button>
   </MenuMas>;
 
+  // En un terminado no se consulta CoordinaOT desde aquí: la aprobación la comprueba el servidor al reservar.
+  const reservaPermitida = puedeEnviar && (terminado || (isProduced ? cortePermitido.allowed : canGenerate));
+  const reservasAparte = Object.entries(review.reservasAparte ?? {});
+
+  async function reservarMaterial() {
+    if (!review || reservando) return;
+    const ofs = ofsEntrega(review);
+    if (await onConfirm({ title: 'Reservar material en RPS', message: `Se mandará a RPS la reserva de ${ofs.length === 1 ? 'la OF' : 'las OF'} ${ofs.join(', ')}. No genera el PDF ni manda el corte.`,
+      confirmLabel: 'Reservar material', cancelLabel: 'Cancelar' }) !== 'confirm') return;
+    setReservando(true);
+    try {
+      await ejecutarSalidaPedido({ ruta: `/api/reviews/${encodeURIComponent(review.orderCode)}/reserva`, usuario: currentUser,
+        preguntar: onConfirm, notify, terminado: () => onChanged?.() });
+    } finally { setReservando(false); }
+  }
+  const itemReserva = <button type="button" role="menuitem" className="menu-mas-item" disabled={disabled || generandoCorte || reservando || !reservaPermitida}
+    title={reservaPermitida ? undefined : (isProduced ? cortePermitido.note : generateNote) || undefined}
+    onClick={() => void reservarMaterial()}><ClipboardCheck size={16} aria-hidden="true" />Reservar material en RPS</button>;
+
   async function regenerarCorte() {
     setGenerandoCorte(true);
     try { await onGuardarCorte?.(estadoCorte); await flujoCorte.refrescar(); }
@@ -173,13 +194,13 @@ export function ReviewOrderDetail({
           </>}
           produccion={<EstructuraToldos key={review.orderCode} ruta={'/api/reviews/' + encodeURIComponent(review.orderCode) + '/estructura'} notify={notify}>
             {estructura => terminado
-              ? <MenuMas etiqueta="Hacer por separado">{estructura}</MenuMas>
+              ? <MenuMas etiqueta="Hacer por separado">{itemReserva}{estructura}</MenuMas>
               : <ProduccionPedido ruta={`/api/reviews/${encodeURIComponent(review.orderCode)}`} rutaPdf={`/api/reviews/${encodeURIComponent(review.orderCode)}/generate-files`}
                 rutaPlano={`/api/reviews/${encodeURIComponent(review.orderCode)}/plano`} rutaCorte={conCorteLona ? `/api/reviews/${encodeURIComponent(review.orderCode)}/corte-lona` : undefined}
                 tecnico={order.technician || ''} codigo={review.orderCode} generado={isProduced} permitido={puedeEnviar && (isProduced ? cortePermitido.allowed : canGenerate)} motivo={generateNote} motivoPlano={motivoPlano}
                 ocupado={disabled || generandoCorte} usuario={currentUser} notify={notify} preguntar={onConfirm} onChanged={onChanged} onVolver={onBack}
                 guardado={{ ruta: '/api/reviews', cuerpo: { order: review.order, corteLona: review.corteLona }, usuario: currentUser }}
-                mas={<>{estructura}{produced && <button type="button" role="menuitem" className="menu-mas-item" disabled={disabled} onClick={onReuse}><CopyPlus size={16} aria-hidden="true" />Reutilizar datos</button>}</>} />}
+                mas={<>{itemReserva}{estructura}{produced && <button type="button" role="menuitem" className="menu-mas-item" disabled={disabled} onClick={onReuse}><CopyPlus size={16} aria-hidden="true" />Reutilizar datos</button>}</>} />}
           </EstructuraToldos>} />} />
 
       {Boolean(flujoCorte.estado?.planosRevisados?.length) && <PlanoCorteToldos planos={flujoCorte.estado?.planosRevisados ?? []} notify={notify}
@@ -196,6 +217,12 @@ export function ReviewOrderDetail({
           <strong>Terminado sin generar</strong>
           <small>{formatDateTime(review.terminadoSinGenerar.fecha)} · {controlLabel(review.terminadoSinGenerar.usuario)}</small>
           {review.terminadoSinGenerar.motivo && <p className="motivo-cierre-toldos">{review.terminadoSinGenerar.motivo}</p>}
+        </span></div>
+      </div>}
+      {reservasAparte.length > 0 && <div className="review-production-block bloque-3d">
+        <div className="review-production-summary"><ClipboardCheck aria-hidden="true" /><span>
+          <strong>Material reservado en RPS</strong>
+          {reservasAparte.map(([of, r]) => <small key={of}>OF {of} · {formatDateTime(r.fecha)} · {controlLabel(r.usuario)}</small>)}
         </span></div>
       </div>}
       {produced && review.production && (

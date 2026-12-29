@@ -97,3 +97,14 @@ it('al confirmar paso «Reserva en RPS» manda confirmReservaOverwrite en lugar 
   expect(cuerpo.confirmPdfOverwrite).toBeUndefined();
   expect(terminado).toHaveBeenCalledOnce();
 });
+
+it('si el material ya está reservado, solo repite la reserva al confirmarlo', async () => {
+  const pedir = vi.fn().mockResolvedValueOnce(respuesta(409, { reservaExistente: true, existing: ['OF 0235072: ya reservada en RPS'], error: 'Ya reservado.' }))
+    .mockResolvedValueOnce(respuesta(200, { mensaje: 'Hecho' }));
+  vi.stubGlobal('fetch', pedir);
+  const preguntar = vi.fn().mockResolvedValue('confirm'), terminado = vi.fn();
+  await ejecutarSalidaPedido({ ruta: '/reserva', usuario: 'IVÁN', preguntar, notify: vi.fn(), terminado });
+  expect(preguntar.mock.calls[0][0]).toMatchObject({ title: 'Material ya reservado', details: ['OF 0235072: ya reservada en RPS'] });
+  expect(JSON.parse(pedir.mock.calls[1][1].body).confirmarReserva).toBe(true);
+  expect(terminado).toHaveBeenCalledOnce();
+});

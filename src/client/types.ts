@@ -859,6 +859,8 @@ export type PedidoBandeja = ReviewSummary | ResumenPedidoRemolques | ResumenPedi
 export type ReviewPackage = ReviewSummary & {
   order: DraftState & { parameters?: RuleParameters; parametersVersion?: number | null };
   ediciones?: { usuario: string; fecha: string; nota: string }[];
+  /** Reservas de material hechas desde «Hacer por separado», por OF. */
+  reservasAparte?: Record<string, { usuario: string; fecha: string }>;
 };
 
 export type ActiveTab = 'order' | 'parameters' | 'reviews' | 'historial' | 'settings' | 'cmt';

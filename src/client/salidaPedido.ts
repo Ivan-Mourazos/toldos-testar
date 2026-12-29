@@ -96,6 +96,12 @@ export async function ejecutarSalidaPedido({ ruta, usuario, preguntar, notify, c
         entrada.includeNonAcrylicFabrics = decision === 'confirm';
         continue;
       }
+      if (respuesta.status === 409 && datos.reservaExistente) {
+        if (await preguntar({ title: 'Material ya reservado', message: datos.error, details: datos.existing ?? [],
+          confirmLabel: 'Sustituir la reserva', cancelLabel: 'Cancelar', tone: 'warning' }) !== 'confirm') return;
+        entrada.confirmarReserva = true;
+        continue;
+      }
       if (respuesta.status === 409 && datos.pdfExiste) {
         const decision = await preguntar({ title: 'PDF de las presentaciones', message: datos.error,
           confirmLabel: 'Otra parte: guardar como ' + datos.siguiente, alternativeLabel: 'Es lo mismo: sustituir ' + datos.existente,

@@ -31,6 +31,20 @@ describe('los documentos del pedido de toldos', () => {
     expect(html).not.toContain('Pasar a producción');
     expect(html).not.toContain('Entrega 1 · En curso');
   });
+  it('deja reservar el material por separado en un pedido terminado sin generar y dice cuándo se hizo', () => {
+    const review: ReviewPackage = { ...pedido('ACRILI2018P120'), status: 'TERMINADO_SIN_GENERAR', production: null,
+      terminadoSinGenerar: { usuario: 'IVÁN', fecha: '2026-11-24T11:00:00Z', estadoAnterior: 'PENDING_REVIEW' } };
+    const boton = (html: string) => html.match(/<button[^>]*>(?:(?!<\/button>).)*Reservar material en RPS<\/button>/)?.[0];
+    expect(boton(pintar(review))).toBeTruthy();
+    expect(boton(pintar(review))).not.toContain('disabled');
+    expect(boton(pintar(review, ''))).toContain('disabled');
+    expect(pintar(review)).not.toContain('Material reservado en RPS');
+    const hecha = pintar({ ...review, reservasAparte: { '0232568': { usuario: 'JAIME', fecha: '2026-11-24T12:00:00Z' } } });
+    expect(hecha).toContain('Material reservado en RPS');
+    expect(hecha).toContain('OF 0232568');
+    // Pendiente y sin aprobar en CoordinaOT: la opción se ve, pero no se puede usar.
+    expect(boton(pintar(pedido('ACRILI2018P120')))).toContain('disabled');
+  });
   it('un corte marcado no muestra éxito verde en su bloque', () => {
     const review = { ...pedido('PVC|||250|||LONA PVC|||PLASTICA (LONA)'), corteNoRegenerado: true,
       corteConfirmado: { por: 'ANA', fecha: '', filename: 'corte.dwg' } };

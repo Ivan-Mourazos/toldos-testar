@@ -68,6 +68,7 @@ import { letraToldo } from './domain/awningCompleteness.js';
 import { getCatalog } from './domain/catalog.js';
 import { searchStaticFabrics } from './domain/fabricCatalog.js';
 import { registrarEstructuraToldos } from './estructuraToldos.js';
+import { ficherosReserva, prepararReserva, registrarReservaToldos } from './reservaToldos.js';
 import { buildFabricDiagramPreviewPdf, buildOrderPlanteamientoPdf } from './domain/planteamientoPdf.js';
 import { exampleAwning, webDrawingVariants } from './domain/drawingCatalog.js';
 import { buildOrderReviewPdf } from './domain/reviewPdf.js';
@@ -75,7 +76,6 @@ import { calculateOrder } from './domain/rules.js';
 import { verifyStructureArticles } from './domain/structureEdits.js';
 import { buildOrderAutofill } from './domain/orderAutofill.js';
 import { buildOfWorkbook, buildOrderArchiveWorkbook, buildReservationWorkbook } from './domain/reservationWorkbook.js';
-import { excludeFabricCodes, findNonAcrylicReservationFabrics } from './domain/reservationFabrics.js';
 import { normalizeOrder, normalizeReservation } from './domain/validation.js';
 import { formOptions, modelNames } from './domain/modelBehavior.js';
 import { normalizeModelName } from './domain/modelNames.js';
@@ -1842,34 +1842,18 @@ async function generarArchivosToldos(orderCode, cuerpo, prepararSolo = false) {
       throw new Error('El pedido tiene toldos incompletos o diagnósticos bloqueantes. Guarda una nueva revisión corregida antes de generar archivos.');
     }
 
-    const nonAcrylicFabrics = findNonAcrylicReservationFabrics(order, calculation);
+    const { telas: nonAcrylicFabrics, excluidas: excludedNonAcrylicFabrics, reserva: reservation, materiales } =
+      prepararReserva(order, calculation, req.body?.includeNonAcrylicFabrics);
     const hasNonAcrylicDecision = typeof req.body?.includeNonAcrylicFabrics === 'boolean';
     if (!cuerpo.soloPdf && nonAcrylicFabrics.length > 0 && !hasNonAcrylicDecision) {
       return res.status(409).json({ needsFabricConfirmation: true, fabrics: nonAcrylicFabrics });
     }
 
-    let reservation = normalizeReservation({ orderCode: order.orderCode, ofs: calculation.ofs });
-    const excludedNonAcrylicFabrics = nonAcrylicFabrics.length > 0 && req.body.includeNonAcrylicFabrics === false
-      ? nonAcrylicFabrics
-      : [];
-    if (excludedNonAcrylicFabrics.length > 0) {
-      reservation = excludeFabricCodes(reservation, excludedNonAcrylicFabrics);
-    }
-
-    const materiales = materialesReserva(reservation);
     const cleanOrder = sanitizeOrderCode(codigoEntrega(review));
     const rpsDirectory = resolveDirectoryTemplate(settings.rpsUploadDirectory, cleanOrder);
     const pdfDirectory = resolveDirectoryTemplate(settings.planteamientosDirectory, cleanOrder);
     const pdfAnual = path.join(resolveDirectoryTemplate(settings.reviewDirectory, review.orderCode), `${codigoAnual(review)}.pdf`);
-    const targets = reservation.ofs.map((ofBlock) => ({
-      type: 'rps',
-      of: ofBlock.of,
-      filename: `${sanitizeOf(ofBlock.of)}.xls`,
-      archivedFilename: `${cleanOrder}-${sanitizeOf(ofBlock.of)}.xls`,
-      savedPath: path.join(rpsDirectory, `${sanitizeOf(ofBlock.of)}.xls`),
-      build: () => buildOfWorkbook(ofBlock)
-    }));
-    if (cuerpo.soloPdf) targets.splice(0);
+    const targets = cuerpo.soloPdf ? [] : ficherosReserva(reservation, { carpeta: rpsDirectory, codigo: cleanOrder });
     const duplicated = findDuplicatedFilenames(targets);
     if (duplicated.length > 0) throw new Error(`Hay OFs duplicadas en la reserva: ${duplicated.join(', ')}.`);
     targets.push({
@@ -2027,6 +2011,11 @@ app.post('/api/reviews/:orderCode/produccion', tiemposGenerar('produccion', sani
 });
 registrarEstructuraToldos(app, { obtener: codigo => workflowStore.getReview(codigo), ajustes: () => workflowStore.getSettings(),
   calcular: calculateConfiguredOrder, opcionesPdf: opcionesHojaTelas, enviarPdf, locks: generationLocks });
+
+registrarReservaToldos(app, { obtener: codigo => workflowStore.getReview(codigo), ajustes: () => workflowStore.getSettings(),
+  calcular: order => { assertDeploymentModelsEnabled(order, deploymentFeatures); return calculateConfiguredOrder(order); },
+  estadoOfs: ofs => coordina.statusOf(ofs, { fresh: true }), apuntar: workflowStore.apuntarReservas,
+  esperarCarpetas: waitForDirectories, locks: generationLocks });
 
 app.post('/api/reviews/:orderCode/plano', async (req, res, next) => {
   const codigo = sanitizeOrderCode(req.params.orderCode);

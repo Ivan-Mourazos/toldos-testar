@@ -292,6 +292,7 @@ export function createReviewPackage({ order, calculation, existing = null, corte
     reviewNote: '',
     production: null,
     ...(existing?.ediciones ? { ediciones: existing.ediciones } : {}),
+    ...(existing?.reservasAparte ? { reservasAparte: structuredClone(existing.reservasAparte) } : {}),
     enviosCorte: structuredClone(existing?.enviosCorte || []),
     ...(existing?.status !== 'PRODUCED' && existing?.corteConfirmado ? { corteConfirmado: structuredClone(existing.corteConfirmado) } : {}),
     corteNoRegenerado: existing?.status !== 'PRODUCED' && existing?.corteNoRegenerado === true,
@@ -330,6 +331,7 @@ export function reviewSummary(review) {
   const summary = { ...review, ofsEntregaActual: ofsEntrega(review) };
   delete summary.order;
   delete summary.datosOfsConservadas;
+  delete summary.reservasAparte;
   // Estado de cada toldo para la lista de Pedidos (28/09/2026). Se calcula desde el
   // pedido guardado; si no se puede, la lista enseña solo los modelos.
   try {
@@ -564,6 +566,12 @@ export function createWorkflowStore({ settingsFile, defaults }) {
     return actualizarRegistro(registro, reabrirRegistro(registro.review, opciones));
   }
 
+  /** Reservas hechas sin pasar a producción, por OF. No cambian el estado ni la fecha del pedido. */
+  async function apuntarReservas(orderCode, reservas) {
+    const registro = await leerRegistroEditable(orderCode);
+    return actualizarRegistro(registro, { ...registro.review, reservasAparte: { ...registro.review.reservasAparte, ...reservas } });
+  }
+
   async function enviarRevisionAPapelera(orderCode, { usuario, confirmacion, fecha }) {
     const codigo = sanitizeOrderCode(orderCode);
     comprobarConfirmacionPapelera(codigo, confirmacion);
@@ -661,7 +669,7 @@ export function createWorkflowStore({ settingsFile, defaults }) {
     return reviews.filter(Boolean).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
-  return { getSettings, saveSettings, getReview, saveReview, listReviews, guardarRegistroSinRevisar, terminarRevision, reabrirRevision, enviarRevisionAPapelera };
+  return { getSettings, saveSettings, getReview, saveReview, listReviews, guardarRegistroSinRevisar, terminarRevision, reabrirRevision, apuntarReservas, enviarRevisionAPapelera };
 }
 
 export function buildReviewPath(template, orderCode) {
