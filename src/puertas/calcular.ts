@@ -12,7 +12,7 @@ import { calcularAraujo } from './araujo.ts';
 import { calcularBelts } from './belts.ts';
 import { calcularPuertasLuz } from './puertasluz.ts';
 import { calcularSantaPau } from './santapau.ts';
-import { abajoRejillaTgm, aumentoArribaTgm, calcularTgm, envoltorioTgm, marcaArribaTgm, rayasSoldaduraEtTgm, SANDWICH_ENROLLE, tiraLateralTgm } from './tgm.ts';
+import { abajoRejillaTgm, aumentoArribaTgm, calcularTgm, conTramoMaximo, corteFaldillaTgm, envoltorioTgm, marcaArribaTgm, rayasSoldaduraEtTgm, SANDWICH_ENROLLE, tiraLateralTgm } from './tgm.ts';
 import { fichaDePuerta, puertaHabilitada, usaCotasCliente } from './clientes.ts';
 import { anchoCristalVentanal, esRejilla, EXTRA_CACHO_VENTANAL, panoContinuoEnrollable, rejillaEnteraEnrollable, ROLLO_REJILLA, semianchoEtVentanal, SOLAPE_VENTANAL, tramosRejilla, ventanalesEnrollable } from './ventanalesEnrollable.ts';
 import { ventanalesApilable } from './ventanalesApilable.ts';
@@ -66,7 +66,7 @@ const COLOR_PLATA = /(?:GRIS\s+)?PLATA(?:\s+9006)?|GRIS\s+9006|\b9006\b/i;
 function etPlataEnGris7038(r: ResultadoPuerta): ResultadoPuerta {
   let cambiadas = 0;
   for (const x of r.piezas) {
-    if (x.clase !== 'entrada' || /^saco/i.test(x.nombre) || /\/\s*NEGRO/i.test(x.material) || !COLOR_PLATA.test(x.material)) continue;
+    if (x.clase !== 'entrada' || /^(?:saco|faldilla)/i.test(x.nombre) || /\/\s*NEGRO/i.test(x.material) || !COLOR_PLATA.test(x.material)) continue;
     x.material = x.material.replace(COLOR_PLATA, 'GRIS 7038'); cambiadas++;
   }
   if (cambiadas && !r.avisos.some(a => a.codigo === 'ET_7038'))
@@ -438,6 +438,8 @@ function calcularDerivadaSinEt7038(p: Puerta): ResultadoPuerta {
       agregar(pieza('E.T. sándwich', 'entrada', p.frente, bajoRejilla.corteSandwich, materialEntrada));
       if (bajoRejilla.corteSaco) agregar(pieza(conEtArriba ? 'Faldilla' : 'Saco de PVC', 'entrada', p.frente, bajoRejilla.corteSaco, materialEntrada));
     }
+    // El fuelle de Alvarellos en PVC se corta como el de rejilla y se suelda en la E.T. de abajo (AR2604410 y AR2606014).
+    if (p.tgm?.lona === 'pvc' && p.tgm.faldilla) agregar(pieza('Faldilla', 'entrada', p.frente, corteFaldillaTgm(p.tgm.faldilla, p.tgm.diametroTubo), lona));
     // Una por lado, a todo el alto de la lona sin contar lo que cuelga por debajo.
     if (tira) agregar(pieza('Tira lateral', 'entrada', n(p.alto - (bajoRejilla?.colgado ?? 0)), tira, materialEntrada, p.rollo, 2));
   } else if (p.modelo === 'PUERTAPLE') {
@@ -652,8 +654,9 @@ function calcularDerivadaSinEt7038(p: Puerta): ResultadoPuerta {
     if (p.modelo === 'PUERTAENR') {
       // El cristal solapa 2 cm: tampoco debe invadir las E.T., los empates o los remates.
       const desde = v.y - 2, hasta = v.y + v.alto + 2;
-      if (p.entradas.some(e => desde < e.altura + 3.75 && hasta > e.altura - 3.75)) aviso('VENTANA_TUBOS',`Ventana ${i+1}: el cristal invade una entrada de tubo.`);
-      if (desde < sacoPuerta(p).rematado + 2 || hasta > p.alto - 3.5 || r.uniones.some(u => desde < u.altura + u.solape / 2 && hasta > u.altura - u.solape / 2)) aviso('VENTANA_EMPATE',`Ventana ${i+1}: el cristal invade un empate o un remate del paño.`);
+      const mediaEt = p.tgm ? solapeEntradaEnrollable(p) / 2 : 3.75;
+      if (p.entradas.some(e => desde < e.altura + mediaEt - .051 && hasta > e.altura - mediaEt + .051)) aviso('VENTANA_TUBOS',`Ventana ${i+1}: el cristal invade una entrada de tubo.`);
+      if (desde < sacoPuerta(p).rematado + 2 || hasta > p.alto - (p.tgm ? marcaArribaTgm(p) - aumentoArribaTgm(p) : 3.5) + .051 || r.uniones.some(u => desde < u.altura + u.solape / 2 && hasta > u.altura - u.solape / 2)) aviso('VENTANA_EMPATE',`Ventana ${i+1}: el cristal invade un empate o un remate del paño.`);
     }
     if (p.modelo === 'PUERTAPLE') {
       const alturas = alturasTubos(p);
@@ -698,7 +701,9 @@ function calcularDerivadaSinEt7038(p: Puerta): ResultadoPuerta {
   if (escuadrado) todas.forEach(x => ensancharPieza(x));
   if (bastilla) for (const { pieza: pano } of paneles) {
     ensancharPieza(pano, bastilla);
-    for (const x of [bastilla, pano.ancho - bastilla]) pano.marcas.push([x, 0, x, pano.alto]);
+    // Alvarellos marca dónde llega el borde de la bastilla, no el doblez (AR2604410 y AR2606014).
+    const raya = conTramoMaximo(p) ? 2 * bastilla : bastilla;
+    for (const x of [raya, pano.ancho - raya]) pano.marcas.push([x, 0, x, pano.alto]);
   }
   if(!Number.isFinite(p.margenMarcas)||p.margenMarcas<0||2*p.margenMarcas>=ancho)aviso('MARCAS','Revisa el margen de las marcas respecto al borde.');
   for (const x of todas) {

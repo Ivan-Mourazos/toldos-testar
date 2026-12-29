@@ -195,6 +195,12 @@ describe('reparto con límite de tramo y rollo flojo', () => {
     expect(c.avisos.some(a => a.codigo === 'TRAMO_LARGO')).toBe(false);
   });
 
+  it('guarda el mínimo que pide una ventana en su tramo', () => {
+    const c = colocarTubos(cfg, { ...robusto, tramoMaximo: 1200 }, { largo: 3684, nTubos: 4, conSaco: false, minimo: { tramo: 2, largo: 910 } });
+    expect(c.marcas[2] - c.marcas[1]).toBeGreaterThanOrEqual(910);
+    expect(c.peor!.pareja.separacion).toBeGreaterThanOrEqual(5);
+  });
+
   it('avisa cuando el largo impide respetar el máximo', () => {
     const c = colocarTubos(cfg, { ...robusto, tramoMaximo: 1000 }, { largo: 3392, nTubos: 3, conSaco: false });
     expect(c.avisos.some(a => a.codigo === 'TRAMO_LARGO')).toBe(true);

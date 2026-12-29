@@ -4,6 +4,9 @@ export interface TipoPuertaCliente {
   id: string; nombre: string; modelo: Exclude<ModeloPuerta,'SYSTEMDOCK'>;
   calculo?: 'medidas';
   forma?: 'sueltos'|'continua'; piezaInicial?: 'tramo'|'bolsa';
+  /** Con qué confección y material empieza una puerta nueva de este tipo. */
+  inicio?: Pick<Puerta, 'material' | 'color'> & Partial<Pick<Puerta, 'materialCristal'>> & Pick<NonNullable<Puerta['tgm']>, 'arriba' | 'abajo' | 'laterales'>
+    & Partial<Pick<NonNullable<Puerta['tgm']>, 'lona' | 'tira' | 'bastilla' | 'bastillaArriba'>>;
 }
 export interface FichaClientePuertas {
   id: string; nombre: string; codigoRps: string; unidadHoja: 'cm'|'mm'; habilitado: boolean;
@@ -21,8 +24,6 @@ export interface FichaClientePuertas {
     /** mm de máximo entre un tubo y otro. Con él, la web propone cuántos tubos lleva según el alto. */
     tramoMaximo?: number;
   } & Pick<NonNullable<Puerta['tgm']>, 'lona' | 'materialEt'>;
-  /** Con qué confección y material empieza una puerta nueva de este cliente. */
-  inicio?: Pick<Puerta, 'material' | 'color'> & Pick<NonNullable<Puerta['tgm']>, 'arriba' | 'abajo' | 'laterales' | 'tira'>;
 }
 /** Node lee la carpeta; Vite incluye esos mismos JSON al compilar. No hay una lista de clientes en el código. */
 function archivosNode(): Record<string,unknown> {

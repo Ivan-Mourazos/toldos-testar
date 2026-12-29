@@ -3,7 +3,7 @@ import { anchoArial } from '../domain/corteLona/texto.js';
 import type { Puerta, ResultadoPuerta } from './tipos.ts';
 import { sacoPuerta, sacoSoldadoEnEtTgm, sacoUtil, soldaduraSacoEnrollable, utilSacoExterior } from './saco.ts';
 import { fichaDePuerta } from './clientes.ts';
-import { abajoRejillaTgm, rotuloCierreTgm, SANDWICH_ENROLLE, tiraLateralTgm } from './tgm.ts';
+import { abajoRejillaTgm, conTramoMaximo, rotuloCierreTgm, SANDWICH_ENROLLE, tiraLateralTgm } from './tgm.ts';
 import { rotuloEntradaApilable, ventanalesApilable } from './ventanalesApilable.ts';
 
 export interface CajaTexto {
@@ -137,8 +137,10 @@ export function plantillaTextosPuerta(p: Puerta, resultado: ResultadoPuerta = ca
 
   /** Alvarellos: cada paño lleva su código en el hueco libre más alto entre las E.T.; el mayor, también REVÉS y la OF. */
   function rotulosEntreEntradas() {
-    const rejilla = abajoRejillaTgm(p)!, medio = p.tgm!.anchoEt / 2;
-    const ocupado = [[0, SANDWICH_ENROLLE.terminado], ...tubos.map(y => [H - y - medio, H - y + medio]), [H - rejilla.colgado - rejilla.terminado, H]]
+    const rejilla = abajoRejillaTgm(p), medio = p.tgm!.anchoEt / 2;
+    const ocupado = [[0, rejilla ? SANDWICH_ENROLLE.terminado : p.tgm!.bastillaArriba ?? 0], ...tubos.map(y => [H - y - medio, H - y + medio]),
+      ...p.ventanas.map(v => [H - v.y - v.alto - 2, H - v.y + 2]),
+      [H - (rejilla ? rejilla.colgado + rejilla.terminado : p.enrollable.cierreBajo ?? 0), H]]
       .sort((a, b) => a[0] - b[0]);
     const panos = resultado.piezas.filter(x => x.clase === 'pano' && x.origenAlzado).sort((a, b) => b.origenAlzado![1] - a.origenAlzado![1]);
     const mayor = panos.reduce((m, x, i) => x.alto > panos[m].alto ? i : m, 0);
@@ -167,7 +169,7 @@ export function plantillaTextosPuerta(p: Puerta, resultado: ResultadoPuerta = ca
     lateral('al-corte-der', rotulo, F + 9 + b, techo / 2, p.modelo === 'PUERTAPLE' ? 8 : 7);
   }
 
-  if (p.modelo === 'PUERTAENR' && p.tgm?.arriba === 'et') rotulosEntreEntradas();
+  if (p.modelo === 'PUERTAENR' && conTramoMaximo(p)) rotulosEntreEntradas();
   else if (p.modelo === 'PUERTAENR') {
     const e = p.enrollable;
     const T = e.ventanasPequenas ? 0 : e.T > 0 ? e.T : H * 0.35;

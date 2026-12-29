@@ -3,7 +3,9 @@
 export type ModeloPuerta = 'PUERTAENR' | 'PUERTAPLE' | 'PUERTAUTO' | 'SYSTEMDOCK' | 'SACOARENA' | 'ABRIGO' | 'CORTINARIEL' | 'CORTINASINRIEL';
 export type Punto = [number, number];
 export type Segmento = [number, number, number, number];
-export interface Hueco { x: number; y: number; ancho: number; alto: number; radio: number; abierto?: 'izquierda' | 'derecha' }
+export interface Hueco { x: number; y: number; ancho: number; alto: number; radio: number; abierto?: 'izquierda' | 'derecha';
+  /** Solo se marca con rotulador: la lona se abre a mano después de soldar el cristal (Alvarellos). */
+  marcado?: true }
 export interface Ventana extends Hueco {
   radioCristal: number;
   /** Apilables: tramo entre el tubo n y el n + 1 (desde abajo), con la ventana centrada en él, como viene en la hoja
@@ -127,6 +129,8 @@ export interface Puerta {
     bastillaArriba?: number | null; // cm de aumento sobre el doblez.
     soldaduraEt?: number | null; // cm de soldadura en cada borde de la E.T.
     ventanal?: { tramo: number }; // Tramo entre E.T., numerado desde abajo.
+    ventana?: { ancho: number; alto: number; tramo: number }; // cm vistos, centrada en su tramo; el 1 es el de abajo (Alvarellos).
+    faldilla?: number | null; // cm que cuelga el fuelle por debajo del tubo de abajo, en lona de PVC (Alvarellos).
     varilla?: 'blanca' | 'negra'; // Varilla de arriba: blanca 5,5 o negra 4,5; la web la pregunta.
     cierreBajo: number; // cm de lona por debajo del bajo terminado (Q-TGM05)
     marcaCierre: number; // cm desde el borde del corte (Q-TGM05)

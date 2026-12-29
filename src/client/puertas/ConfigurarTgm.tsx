@@ -2,7 +2,8 @@ import React, { useId, useMemo, useState } from 'react';
 import { calcularPuertaDerivada } from '../../puertas/calcular.ts';
 import { fichaDePuerta, fichaPorId, usaCotasCliente } from '../../puertas/clientes.ts';
 import { sacoIntegradoEnrollable } from '../../puertas/saco.ts';
-import { BASTILLA_ARRIBA_TGM, calcularTgm, cotaDelVentanalTgm, derivarPuertaTgm, enrolleTgm, marcasDesdeCotasTgm, maxTubosTgm, SOLDADURA_BASE_TGM, TIRA_LATERAL, tramoVentanalDesdeCota, tubosPorTramoMaximo } from '../../puertas/tgm.ts';
+import { BASTILLA_ARRIBA_TGM, calcularTgm, conTramoMaximo, cotaDelVentanalTgm, derivarPuertaTgm, enrolleTgm, marcasDesdeCotasTgm, maxTubosTgm, SOLDADURA_BASE_TGM, TIRA_LATERAL, tramoVentanalDesdeCota, tubosPorTramoMaximo } from '../../puertas/tgm.ts';
+import { VENTANA_HABITUAL } from '../../puertas/alvarellosRps.ts';
 import type { Puerta } from '../../puertas/tipos.ts';
 import { SelectField } from '../components/SelectField';
 import { SegmentedField } from '../components/SegmentedField';
@@ -28,8 +29,8 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
   const t = p.tgm!;
   const deLaHoja = usaCotasCliente(p);
   const cliente = deLaHoja ? 'Puertas genéricas' : fichaDePuerta(p).nombre;
-  // Alvarellos: confección fija de rejilla con E.T. sándwich arriba; se pide el alto de la lona, no el del hueco.
-  const conEtArriba = t.arriba === 'et';
+  // Alvarellos: confección fija, de rejilla con E.T. sándwich arriba o de PVC con ventana; se pide el alto de la lona, no el del hueco.
+  const conEtArriba = t.arriba === 'et', alvarellos = conTramoMaximo(p), pvcAlvarellos = alvarellos && t.lona === 'pvc';
   const valoresFicha = (fichaDePuerta(p).enrolle ?? fichaPorId('tgm')!.enrolle)!;
   const ayudaCotas = useId();
   const [pestana, setPestana] = useState<PestanaTgm>('medidas');
@@ -54,7 +55,7 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
   const errores = resultado.avisos.filter(a => a.nivel === 'error').length;
   const marcas = enrolle?.colocacion.marcas ?? [];
   const cotas = t.ventanal ?marcas.slice(1).map((m, i) => numeroPuerta((m - marcas[i]) / 10)).reverse().join(' ') : '';
-  const texto = (titulo: string, campo: 'of' | 'material' | 'color' | 'materialSaco') => <label className="field puerta-campo">
+  const texto = (titulo: string, campo: 'of' | 'material' | 'color' | 'materialSaco' | 'materialCristal') => <label className="field puerta-campo">
     <span>{titulo}</span><input value={p[campo]} onChange={e => datos({ [campo]: e.target.value })} />
   </label>;
 
@@ -94,14 +95,14 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
     <div className="puerta-config-alzado puerta-config-tgm">
       <section className="puerta-config panel panel-vidrio" aria-label={`Configurador ${cliente}`}>
         <header><h2>Datos de la puerta</h2><span>{cliente}</span></header>
-        <div className="tira-3d puerta-pestanas" role="tablist" aria-label="Partes de la puerta">{PESTANAS_TGM.map(([k, nombre]) => [k, k === 'saco' && conEtArriba ? 'Faldilla' : nombre] as const).map(([k, nombre]) => <button type="button" role="tab" key={k}
+        <div className="tira-3d puerta-pestanas" role="tablist" aria-label="Partes de la puerta">{PESTANAS_TGM.map(([k, nombre]) => [k, k === 'saco' && alvarellos ? (pvcAlvarellos ? 'Ventana y fuelle' : 'Faldilla') : nombre] as const).map(([k, nombre]) => <button type="button" role="tab" key={k}
           aria-selected={pestana === k} className={`pestana ${pestana === k ? 'pestana-activa' : ''}`} onClick={() => setPestana(k)}>{nombre}</button>)}</div>
         {pestana === 'medidas' && <div className="puerta-campos form-rejilla">
           {texto('OF de puerta', 'of')}
           <Numero titulo="Cantidad de puertas iguales" unidad="cantidad" valor={p.cantidad || null} cambiar={v => datos({ cantidad: Math.trunc(v ?? 0) })} />
           <Numero titulo="Frente (mm)" valor={p.frente || null} cambiar={v => datos({ frente: v ?? 0 })} />
           {deLaHoja ? <Numero titulo="Alto terminado (mm)" valor={p.alto || null} cambiar={v => datos({ alto: v ?? 0 })} />
-            : conEtArriba ? <>
+            : alvarellos ? <>
           <Numero titulo="Alto del pedido (mm)" valor={t.altoHueco || null} cambiar={v => cambiarAltoLona(v ?? 0, t.anadido)} />
           <Numero titulo="Añadido para enrollar (mm)" valor={t.anadido} cambiar={v => cambiarAltoLona(t.altoHueco, v ?? 0)} />
           <p className="puerta-ayuda puerta-campo-ancho">{t.altoHueco > 0 && <>La lona sale de <strong>{((t.altoHueco + t.anadido) * 10).toLocaleString('es-ES', { maximumFractionDigits: 1 })} mm</strong> de alto. </>}
@@ -111,7 +112,8 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
           <Numero titulo={t.ventanal && t.abajo === 'saco' ? 'Alto total con saco (mm)' : 'Alto total (mm, opcional)'} valor={t.altoTotal} cambiar={altoTotal => medidas({ altoTotal })} />
           </>}
           {texto('Color de puerta', 'color')}
-          {!conEtArriba && <>
+          {pvcAlvarellos && texto('Material de lona', 'material')}
+          {!alvarellos && <>
           <SegmentedField label="Lona" value={t.lona === 'rejilla' ? 'Rejilla' : 'PVC'} options={['PVC', 'Rejilla']} onChange={elegirLona} />
           <SegmentedField label="Arriba" value={t.arriba === 'bastilla' ? 'Bastilla' : 'Varilla'} options={['Varilla', 'Bastilla']}
             onChange={v => medidas({ arriba: v === 'Bastilla' ? 'bastilla' : 'varilla' })} />
@@ -121,7 +123,7 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
             : <SegmentedField label="Varilla de arriba" value={t.varilla === 'blanca' ? 'Blanca 5,5' : t.varilla === 'negra' ? 'Negra 4,5' : ''}
               options={['Blanca 5,5', 'Negra 4,5']} missing={!t.varilla} onChange={v => medidas({ varilla: v === 'Blanca 5,5' ? 'blanca' : 'negra' })} />}
           </>}
-          {!deLaHoja && !conEtArriba && <label className="puerta-casilla puerta-campo-ancho">
+          {!deLaHoja && !alvarellos && <label className="puerta-casilla puerta-campo-ancho">
             <input type="checkbox" checked={Boolean(t.ventanal)} onChange={e => {
               setBorradorCotas(null);
               setErrorCotas('');
@@ -137,7 +139,7 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
           </>}
           <Numero titulo="Ancho de E.T. (mm)" valor={t.anchoEt || null} cambiar={v => medidas({ anchoEt: v ?? 0 }, { enrollable: { ...p.enrollable, anchoEt: v ?? 0 } })} />
           {!deLaHoja && <>
-          {!conEtArriba && <Numero titulo="Añadido para enrollar (mm)" valor={t.anadido} cambiar={v => medidas({ anadido: v ?? 0 })} />}
+          {!alvarellos && <Numero titulo="Añadido para enrollar (mm)" valor={t.anadido} cambiar={v => medidas({ anadido: v ?? 0 })} />}
           <Numero titulo="Diámetro de enrolle (mm)" unidad="mm" valor={t.diametroEnrolle || null} cambiar={v => medidas({ diametroEnrolle: v ?? 0 })} />
           </>}
           {deLaHoja && <>
@@ -163,7 +165,20 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
           </>}
         </div>}
         {pestana === 'saco' && <div className="puerta-campos form-rejilla">
-          {conEtArriba ? <SegmentedField label="Faldilla" value={t.abajo === 'saco' ? 'Sí' : 'No'} options={['No', 'Sí']}
+          {pvcAlvarellos ? <>
+            <SegmentedField label="Ventana" value={t.ventana ? 'Sí' : 'No'} options={['No', 'Sí']}
+              onChange={v => medidas({ ventana: v === 'Sí' ? t.ventana ?? { ancho: 0, ...VENTANA_HABITUAL } : undefined })} />
+            <SegmentedField label="Fuelle" value={typeof t.faldilla === 'number' ? 'Sí' : 'No'} options={['No', 'Sí']}
+              onChange={v => medidas({ faldilla: v === 'Sí' ? t.faldilla ?? 0 : null })} />
+            {t.ventana && <>
+              <Numero titulo="Ancho de la ventana (mm)" valor={t.ventana.ancho || null} cambiar={v => medidas({ ventana: { ...t.ventana!, ancho: v ?? 0 } })} />
+              <Numero titulo="Alto de la ventana (mm)" valor={t.ventana.alto || null} cambiar={v => medidas({ ventana: { ...t.ventana!, alto: v ?? 0 } })} />
+              <Numero titulo="Tramo de la ventana desde abajo" unidad="cantidad" valor={t.ventana.tramo || null} cambiar={v => medidas({ ventana: { ...t.ventana!, tramo: Math.trunc(v ?? 0) } })} />
+              {texto('Material transparente', 'materialCristal')}
+              <p className="puerta-ayuda puerta-campo-ancho">Va centrada entre los dos tubos de su tramo. Las medidas son lo que se ve; el cristal sale 20 mm más por cada lado para soldar.</p>
+            </>}
+            {typeof t.faldilla === 'number' && <Numero titulo="Lo que cuelga el fuelle (mm)" valor={t.faldilla || null} cambiar={v => medidas({ faldilla: v ?? 0 })} />}
+          </> : conEtArriba ? <SegmentedField label="Faldilla" value={t.abajo === 'saco' ? 'Sí' : 'No'} options={['No', 'Sí']}
             onChange={v => medidas({ abajo: v === 'Sí' ? 'saco' : 'tubo' }, { enrollable: { ...p.enrollable, sinSaco: v === 'No',
               ...(v === 'Sí' && t.abajo !== 'saco' ? { saco: 150 } : {}) } })} />
             : <SegmentedField label="Abajo" value={t.abajo === 'envolvente' ? 'Tubo con saco envolvente' : t.abajo === 'saco' ? 'Saco' : 'Tubo'} options={['Saco', 'Tubo', 'Tubo con saco envolvente']} onChange={v => {
@@ -183,19 +198,19 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
           {t.abajo === 'saco' && <Numero titulo={conEtArriba ? 'Lo que cuelga la faldilla (mm)' : 'Saco útil (mm)'} unidad="mm" valor={p.enrollable.saco ?? null}
             cambiar={saco => datos({ enrollable: { ...p.enrollable, saco } })} />}
           {t.abajo === 'envolvente' && <Numero titulo="Saco terminado (mm)" valor={t.terminado ?? null} cambiar={terminado => medidas({ terminado })} />}
-          {t.abajo !== 'saco' && t.lona !== 'rejilla' && <Numero titulo="Soldadura del último tubo (mm)" valor={t.soldadura === undefined ? SOLDADURA_BASE_TGM : t.soldadura} cambiar={soldadura => medidas({ soldadura })} />}
+          {!alvarellos && t.abajo !== 'saco' && t.lona !== 'rejilla' && <Numero titulo="Soldadura del último tubo (mm)" valor={t.soldadura === undefined ? SOLDADURA_BASE_TGM : t.soldadura} cambiar={soldadura => medidas({ soldadura })} />}
           {t.abajo !== 'tubo' && t.lona !== 'rejilla' && !(deLaHoja && t.abajo === 'saco' && sacoUnido) && texto('Material del saco', 'materialSaco')}
         </div>}
         {pestana === 'otros' && <>
         <div className="puerta-campos form-rejilla">
-          {texto('Material de lona', 'material')}
+          {!pvcAlvarellos && texto('Material de lona', 'material')}
           <Numero titulo="Rollo de lona (mm)" valor={p.rollo} cambiar={v => datos({ rollo: v ?? 0 })} />
           {t.lona === 'rejilla' && <SelectField label={conEtArriba ? 'PVC de las E.T. y de las tiras' : t.abajo === 'saco' ? 'PVC de las E.T. y del saco' : 'PVC de las E.T.'} value={t.materialEt} options={['LAC650', 'LAC900']}
             optionLabel={v => v} onChange={v => medidas({ materialEt: v === 'LAC650' ? 'LAC650' : 'LAC900' })} />}
           {!deLaHoja && <Numero titulo="Grosor de la lona (mm)" unidad="mm" valor={t.grosor || null} cambiar={v => medidas({ grosor: v ?? 0 })} />}
           {conEtArriba ? <Numero titulo="Tira de PVC de cada lado (mm)" valor={t.tira === undefined ? TIRA_LATERAL : t.tira}
             cambiar={tira => medidas({ tira })} />
-            : <SegmentedField label="Laterales" value={t.laterales === 'bastilla' ? 'Bastilla' : 'Al corte'} options={['Al corte', 'Bastilla']}
+            : !alvarellos && <SegmentedField label="Laterales" value={t.laterales === 'bastilla' ? 'Bastilla' : 'Al corte'} options={['Al corte', 'Bastilla']}
             onChange={v => medidas({ laterales: v === 'Bastilla' ? 'bastilla' : 'corte' })} />}
           {t.laterales === 'bastilla' && <Numero titulo="Bastilla por lado (mm)" valor={t.bastilla ?? null}
             cambiar={bastilla => medidas({ bastilla })} />}
@@ -210,7 +225,7 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
             <Numero titulo="Engorde del rollo por vuelta (mm)" unidad="mm" valor={t.ajustes.engorde ?? null} cambiar={v => ajustes({ engorde: v ?? 0 })} />
             <Numero titulo="Desvío máximo (mm)" unidad="mm" valor={t.ajustes.desvio} cambiar={v => ajustes({ desvio: v ?? 0 })} />
             {t.ajustes.tramoMaximo !== undefined && <Numero titulo="Máximo entre dos tubos (mm)" unidad="mm" valor={t.ajustes.tramoMaximo} cambiar={v => ajustes({ tramoMaximo: v ?? 0 })} />}
-            {!conEtArriba && <>
+            {!alvarellos && <>
             <Numero titulo="Alto del perfil fleco (mm)" unidad="mm" valor={t.ajustes.altoPerfil} cambiar={v => ajustes({ altoPerfil: v ?? 0 })} />
             <Numero titulo="Ancho del perfil fleco (mm)" unidad="mm" valor={t.ajustes.anchoPerfil} cambiar={v => ajustes({ anchoPerfil: v ?? 0 })} />
             <Numero titulo="Ángulo mínimo al perfil (°)" unidad="cantidad" valor={t.ajustes.anguloPerfil} cambiar={v => ajustes({ anguloPerfil: v ?? 0 })} />

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { leerPlanoTexto } from '../flujoDwg/planoDxf.js';
 import { geometriaAlzado } from './alzado.ts';
 import { pedidoDe } from './__fixtures__/ejemplos.ts';
 import { calcularPuerta } from './calcular.ts';
@@ -27,7 +28,7 @@ const iguales = (alto: number, n: number) => Array.from({ length: n }, (_, k) =>
 describe('ficha de Alvarellos', () => {
   it('empieza con la confección y los tubos de sus lonas de rejilla', () => {
     expect(fichaPorCodigo('048310').id).toBe('alvarellos');
-    expect(fichaPorId('alvarellos')!.tipos.map(t => t.id)).toEqual(['enrollable']);
+    expect(fichaPorId('alvarellos')!.tipos.map(t => t.id)).toEqual(['enrollable', 'enrollable-pvc']);
     expect(nuevaPuertaDeCliente('alvarellos', 'enrollable')).toMatchObject({
       material: 'REJILLA ESPECIAL', color: 'VERDE 6026', rollo: 300, enrollable: { sinSaco: true, sinVentanal: true, anchoEt: 17 },
       tgm: { lona: 'rejilla', materialEt: 'LAC650', arriba: 'et', laterales: 'tira', tira: 10, abajo: 'tubo', anadido: 0,
@@ -149,6 +150,90 @@ describe('faldilla como el AR2604895 (416,5 × 451 + 15)', () => {
   });
 });
 
+describe('PVC con ventana y fuelle como el AR2606014 (360,8 × 370,9 + 13)', () => {
+  const pvc = (tgm: Partial<Tgm> = {}, frente = 360.8, alto = 370.9): Puerta => {
+    const p = nuevaPuertaDeCliente('alvarellos', 'enrollable-pvc');
+    return { ...p, of: '0234844', frente, alto, material: 'LAC900', color: 'GRIS 7016', confirmada: true, ventanasConfirmadas: true,
+      tgm: { ...p.tgm!, altoHueco: alto, nTubos: 4, ventana: { ancho: 230, alto: 70, tramo: 2 }, faldilla: 13, ...tgm } };
+  };
+  // Los tubos del plano de la oficina se montan: aquí solo sirven para comparar los cortes.
+  const oficina = pvc({ tubosManual: [949.2, 1800.4, 2869.7, 3684] }), p = pvc();
+
+  it('corta los mismos paños, E.T., fuelle y cristal que el plano', () => {
+    const lona = 'LAC900 GRIS 7016';
+    expect(piezas(oficina).map(([nombre, ancho, alto, , material]) => [nombre, ancho, alto, material])).toEqual([
+      ['Paño 1', 380.8, 298, lona], ['Paño 2', 380.8, 125.4, lona], ['Entrada de tubo 2', 360.8, 17, lona], ['Entrada de tubo 3', 360.8, 17, lona],
+      ['Faldilla', 360.8, 59.5, lona], ['Cristal 1', 234, 74, 'TRANSP. 650MI']]);
+  });
+
+  it('marca el cierre, las E.T. y dónde llega la bastilla en su sitio, y la ventana sin cortarla', () => {
+    const panos = calcularPuerta(oficina).piezas.filter(x => x.clase === 'pano');
+    const altos = panos.flatMap(x => x.marcas.filter(m => m[1] === m[3] && m[2] - m[0] > 300).map(m => x.origenAlzado![1] + m[1]));
+    for (const y of [13.5, 75.4, 182.4, 348.9]) expect(altos.some(a => Math.abs(a - y) < .11), `falta la raya a ${y}`).toBe(true);
+    for (const x of panos) expect(x.marcas.filter(m => m[0] === m[2] && m[3] - m[1] > 100).map(m => m[0])).toEqual([20, 360.8]);
+    const { archivo } = generarCortePuertas(pedidoDe('AR2606014', p));
+    // En mm; las rayas cortas de la leyenda no cuentan.
+    const rayas = (leerPlanoTexto(archivo!.dxf).modelo as Array<{ tipo: string; capa: string; a: number[]; b: number[] }>).filter(e => e.tipo === 'raya')
+      .map(e => ({ capa: e.capa, largo: Math.round(Math.hypot(e.a[0] - e.b[0], e.a[1] - e.b[1])) }));
+    expect(rayas.filter(r => r.capa === 'ROTULADOR' && [2300, 700].includes(r.largo))).toHaveLength(4);
+    expect(rayas.filter(r => r.capa === 'CUTTER' && r.largo > 100)).toEqual([]);
+  });
+
+  it('el reparto le guarda sitio a la ventana y los tubos no se montan', () => {
+    const c = enrolleTgm(p)!.colocacion, tramo = (c.marcas[2] - c.marcas[1]) / 10;
+    expect(tramo).toBeGreaterThanOrEqual(70 + 4 + 17);
+    expect(c.peor!.pareja.separacion).toBeGreaterThanOrEqual(5);
+    expect(errores(p)).toEqual([]);
+    // Centrada entre los dos tubos y en el frente.
+    const { ventanas: [v] } = puertaParaAlzadoTgm(p);
+    expect(v.y + 35).toBeCloseTo(370.9 - (c.marcas[1] + c.marcas[2]) / 20, 0);
+    expect(v.x).toBeCloseTo(65.4, 5);
+  });
+
+  it.each([1, 2, 3, 4])('la ventana cabe en el tramo %i sin pisar ninguna E.T. ni los remates', tramo => {
+    expect(errores(pvc({ ventana: { ancho: 230, alto: 45, tramo } })).filter(a => a.codigo !== 'TUBOS_SOLAPAN')).toEqual([]);
+  });
+
+  it('con los tubos a mano y sin sitio para la ventana, da error', () => {
+    expect(errores(pvc({ tubosManual: [1200, 2000, 2800, 3684] })).length).toBeGreaterThan(0);
+    expect(errores(pvc({ ventana: { ancho: 230, alto: 70, tramo: 5 } })).map(a => a.codigo)).toContain('TGM_TRAMO_VENTANA');
+  });
+
+  it('en gris plata, las E.T. van en 7038 y el fuelle en el color de la lona', () => {
+    const plata = calcularPuerta({ ...p, color: 'GRIS PLATA' }).piezas;
+    expect(plata.find(x => x.nombre === 'Faldilla')!.material).toBe('LAC900 GRIS PLATA');
+    expect(plata.find(x => x.nombre.startsWith('Entrada'))!.material).toBe('LAC900 GRIS 7038');
+  });
+
+  it('el pedido se guarda y se recupera, y rechaza una ventana mal escrita', () => {
+    const pedido = pedidoDe('AR2606014', p), [e] = pedido.elementos;
+    expect(leerPedidoPuertas(JSON.parse(JSON.stringify(pedido)))).toEqual(pedido);
+    for (const cambios of [{ ventana: { ancho: 'x', alto: 70, tramo: 2 } }, { ventana: { ancho: 230, alto: 70, tramo: 1.5 } }, { faldilla: 'x' }])
+      expect(() => leerPedidoPuertas({ ...pedido, elementos: [{ ...e, input: { ...e.input, tgm: { ...e.input.tgm, ...cambios } } }] })).toThrow(/campos inválidos/);
+  });
+
+  it('el plano y el alzado enseñan la ventana, el fuelle y sus cotas, sin la varilla ni la soldadura de TGM', () => {
+    const { lienzo, zona } = dibujarAlzadoEnrollable(p, 'A'), textos = lienzo.textos.map(t => t.valor);
+    expect(textos).toEqual(expect.arrayContaining(['E.T. Ø90 MM', 'E.T. Ø50 MM ELECT. 3', 'E.T. Ø50 MM', 'A1', 'A2', 'REVÉS',
+      'FALDILLA TIPO FUELLE CORTADA DE 59,5 CM EN PVC 900 GRIS 7016']));
+    expect(textos.some(t => /VARILLA|SOLDADURA|CERRAR|BASTILLA NORMAL/.test(t))).toBe(false);
+    for (const v of [13, 370.9, 383.9, 59.5]) expect(lienzo.cotas.some(c => Math.abs(c.valor - v) < .06), `falta la cota ${v}`).toBe(true);
+    for (const t of lienzo.textos) { expect(t.y).toBeGreaterThan(zona.y0); expect(t.y).toBeLessThan(zona.y1); }
+    // Ningún código de paño cae dentro del cristal.
+    const [v] = puertaParaAlzadoTgm(p).ventanas;
+    for (const t of lienzo.textos.filter(t => /^A\d$/.test(t.valor))) expect(t.y < -370.9 + v.y || t.y > -370.9 + v.y + 70).toBe(true);
+    const g = geometriaAlzado(puertaParaAlzadoTgm(p), calcularPuerta(p));
+    expect(g.formas).toContainEqual(expect.objectContaining({ tipo: 'rect', clase: 'puerta-saco', y: 370.9, alto: 13 }));
+    expect(g.formas.some(f => f.tipo === 'rect' && f.clase === 'puerta-cristal')).toBe(true);
+  });
+
+  it.each([['AR2605784', 393.2, 382.8, 4, 250], ['AR2604410', 509, 490, 4, 350], ['AR2605504', 516.8, 534.1, 5, 300]])('%s: despieza sin errores', (_, frente, alto, nTubos, ancho) => {
+    const q = pvc({ nTubos, ventana: { ancho, alto: 70, tramo: 2 } }, frente, alto);
+    expect(errores(q)).toEqual([]);
+    expect(enrolleTgm(q)!.colocacion.peor!.pareja.separacion).toBeGreaterThanOrEqual(5);
+  });
+});
+
 describe('reparto de los tubos', () => {
   it.each([[466.3, 335.2], [333, 339.2], [566, 430], [512.7, 532.6], [614.7, 542.2]])('%s × %s: los tubos no se montan aunque el rollo quede flojo', (frente, alto) => {
     const { colocacion } = enrolleTgm(lona(frente, alto))!;
@@ -207,9 +292,25 @@ describe('pedidos de Alvarellos desde RPS', () => {
     expect(avisos.join(' ')).toMatch(/0235094.*22806/);
   });
 
-  it('las de PVC con ventana o fuelle todavía no: avisa y no inventa una puerta', () => {
-    const { puertas, avisos } = rps(linea('LONAEC', 'POR CONFECCION DE LONA PARA ESTRUCTURA DE MEDIAS 360,8 X 370,9 CM, CON ENTRADAS DE TUBO, VENTANA EN PVC TRANSPARENTE Y FUELLE INFERIOR, FABRICADA EN LONA POLIESTER RECUBIERTA DE PVC 900', '0234844'));
-    expect(puertas).toEqual([]);
-    expect(avisos.join(' ')).toMatch(/0234844.*PVC/);
+  it('AR2606014: en PVC lee el gramaje, el color y que lleva ventana y fuelle, y pide sus medidas', () => {
+    const { puertas, avisos } = rps(linea('LONAEC', 'POR CONFECCION DE LONA PARA ESTRUCTURA DE MEDIAS 360,8 X 370,9 CM, CON ENTRADAS DE TUBO, VENTANA EN PVC TRANSPARENTE Y FUELLE INFERIOR, FABRICADA EN LONA POLIESTER RECUBIERTA DE PVC 900 G/M², COLOR GRIS 7016. INCLUYE ROTULACION. ', '0234844'));
+    expect(puertas[0]).toMatchObject({ tipoPuerta: 'enrollable-pvc', frente: 360.8, alto: 370.9, material: 'LAC900', materialCristal: 'TRANSP. 650MI', color: 'GRIS 7016',
+      tgm: { lona: 'pvc', arriba: 'bastilla', ventana: { ancho: 0, alto: 70, tramo: 2 }, faldilla: 0 } });
+    expect(avisos.join(' ')).toMatch(/lleva ventana y RPS no trae su medida/);
+    expect(avisos.join(' ')).toMatch(/lleva fuelle\. Escribe cuánto cuelga/);
+    // Sin esas medidas no hay despiece; con ellas, sí.
+    expect(errores(puertas[0]).map(a => a.codigo)).toContain('TGM_VENTANA');
+    const conVentana = { ...puertas[0], tgm: { ...puertas[0].tgm!, ventana: { ancho: 230, alto: 70, tramo: 2 } } };
+    expect(errores(conVentana).map(a => a.codigo)).toContain('TGM_FUELLE');
+  });
+
+  it('AR2605504 y AR2602658: lee lo que cuelga el fuelle y el color sin «OSCURO»', () => {
+    const { puertas: [a, b] } = rps(
+      linea('LONAEC', 'LONA PARA ESTRUCTURA DE MEDIDAS 486 X 446,7 CM, CON ENTRADAS DE TUBO, VENTANA DE PVC TRANSPARENTE  Y FALDILLA FUELLE EN PARTE INFERIOR DE  15 CM , FABRICADA EN LONA POLIESTER RECUBIERTA DE PVC 650 G/M², COLOR GRIS 7037.INCLUYE ROTULACION'),
+      linea('LONAEC', 'LONA DE MEDIDAS 642 X 421 CM, CON ENTRADAS DE TUBO, FABRICADA EN LONA POLIESTER RECUBIERTA DE PVC 900 G/M², COLOR GRIS OSCURO 7016. INCLUYE ROTULACION. '));
+    expect(a).toMatchObject({ material: 'LAC650', color: 'GRIS 7037', tgm: { faldilla: 15, ventana: { tramo: 2 } } });
+    expect(b).toMatchObject({ material: 'LAC900', color: 'GRIS 7016' });
+    expect(b.tgm!.ventana).toBeUndefined();
+    expect(b.tgm!.faldilla).toBeUndefined();
   });
 });

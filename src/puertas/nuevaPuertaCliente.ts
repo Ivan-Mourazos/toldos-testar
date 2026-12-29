@@ -50,15 +50,15 @@ export function nuevaPuertaDeCliente(cliente:string,tipo:string):Puerta {
   const base=nuevaPuerta(t.modelo);
   const medidas = t.calculo === 'medidas';
   const e = medidas ? fichaPorId('tgm')!.enrolle : f.calculo === 'tgm' ? f.enrolle : undefined;
-  const {material,color,...confeccion}=f.inicio??{};
-  return {...base,...(f.inicio?{material:material!,color:color!}:{}),clientePuertas:f.id,tipoPuerta:t.id,...f.rollos,...(base.abrigo?{rollo:base.rollo}:{}),
+  const {material,color,materialCristal,...confeccion}=t.inicio??{};
+  return {...base,...(t.inicio?{material:material!,color:color!,...(materialCristal?{materialCristal}:{})}:{}),clientePuertas:f.id,tipoPuerta:t.id,...f.rollos,...(base.abrigo?{rollo:base.rollo}:{}),
     ...(f.calculo==='santapau'?{santapau:{revision:'5363' as const,aumentoBajo:REGLAS_SANTA_PAU.aumentoBajo,altoFaldon:35,ladoCerrado:'sin confirmar' as const,refuerzos:true,anchoRefuerzo:REGLAS_SANTA_PAU.anchoRefuerzo},sacoDiagonalesAmarillas:true}:{}),
     ...(f.calculo==='belts'?{belts:configBeltsInicial(t.id),enrollable:{...base.enrollable,ventanasPequenas:true,sinVentanal:false}}:{}),
     ...(f.calculo==='puertasluz'?{puertasluz:configPuertasLuzInicial(t.id),materialSaco:'LAC900 AMARILLO',sacoDiagonalesAmarillas:true,enrollable:{...base.enrollable,ventanasPequenas:true,sinVentanal:false}}:{}),
     ...(f.calculo==='araujo'?{materialSaco:'LAC900 AMARILLO',araujo:{forma:t.forma??'sueltos',perfil:f.perfilInicial??Object.keys(f.perfiles)[0],tramos:[nuevoTramoAraujo(t.piezaInicial??'tramo')]}}:{}),
     ...(e?{
       // Puertas genéricas empieza sin saco: el tubo de abajo va en el cierre hasta que se elija saco.
-      enrollable:{...base.enrollable,sinVentanal:true,anchoEt:e.anchoEt,...(medidas||f.inicio?.abajo==='tubo'?{sinSaco:true}:{})},
+      enrollable:{...base.enrollable,sinVentanal:true,anchoEt:e.anchoEt,...(medidas||t.inicio?.abajo==='tubo'?{sinSaco:true}:{})},
       ventanasConfirmadas:true,
       tgm:{
         altoHueco:0,altoTotal:null,anadido:e.anadido,diametroEnrolle:e.diametroEnrolle,nTubos:e.nTubos,
@@ -79,7 +79,7 @@ export function otraPuertaDelCliente(p:Puerta):Puerta {
 export function cambiarTipoDelCliente(p:Puerta,tipo:string):Puerta {
   const f=fichaPorId(p.clientePuertas??(p.araujo?'araujo':'portanova'))!,t=f.tipos.find(t=>t.id===tipo);
   if(!t)throw new Error('Tipo no permitido por la ficha del cliente.');
-  if (t.id !== p.tipoPuerta && (t.calculo === 'medidas' || tipoDePuerta(p).calculo === 'medidas'))
+  if (t.id !== p.tipoPuerta && (t.calculo === 'medidas' || tipoDePuerta(p).calculo === 'medidas' || t.inicio))
     return {...nuevaPuertaDeCliente(f.id,t.id),of:p.of,cantidad:p.cantidad,observaciones:p.observaciones};
   if ((p.modelo==='ABRIGO') !== (t.modelo==='ABRIGO') || (p.modelo==='SACOARENA') !== (t.modelo==='SACOARENA')) return {...nuevaPuertaDeCliente(f.id,t.id),of:p.of,cantidad:p.cantidad,observaciones:p.observaciones};
   return {...p,tipoPuerta:p.clientePuertas?t.id:undefined,modelo:t.modelo,confirmada:false,ventanasConfirmadas:false,

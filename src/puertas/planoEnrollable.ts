@@ -5,7 +5,7 @@ import { anchoArial, textoSeguro } from '../domain/corteLona/texto.js';
 import { awningLetter } from '../domain/awningCompleteness.js';
 import { esCortina } from './cortina.ts';
 import { calcularPuerta, calcularPuertaDerivada, solapeEntradaEnrollable } from './calcular.ts';
-import { abajoRejillaTgm, aumentoArribaTgm, derivarPuertaTgm, envoltorioTgm, marcaArribaTgm, rayasSoldaduraEtTgm, rotuloCierreTgm, SANDWICH_ENROLLE, soldaduraEtTgm, tiraLateralTgm } from './tgm.ts';
+import { abajoRejillaTgm, aumentoArribaTgm, conTramoMaximo, corteFaldillaTgm, derivarPuertaTgm, envoltorioTgm, marcaArribaTgm, rayasSoldaduraEtTgm, rotuloCierreTgm, SANDWICH_ENROLLE, soldaduraEtTgm, tiraLateralTgm } from './tgm.ts';
 import { anchoSoldaduraSacoEnrollable, rotuloSaco, sacoIntegradoEnrollable, sacoPuerta, sacoSoldadoEnEtTgm, sacoUtil, soldaduraSacoEnrollable } from './saco.ts';
 import { anclarCotas } from './cotasPuertas.ts';
 import { anchoCristalVentanal, notaPlanoEnrollable, panoContinuoEnrollable, rejillaEnteraEnrollable, semianchoEtVentanal, tramosRejilla, ventanalesEnrollable } from './ventanalesEnrollable.ts';
@@ -106,6 +106,8 @@ export function dibujarAlzadoEnrollable(puerta: Puerta, letra: string, identific
   const bastilla = p.tgm?.laterales === 'bastilla' ? p.tgm.bastilla ?? 0 : 0;
   // Rejilla TGM (AR2605499, plano de Jaime): la lona acaba encima del bajo y el tubo va en la E.T. sándwich de PVC.
   const rejilla = abajoRejillaTgm(p), etArriba = p.tgm?.arriba === 'et';
+  // Alvarellos en PVC (AR2604410 y AR2606014): las E.T. van en la propia lona, con ventana y, a veces, fuelle.
+  const pvcAlvarellos = conTramoMaximo(p) && p.tgm?.lona === 'pvc', faldilla = pvcAlvarellos ? p.tgm?.faldilla ?? 0 : 0;
   const bajo = rejilla ? rejilla.bajoLona : sinSaco ? envoltorio?.bajoLona ?? 0 : saco.rematado;
   const corteBajo = sacoIntegrado ? -H + sacoIntegrado.bordeCorte : rejilla ? -H + rejilla.bajoLona : -H + (envoltorio?.bajoLona ?? 0) - (p.enrollable.cierreBajo ?? 0);
   const ventanales = T > 0 ? ventanalesEnrollable(p) : [];
@@ -129,6 +131,9 @@ export function dibujarAlzadoEnrollable(puerta: Puerta, letra: string, identific
     const enTira = tiraArriba && i === 0;
     const [a, b] = huecoRotulo(abajo, arriba, [...bandas.map(y => -y),
       ...p.enrollable.ventanasPequenas ? p.ventanas.flatMap(v => [-H + v.y - 3, -H + v.y + v.alto + 3]) : [],
+      // Dentro del cristal no se escribe el código del paño.
+      ...pvcAlvarellos ? p.ventanas.flatMap(v => Array.from({ length: Math.ceil(v.alto / 10) }, (_, k) => -H + v.y + k * 10)) : [],
+      ...pvcAlvarellos ? [aumentoArriba - marcaArribaTgm(p) + 12, corteBajo + (marcaCierre ?? 0) - 12] : [],
       ...enTira ? [aumentoArriba - marcaArribaTgm(p), abajo + 2] : []], enTira ? .7 : etArriba && arriba - abajo < 45 ? 3 : 18);
     // Un paño estrecho lleva solo su código: así se lee, y el rótulo del empate le deja el sitio.
     const estrecho = etArriba && b - a < 30;
@@ -142,13 +147,14 @@ export function dibujarAlzadoEnrollable(puerta: Puerta, letra: string, identific
   const bastillaArriba = p.tgm?.arriba === 'bastilla';
   // Alvarellos (AR2603208 y AR2604895): el tubo de enrolle va en una E.T. sándwich de PVC y la rejilla empieza más abajo.
   const tira = tiraLateralTgm(p);
-  const pvc = p.tgm ? `PVC ${p.tgm.materialEt.replace(/\D/g, '')} ${p.color.trim()}` : '';
+  const pvc = p.tgm ? `PVC ${(p.tgm.lona === 'pvc' ? p.material : p.tgm.materialEt).replace(/\D/g, '')} ${p.color.trim()}` : '';
   const ajustado = (valor: string, maximo: number, hueco: number) => Math.min(maximo, hueco / anchoArial(valor, 1));
   if (etArriba) {
     for (const x of [0, F]) linea(l, 'referencias', x, 0, x, aumentoArriba);
     const nota = `E.T. Ø${numeroEs(p.tgm!.diametroEnrolle)} EN PVC TIPO SÁNDWICH CORTADA DE ${numeroEs(SANDWICH_ENROLLE.corte)} CM EN ${pvc}`;
     texto(l, nota, F / 2, 9, ajustado(nota, 6, F * .95), { centrado: true });
-  } else texto(l, bastillaArriba ? `BASTILLA NORMAL (${numeroEs(aumentoArriba)} CM)`
+  } else if (pvcAlvarellos) texto(l, `E.T. Ø${numeroEs(p.tgm!.diametroEnrolle)} MM`, F / 2, aumentoArriba / 2, 6, { centrado: true });
+  else texto(l, bastillaArriba ? `BASTILLA NORMAL (${numeroEs(aumentoArriba)} CM)`
     : varilla === 'BLANCA' ? 'VARILLA BLANCA (5,5)' : 'VARILLA NEGRA (4,5)', F / 2, 13.5486 - 3.5, 7, { centrado: true });
   if (p.enrollable.ventanasPequenas) dibujarVentanasPlano(l, p, letra, identificarSaco);
   // Mosquitera (AR2605828): la rejilla y los cachos van enteros de arriba abajo; se dibujan una sola vez.
@@ -222,7 +228,8 @@ export function dibujarAlzadoEnrollable(puerta: Puerta, letra: string, identific
     if (etArriba) {
       const nota = `E.T. Ø${numeroEs(p.tgm!.diametroTubo)} EN ${pvc} POR REVÉS CORTADA DE ${numeroEs(p.tgm!.anchoEt)} CM`;
       texto(l, nota, F / 2, -b + mitadEt + 6.5, ajustado(nota, 6, F * .8), { centrado: true });
-    } else if (!p.tgm) texto(l, '3 CM (HUECOS)', F / 2, -b + (superior ? 14.7311 : segundo ? -7.59 : 14.187) - 3.5, 7, { centrado: true });
+    } else if (pvcAlvarellos) texto(l, `E.T. Ø${numeroEs(p.tgm!.diametroTubo)} MM ELECT. 3`, F * .3, -b + mitadEt / 2, 5, { centrado: true });
+    else if (!p.tgm) texto(l, '3 CM (HUECOS)', F / 2, -b + (superior ? 14.7311 : segundo ? -7.59 : 14.187) - 3.5, 7, { centrado: true });
     else texto(l, `ET${tuboConocido(p) ? ` Ø${p.tgm.diametroTubo} MM` : ''} (CORTADA DE ${numeroEs(p.tgm.anchoEt)} CM)`, F / 2, -b + 14.187 - 3.5, 7, { centrado: true });
   });
   if (!sinSaco) linea(l, 'ROTULADOR', 0, -H + bajo + soldaduraSaco, F, -H + bajo + soldaduraSaco);
@@ -257,7 +264,8 @@ export function dibujarAlzadoEnrollable(puerta: Puerta, letra: string, identific
   if (bastilla > 0) {
     const pie = sinSaco || sacoIntegrado ? corteBajo : -H + bajo;
     for (const x of [-bastilla, F]) rectangulo(l, 'referencias', x, pie, bastilla, aumentoArriba - pie);
-    cota(l, -bastilla, aumentoArriba, 0, aumentoArriba, 12, 'XERAL 5');
+    cota(l, -bastilla, aumentoArriba, 0, aumentoArriba, pvcAlvarellos ? aumentoArriba + 7 : 12, 'XERAL 5');
+    if (pvcAlvarellos) for (const x of [bastilla, F - bastilla]) linea(l, 'ROTULADOR', x, -H, x, 0);
   }
   if (envoltorio && envoltorio.terminado > 0) {
     const y = -H + envoltorio.terminado + envoltorio.soldadura;
@@ -277,7 +285,11 @@ export function dibujarAlzadoEnrollable(puerta: Puerta, letra: string, identific
   // tramo. «AL CORTE» queda pegado al paño y no la pisa: centrado en el paño de arriba, como el de la izquierda
   // (Iván, 26/11/2026: a la altura de la E.T. salía muy abajo).
   const rotuloDerechoEnEt = p.tgm && bandas.length && bastilla > 0;
-  if (tira) {
+  if (pvcAlvarellos) {
+    // Dentro del tramo más largo y apartado del centro, donde va el número de su cota.
+    const ejesTubo = [0, ...bandas, H], tramo = ejesTubo.slice(1).map((y, i) => [ejesTubo[i], y]).reduce((m, t) => t[1] - t[0] > m[1] - m[0] ? t : m);
+    texto(l, rotuloLateral, F + bastilla + 5.46, -tramo[0] - 17, 6, { giro: 90, centrado: true });
+  } else if (tira) {
     // A la derecha, corto y dentro del tramo más largo: así no lo cruza ninguna línea de cota.
     const cortes = [0, ...bandas, altoSinColgar], tramo = cortes.slice(1).map((y, i) => [cortes[i], y]).reduce((m, t) => t[1] - t[0] > m[1] - m[0] ? t : m);
     const corto = `TIRA AL CORTE (${numeroEs(tira)})`;
@@ -285,7 +297,8 @@ export function dibujarAlzadoEnrollable(puerta: Puerta, letra: string, identific
   } else texto(l, rotuloLateral, F + bastilla + 5.46, rotuloDerechoEnEt ? -bandas[0] : yLateral, hLateral, { giro: 90, centrado: true });
   if (!p.tgm) texto(l, 'DE ESTE LADO PISAR LAS E.T. 1 CM', F + 58, -H / 2, 10, { giro: 90, centrado: true });
   const rotulo = rotuloCierreTgm(p);
-  if (!rejilla && !sacoEnEt) {
+  if (pvcAlvarellos) texto(l, `E.T. Ø${numeroEs(p.tgm!.diametroTubo)} MM`, F * .3, -H + (corteBajo + (marcaCierre ?? 0) + H) / 2, 5, { centrado: true });
+  else if (!rejilla && !sacoEnEt) {
     linea(l, 'texto', F + 12.17, -H - 5.32, F - .79, rotulo && marcaCierre !== undefined ? corteBajo + marcaCierre : -H + 7.90);
     // La nota de la raya, que faltaba (Iván, 24/10/2026, AR2605220), como en las apilables.
     texto(l, rotulo?.[0] ?? 'CERRAR E.T', F + 38, -H - 11, rotulo ? 5 : 7, { centrado: true });
@@ -293,6 +306,22 @@ export function dibujarAlzadoEnrollable(puerta: Puerta, letra: string, identific
   }
   // La E.T. sándwich y el saco de PVC, dibujados aparte bajo la puerta con sus cotas, como Jaime.
   let bajoPiezas = Math.min(-H, corteBajo);
+  const caja = (y: number, alto: number, rotuloDentro: string, conAncho = true) => {
+    rectangulo(l, 'referencias', 0, y - alto, F, alto);
+    texto(l, rotuloDentro, F / 2, y - alto / 2, Math.min(7.5, alto / 3, F * .9 / anchoArial(rotuloDentro, 1)), { centrado: true });
+    cota(l, F, y - alto, F, y, F + 9.79, 'XERAL 5');
+    if (conAncho) cota(l, 0, y - alto, F, y - alto, y - alto - 9.49, 'XERAL 5');
+  };
+  if (faldilla) {
+    // Lo que cuelga, en su sitio, y el fuelle desplegado aparte.
+    for (const x of [0, F]) linea(l, 'referencias', x, -H, x, -H - faldilla);
+    linea(l, 'referencias', 0, -H - faldilla, F, -H - faldilla);
+    const corte = corteFaldillaTgm(faldilla, p.tgm!.diametroTubo), y = Math.min(bajoPiezas, -H - faldilla) - 26;
+    const nota = `FALDILLA TIPO FUELLE CORTADA DE ${numeroEs(corte)} CM EN ${pvc}`;
+    texto(l, nota, F / 2, y + 8, ajustado(nota, 6, F * .95), { centrado: true });
+    caja(y, corte, 'FALDILLA TIPO FUELLE');
+    bajoPiezas = y - corte - 28;
+  }
   if (rejilla && p.tgm) {
     if (etArriba) for (const x of [0, F]) linea(l, 'referencias', x, corteBajo, x, -altoSinColgar);
     const color = p.color.trim(), gramaje = p.tgm.materialEt.replace(/\D/g, '');
@@ -300,12 +329,6 @@ export function dibujarAlzadoEnrollable(puerta: Puerta, letra: string, identific
       linea(l, 'referencias', 0, -H + rejilla.colgado, F, -H + rejilla.colgado);
       if (!etArriba) cota(l, F, -H, F, -H + rejilla.colgado, F + 9.79, 'XERAL 5');
     }
-    const caja = (y: number, alto: number, rotuloDentro: string, conAncho = true) => {
-      rectangulo(l, 'referencias', 0, y - alto, F, alto);
-      texto(l, rotuloDentro, F / 2, y - alto / 2, Math.min(7.5, alto / 3, F * .9 / anchoArial(rotuloDentro, 1)), { centrado: true });
-      cota(l, F, y - alto, F, y, F + 9.79, 'XERAL 5');
-      if (conAncho) cota(l, 0, y - alto, F, y - alto, y - alto - 9.49, 'XERAL 5');
-    };
     if (etArriba) caja(ALTO_ET_ARRIBA, SANDWICH_ENROLLE.corte, `E.T. Ø${numeroEs(p.tgm.diametroEnrolle)} TIPO SÁNDWICH`, false);
     const nota = `E.T.${tuboConocido(p) ? ` Ø${p.tgm.diametroTubo}` : ''} EN PVC TIPO SÁNDWICH CORTADA DE ${numeroEs(rejilla.corteSandwich)} CM EN PVC ${gramaje} ${color}`;
     const yTira = -H - 30;
@@ -320,13 +343,17 @@ export function dibujarAlzadoEnrollable(puerta: Puerta, letra: string, identific
       bajoPiezas = ySaco - rejilla.corteSaco - 28;
     }
   }
-  cota(l, 0, 0, F, 0, 23.01, 'XERA 15');
+  cota(l, 0, 0, F, 0, pvcAlvarellos ? aumentoArriba + 20 : 23.01, 'XERA 15');
   // Las cotas del ventanal (T, D) van siempre, aunque falte su E.T.
   const hitos = [0, ...bandas, ...ejes.filter(y => y > 0 && y < H && !bandas.some(b => Math.abs(b - y) < .01)), ...(envoltorio && envoltorio.eje > 0 ? [H - envoltorio.eje] : []), ...(altoSinColgar < H ? [altoSinColgar] : []), H].sort((a, b) => a - b);
   hitos.slice(1).forEach((h, i) => cota(l, F, -hitos[i], F, -h, F + 21.93));
   // Con faldilla, el alto pedido y, por fuera, el alto con lo que cuelga.
   if (altoSinColgar < H) cota(l, F, 0, F, -altoSinColgar, F + 37.91);
   cota(l, F, 0, F, -H, F + (altoSinColgar < H ? 53.89 : 37.91));
+  if (faldilla) {
+    cota(l, F, -H, F, -H - faldilla, F + 21.93);
+    cota(l, F, 0, F, -H - faldilla, F + 53.89);
+  }
   const ys = -H - 47.6767;
   if (!sinSaco) cota(l, F, -H, F, -H + bajo, F + 9.79, 'XERAL 5');
   if (!sinSaco && !sacoIntegrado) {
@@ -362,7 +389,7 @@ export function dibujarAlzadoEnrollable(puerta: Puerta, letra: string, identific
   }
   const hNota = Math.min(7.5, (F + 20) / 28);
   const lineas: string[] = [];
-  const yNota = rejilla ? bajoPiezas : sinSaco || sacoIntegrado ? Math.min(-H, corteBajo) - 30 : ys - hs - 48;
+  const yNota = rejilla || faldilla ? bajoPiezas : sinSaco || sacoIntegrado ? Math.min(-H, corteBajo) - 30 : ys - hs - 48;
   if (p.tgm) {
     // Las notas de Jaime, una por línea y a la izquierda (Iván, 19/11/2026: no son las de Portanova).
     if (!bastillaArriba && !etArriba) lineas.push(`- COSER VARILLA ${varilla} EN LAS ESQUINAS`);
@@ -421,8 +448,8 @@ export function dibujarAlzadoEnrollable(puerta: Puerta, letra: string, identific
       { capa: 'ROTULADOR', centrado: true, giro: m.giro ?? 0 });
     sx += pieza.ancho - 2;
   }
-  const fondo = rejilla ? yNota - 12 : sinSaco ? Math.min(-H, corteBajo) - 42 : ys - hs - 60;
-  return { lienzo: l, zona: { x0: -65, x1: F + (altoSinColgar < H ? 86 : 70), y0: fondo - (lineas.length - 1) * hNota * 1.4, y1: etArriba ? ALTO_ET_ARRIBA + 8 : 40 } };
+  const fondo = rejilla || faldilla ? yNota - 12 : sinSaco ? Math.min(-H, corteBajo) - 42 : ys - hs - 60;
+  return { lienzo: l, zona: { x0: -65, x1: F + (altoSinColgar < H || faldilla ? 86 : 70), y0: fondo - (lineas.length - 1) * hNota * 1.4, y1: etArriba ? ALTO_ET_ARRIBA + 8 : pvcAlvarellos ? aumentoArriba + 34 : 40 } };
 }
 
 

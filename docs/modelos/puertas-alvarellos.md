@@ -1,6 +1,6 @@
 # Puertas de Alvarellos (RPS 048310)
 
-Estudio del 29/12/2026. La web hace las lonas enrollables de **rejilla**. Las de PVC con ventana o fuelle siguen a mano.
+Estudio del 29/12/2026. La web hace las lonas enrollables de **rejilla** y las de **PVC**, con ventana y fuelle o sin ellos.
 
 La confección sale de los planos de la oficina AR2603208, AR2604895 y AR2606015. **La posición de los tubos no**: los
 planos antiguos se hacían sin calcular el enrolle y no sirven de referencia (Iván, 29/12/2026). Manda el cálculo.
@@ -41,6 +41,26 @@ El número de tubos cuenta el de abajo. Al traer el pedido, la web avisa para qu
 
 El empate de la rejilla nunca cae dentro de una E.T.: la unión se mueve hasta librarla.
 
+## Confección de PVC (cm)
+
+Medida en los planos AR2604410 y AR2606014, y comprobada en el AR2605784 y el AR2605504.
+
+| Parte | Medida |
+| --- | --- |
+| Arriba, tubo Ø90 | E.T. en la propia lona: 22 de más en el corte y raya a 22 por debajo del borde |
+| Tubos Ø50 | E.T. de 17 de la misma lona, electrodo de 3. Los empates se hacen dentro de una E.T. |
+| Abajo, tubo Ø50 | E.T. en la propia lona: 13,5 de más y raya a 13,5 por encima del borde |
+| Laterales | Bastilla de 10, con la raya donde llega el borde: a 20 del corte |
+| Ventana | Centrada en el frente y entre los dos tubos de su tramo. Se marca con rotulador; no se corta el hueco |
+| Cristal | Transparente de 650 micras (Iván, 29/12/2026), 2 más por cada lado para soldar |
+| Fuelle, si lo lleva | De la misma lona: 33,5 + 2 × lo que cuelga (13 → 59,5; 15 → 63,5). Cuelga por debajo del alto pedido |
+
+- La ventana se puede mover para que los tubos no se monten, y no hay más mínimo hasta la E.T. que la soldadura del
+  cristal (Iván, 29/12/2026). El reparto le guarda ese sitio.
+- En las hojas vistas la ventana mide 70 de alto y va en el segundo tramo desde abajo: es lo que propone la web.
+- En gris plata, las E.T. salen en gris 7038 como en el resto de puertas (Iván, 03/12/2026 y, para
+  Alvarellos, 29/12/2026) y el fuelle, en plata.
+
 ## Reparto de los tubos
 
 - La web calcula el enrolle completo con el rollo apretado y flojo, y con las entradas ajustadas y holgadas. Manda el peor caso.
@@ -53,6 +73,8 @@ El empate de la rejilla nunca cae dentro de una E.T.: la unión se mueve hasta l
 - Artículos `PUERTAENR`, `LONAEC` y `LCERRTEXTIL`, si la descripción o el comentario hablan de entradas de tubo.
 - Una lona de más de 15 m de frente no se mete y se avisa. La de 22,80 m del AR2606135 lleva dos tubos de Ø60 y otra
   confección arriba: va a mano.
+- En PVC se leen el gramaje, el color, si lleva ventana o fuelle y lo que cuelga, si lo pone. La medida de la ventana no viene
+  en RPS: se escribe desde la hoja, y sin ella no hay despiece.
 - La rotulación se avisa; la web no la dibuja.
 
 ## Dudas
@@ -61,4 +83,5 @@ El empate de la rejilla nunca cae dentro de una E.T.: la unión se mueve hasta l
 - **Q-ALV02 · Medida del AR2606015 (contestada).** Iván, 29/12/2026: la diferencia entre RPS (492,2) y el plano (542,2)
   son los 50 cm que se dan para el enrolle de arriba.
 - **Q-ALV03 · Otros diámetros.** La E.T. sándwich está medida con Ø90 arriba y Ø50 abajo. Con otros tubos la web avisa.
-- **Q-ALV04 · PVC con ventana y fuelle.** Pendiente de estudiar con el AR2604410 y el AR2606014.
+- **Q-ALV04 · Alto de la ventana (contestada).** Los 70 de la hoja son lo que se ve, con cristal de 74 (Iván, 29/12/2026). En el
+  AR2604410 y el AR2606014 se habían dibujado 66 vistos con cristal de 70.

@@ -293,7 +293,7 @@ function dibujarPieza(
   };
   function redondeado(h: Hueco, hueco: boolean) {
     const { x: a, y: b, ancho: w, alto: hg, radio: r } = h;
-    const capa = hueco ? 'CUTTER' : 'DISCO1';
+    const capa = h.marcado ? 'ROTULADOR' : hueco ? 'CUTTER' : 'DISCO1';
     // Las bocas laterales de E.T. quedan abiertas hacia el borde, igual que el bot a mano.
     const izquierda = hueco && h.abierto === 'izquierda';
     const derecha = hueco && h.abierto === 'derecha';

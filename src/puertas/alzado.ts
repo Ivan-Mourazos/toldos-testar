@@ -1,7 +1,7 @@
 import { alturasTubos, calcularPuerta, desfaseCintas, solapeEntradaEnrollable } from './calcular.ts';
 import { esSoloSaco, puertaDelSaco } from './soloSaco.ts';
 import { huecosSinEscuadrado, llevaEscuadrado } from './escuadrado.ts';
-import { abajoRejillaTgm, aumentoArribaTgm, envoltorioTgm, rayasSoldaduraEtTgm, SANDWICH_ENROLLE, tiraLateralTgm } from './tgm.ts';
+import { abajoRejillaTgm, aumentoArribaTgm, conTramoMaximo, envoltorioTgm, rayasSoldaduraEtTgm, SANDWICH_ENROLLE, tiraLateralTgm } from './tgm.ts';
 import { alzadoAraujo } from './alzadoAraujo.ts';
 import { alzadoBelts, alzadoPuertasLuz } from './alzadoBeltsLuz.ts';
 import { alzadoSantaPau } from './alzadoSantaPau.ts';
@@ -227,6 +227,17 @@ export function geometriaAlzado(p: Puerta, resultado: ResultadoPuerta, letra = '
       texto: { x: -bastilla - 6, y: -18, ancla: 'end' } });
   }
 
+  // Alvarellos en PVC: la raya donde llega el borde de la bastilla y, por debajo, lo que cuelga el fuelle.
+  if (pvcTgm && conTramoMaximo(p)) {
+    for (const x of [bastilla, F - bastilla]) linea('puerta-rotulador', x, 0, x, H);
+    const cuelga = p.tgm?.faldilla ?? 0;
+    if (cuelga > 0) {
+      rect('puerta-saco', 0, H, F, cuelga);
+      cota({ x1: F, y1: H, x2: F, y2: H + cuelga, linea: F + 16, valor: cuelga, estilo: 'XERAL 5', marcas: 3,
+        texto: { x: F + 20, y: H + cuelga / 2 + 3, ancla: 'start' } });
+    }
+  }
+
   // Alvarellos: tiras de PVC en los laterales y, arriba, la E.T. sándwich del tubo de enrolle.
   const tira = tiraLateralTgm(p), etArriba = enr && p.tgm?.arriba === 'et';
   if (tira) for (const x of [tira, F - tira]) linea('puerta-cota', x, 0, x, H - (rejilla?.colgado ?? 0));
@@ -240,7 +251,7 @@ export function geometriaAlzado(p: Puerta, resultado: ResultadoPuerta, letra = '
   } else if (bastillaArriba) {
     rect('puerta-pano', 0, -aumentoArriba, F, aumentoArriba);
     linea('puerta-cota', 0, 0, F, 0);
-    texto(`BASTILLA NORMAL (${aumentoArriba.toLocaleString('es-ES')} cm)`, F / 2, -10, 'middle', 'puerta-texto-cabecera');
+    texto(conTramoMaximo(p) ? `E.T. Ø${p.tgm!.diametroEnrolle.toLocaleString('es-ES')}` : `BASTILLA NORMAL (${aumentoArriba.toLocaleString('es-ES')} cm)`, F / 2, -10, 'middle', 'puerta-texto-cabecera');
   } else if (enr || auto) {
     linea('puerta-varilla', 0, 0, F, 0);
     texto(p.tgm ? (p.tgm.varilla === 'blanca' ? 'VARILLA BLANCA (5,5 mm)' : 'VARILLA NEGRA (4,5 mm)') : 'VARILLA NEGRA (4,5)', F / 2, -10, 'middle', 'puerta-texto-cabecera');

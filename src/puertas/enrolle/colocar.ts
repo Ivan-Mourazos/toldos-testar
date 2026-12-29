@@ -18,6 +18,8 @@ export interface DatosColocar {
   nTubos: number;
   conSaco: boolean;
   manual?: number[] | null;
+  /** Lo que tiene que medir al menos un tramo (contado desde arriba, el primero es el 0) para que quepa su ventana. */
+  minimo?: { tramo: number; largo: number };
 }
 export interface Colocacion {
   marcas: number[];
@@ -252,9 +254,10 @@ export function colocarTubos(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos:
 // Cada tubo ya colocado conserva su posición al añadir los siguientes. Si falla
 // una pareja, descartamos de golpe todos los repartos que empiezan igual.
 function buscarPorTramos(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos: DatosColocar, iguales: number[]): Colocacion | undefined {
-  const { largo, nTubos, conSaco } = datos;
+  const { largo, nTubos, conSaco, minimo } = datos;
   const { margen, desvio, tramoMaximo = Infinity } = ajustes;
   const tramos = nTubos + Number(conSaco);
+  const minimoDe = (k: number) => minimo?.tramo === k ? minimo.largo : TRAMO_MINIMO;
   if (!nTubos || largo > tramos * tramoMaximo + 1e-8) return;
   const cfgs = supuestos(cfg, ajustes.engorde ?? 0);
   const memorias: MemoriaContornos[] = cfgs.map(() => new Map());
@@ -279,7 +282,7 @@ function buscarPorTramos(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos: Dat
       if (restantes <= 0) return;
       const marca = pendientes ? Math.round((iguales[k] + paso) * 10) / 10 : largo;
       const tramo = marca - anterior;
-      if (tramo < TRAMO_MINIMO || tramo > tramoMaximo + 1e-8 || largo - marca < pendientes * TRAMO_MINIMO
+      if (tramo < minimoDe(k) - 1e-8 || tramo > Math.max(tramoMaximo, minimoDe(k)) + 1e-8 || largo - marca < pendientes * TRAMO_MINIMO
         || (pendientes && largo - marca > pendientes * tramoMaximo + 1e-8)) continue;
       const corte = Math.max(margen, finalistas[1]?.nota ?? -Infinity);
       let valor = nota;
@@ -347,6 +350,9 @@ function calcularSinLimite(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos: D
   const { largo, nTubos, conSaco, manual } = datos;
   const { desvio } = ajustes;
   const iguales = repartoIgual(largo, nTubos, conSaco);
+  // Con ventana, solo vale la búsqueda que le guarda el sitio. Si no hay reparto, queda el igual con su aviso.
+  if (datos.minimo && manual?.length !== nTubos && nTubos <= 5)
+    return buscarPorTramos(cfg, { ...ajustes, tramoMaximo: undefined }, datos, iguales) ?? evaluar(cfg, ajustes, largo, iguales, iguales, 0);
   if (manual?.length === nTubos) {
     const usado = Math.max(0, ...manual.map((marca, k) => Math.abs(marca - iguales[k])));
     return evaluar(cfg, ajustes, largo, manual, iguales, usado);
