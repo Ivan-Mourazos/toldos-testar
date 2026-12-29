@@ -133,7 +133,11 @@ Desde entonces, en las puertas TGM que calculan el reparto:
 - **No hay un aviso aparte de «mismo lado del rollo»:** dos tubos en el mismo lado acaban uno encima del otro, y eso ya
   sale como separación menor que el margen.
 - **Los pedidos guardados antes conservan sus tubos.** Avisan si quedan justos y se recalculan con un botón.
-- Con 5 tubos o más, el reparto se busca solo con la lona apretada, y después se avisa de lo que falle en los demás.
+- **El reparto aguanta que cada tubo quede hasta 5 mm fuera de su sitio** al marcarlo y soldarlo (Iván, 29/12/2026,
+  AR2606014). La web prueba todas las combinaciones de tubos movidos, hacia arriba y hacia abajo, y elige el reparto
+  que más hueco conserva en la peor. Si ni el mejor lo aguanta, avisa de qué dos tubos se montarían. Los 5 mm se
+  cambian en «Ajustes del enrolle». Pasados los 5 mm libres, también cuenta que no quede un tramo corto.
+- Con 6 tubos o más, el reparto se busca solo con la lona apretada, y después se avisa de lo que falle en los demás.
 
-En trece alturas de 3300 a 4900 mm, con tres tubos siempre hay un reparto válido. Con cuatro, en cinco de las trece no
-lo encuentra y avisa.
+En 120 combinaciones de largo, diámetro y saco, con dos, tres y cuatro tubos, 119 aguantan los 5 mm. La otra (dos tubos
+de Ø50 en 2392 mm, con 120 cm de máximo) se queda a falta de 0,2 mm y avisa.

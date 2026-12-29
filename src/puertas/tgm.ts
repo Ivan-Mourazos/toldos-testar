@@ -177,14 +177,14 @@ export function enrolleTgm(p: Puerta): EnrolleTgm | null {
   const m = medidasEnrolleTgm(p), t = p.tgm;
   if (!m || !t) return null;
   const { altoLona, largo, conSaco, ultimoFijo, marcaInferior } = m;
-  const { margen, desvio, altoPerfil, anchoPerfil, anguloPerfil, engorde } = t.ajustes;
+  const { margen, desvio, altoPerfil, anchoPerfil, anguloPerfil, engorde, tolerancia } = t.ajustes;
   const cfg: ConfigEnrolle = {
     diametroEnrolle: t.diametroEnrolle, diametroTubo: t.diametroTubo, grosor: t.grosor, altoPerfil, anchoPerfil, conFunda: true,
   };
   const ajustes: AjustesEnrolle = { margen, desvio, engorde,
     // Sin perfil no hay nada que pisar. En los pedidos anteriores se deja como estaba, para no mover sus tubos.
     anguloPerfil: altoPerfil > 0 || engorde === undefined ? anguloPerfil : 0,
-    ...(t.ajustes.tramoMaximo ? { tramoMaximo: t.ajustes.tramoMaximo } : {}) };
+    ...(t.ajustes.tramoMaximo ? { tramoMaximo: t.ajustes.tramoMaximo } : {}), ...(tolerancia ? { tolerancia } : {}) };
   // El último eje sigue el bajo. Si cambia el alto o el saco, conserva los pasos de la hoja.
   const guardadas = t.tubosManual;
   const manual = ultimoFijo && guardadas?.length === t.nTubos

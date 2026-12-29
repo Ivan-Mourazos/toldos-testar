@@ -1,5 +1,6 @@
 import type { AvisoPuerta } from '../tipos.ts';
 import { admiteTubo, angulosAlPerfil, construir, diametroFinal, revisarCiclo, separacionFinal, type ConfigEnrolle, type MemoriaContornos, type ModeloEnrolle, type Pareja } from './geometria.ts';
+import { buscarConErrores, parejaConErrores, type RepartoConErrores } from './tolerancia.ts';
 
 export interface AjustesEnrolle {
   margen: number;
@@ -10,6 +11,8 @@ export interface AjustesEnrolle {
   engorde?: number;
   /** Longitud máxima en mm de cada tramo, incluido el que llega al saco. */
   tramoMaximo?: number;
+  /** mm que puede quedar cada tubo fuera de su sitio al marcarlo y soldarlo. Sin valor, el reparto se calculó exacto. */
+  tolerancia?: number;
 }
 /** El rollo en un supuesto: su pareja de tubos más justa y su diámetro. `holgada`: la lona pasa recta junto al tubo. */
 export interface CasoEnrolle { grosor: number; holgada: boolean; pareja: Pareja | null; diametroFinal: number }
@@ -33,6 +36,8 @@ export interface Colocacion {
   casos: CasoEnrolle[];
   /** El caso con los tubos más juntos; null con menos de dos tubos. */
   peor: CasoEnrolle & { pareja: Pareja } | null;
+  /** La pareja más justa si los tubos se colocan `tolerancia` mm fuera de su sitio de la peor manera. */
+  conErrores?: Pareja | null;
 }
 // Sin medir todavía en un rollo real (Q-ENR-P01): con 0,4 el AR2605784 sale montado, que es lo que pasó al instalarlo.
 export const ENGORDE_POR_DEFECTO = 0.4;
@@ -314,13 +319,51 @@ function buscarPorTramos(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos: Dat
 }
 
 const SUBIR_TRAMO = [1, 1.04, 1.08, 1.12, 1.16];
+const SUBIR_DESVIO = [1, 2, 3.5];
+
+/** El reparto que mejor aguanta los errores de colocación. Se amplía el límite solo hasta que los tubos no se montan. */
+function buscarHolgado(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos: DatosColocar): Colocacion | undefined {
+  const { largo, nTubos, conSaco, minimo } = datos;
+  const { margen, tolerancia, anguloPerfil, desvio, tramoMaximo } = ajustes;
+  if (!tolerancia || nTubos < 2) return;
+  const iguales = repartoIgual(largo, nTubos, conSaco), cfgs = supuestos(cfg, ajustes.engorde ?? 0);
+  const memorias: MemoriaContornos[] = cfgs.map(() => new Map());
+  let mejor: RepartoConErrores | undefined;
+  for (const veces of tramoMaximo ? SUBIR_TRAMO : SUBIR_DESVIO) {
+    const [reparto] = buscarConErrores(cfgs, {
+      margen, tolerancia, anguloPerfil, tramoMinimo: k => minimo?.tramo === k ? minimo.largo : TRAMO_MINIMO,
+      tramoMaximo: tramoMaximo ? tramoMaximo * veces : Infinity, desvio: tramoMaximo ? Infinity : desvio * veces,
+    }, largo, nTubos, conSaco, iguales, memorias);
+    if (reparto && (!mejor || reparto.hueco > mejor.hueco)) mejor = reparto;
+    if (mejor && mejor.hueco >= 0) break;
+  }
+  if (!mejor) return;
+  const usado = Math.round(Math.max(...mejor.marcas.map((m, k) => Math.abs(m - iguales[k]))) * 10) / 10;
+  const c = evaluar(cfg, ajustes, largo, mejor.marcas, iguales, usado);
+  if (c.avisos.length) return;
+  if (usado > desvio + 1e-8) avisarDesvio(c, desvio);
+  return c;
+}
+
+function revisarErrores(c: Colocacion, cfg: ConfigEnrolle, { engorde, margen, tolerancia }: AjustesEnrolle, largo: number) {
+  if (!tolerancia) return;
+  c.conErrores = parejaConErrores(supuestos(cfg, engorde ?? ENGORDE_POR_DEFECTO), c.marcas, largo, tolerancia);
+  // Si ya no caben en su sitio exacto, basta con ese aviso.
+  if (!c.conErrores || c.conErrores.separacion >= 0 || !c.peor || c.peor.pareja.separacion < margen) return;
+  const { i, j, separacion } = c.conErrores;
+  c.avisos.push({
+    codigo: 'TUBOS_SIN_HOLGURA', nivel: 'aviso',
+    texto: `Si los tubos se colocan ${decimales(tolerancia)} mm fuera de su sitio, el ${i + 1} y el ${j + 1} se montan al enrollar (les faltan ${decimales(-separacion)} mm). Cambia el número de tubos o el reparto, o colócalos con mucho cuidado.`,
+  });
+}
 
 function calcularColocacion(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos: DatosColocar): Colocacion {
   const { largo, nTubos, conSaco, manual } = datos;
   const { tramoMaximo, engorde } = ajustes;
   const automatico = engorde !== undefined && manual?.length !== nTubos && nTubos <= 5;
   let limitada: Colocacion | undefined;
-  if (tramoMaximo !== undefined && automatico) {
+  if (automatico) limitada = buscarHolgado(cfg, ajustes, datos);
+  if (!limitada && tramoMaximo !== undefined && automatico) {
     // Si con el máximo no hay sitio, se sube poco a poco: antes 125 que saltar a un tramo de 150.
     for (const veces of SUBIR_TRAMO) {
       limitada = buscarPorTramos(cfg, { ...ajustes, tramoMaximo: tramoMaximo * veces }, datos, repartoIgual(largo, nTubos, conSaco));
@@ -328,6 +371,7 @@ function calcularColocacion(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos: 
     }
   }
   const c = limitada ?? calcularSinLimite(cfg, ajustes, datos);
+  revisarErrores(c, cfg, ajustes, largo);
   if (tramoMaximo !== undefined && engorde !== undefined) {
     // Con un máximo entre tubos, eso es lo que manda: alejarse del reparto igual ya no dice nada.
     c.avisos = c.avisos.filter(a => a.codigo !== 'DESVIO_EXCEDIDO');
@@ -384,7 +428,7 @@ function calcularSinLimite(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos: D
       const alternativa = buscarPorTramos(cfg, { ...ajustes, tramoMaximo: undefined }, datos, iguales);
       if (alternativa) return alternativa;
     }
-    if (anterior || !dentro.avisos.some(a => a.nivel === 'error')) return dentro;
+    if (!ajustes.engorde || !dentro.avisos.some(a => a.nivel === 'error')) return dentro;
     // Ningún reparto aguanta en todos los supuestos: al menos, que valga con la lona apretada, como hasta ahora.
     const apretado = soloApretado();
     return apretado.avisos.some(a => a.nivel === 'error') ? dentro : apretado;

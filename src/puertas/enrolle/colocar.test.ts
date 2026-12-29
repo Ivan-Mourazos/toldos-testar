@@ -207,3 +207,61 @@ describe('reparto con límite de tramo y rollo flojo', () => {
     expect(c.peor!.pareja.separacion).toBeGreaterThanOrEqual(5);
   });
 });
+
+// Al marcar y soldar, cada tubo puede quedar unos milímetros fuera de su raya (Iván, 29/12/2026, AR2606014).
+describe('errores de colocación: cada tubo hasta 5 mm fuera de su sitio', () => {
+  const alvarellos = { ...CONFIG_CODEX, diametroEnrolle: 90, diametroTubo: 50, conFunda: true };
+  const conFunda = { ...tgm, conFunda: true };
+  const deAlvarellos = { ...ajustes, anguloPerfil: 0, engorde: 0.4, tramoMaximo: 1200 };
+  const deTgm = { ...conPerfil, engorde: 0.4 };
+  /** El peor hueco con todas las combinaciones de errores, revisando la subida entera. */
+  const peorHueco = (cfg: ConfigEnrolle, marcas: number[], grosores: number[]) => {
+    let peor = Infinity;
+    for (let caso = 0; caso < 2 ** marcas.length; caso++) {
+      const movidas = marcas.map((m, k) => m + (caso >> k & 1 ? 5 : -5));
+      for (const conFunda of [true, false]) for (const grosor of grosores)
+        peor = Math.min(peor, revisarCiclo(construir({ ...cfg, conFunda, grosor }, movidas))[0].separacion);
+    }
+    return peor;
+  };
+
+  it.each([
+    { nombre: 'rejilla de cuatro tubos', cfg: alvarellos, base: deAlvarellos, largo: 4029, nTubos: 4 },
+    { nombre: 'rejilla de tres tubos', cfg: alvarellos, base: deAlvarellos, largo: 3392, nTubos: 3 },
+    { nombre: 'TGM con perfil', cfg: conFunda, base: deTgm, largo: 3660, nTubos: 3 },
+    { nombre: 'rejilla de cinco tubos', cfg: alvarellos, base: deAlvarellos, largo: 5422, nTubos: 5, grosores: [0.8, 1.2] },
+  ])('$nombre, $largo mm: los tubos no se montan', ({ cfg, base, largo, nTubos, grosores = [0.8, 1, 1.2] }) => {
+    const c = colocarTubos(cfg, { ...base, tolerancia: 5 }, { largo, nTubos, conSaco: false });
+    expect(peorHueco(cfg, c.marcas, grosores)).toBeGreaterThanOrEqual(0);
+    expect(c.peor!.pareja.separacion).toBeGreaterThanOrEqual(5);
+    expect(c.avisos.some(a => a.codigo === 'TUBOS_SIN_HOLGURA')).toBe(false);
+  }, 20_000);
+
+  it('AR2606014: guarda el sitio de la ventana y deja más hueco que el reparto exacto', () => {
+    const datos = { largo: 3684, nTubos: 4, conSaco: false, minimo: { tramo: 2, largo: 870 } };
+    const antes = colocarTubos(alvarellos, deAlvarellos, datos), c = colocarTubos(alvarellos, { ...deAlvarellos, tolerancia: 5 }, datos);
+    expect(c.marcas[2] - c.marcas[1]).toBeGreaterThanOrEqual(870);
+    expect(peorHueco(alvarellos, c.marcas, [0.8, 1.2])).toBeGreaterThan(peorHueco(alvarellos, antes.marcas, [0.8, 1.2]) + 2);
+  }, 20_000);
+
+  it('con tubos a mano que se montarían por unos milímetros, avisa de cuáles y no los mueve', () => {
+    const manual = [932.3, 1814.5, 2846.8, 4029], caso = { largo: 4029, nTubos: 4, conSaco: false, manual };
+    const c = colocarTubos(alvarellos, { ...deAlvarellos, tolerancia: 5 }, caso);
+    expect(c.marcas).toEqual(manual);
+    expect(c.avisos.map(a => [a.codigo, a.nivel])).toEqual([['TUBOS_SIN_HOLGURA', 'aviso']]);
+    expect(c.avisos[0].texto).toMatch(/^Si los tubos se colocan 5 mm fuera de su sitio, el 1 y el 2 se montan al enrollar/);
+    expect(colocarTubos(alvarellos, deAlvarellos, caso).avisos).toEqual([]);
+  });
+
+  it.each([undefined, 5])('en un largo donde no caben ni apretados, avisa y no se queda dando vueltas (error de %s mm)', tolerancia => {
+    for (const largo of [40, 90]) for (const nTubos of [2, 4, 5]) {
+      const c = colocarTubos(alvarellos, { ...deAlvarellos, tolerancia }, { largo, nTubos, conSaco: false });
+      expect(c.avisos.some(a => a.nivel === 'error'), `${nTubos} tubos en ${largo} mm`).toBe(true);
+    }
+  });
+
+  it('si los tubos ya se montan en su sitio, basta con ese aviso', () => {
+    const c = colocarTubos(alvarellos, { ...deAlvarellos, tolerancia: 5 }, { largo: 3828, nTubos: 4, conSaco: false, manual: [957.8, 1814.8, 2891.8, 3828] });
+    expect(c.avisos.map(a => a.codigo)).toEqual(['TUBOS_SOLAPAN']);
+  });
+});

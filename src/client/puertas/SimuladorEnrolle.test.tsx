@@ -16,6 +16,9 @@ describe('simulador de enrolle', () => {
     const html = renderToStaticMarkup(<SimuladorEnrolle enrolle={enrolle()} />);
     expect(html).toContain('Separación mínima');
     expect(html).toContain('Diámetro final');
+    const { conErrores } = enrolle().colocacion;
+    expect(html).toContain('Con los tubos 5 mm fuera de su sitio');
+    expect(html).toContain(`<dd>${numeroPuerta(conErrores!.separacion)} mm</dd>`);
     expect(html.match(/<tr>/g)).toHaveLength(4);
     expect(html).toContain('type="range"');
     expect(html).toContain('Reproducir');

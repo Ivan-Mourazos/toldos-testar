@@ -57,8 +57,9 @@ function apoyo(d: Disco, a: number, g: number): Apoyo {
 }
 
 function contorno(cfg: ConfigEnrolle, discos: Disco[], largo: number): Tramo[] {
-  const { desfase, crecimiento: g } = medidas(cfg);
-  const fin = largo / desfase + TAU, lista = [0, fin];
+  const { crecimiento: g } = medidas(cfg);
+  // El rollo nunca da más vueltas que la lona sola sobre el tubo de enrolle; la vuelta de más cubre los bultos.
+  const eje = discos[0].base, fin = 2 * largo / (eje + Math.sqrt(eje * eje + 2 * g * largo)) + TAU, lista = [0, fin];
   for (let i = 1; i < discos.length; i++) {
     const d = discos[i];
     if (d.inicio < fin) lista.push(d.inicio);
@@ -75,7 +76,23 @@ function contorno(cfg: ConfigEnrolle, discos: Disco[], largo: number): Tramo[] {
   }
   // Ordenar como números en un array tipado es mucho más rápido que con una función de comparación.
   const eventos = Float64Array.from(lista).sort();
-  const arcos: Array<{ a: number; b: number; disco: Disco }> = [];
+  const tramos: Tramo[] = [];
+  let recorrido = 0, anterior: Apoyo | null = null;
+  /** Añade el arco de un disco y la recta que llega hasta él; dice si ya se ha cubierto todo el largo. */
+  const cubrir = ({ a, b, disco }: { a: number; b: number; disco: Disco }): boolean => {
+    const primero = apoyo(disco, a, g);
+    if (anterior) {
+      const tramo = Math.hypot(primero.x - anterior.x, primero.y - anterior.y);
+      if (tramo > 1e-8) { tramos.push({ tipo: 'linea', a, desde: anterior, inicio: recorrido, fin: recorrido + tramo }); recorrido += tramo; }
+      if (recorrido >= largo) return true;
+    }
+    const r = disco.base + g * a, tramo = (b - a) * (r + g * (b - a) / 2);
+    tramos.push({ tipo: 'arco', a, r, disco, inicio: recorrido, fin: recorrido + tramo });
+    recorrido += tramo;
+    anterior = apoyo(disco, b, g);
+    return recorrido >= largo;
+  };
+  let ultimo: { a: number; b: number; disco: Disco } | undefined;
   for (let i = 1; i < eventos.length; i++) {
     const a = eventos[i - 1], b = eventos[i];
     if (b - a < 1e-10) continue;
@@ -87,24 +104,12 @@ function contorno(cfg: ConfigEnrolle, discos: Disco[], largo: number): Tramo[] {
       const h = d.base + d.x * c + d.y * s;
       if (h > alto) { dueno = d; alto = h; }
     }
-    const ultimo = arcos.at(-1);
-    if (ultimo && ultimo.disco === dueno) ultimo.b = b; else arcos.push({ a, b, disco: dueno });
+    if (ultimo && ultimo.disco === dueno) { ultimo.b = b; continue; }
+    // Cada arco se cubre al empezar el siguiente: lo que pasa del largo ya no hace falta calcularlo.
+    if (ultimo && cubrir(ultimo)) return tramos;
+    ultimo = { a, b, disco: dueno };
   }
-  const tramos: Tramo[] = [];
-  let recorrido = 0, anterior: Apoyo | null = null;
-  for (const { a, b, disco } of arcos) {
-    const primero = apoyo(disco, a, g);
-    if (anterior) {
-      const tramo = Math.hypot(primero.x - anterior.x, primero.y - anterior.y);
-      if (tramo > 1e-8) { tramos.push({ tipo: 'linea', a, desde: anterior, inicio: recorrido, fin: recorrido + tramo }); recorrido += tramo; }
-      if (recorrido >= largo) break;
-    }
-    const r = disco.base + g * a, tramo = (b - a) * (r + g * (b - a) / 2);
-    tramos.push({ tipo: 'arco', a, r, disco, inicio: recorrido, fin: recorrido + tramo });
-    recorrido += tramo;
-    if (recorrido >= largo) break;
-    anterior = apoyo(disco, b, g);
-  }
+  if (ultimo) cubrir(ultimo);
   return tramos;
 }
 
@@ -190,9 +195,12 @@ export function centros(m: ModeloEnrolle, avance: number): Punto[] {
   return m.tubos.map(t => avance >= t.marca ? t : centroLibre(p, t.marca - avance, desfase, entrada, c, s));
 }
 
+const PASO_ALCANCE = 10;
+
 /** Criba rápida para probar muchas marcas sobre el mismo contorno, sin reconstruirlo
- * hasta elegir el tubo siguiente. Solo muestrea la entrada, luego se revisa el ciclo entero. */
-export function admiteTubo(m: ModeloEnrolle, plana: number, anguloMinimo: number, minimo: number): number {
+ * hasta elegir el tubo siguiente. Solo muestrea la entrada, luego se revisa el ciclo entero. Con `alcance` mira también
+ * los últimos mm antes de llegar al rollo, donde el tubo ya puede rozar con otro. */
+export function admiteTubo(m: ModeloEnrolle, plana: number, anguloMinimo: number, minimo: number, alcance = 0): number {
   const { exterior, desfase } = medidas(m.cfg);
   const entrada = m.cfg.conFunda ? radioMedioTubo(m.cfg) : 0;
   // Dos medias entradas solapadas ya dejan menos de un diámetro entre centros.
@@ -201,9 +209,9 @@ export function admiteTubo(m: ModeloEnrolle, plana: number, anguloMinimo: number
   const medioArco = Math.min(plana, Math.PI * entrada / 2);
   const marca = m.proyectar(plana) - medioArco * (1 - 2 / Math.PI);
   let mejor = Infinity;
-  const pasos = entrada && m.tubos.length ? 2 : 0;
+  const pasos = !m.tubos.length ? 0 : alcance ? Math.ceil(alcance / PASO_ALCANCE) : entrada ? 2 : 0;
   for (let paso = 0; paso <= pasos; paso++) {
-    const distancia = paso * entrada / 2;
+    const distancia = alcance ? Math.min(paso * PASO_ALCANCE, marca) : paso * entrada / 2;
     const p = en(m.cfg, m.camino, marca - distancia);
     const c = Math.cos(p.a);
     if (!paso && c > Math.cos(anguloMinimo * Math.PI / 180)) return -Infinity;

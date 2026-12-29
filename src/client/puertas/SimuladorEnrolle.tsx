@@ -255,6 +255,11 @@ export function SimuladorEnrolle({ enrolle: original, manual = false, soloManual
             <dd>{justa ? `${numero(justa.separacion)} mm` : '—'}</dd>
             {justa && <dd className="simulador-enrolle__detalle">Tubos {justa.i + 1} y {justa.j + 1}</dd>}
           </div>
+          {colocacion.conErrores && ajustes.tolerancia && <div className={colocacion.conErrores.separacion < 0 ? 'es-error' : undefined}>
+            <dt>Con los tubos {numero(ajustes.tolerancia)} mm fuera de su sitio</dt>
+            <dd>{numero(colocacion.conErrores.separacion)} mm</dd>
+            <dd className="simulador-enrolle__detalle">Tubos {colocacion.conErrores.i + 1} y {colocacion.conErrores.j + 1}</dd>
+          </div>}
           <div><dt>Diámetro final</dt><dd>{numero(colocacion.diametroFinal)} mm</dd></div>
         </dl>
         {recalcular && !manual && <div className="simulador-enrolle__recalcular">

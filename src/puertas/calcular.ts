@@ -656,7 +656,9 @@ function calcularDerivadaSinEt7038(p: Puerta): ResultadoPuerta {
       const desde = v.y - 2, hasta = v.y + v.alto + 2;
       const mediaEt = p.tgm ? solapeEntradaEnrollable(p) / 2 : 3.75;
       if (p.entradas.some(e => desde < e.altura + mediaEt - .051 && hasta > e.altura - mediaEt + .051)) aviso('VENTANA_TUBOS',`Ventana ${i+1}: el cristal invade una entrada de tubo.`);
-      if (desde < sacoPuerta(p).rematado + 2 || hasta > p.alto - (p.tgm ? marcaArribaTgm(p) - aumentoArribaTgm(p) : 3.5) + .051 || r.uniones.some(u => desde < u.altura + u.solape / 2 && hasta > u.altura - u.solape / 2)) aviso('VENTANA_EMPATE',`Ventana ${i+1}: el cristal invade un empate o un remate del paño.`);
+      // Con el tubo abajo no hay saco: el límite es la raya del cierre.
+      const bajo = p.tgm?.ventana ? p.tgm.marcaCierre - p.tgm.cierreBajo - .051 : sacoPuerta(p).rematado + 2;
+      if (desde < bajo || hasta > p.alto - (p.tgm ? marcaArribaTgm(p) - aumentoArribaTgm(p) : 3.5) + .051 || r.uniones.some(u => desde < u.altura + u.solape / 2 && hasta > u.altura - u.solape / 2)) aviso('VENTANA_EMPATE',`Ventana ${i+1}: el cristal invade un empate o un remate del paño.`);
     }
     if (p.modelo === 'PUERTAPLE') {
       const alturas = alturasTubos(p);

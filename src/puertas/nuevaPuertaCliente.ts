@@ -66,7 +66,7 @@ export function nuevaPuertaDeCliente(cliente:string,tipo:string):Puerta {
         lona:e.lona,materialEt:e.materialEt,
         ...(medidas ? { cotasHoja: null, anchoEt: 0, nTubos: 0, abajo: 'tubo' as const, sacoUnido: true } : {}),
         cierreBajo:e.cierreBajo,marcaCierre:e.marcaCierre,
-        ajustes:{margen:e.margen,desvio:e.desvio,altoPerfil:e.altoPerfil,anchoPerfil:e.anchoPerfil,anguloPerfil:e.anguloPerfil,engorde:e.engorde,
+        ajustes:{margen:e.margen,desvio:e.desvio,altoPerfil:e.altoPerfil,anchoPerfil:e.anchoPerfil,anguloPerfil:e.anguloPerfil,engorde:e.engorde,tolerancia:e.tolerancia,
           ...(e.tramoMaximo?{tramoMaximo:e.tramoMaximo}:{})},
         ...confeccion,
       },

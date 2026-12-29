@@ -144,7 +144,7 @@ export interface Puerta {
     grosor: number; // mm
     cotasHoja?: number[] | null; // cm de centro a centro, de abajo arriba.
     tubosManual: number[] | null; // mm desde el perfil; null para reparto automático
-    ajustes: { margen: number; desvio: number; altoPerfil: number; anchoPerfil: number; anguloPerfil: number; engorde?: number; tramoMaximo?: number }; // mm y grados
+    ajustes: { margen: number; desvio: number; altoPerfil: number; anchoPerfil: number; anguloPerfil: number; engorde?: number; tramoMaximo?: number; tolerancia?: number }; // mm y grados
   };
   /** Opcionales: los documentos anteriores conservan su interpretación y sus bytes. */
   clientePuertas?: string;

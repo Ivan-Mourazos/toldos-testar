@@ -66,6 +66,7 @@ export function leerPedidoPuertas(valor: unknown): PedidoPuertas {
         ||(t.abajo!=='tubo'&&t.abajo!=='saco'&&t.abajo!=='envolvente')||!objeto(ajustes)
         ||!['margen','desvio','altoPerfil','anchoPerfil','anguloPerfil'].every(k=>Number.isFinite(ajustes[k]))
         ||ajustes.engorde!==undefined&&!(typeof ajustes.engorde==='number'&&ajustes.engorde>=0&&ajustes.engorde<=5)
+        ||ajustes.tolerancia!==undefined&&!(typeof ajustes.tolerancia==='number'&&ajustes.tolerancia>=0&&ajustes.tolerancia<=50)
         ||ajustes.tramoMaximo!==undefined&&!(typeof ajustes.tramoMaximo==='number'&&ajustes.tramoMaximo>=0&&ajustes.tramoMaximo<=30000))return error();
       if(t.cotasHoja!=null&&(!lista(t.cotasHoja,99)||!t.cotasHoja.every(n=>Number.isFinite(n))))return error();
       if(t.tubosManual!==null&&(!Array.isArray(t.tubosManual)||!t.tubosManual.every(n=>Number.isFinite(n))))return error();

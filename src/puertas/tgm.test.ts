@@ -99,6 +99,7 @@ const puertaTgm = (cambios: Partial<NonNullable<Puerta['tgm']>> = {}): Puerta =>
   const nueva = nuevaPuertaDeCliente('tgm', 'enrollable');
   const p = { ...nueva, tgm: { ...nueva.tgm!, ajustes: { ...nueva.tgm!.ajustes } } };
   delete p.tgm.ajustes.engorde;
+  delete p.tgm.ajustes.tolerancia;
   return { ...p, of: 'OF1', frente: 300, alto: 400, color: 'BLANCO', confirmada: true,
     tgm: { ...p.tgm!, altoHueco: 400, nTubos: 3, varilla: 'blanca', ...cambios } };
 };
@@ -138,6 +139,17 @@ describe('medida del tubo de la puerta TGM (AR2605784, tubos de Ø50)', () => {
     expect(leerPedidoPuertas(JSON.parse(JSON.stringify(pedido)))).toEqual(pedido);
     const malo = pedidoDe('PRUEBA', { ...p, tgm: { ...p.tgm!, ajustes: { ...ajustes, engorde: -1 } } });
     expect(() => leerPedidoPuertas(malo)).toThrow(/campos inválidos/);
+  });
+  it('una puerta nueva cuenta con 5 mm de error al colocar cada tubo; las anteriores no mueven sus tubos', () => {
+    const nueva = nuevaPuertaDeCliente('tgm', 'enrollable');
+    expect(nueva.tgm!.ajustes.tolerancia).toBe(5);
+    expect(enrolleTgm({ ...nueva, frente: 300, tgm: { ...nueva.tgm!, altoHueco: 300 } })!.colocacion.conErrores!.separacion).toBeGreaterThanOrEqual(0);
+    const p = puertaTgm();
+    expect(enrolleTgm(p)!.ajustes).not.toHaveProperty('tolerancia');
+    expect(enrolleTgm(p)!.colocacion.conErrores).toBeUndefined();
+    const conError = (tolerancia: number) => pedidoDe('PRUEBA', { ...p, tgm: { ...p.tgm!, ajustes: { ...p.tgm!.ajustes, tolerancia } } });
+    expect(leerPedidoPuertas(conError(3))).toEqual(conError(3));
+    expect(() => leerPedidoPuertas(conError(-1))).toThrow(/campos inválidos/);
   });
 });
 

@@ -72,8 +72,8 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
   }
 
   function restaurarAjustes() {
-    const { margen, desvio, altoPerfil, anchoPerfil, anguloPerfil, engorde } = valoresFicha;
-    ajustes({ margen, desvio, altoPerfil, anchoPerfil, anguloPerfil, engorde, ...(valoresFicha.tramoMaximo ? { tramoMaximo: valoresFicha.tramoMaximo } : {}) });
+    const { margen, desvio, altoPerfil, anchoPerfil, anguloPerfil, engorde, tolerancia } = valoresFicha;
+    ajustes({ margen, desvio, altoPerfil, anchoPerfil, anguloPerfil, engorde, tolerancia, ...(valoresFicha.tramoMaximo ? { tramoMaximo: valoresFicha.tramoMaximo } : {}) });
   }
 
   /** Con el alto cambia cuántos tubos hacen falta, salvo que el número venga de la hoja. Los colocados a mano ya no valen. */
@@ -223,6 +223,7 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
           <div className="puerta-campos form-rejilla">
             <Numero titulo="Margen mínimo (mm)" unidad="mm" valor={t.ajustes.margen} cambiar={v => ajustes({ margen: v ?? 0 })} />
             <Numero titulo="Engorde del rollo por vuelta (mm)" unidad="mm" valor={t.ajustes.engorde ?? null} cambiar={v => ajustes({ engorde: v ?? 0 })} />
+            <Numero titulo="Error al colocar cada tubo (mm)" unidad="mm" valor={t.ajustes.tolerancia ?? null} cambiar={v => ajustes({ tolerancia: v ?? 0 })} />
             <Numero titulo="Desvío máximo (mm)" unidad="mm" valor={t.ajustes.desvio} cambiar={v => ajustes({ desvio: v ?? 0 })} />
             {t.ajustes.tramoMaximo !== undefined && <Numero titulo="Máximo entre dos tubos (mm)" unidad="mm" valor={t.ajustes.tramoMaximo} cambiar={v => ajustes({ tramoMaximo: v ?? 0 })} />}
             {!alvarellos && <>

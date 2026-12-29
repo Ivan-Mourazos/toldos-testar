@@ -17,7 +17,7 @@
       "inicio": { "material": "LAC650", "color": "", "materialCristal": "TRANSP. 650MI", "lona": "pvc", "arriba": "bastilla", "bastillaArriba": 22, "abajo": "tubo", "laterales": "bastilla", "bastilla": 10 } }
   ],
   "articulos": { "PUERTAENR": "enrollable" },
-  "enrolle": { "diametroEnrolle": 90, "diametroTubo": 50, "grosor": 0.8, "engorde": 0.4, "anadido": 0, "anchoEt": 17, "nTubos": 4,
+  "enrolle": { "diametroEnrolle": 90, "diametroTubo": 50, "grosor": 0.8, "engorde": 0.4, "tolerancia": 5, "anadido": 0, "anchoEt": 17, "nTubos": 4,
     "lona": "rejilla", "materialEt": "LAC650",
     "margen": 5, "desvio": 100, "tramoMaximo": 1200, "altoPerfil": 0, "anchoPerfil": 10, "anguloPerfil": 25, "cierreBajo": 13.5, "marcaCierre": 27 }
 }
