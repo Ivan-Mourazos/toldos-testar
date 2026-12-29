@@ -4,8 +4,20 @@ import type { ConfigEnrolle } from './enrolle/geometria.ts';
 import { sacoPuerta, sacoSoldadoEnEtTgm, sacoUtil } from './saco.ts';
 import type { Puerta, ResultadoPuerta } from './tipos.ts';
 
+/** Grosor por vuelta con el rollo apretado y lo que puede crecer desde ahí con el rollo flojo. Un rollo real nunca queda
+ * tan apretado como la lona sola: hay aire, bastillas y entradas (Iván, 29/12/2026). Los pedidos anteriores no llevan el
+ * mínimo y conservan su cuenta, que empezaba en el grosor de la lona. */
+export function engordeDelRollo(grosor: number, minimo: number | undefined, maximo: number | undefined) {
+  if (minimo === undefined) return { grosor, engorde: maximo };
+  const mil = (x: number) => Math.round(x * 1000) / 1000;
+  return { grosor: mil(grosor + minimo), engorde: mil(Math.max(0, (maximo ?? minimo) - minimo)) };
+}
+
 export interface EnrolleTgm {
+  /** Con el grosor por vuelta del rollo apretado. */
   cfg: ConfigEnrolle;
+  /** El de la lona, en mm. */
+  grosorLona: number;
   ajustes: AjustesEnrolle;
   largo: number;
   conSaco: boolean;
@@ -177,9 +189,12 @@ export function enrolleTgm(p: Puerta): EnrolleTgm | null {
   const m = medidasEnrolleTgm(p), t = p.tgm;
   if (!m || !t) return null;
   const { altoLona, largo, conSaco, ultimoFijo, marcaInferior } = m;
-  const { margen, desvio, altoPerfil, anchoPerfil, anguloPerfil, engorde, tolerancia } = t.ajustes;
+  const { margen, desvio, altoPerfil, anchoPerfil, anguloPerfil, tolerancia, soldaduraEntrada } = t.ajustes;
+  const { grosor, engorde } = engordeDelRollo(t.grosor, t.ajustes.engordeMinimo, t.ajustes.engorde);
   const cfg: ConfigEnrolle = {
-    diametroEnrolle: t.diametroEnrolle, diametroTubo: t.diametroTubo, grosor: t.grosor, altoPerfil, anchoPerfil, conFunda: true,
+    diametroEnrolle: t.diametroEnrolle, diametroTubo: t.diametroTubo, grosor, altoPerfil, anchoPerfil, conFunda: true,
+    // Lo que se suelda cada borde de la E.T.; el resto es lo que abraza el tubo.
+    ...(soldaduraEntrada === undefined ? {} : { mediaEntrada: Math.max(0, t.anchoEt * 5 - soldaduraEntrada) }),
   };
   const ajustes: AjustesEnrolle = { margen, desvio, engorde,
     // Sin perfil no hay nada que pisar. En los pedidos anteriores se deja como estaba, para no mover sus tubos.
@@ -199,7 +214,7 @@ export function enrolleTgm(p: Puerta): EnrolleTgm | null {
     ...(ventana && positivo(t.ventana!.alto) ? { minimo: { tramo: ventana.tramo,
       largo: decima((t.ventana!.alto + ventana.arriba + ventana.abajo) * 10) } } : {}) });
   const cierreBajo = aumentoCierreTgm(t);
-  return { cfg, ajustes, largo, conSaco, ultimoFijo, altoLona, anchoEt: t.anchoEt, cierreBajo, colocacion };
+  return { cfg, grosorLona: t.grosor, ajustes, largo, conSaco, ultimoFijo, altoLona, anchoEt: t.anchoEt, cierreBajo, colocacion };
 }
 
 const aumentoCierreTgm = (t: NonNullable<Puerta['tgm']>) =>

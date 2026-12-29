@@ -65,8 +65,10 @@ export function leerPedidoPuertas(valor: unknown): PedidoPuertas {
         ||!Number.isFinite(t.diametroEnrolle)||!medidaTubo(t.diametroTubo)||!Number.isFinite(t.grosor)||!Number.isInteger(t.nTubos)
         ||(t.abajo!=='tubo'&&t.abajo!=='saco'&&t.abajo!=='envolvente')||!objeto(ajustes)
         ||!['margen','desvio','altoPerfil','anchoPerfil','anguloPerfil'].every(k=>Number.isFinite(ajustes[k]))
+        ||ajustes.engordeMinimo!==undefined&&!(typeof ajustes.engordeMinimo==='number'&&ajustes.engordeMinimo>=0&&ajustes.engordeMinimo<=5)
         ||ajustes.engorde!==undefined&&!(typeof ajustes.engorde==='number'&&ajustes.engorde>=0&&ajustes.engorde<=5)
         ||ajustes.tolerancia!==undefined&&!(typeof ajustes.tolerancia==='number'&&ajustes.tolerancia>=0&&ajustes.tolerancia<=50)
+        ||ajustes.soldaduraEntrada!==undefined&&!(typeof ajustes.soldaduraEntrada==='number'&&ajustes.soldaduraEntrada>=0&&ajustes.soldaduraEntrada<=200)
         ||ajustes.tramoMaximo!==undefined&&!(typeof ajustes.tramoMaximo==='number'&&ajustes.tramoMaximo>=0&&ajustes.tramoMaximo<=30000))return error();
       if(t.cotasHoja!=null&&(!lista(t.cotasHoja,99)||!t.cotasHoja.every(n=>Number.isFinite(n))))return error();
       if(t.tubosManual!==null&&(!Array.isArray(t.tubosManual)||!t.tubosManual.every(n=>Number.isFinite(n))))return error();

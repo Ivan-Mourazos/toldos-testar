@@ -371,6 +371,8 @@ export function crearPostprocesadoAO(
   camaraInicial: THREE.Camera,
   ancho: number,
   alto: number,
+  /** Hasta dónde llega la sombra de contacto, en cm, y cuánto oscurece. */
+  { radio = 18, intensidad = 0.56 }: { radio?: number; intensidad?: number } = {},
 ): PostprocesadoAO {
   const pr = renderer.getPixelRatio();
   const wPx = Math.max(1, Math.round(ancho * pr));
@@ -395,9 +397,9 @@ export function crearPostprocesadoAO(
     Math.max(1, Math.round(hPx * ESCALA_GTAO)),
   );
   gtaoPass.output = GTAOPass.OUTPUT.Default;
-  gtaoPass.blendIntensity = 0.56;
+  gtaoPass.blendIntensity = intensidad;
   gtaoPass.updateGtaoMaterial({
-    radius: 18,
+    radius: radio,
     distanceExponent: 1.5,
     thickness: 1.8,
     distanceFallOff: 0.9,

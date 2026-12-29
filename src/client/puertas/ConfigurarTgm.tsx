@@ -9,7 +9,7 @@ import { SelectField } from '../components/SelectField';
 import { SegmentedField } from '../components/SegmentedField';
 import { AlzadoPuerta } from './AlzadoPuerta';
 import { NumeroPuerta as Numero } from './NumeroPuerta';
-import { SimuladorEnrolle } from './SimuladorEnrolle';
+import { SimuladorEnrolle, SimuladorPuerta } from './SimuladorEnrolle';
 import { TramosHoja } from './TramosHoja';
 import { medidaPuerta, numeroPuerta, textoMedidasMm } from './medidasPuertas';
 
@@ -72,8 +72,8 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
   }
 
   function restaurarAjustes() {
-    const { margen, desvio, altoPerfil, anchoPerfil, anguloPerfil, engorde, tolerancia } = valoresFicha;
-    ajustes({ margen, desvio, altoPerfil, anchoPerfil, anguloPerfil, engorde, tolerancia, ...(valoresFicha.tramoMaximo ? { tramoMaximo: valoresFicha.tramoMaximo } : {}) });
+    const { margen, desvio, altoPerfil, anchoPerfil, anguloPerfil, engordeMinimo, engorde, tolerancia, soldaduraEntrada } = valoresFicha;
+    ajustes({ margen, desvio, altoPerfil, anchoPerfil, anguloPerfil, engordeMinimo, engorde, tolerancia, soldaduraEntrada, ...(valoresFicha.tramoMaximo ? { tramoMaximo: valoresFicha.tramoMaximo } : {}) });
   }
 
   /** Con el alto cambia cuántos tubos hacen falta, salvo que el número venga de la hoja. Los colocados a mano ya no valen. */
@@ -222,8 +222,10 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
           <summary>Ajustes del enrolle</summary>
           <div className="puerta-campos form-rejilla">
             <Numero titulo="Margen mínimo (mm)" unidad="mm" valor={t.ajustes.margen} cambiar={v => ajustes({ margen: v ?? 0 })} />
-            <Numero titulo="Engorde del rollo por vuelta (mm)" unidad="mm" valor={t.ajustes.engorde ?? null} cambiar={v => ajustes({ engorde: v ?? 0 })} />
+            {t.ajustes.engordeMinimo !== undefined && <Numero titulo="Engorde por vuelta, rollo apretado (mm)" unidad="mm" valor={t.ajustes.engordeMinimo} cambiar={v => ajustes({ engordeMinimo: v ?? 0 })} />}
+            <Numero titulo={t.ajustes.engordeMinimo === undefined ? 'Engorde del rollo por vuelta (mm)' : 'Engorde por vuelta, rollo flojo (mm)'} unidad="mm" valor={t.ajustes.engorde ?? null} cambiar={v => ajustes({ engorde: v ?? 0 })} />
             <Numero titulo="Error al colocar cada tubo (mm)" unidad="mm" valor={t.ajustes.tolerancia ?? null} cambiar={v => ajustes({ tolerancia: v ?? 0 })} />
+            {t.ajustes.soldaduraEntrada !== undefined && <Numero titulo="Soldadura de cada borde de la E.T. (mm)" unidad="mm" valor={t.ajustes.soldaduraEntrada} cambiar={v => ajustes({ soldaduraEntrada: v ?? 0 })} />}
             <Numero titulo="Desvío máximo (mm)" unidad="mm" valor={t.ajustes.desvio} cambiar={v => ajustes({ desvio: v ?? 0 })} />
             {t.ajustes.tramoMaximo !== undefined && <Numero titulo="Máximo entre dos tubos (mm)" unidad="mm" valor={t.ajustes.tramoMaximo} cambiar={v => ajustes({ tramoMaximo: v ?? 0 })} />}
             {!alvarellos && <>
@@ -255,9 +257,9 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
         </section>
       </div>
     </div>
-    {!deLaHoja && (enrolle ? <SimuladorEnrolle enrolle={enrolle} manual={t.tubosManual !== null} soloManual={Boolean(t.ventanal)}
+    {deLaHoja ? <SimuladorPuerta p={derivada} /> : (enrolle ? <SimuladorEnrolle enrolle={enrolle} frente={p.frente * 10} lona={`${p.material} ${p.color}`} manual={t.tubosManual !== null} soloManual={Boolean(t.ventanal)}
       cambiarManual={tubosManual => medidas({ tubosManual })}
-      recalcular={t.ajustes.engorde === undefined ? () => ajustes({ engorde: fichaPorId('tgm')!.enrolle!.engorde }) : undefined} />
+      recalcular={t.ajustes.soldaduraEntrada === undefined ? () => ajustes({ engordeMinimo: valoresFicha.engordeMinimo, engorde: valoresFicha.engorde, tolerancia: t.ajustes.tolerancia ?? valoresFicha.tolerancia, soldaduraEntrada: valoresFicha.soldaduraEntrada }) : undefined} />
       : <section className="simulador-enrolle panel panel-vidrio" aria-label="Simulador de enrolle">
         <h2>Simulador de enrolle</h2><p className="puerta-ayuda">{t.ventanal ? 'Completa las medidas y aplica las cotas de la hoja en E.T. para comprobar el enrolle.' : 'Escribe el frente y el alto del hueco para ver el enrolle.'}</p>
       </section>)}

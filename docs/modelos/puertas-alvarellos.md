@@ -64,7 +64,7 @@ Medida en los planos AR2604410 y AR2606014, y comprobada en el AR2605784 y el AR
 
 ## Reparto de los tubos
 
-- La web calcula el enrolle completo con el rollo apretado y flojo, y con las entradas ajustadas y holgadas. Manda el peor caso.
+- La web calcula el enrolle completo con el rollo apretado y flojo, y con las entradas como se sueldan (30 mm en cada borde), ajustadas y holgadas. Manda el peor caso.
 - Pide 5 mm libres entre tubos, y que no se monten aunque cada uno quede hasta 5 mm fuera de su sitio. El número de tubos es el de la hoja; mientras no se escriba, sale de no pasar de 120 cm entre uno y otro.
 - Si con 120 cm no hay sitio, sube el máximo poco a poco hasta 139 y avisa del tramo que se pasa.
 - El cálculo no está comparado todavía con un rollo real (Q-ENR-P01 y Q-ENR-P02).

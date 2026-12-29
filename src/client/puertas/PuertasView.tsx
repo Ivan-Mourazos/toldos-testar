@@ -36,6 +36,7 @@ import { ConfigurarBelts } from './ConfigurarBelts';
 import { ConfigurarPuertasLuz } from './ConfigurarPuertasLuz';
 import { ConfigurarSantaPau } from './ConfigurarSantaPau';
 import { ConfigurarTgm } from './ConfigurarTgm';
+import { SimuladorPuerta } from './SimuladorEnrolle';
 import { cabeceraInicialPuertas } from '../components/clientesInicioPuertas';
 import { admiteSoloSaco, esSoloSaco } from '../../puertas/soloSaco.ts';
 import { fichaDePuerta, fichaPorCodigo, fichaPorId, puertaHabilitada, tipoDePuerta } from '../../puertas/clientes.ts';
@@ -265,6 +266,7 @@ function Configurar({p,cambiar,corte,derecha='alzado',letra='A',vistas}:{p:Puert
         </section>
       </div>
     </div>
+    <SimuladorPuerta p={p}/>
     <details className="puerta-piezas panel panel-vidrio"><summary>Piezas calculadas · {resultado.piezas.reduce((s,p)=>s+p.cantidad,0)} piezas{resultado.alternativasSaco?' y alternativas de saco':''}</summary><table><thead><tr><th>Pieza</th><th>Corte (mm)</th><th>Material</th><th>Cantidad</th><th>Huecos</th></tr></thead><tbody>{[...resultado.piezas,...resultado.alternativasSaco?.entero??[]].map((x,i)=><tr key={i}><td>{x.nombre}</td><td>{num(x.ancho)} × {num(x.alto)}</td><td>{x.material}</td><td>{x.cantidad}</td><td>{x.huecos.length}</td></tr>)}</tbody></table>{resultado.alternativasSaco&&<p className="puerta-ayuda">El saco entero y el saco partido son alternativas de la misma pieza.</p>}</details>
   </>;
 }

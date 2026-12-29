@@ -99,7 +99,9 @@ const puertaTgm = (cambios: Partial<NonNullable<Puerta['tgm']>> = {}): Puerta =>
   const nueva = nuevaPuertaDeCliente('tgm', 'enrollable');
   const p = { ...nueva, tgm: { ...nueva.tgm!, ajustes: { ...nueva.tgm!.ajustes } } };
   delete p.tgm.ajustes.engorde;
+  delete p.tgm.ajustes.engordeMinimo;
   delete p.tgm.ajustes.tolerancia;
+  delete p.tgm.ajustes.soldaduraEntrada;
   return { ...p, of: 'OF1', frente: 300, alto: 400, color: 'BLANCO', confirmada: true,
     tgm: { ...p.tgm!, altoHueco: 400, nTubos: 3, varilla: 'blanca', ...cambios } };
 };
@@ -132,13 +134,24 @@ describe('medida del tubo de la puerta TGM (AR2605784, tubos de Ø50)', () => {
     expect(calcularPuerta(puertaTgm({ abajo: 'tubo' })).avisos).not.toContainEqual(cierre);
   });
   it('una puerta nueva cuenta con que el rollo engorda; el dato es opcional en las anteriores', () => {
-    expect(nuevaPuertaDeCliente('tgm', 'enrollable').tgm!.ajustes.engorde).toBe(0.4);
+    const nueva = nuevaPuertaDeCliente('tgm', 'enrollable');
+    expect(nueva.tgm!.ajustes).toMatchObject({ engordeMinimo: 0.4, engorde: 1 });
+    // De 1,2 a 1,8 mm por vuelta con la lona de 0,8 (Iván, 29/12/2026: engorda más de lo que se contaba).
+    const e = enrolleTgm({ ...nueva, frente: 300, tgm: { ...nueva.tgm!, altoHueco: 400 } })!;
+    expect([...new Set(e.colocacion.casos.map(c => c.grosor))]).toEqual([1.2, 1.5, 1.8]);
+    expect(e.grosorLona).toBe(0.8);
+    // Uno guardado con el engorde de 0,4 y sin mínimo sigue con su cuenta.
+    const { engordeMinimo: minimo, ...antes } = nueva.tgm!.ajustes;
+    expect(minimo).toBeDefined();
+    const deAntes = enrolleTgm({ ...nueva, frente: 300, tgm: { ...nueva.tgm!, altoHueco: 400, ajustes: { ...antes, engorde: 0.4 } } })!;
+    expect([...new Set(deAntes.colocacion.casos.map(c => c.grosor))]).toEqual([0.8, 1, 1.2]);
     const p = puertaTgm(), { ajustes } = p.tgm!;
     expect(ajustes.engorde).toBeUndefined();
     const pedido = pedidoDe('PRUEBA', { ...p, tgm: { ...p.tgm!, ajustes } });
     expect(leerPedidoPuertas(JSON.parse(JSON.stringify(pedido)))).toEqual(pedido);
     const malo = pedidoDe('PRUEBA', { ...p, tgm: { ...p.tgm!, ajustes: { ...ajustes, engorde: -1 } } });
     expect(() => leerPedidoPuertas(malo)).toThrow(/campos inválidos/);
+    expect(() => leerPedidoPuertas(pedidoDe('PRUEBA', { ...p, tgm: { ...p.tgm!, ajustes: { ...ajustes, engordeMinimo: 6 } } }))).toThrow(/campos inválidos/);
   });
   it('una puerta nueva cuenta con 5 mm de error al colocar cada tubo; las anteriores no mueven sus tubos', () => {
     const nueva = nuevaPuertaDeCliente('tgm', 'enrollable');
@@ -147,6 +160,11 @@ describe('medida del tubo de la puerta TGM (AR2605784, tubos de Ø50)', () => {
     const p = puertaTgm();
     expect(enrolleTgm(p)!.ajustes).not.toHaveProperty('tolerancia');
     expect(enrolleTgm(p)!.colocacion.conErrores).toBeUndefined();
+    const conSoldadura = (soldaduraEntrada: number) => pedidoDe('PRUEBA', { ...p, tgm: { ...p.tgm!, ajustes: { ...p.tgm!.ajustes, soldaduraEntrada } } });
+    expect(nueva.tgm!.ajustes.soldaduraEntrada).toBe(20);
+    expect(enrolleTgm(p)!.cfg).not.toHaveProperty('mediaEntrada');
+    expect(leerPedidoPuertas(conSoldadura(30))).toEqual(conSoldadura(30));
+    for (const mal of [-1, 201, NaN]) expect(() => leerPedidoPuertas(conSoldadura(mal))).toThrow();
     const conError = (tolerancia: number) => pedidoDe('PRUEBA', { ...p, tgm: { ...p.tgm!, ajustes: { ...p.tgm!.ajustes, tolerancia } } });
     expect(leerPedidoPuertas(conError(3))).toEqual(conError(3));
     expect(() => leerPedidoPuertas(conError(-1))).toThrow(/campos inválidos/);

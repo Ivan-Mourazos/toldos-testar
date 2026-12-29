@@ -6,6 +6,7 @@ import { huecosCintasPuertasLuz, REGLAS_PUERTAS_LUZ } from '../../puertas/puerta
 import type { ConfiguracionPuertasLuz, Entrada, Puerta } from '../../puertas/tipos.ts';
 import { SegmentedField } from '../components/SegmentedField';
 import { SelectField } from '../components/SelectField';
+import { SimuladorPuerta } from './SimuladorEnrolle';
 import { AlzadoPuerta } from './AlzadoPuerta';
 import { cintasDesdeFila, ejesDesdeTramos, leerCadena } from './cadenaDibujo';
 import { desdeMilimetros, medidaPuerta as num, textoMedidasMm, type UnidadPuerta } from './medidasPuertas';
@@ -393,6 +394,7 @@ export function ConfigurarPuertasLuz({ p, cambiar, corte, derecha, letra, vistas
         </section>
       </div>
     </div>
+    <SimuladorPuerta p={p} />
     <details className="puerta-piezas panel panel-vidrio">
       <summary>Piezas calculadas · {r.piezas.reduce((s, x) => s + x.cantidad, 0)} piezas</summary>
       <table>

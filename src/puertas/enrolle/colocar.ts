@@ -6,7 +6,7 @@ export interface AjustesEnrolle {
   margen: number;
   desvio: number;
   anguloPerfil: number;
-  /** mm de más que puede crecer cada vuelta sobre el grosor de la lona (aire, bastillas, E.T.). Sin valor, el pedido es
+  /** mm de más que puede crecer cada vuelta sobre `cfg.grosor`, el del rollo apretado (aire, bastillas, E.T.). Sin valor, el pedido es
    * anterior al 29/12/2026: conserva su reparto, calculado con un solo grosor, y solo se revisa. */
   engorde?: number;
   /** Longitud máxima en mm de cada tramo, incluido el que llega al saco. */
@@ -14,8 +14,11 @@ export interface AjustesEnrolle {
   /** mm que puede quedar cada tubo fuera de su sitio al marcarlo y soldarlo. Sin valor, el reparto se calculó exacto. */
   tolerancia?: number;
 }
+/** Cómo queda la lona junto al tubo: con lo que la E.T. deja sin soldar, soldada hasta el tubo o recta. */
+export type EntradaEnrolle = 'medida' | 'ajustada' | 'holgada';
+export const entradaDe = (cfg: ConfigEnrolle): EntradaEnrolle => !cfg.conFunda ? 'holgada' : cfg.mediaEntrada ? 'medida' : 'ajustada';
 /** El rollo en un supuesto: su pareja de tubos más justa y su diámetro. `holgada`: la lona pasa recta junto al tubo. */
-export interface CasoEnrolle { grosor: number; holgada: boolean; pareja: Pareja | null; diametroFinal: number }
+export interface CasoEnrolle { grosor: number; holgada: boolean; entrada: EntradaEnrolle; pareja: Pareja | null; diametroFinal: number }
 export interface DatosColocar {
   largo: number;
   nTubos: number;
@@ -42,11 +45,13 @@ export interface Colocacion {
 // Sin medir todavía en un rollo real (Q-ENR-P01): con 0,4 el AR2605784 sale montado, que es lo que pasó al instalarlo.
 export const ENGORDE_POR_DEFECTO = 0.4;
 /** Los supuestos que se comprueban. Grosor por vuelta: el de la lona, el del rollo flojo y el de en medio. Entradas: la
- * lona abraza medio tubo, y se acorta, o pasa recta; la entrada real queda entre las dos (contraste del AR2605784). */
+ * lona abraza medio tubo, y se acorta, o pasa recta; la entrada real queda entre las dos (contraste del AR2605784).
+ * Si se sabe cuánto queda sin soldar, esa entrada va la primera y las otras dos son los extremos. */
 function supuestos(cfg: ConfigEnrolle, engorde: number): ConfigEnrolle[] {
   if (!(engorde > 0)) return [cfg];
-  const entradas = cfg.conFunda ? [true, false] : [false];
-  return entradas.flatMap(conFunda => [0, engorde / 2, engorde].map(mas => ({ ...cfg, conFunda, grosor: Math.round((cfg.grosor + mas) * 1000) / 1000 })));
+  const entradas: Array<Partial<ConfigEnrolle>> = !cfg.conFunda ? [{}]
+    : [{}, ...(cfg.mediaEntrada ? [{ mediaEntrada: 0 }] : []), { conFunda: false }];
+  return entradas.flatMap(entrada => [0, engorde / 2, engorde].map(mas => ({ ...cfg, ...entrada, grosor: Math.round((cfg.grosor + mas) * 1000) / 1000 })));
 }
 const TRAMO_MINIMO = 50; // mm entre dos tubos o entre el último y el saco
 const mm = (x: number) => Math.round(x).toLocaleString('es-ES');
@@ -203,7 +208,7 @@ function evaluar(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, largo: number, mar
   const parejas = revisarCiclo(modelo);
   const casos: CasoEnrolle[] = supuestos(cfg, ajustes.engorde ?? ENGORDE_POR_DEFECTO).map((c, k) => {
     const m = k === 0 ? modelo : construir(c, marcas, largo, memorias[k]);
-    return { grosor: c.grosor, holgada: !c.conFunda, pareja: (k === 0 ? parejas : revisarCiclo(m))[0] ?? null, diametroFinal: diametroFinal(m) };
+    return { grosor: c.grosor, holgada: !c.conFunda, entrada: entradaDe(c), pareja: (k === 0 ? parejas : revisarCiclo(m))[0] ?? null, diametroFinal: diametroFinal(m) };
   });
   const peor = casos.reduce<Colocacion['peor']>((p, { pareja, ...caso }) =>
     pareja && (!p || pareja.separacion < p.pareja.separacion) ? { ...caso, pareja } : p, null);
@@ -221,7 +226,7 @@ function evaluar(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, largo: number, mar
     avisos.push({
       codigo: 'TUBOS_JUSTOS',
       nivel: 'aviso',
-      texto: `Con ${decimales(peor.grosor)} mm por vuelta y las entradas de tubo ${peor.holgada ? 'holgadas' : 'ajustadas'}, los tubos ${comoQuedan(peor.pareja, ajustes.margen)}. ${
+      texto: `Con ${decimales(peor.grosor)} mm por vuelta y las entradas de tubo ${{ medida: 'como se sueldan', ajustada: 'ajustadas', holgada: 'holgadas' }[peor.entrada]}, los tubos ${comoQuedan(peor.pareja, ajustes.margen)}. ${
         ajustes.engorde === undefined ? 'Este reparto se calculó sin contar con ello: recalcúlalo en el simulador.' : 'Cambia el número de tubos o el reparto.'}`,
     });
   }
@@ -412,7 +417,7 @@ function calcularSinLimite(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos: D
   if (ajustes.engorde && nTubos === 5) {
     return buscarPorTramos(cfg, { ...ajustes, tramoMaximo: undefined }, datos, iguales) ?? soloApretado();
   }
-  const memorias: MemoriaContornos[] = Array.from({ length: 6 }, () => new Map());
+  const memorias: MemoriaContornos[] = supuestos(cfg, ajustes.engorde ?? ENGORDE_POR_DEFECTO).map(() => new Map());
   // En los pedidos anteriores solo cuenta lo que contaba entonces, para que salga el mismo reparto.
   const cabe = (c: Colocacion) => !c.avisos.some(a => !anterior || a.codigo !== 'TUBOS_JUSTOS');
   const dentro = buscar(cfg, ajustes, datos, iguales, desvio, memorias);

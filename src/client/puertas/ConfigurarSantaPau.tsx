@@ -5,6 +5,7 @@ import type { Puerta } from '../../puertas/tipos.ts';
 import { SelectField } from '../components/SelectField';
 import { NumeroPuerta } from './NumeroPuerta';
 import { medidaPuerta as num, textoMedidasMm, type UnidadPuerta } from './medidasPuertas';
+import { SimuladorPuerta } from './SimuladorEnrolle';
 import { AlzadoPuerta } from './AlzadoPuerta';
 
 function Numero({titulo,valor,cambiar,unidad='cm'}:{titulo:string;valor:number;unidad?:UnidadPuerta;cambiar:(v:number)=>void}){
@@ -79,6 +80,7 @@ export function ConfigurarSantaPau({p,cambiar,corte,derecha,letra,vistas}:{p:Pue
     <section className="puerta-avisos panel panel-vidrio" aria-label="Comprobaciones de puerta"><h2>Qué falta o revisar <span>{r.avisos.filter(a=>a.nivel==='error').length} pendientes</span></h2><ul>{r.avisos.map((a,i)=><li key={i} className={a.nivel==='error'?'es-error':''}>{textoMedidasMm(a.texto)}</li>)}</ul></section>
    </div>
   </div>
+  <SimuladorPuerta p={p} />
   <details className="puerta-piezas panel panel-vidrio"><summary>Piezas calculadas · {r.piezas.reduce((s,x)=>s+x.cantidad,0)} piezas</summary><table><thead><tr><th>Pieza</th><th>Corte (mm)</th><th>Material</th><th>Cantidad</th></tr></thead><tbody>{r.piezas.map(x=><tr key={x.id}><td>{x.nombre}</td><td>{num(x.ancho)} × {num(x.alto)}</td><td>{x.material}</td><td>{x.cantidad}</td></tr>)}</tbody></table></details>
  </>;
 }

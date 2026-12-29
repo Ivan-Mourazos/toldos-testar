@@ -141,3 +141,35 @@ Desde entonces, en las puertas TGM que calculan el reparto:
 
 En 120 combinaciones de largo, diámetro y saco, con dos, tres y cuatro tubos, 119 aguantan los 5 mm. La otra (dos tubos
 de Ø50 en 2392 mm, con 120 cm de máximo) se queda a falta de 0,2 mm y avisa.
+
+## Simulador único y entrada de tubo real (29/12/2026)
+
+Iván: el tubo no va pegado a la lona. Va **entre dos lonas**, la puerta y la E.T., centrado en la línea de la puerta. El
+mismo simulador, con la misma cuenta, sirve para todas las enrollables: TGM, Alvarellos, Portanova, Belts Vigo, Puertas
+Luz, Santa Pau y Puertas genéricas. Falta Araujo («Enrollable de tramos»), que va por tramos sueltos y no lleva Ø de tubo.
+
+- **La entrada se calcula como se suelda.** Entre soldaduras queda el ancho de E.T. menos lo que se suelda en cada
+  borde: 20 mm en TGM y 30 en Alvarellos (electrodo de 3). Se cambia en «Ajustes del enrolle». Con eso sale cuánto se
+  acorta la puerta al abrazar el tubo: una recta desde la soldadura y un arco pegado al tubo, por las dos caras.
+- **Se corrigen dos fallos:** con entradas ajustadas se contaba una lona de más debajo de cada tubo, y el tubo podía
+  atravesar el de enrolle justo antes de apoyarse.
+- **Los supuestos pasan de seis a nueve:** como se suelda, ajustada y holgada, cada una con 1,2, 1,5 y 1,8 mm por vuelta.
+- **Los pedidos guardados no mueven sus tubos.** Siguen con la cuenta anterior hasta que se pulsa «Recalcular el reparto».
+- **Donde los tubos vienen en la hoja, solo se comprueban.** No cambian despiece ni plano. El Ø del tubo de enrolle no
+  está en la hoja: sale 88,9 mm, el de TGM, y se escribe el de la puerta. En Belts y Santa Pau no se cuenta el tubo del bajo.
+
+### Cada vuelta engorda más que la lona
+
+Iván, 29/12/2026: la web hace la cuenta exacta, pero en la realidad el enrolle no queda tan perfecto; hay que contar con
+que cada vuelta engorda más de lo que se contaba. Desde entonces la lona sigue siendo de 0,8 mm, pero el reparto se busca
+con **1,2 mm por vuelta (apretado), 1,5 y 1,8 (flojo)**, en vez de 0,8, 1 y 1,2. Los dos extremos se cambian en «Ajustes
+del enrolle» (0,4 y 1 mm sobre la lona).
+
+De dónde sale el 1,8: con las cotas y el Ø50 del AR2605784, donde «se solaparon todos», los tubos 1, 2 y 4 se montan
+entre sí a 1,5 mm por vuelta con las entradas ajustadas, y caen al mismo lado de 1,6 a 1,9. Con 0,8 no pasaba.
+
+Los repartos anteriores no lo aguantaban: entre 1,2 y 1,8 mm se montaban en cinco de seis puertas de Alvarellos (3000 a 5397 mm) y
+en dos de cuatro de TGM. Los nuevos dejan de 9 a 47 mm en esas diez puertas. A cambio, si un rollo quedara más apretado
+que 1,2 mm por vuelta podrían tocarse: con 0,8 se montan siete de las diez. Con cinco tubos no ha salido ningún reparto que valga de 0,8 a 1,8.
+
+**Sigue siendo un supuesto.** Falta medir el diámetro de un rollo acabado y contar sus vueltas (Q-ENR-P01).

@@ -50,7 +50,9 @@ describe('ventanal TGM del pedido AR2605743', () => {
     });
     const corte = generarCortePuertas(pedidoDe('AR2605743', p));
     expect(corte.resultados[0].piezas).toContainEqual({ ...cristal, id: `puerta-1:${cristal.id}` });
-    expect(corte.avisos).toContainEqual(expect.objectContaining({ codigo: 'TUBOS_SOLAPAN', nivel: 'error' }));
+    // Contando lo que engorda el rollo los tubos ya no se montan, pero el primero sigue cayendo sobre el perfil.
+    expect(corte.avisos.map(a => a.codigo)).not.toContain('TUBOS_SOLAPAN');
+    expect(corte.avisos).toContainEqual(expect.objectContaining({ codigo: 'TUBO_SOBRE_PERFIL', nivel: 'error' }));
     expect(corte.archivo).toBeNull();
   });
 

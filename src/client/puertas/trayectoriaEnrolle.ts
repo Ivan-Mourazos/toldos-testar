@@ -91,7 +91,7 @@ export function prepararTrayectoria(modelo: ModeloEnrolle, extension = 0) {
     const lado = { inicio, fin, contacto: marcaContacto, signo };
     return { ...lado, enrollado: reconstruirLado(lado, centro, radio, enrollada, modelo.largo, paso) };
   }));
-  return { modelo, enrollada, lados, paso, radio };
+  return { modelo, enrollada, lados, paso, radio, extension };
 }
 
 export function fotograma(trayectoria: ReturnType<typeof prepararTrayectoria>, avance: number) {
@@ -113,7 +113,7 @@ export function fotograma(trayectoria: ReturnType<typeof prepararTrayectoria>, a
   return { apoyo, tubos, punto, lados };
 }
 
-type Trayectoria = ReturnType<typeof prepararTrayectoria>;
+export type Trayectoria = ReturnType<typeof prepararTrayectoria>;
 
 /**
  * El motor gira el rollo a ritmo constante. Entre dos bultos la lona va recta y

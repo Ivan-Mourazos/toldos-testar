@@ -27,7 +27,7 @@ function notaVista(elemento: ElementoEscena, vista: Vista): string | null {
 }
 
 /** Si el render (o la descarga de su trozo) revienta, se avisa y se pasa al dibujo técnico. */
-class LimiteFallo extends React.Component<{ onFallo: () => void; children: React.ReactNode }, { fallo: boolean }> {
+export class LimiteFallo extends React.Component<{ onFallo: () => void; children: React.ReactNode }, { fallo: boolean }> {
   state = { fallo: false };
   static getDerivedStateFromError() { return { fallo: true }; }
   componentDidCatch() { this.props.onFallo(); }
