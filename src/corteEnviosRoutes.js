@@ -1,4 +1,4 @@
-import { ultimoEnvioCorte } from './corteMaquina.js';
+import { envioVigente } from './corteMaquina.js';
 import { enviarCorte } from './corteEnvios.js';
 import { sanitizeOrderCode } from './workflow.js';
 
@@ -12,7 +12,7 @@ export function registrarRutasEnviosCorte(app, { ruta, obtener, ajustes, context
     if (!tecnicos.includes(usuario)) throw Object.assign(new Error('Elige quién eres en «Soy» antes de mandar o guardar el corte.'), { statusCode: 400 });
     const pedido = await obtener(clave);
     const datos = contexto(pedido);
-    const original = cuerpo.destino === 'maquina' && ultimoEnvioCorte(pedido);
+    const original = cuerpo.destino === 'maquina' && !pedido.corteNoRegenerado && envioVigente(pedido);
     const dwg = original ? { nota: 'Reenvío del DXF original del último envío registrado.' } : desdeDwg ? await desdeDwg(pedido, cuerpo, usuario) : null;
     if (dwg?.respuesta) return dwg.respuesta;
     return enviarCorte({ pedido, ...datos, usuario, settings: await ajustes(), nota: dwg?.nota ?? '', excepcionCorte: dwg?.excepcionCorte, avisos: dwg?.avisos,

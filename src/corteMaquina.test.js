@@ -117,3 +117,14 @@ it('sin envíos usa el mismo preparador que el envío y bloquea un corte pendien
   await expect(fuenteCorte({ orderCode: 'AR2600001', corteNoRegenerado: true }, preparar)).rejects.toMatchObject({ statusCode: 409 });
   await expect(convertirCorte(Buffer.from('dxf'), () => ({ cmt: null, dudas: [{ motivo: 'No se conoce la herramienta' }] }))).rejects.toThrow('No se conoce la herramienta');
 });
+it('si el corte se regeneró o aceptó después del envío, sale el nuevo y no el anterior (AR2606153)', async () => {
+  const nuevo = [{ filename: 'AR2600001-10.dxf', contents: Buffer.from('ROJO') }];
+  const pedido = { orderCode: 'AR2600001', entregaActual: 10, corteConfirmado: { fecha: '2026-12-29T10:34:00.540Z' },
+    enviosCorte: [{ entrega: 10, fecha: '2026-12-29T07:25:02.109Z', archivos: [{ filename: 'AR2600001.dxf', dxfBase64: Buffer.from('AMARILLO').toString('base64') }] }] };
+  expect((await fuenteCorte(pedido, async () => nuevo)).contents.toString()).toBe('ROJO');
+  await enviarCorte({ ...entrada, pedido, destino: 'maquina', preparar: async () => nuevo });
+  expect(convertir).toHaveBeenLastCalledWith('ROJO', { sinLeyenda: true });
+  // Mandado ya el nuevo, repetirlo vuelve a ser su copia exacta.
+  const enviado = guardar.mock.calls[0][0];
+  expect((await fuenteCorte(enviado, vi.fn())).contents.toString()).toBe('ROJO');
+});

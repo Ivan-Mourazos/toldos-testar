@@ -632,7 +632,8 @@ export function PedidoPiscinasDetalle({
         }
       />
 
-      {!terminado && <AccionesCorteMaquina ruta={`${ruta}/corte`} codigo={pedido.orderCode} onEnviado={onChanged} />}
+      {!terminado && <AccionesCorteMaquina ruta={`${ruta}/corte`} codigo={pedido.orderCode} onEnviado={onChanged}
+        guardado={{ ruta: `${RUTA_PISCINAS}/pedidos`, cuerpo: { pedido }, usuario: currentUser }} />}
       <HistorialEnvios envios={pedido.enviosCorte} />
     </section>
   );

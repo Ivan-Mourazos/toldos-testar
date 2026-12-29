@@ -84,3 +84,15 @@ it('el reenvío explícito usa el original registrado aunque falte o cambie el D
   expect(await fs.readFile(path.join(raiz, '2026/maquina-dxf/AR2604784.dxf'), 'utf8')).toBe('DXF enviado');
   expect(pedido.enviosCorte.at(-1).nota).toContain('DXF original');
 });
+
+it('con el corte regenerado después del último envío, el botón de la máquina manda el del DWG actual', async () => {
+  settings.corteDirectoEnabled = true;
+  settings.corteMaquinaDxfDirectory = path.join(raiz, '{YYYY}/maquina-dxf');
+  settings.corteMaquinaCmtDirectory = path.join(raiz, '{YYYY}/maquina-cmt');
+  pedido.corteConfirmado = { fecha: '2026-12-29T10:34:00.000Z' };
+  pedido.enviosCorte = [{ fecha: '2026-12-29T07:25:00.000Z', archivos: [{ filename: 'AR2604784.dxf', dxfBase64: Buffer.from('DXF anterior').toString('base64') }] }];
+  dwg = () => ({ nota: '', archivos: [{ type: 'corte-lona', filename: 'AR2604784.dxf', savedPath: '', contents: Buffer.from('DEL DWG') }] });
+  expect((await enviar({ destino: 'maquina', confirmBot: true })).status).toBe(200);
+  expect(await fs.readFile(path.join(raiz, '2026/maquina-dxf/AR2604784.dxf'), 'utf8')).toBe('DEL DWG');
+  expect(pedido.enviosCorte.at(-1).nota).toBeUndefined();
+});

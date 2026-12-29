@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, expect, it } from 'vitest';
-import { catalogoEntregas, aplicarDestino } from './entregasRps.js';
+import { catalogoEntregas, aplicarDestino, necesitaPrepararDestino } from './entregasRps.js';
 import { numerarEntrega } from './entregasRps.js';
 import { abrirEntrega, cerrarEntrega } from './entregas.js';
 import { adjuntarPedido } from './adjuntosPedido.js';
@@ -87,4 +87,15 @@ it('marca un PDF manual posterior al alta de toldos y conserva la numeración', 
   const pedido = { orderCode: 'AR2603626', kind: 'toldos-testar-review', createdAt: '2020-01-01', entregaActual: 2, order: { awnings: [] } };
   expect(await catalogoEntregas(pedido, ajustes)).toMatchObject({ siguiente: 2, existentes: [{ numero: 1, pdfManualReciente: true }] });
   expect((await catalogoEntregas({ ...pedido, createdAt: '2099-01-01' }, ajustes)).existentes[0]).not.toHaveProperty('pdfManualReciente');
+});
+
+it('un pedido ya generado nunca pide preparar su entrega: rehacer el PDF no obliga a regenerar (AR2606102)', () => {
+  const base = { kind: 'remolques', orderCode: 'AR2606102', status: 'PENDING_REVIEW', elementos: [{ input: { cabecera: { ordenFabricacion: '0235060' }, largo: 500 } }] };
+  const generado = cerrarEntrega({ ...abrirEntrega(base), status: 'PRODUCED', production: { createdAt: '2026-12-28', createdBy: 'IVÁN', files: [] } });
+  expect(generado.ofsSeleccionadas).toBeUndefined();
+  expect(necesitaPrepararDestino(generado, generado)).toBe(false);
+  const editado = { ...generado, elementos: [{ input: { ...base.elementos[0].input, largo: 510 } }] };
+  expect(necesitaPrepararDestino(editado, editado)).toBe(false);
+  const pendiente = { ...base, entregaActual: 10 };
+  expect(necesitaPrepararDestino(pendiente, { ...pendiente, entregaActual: 11, ofsSeleccionadas: ['0235060'] })).toBe(true);
 });

@@ -1,4 +1,4 @@
-import { ultimoEnvioCorte, convertirCmtRemolques } from '../../corteMaquina.js';
+import { envioVigente, convertirCmtRemolques } from '../../corteMaquina.js';
 import { prepararPlanoProduccion } from '../../produccion.js';
 import { entregaStockLona, lineasLonaRemolques, necesidadesLona, type CorteStockRemolque } from '../../stockLona.js';
 import { generarCorteRemolques } from '../corte/index.js';
@@ -832,7 +832,7 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
       Object.assign(pedido, salida.pedido);
       const calculado = pedidoCalculado(pedido);
       // Si el corte del DWG ya no es el que se confirmó (y revisó), se pregunta antes de mandarlo.
-      const original = c.destino === 'maquina' && ultimoEnvioCorte(pedido);
+      const original = c.destino === 'maquina' && envioVigente(pedido);
       let nota = original ? 'Reenvío del DXF original del último envío registrado.' : salida.nota;
       let preparar = () => deps.corte!.prepararDxf!(calculado);
       let avisosCorte: string[] = [];

@@ -29,11 +29,18 @@ export async function convertirCorte(contents, convertir = dxfACmt) {
   return resultado.cmt;
 }
 
-/** En el historial manda la copia enviada, aunque el DWG haya cambiado después. Nunca se sustituye por otro dibujo. */
-export const ultimoEnvioCorte = pedido => pedido.enviosCorte?.filter(e => (e.entrega ?? 1) === numeroEntrega(pedido)).at(-1);
+/**
+ * En el historial manda la copia enviada, aunque el DWG haya cambiado después. Nunca se sustituye por otro dibujo.
+ * Si el corte se regeneró o se aceptó después de ese envío, la copia ya no vale y sale el corte nuevo: el AR2606153
+ * pasó de amarillo a rojo y se iba a volver a mandar el amarillo (Iván, 29/12/2026).
+ */
+export function envioVigente(pedido) {
+  const envio = pedido.enviosCorte?.filter(e => (e.entrega ?? 1) === numeroEntrega(pedido)).at(-1);
+  return envio && Date.parse(pedido.corteConfirmado?.fecha) > Date.parse(envio.fecha) ? undefined : envio;
+}
 
 export async function fuenteCorte(pedido, preparar) {
-  const envio = ultimoEnvioCorte(pedido);
+  const envio = envioVigente(pedido);
   let contents;
   if (envio) {
     const archivo = envio.archivos.find(a => /\.dxf$/i.test(a.filename));

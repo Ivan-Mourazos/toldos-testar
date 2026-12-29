@@ -350,7 +350,8 @@ export function PedidoPuertasDetalle({ orderCode, refreshKey, currentUser, onBac
           fallback={<CortePuertasGuardado ruta={ruta} version={pedido.updatedAt} systemDock={producto === 'systemdock'}
             enCm={pedido.elementos.every(e => esCortina(e.input))} />}
         />} />
-      {!terminado && <AccionesCorteMaquina ruta={ruta + '/corte'} codigo={pedido.orderCode} onEnviado={onChanged} />}
+      {!terminado && <AccionesCorteMaquina ruta={ruta + '/corte'} codigo={pedido.orderCode} onEnviado={onChanged}
+        guardado={{ ruta: '/api/puertas/pedidos', cuerpo: { pedido }, usuario: currentUser }} />}
       <HistorialEnvios envios={pedido.enviosCorte} />
     </section>
   );

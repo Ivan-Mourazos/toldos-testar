@@ -41,7 +41,7 @@ afterEach(async () => {
   for (const raiz of raices.splice(0)) await fs.rm(raiz, { recursive: true, force: true });
 });
 
-async function preparar(tipo: 'puertas' | 'remolques', conPdf = false) {
+async function preparar(tipo: 'puertas' | 'remolques', conPdf = false, directo = false) {
   await fs.mkdir(path.resolve('tmp'), { recursive: true });
   const raiz = await fs.mkdtemp(path.resolve('tmp/pedidos-editables-'));
   raices.push(raiz);
@@ -51,6 +51,7 @@ async function preparar(tipo: 'puertas' | 'remolques', conPdf = false) {
   const ajustes = async () => ({ productionEnabled: produccion, corteLonaPlanoDirectory: path.join(raiz, 'planos'),
     corteBorradoresDirectory: conBorradores ? path.join(raiz, 'borradores') : '', corteBorradoresRed: conBorradores ? String.raw`\\toldosgomez.local\DFS_POL\oftecnica\borradores` : '',
     corteLonaBotDirectory: path.join(raiz, 'bot'), corteLonaDxfDirectory: path.join(raiz, 'dxfs'),
+    ...(directo ? { corteDirectoEnabled: true, corteMaquinaDxfDirectory: path.join(raiz, 'maquina/{YYYY}/DXF'), corteMaquinaCmtDirectory: path.join(raiz, 'maquina/{YYYY}') } : {}),
     remolquesPlanteamientosDirectory: path.join(raiz, 'pdf'), remolquesOficinaTecnicaDirectory: path.join(raiz, 'oficina/{YYYY}') });
   await fs.mkdir(path.join(raiz, 'pdf'), { recursive: true });
   await fs.mkdir(path.join(raiz, 'oficina'), { recursive: true });
@@ -527,4 +528,40 @@ describe.each(['puertas', 'remolques'] as const)('%s: reglas comunes del pedido 
 it.each(['EBUSY', 'ETXTBSY'])('con %s dice que el plano está abierto: en la carpeta de red de Linux el bloqueo de ZWCAD llega así', async code => {
   const { motivoPlano } = await import('./flujo.ts');
   expect(motivoPlano(Object.assign(new Error('ocupado'), { code }), 'AR2605535 (plano).dwg')).toMatch(/AR2605535 \(plano\)\.dwg: está abierto.*Ciérralo/);
+});
+
+describe('un remolque ya pasado a producción se corrige sin volver a revisión (AR2606102 y AR2606153, 29/12/2026)', () => {
+  async function pasado() {
+    const t = await preparar('remolques', false, true);
+    await fs.mkdir(path.join(t.raiz, 'maquina'), { recursive: true });
+    const servicio = t.servicio as ReturnType<typeof crearServicioPedidosRemolques>;
+    expect((await servicio.guardar(t.cuerpo())).status).toBe(200);
+    expect((await servicio.produccion(t.codigo, { savedBy: 'IVÁN', confirmBot: true, confirmPlanoOverwrite: true })).status).toBe(200);
+    expect((await t.obtener()).status).toBe('PRODUCED');
+    return { ...t, servicio };
+  }
+  const pdf = { savedBy: 'IVÁN', soloPdf: true, destinoEntrega: { numero: 10, modo: 'sustituir' }, confirmarEntrega: true, confirmOverwrite: true };
+
+  it('editado y regenerado, rehace el PDF y manda a la máquina el corte nuevo', esperarAntesDeLimpiar(async () => {
+    const { servicio, cuerpo, obtener, codigo } = await pasado();
+    const primero = (await obtener()).enviosCorte!.at(-1)!.archivos[0].dxfBase64;
+    expect((await servicio.guardar(cuerpo(true, { decisionCorte: 'regenerar' }), { registro: true })).status).toBe(200);
+    expect(await servicio.generar(codigo, pdf)).toMatchObject({ status: 200 });
+    expect((await obtener()).status).toBe('PRODUCED');
+    expect(await servicio.enviarCorte(codigo, { usuario: 'IVÁN', destino: 'maquina', confirmBot: true, confirmOverwrite: true })).toMatchObject({ status: 200 });
+    const envio = (await obtener()).enviosCorte!.at(-1)!;
+    expect(envio.archivos[0].dxfBase64).not.toBe(primero);
+    expect(envio.nota ?? '').not.toContain('DXF original');
+  }));
+
+  it('editado sin regenerar, deja usar el corte que hay en el PDF', esperarAntesDeLimpiar(async () => {
+    const { servicio, cuerpo, obtener, codigo } = await pasado();
+    const bytes = await fs.readFile((await obtener()).corteConfirmado!.plano);
+    expect((await servicio.guardar(cuerpo(true), { registro: true })).status).toBe(200);
+    expect((await obtener()).corteNoRegenerado).toBe(true);
+    const aviso = await servicio.generar(codigo, pdf);
+    expect(aviso).toMatchObject({ status: 409, cuerpo: { corteNoRegenerado: true, tokenCorte: expect.any(String) } });
+    expect(await servicio.generar(codigo, { ...pdf, aceptarCorteNoRegenerado: (aviso.cuerpo as { tokenCorte: string }).tokenCorte })).toMatchObject({ status: 200 });
+    await comprobarBytes((await obtener()).corteConfirmado!.plano, bytes);
+  }));
 });

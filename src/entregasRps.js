@@ -88,6 +88,11 @@ export async function aplicarDestino(pedido, ajustes, entrada) {
   return { pedido: seleccionarEntrega({ ...pedido, siguienteEntrega: catalogo.siguiente }, destino), catalogo };
 }
 
+/**
+ * Con el pedido ya generado no se elige otra entrega: se rehacen los archivos de la suya. Al cerrarla se borran sus OF
+ * elegidas, y compararlas pedía regenerar siempre, también recién regenerado (Iván, 29/12/2026, AR2606102).
+ */
 export function necesitaPrepararDestino(antes, despues) {
+  if (antes.status === 'PRODUCED') return false;
   return numeroEntrega(antes) !== despues.entregaActual || JSON.stringify(ofsEntrega(antes)) !== JSON.stringify(despues.ofsSeleccionadas ?? []) || antes.entregaPorPreparar === true;
 }

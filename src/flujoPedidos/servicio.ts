@@ -1,4 +1,4 @@
-import { ultimoEnvioCorte } from '../corteMaquina.js';
+import { envioVigente } from '../corteMaquina.js';
 import { prepararPlanoProduccion } from '../produccion.js';
 import { entregaStockLona, necesidadesLona } from '../stockLona.js';
 import { actualizarStockLona as comprobarDeNuevo, pasarAProduccionConStock, type ServiciosStockLona } from '../stockLonaProduccion.js';
@@ -725,7 +725,7 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
       if ('respuesta' in salida) return salida.respuesta;
       Object.assign(pedido, salida.pedido);
       // Si el corte del DWG ya no es el que se confirmó (y revisó), se pregunta antes de mandarlo.
-      const original = c.destino === 'maquina' && ultimoEnvioCorte(pedido);
+      const original = c.destino === 'maquina' && envioVigente(pedido);
       let nota = original ? 'Reenvío del DXF original del último envío registrado.' : salida.nota;
       let dwg: Awaited<ReturnType<typeof corteDelDwg>> | null = null;
       let avisosCorte: string[] = [];

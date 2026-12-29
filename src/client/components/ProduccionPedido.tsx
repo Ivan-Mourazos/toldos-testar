@@ -26,7 +26,8 @@ export function ProduccionPedido({ ruta, rutaPdf, rutaPlano, rutaCorte, tecnico,
     try {
       await ejecutarSalidaPedido({ ruta: accion === 'produccion' ? ruta + '/produccion' : accion === 'pdf' ? rutaPdf : accion === 'plano' ? rutaPlano : rutaCorte + '/enviar',
         usuario, preguntar, notify, guardado, maquina: settings?.corteDirectoEnabled, actualizado: onChanged, destinoEntrega, bot: accion === 'produccion' ? Boolean(rutaCorte) : destino === 'bot',
-        cuerpo: { soloPdf: accion === 'pdf', sinPdf: true, destino, tecnicoDestino }, lonasAprobadas,
+        // Al elegir «Sustituir» ya se ha confirmado la lista de archivos: no se pregunta otra vez por el mismo PDF.
+        cuerpo: { soloPdf: accion === 'pdf', sinPdf: true, destino, tecnicoDestino, ...(accion === 'pdf' && destinoEntrega?.modo === 'sustituir' ? { confirmOverwrite: true } : {}) }, lonasAprobadas,
         terminado: () => { onChanged?.(); if (accion === 'produccion') onVolver(); } });
     } finally { setTrabajando(false); }
   }

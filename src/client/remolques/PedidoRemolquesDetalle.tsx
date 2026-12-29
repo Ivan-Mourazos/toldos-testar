@@ -203,7 +203,8 @@ export function FichaPedidoRemolques({ pedido, cargando, coordina, currentUser, 
           actualizando={corte.ocupado}
           fallback={<CorteRemolques ruta={ruta} version={pedido.updatedAt} generado notify={notify} onConfirm={onConfirm} onVista={recibirVista} />}
         />} />
-      {!terminado && opcionesCorte.aplica && <AccionesCorteMaquina ruta={ruta + "/corte"} codigo={pedido.orderCode} onEnviado={onEnviado} />}
+      {!terminado && opcionesCorte.aplica && <AccionesCorteMaquina ruta={ruta + "/corte"} codigo={pedido.orderCode} onEnviado={onEnviado}
+        guardado={{ ruta: '/api/remolques/pedidos/guardar-registro', cuerpo: { elementos: pedido.elementos, params: pedido.params, clienteRps: pedido.clienteRps }, usuario: currentUser }} />}
       <HistorialEnvios envios={pedido.enviosCorte} />
     </section>
   );
