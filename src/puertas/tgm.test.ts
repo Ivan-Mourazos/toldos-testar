@@ -94,11 +94,52 @@ describe('pedido TGM', () => {
   });
 });
 
+/** Como un pedido guardado antes del 29/12/2026, sin engorde: sus tubos y sus cortes no se mueven. */
 const puertaTgm = (cambios: Partial<NonNullable<Puerta['tgm']>> = {}): Puerta => {
-  const p = nuevaPuertaDeCliente('tgm', 'enrollable');
+  const nueva = nuevaPuertaDeCliente('tgm', 'enrollable');
+  const p = { ...nueva, tgm: { ...nueva.tgm!, ajustes: { ...nueva.tgm!.ajustes } } };
+  delete p.tgm.ajustes.engorde;
   return { ...p, of: 'OF1', frente: 300, alto: 400, color: 'BLANCO', confirmada: true,
     tgm: { ...p.tgm!, altoHueco: 400, nTubos: 3, varilla: 'blanca', ...cambios } };
 };
+
+describe('medida del tubo de la puerta TGM (AR2605784, tubos de Ø50)', () => {
+  it('se guarda con el pedido, entra en el enrolle y sale en el plano', () => {
+    const p = puertaTgm({ diametroTubo: 50, abajo: 'saco' });
+    const pedido = pedidoDe('PRUEBA', p);
+    expect(leerPedidoPuertas(JSON.parse(JSON.stringify(pedido)))).toEqual(pedido);
+    const e = enrolleTgm(p)!;
+    expect(e.cfg.diametroTubo).toBe(50);
+    expect(puertaTgmDerivada(p, e).entradas.map(x => x.diametro)).toEqual([50, 50, 50]);
+    const r = calcularPuerta(p);
+    expect(r.avisos.filter(a => a.nivel === 'error')).toEqual([]);
+    expect(r.avisos.some(a => a.codigo === 'DIAMETRO')).toBe(false);
+  });
+  it('rechaza un tubo que no es una medida y pide la que falta', () => {
+    const pedido = pedidoDe('PRUEBA', puertaTgm());
+    for (const diametroTubo of ['50', null, -1, 500]) {
+      const input = { ...puertaTgm(), tgm: { ...puertaTgm().tgm!, diametroTubo } };
+      expect(() => leerPedidoPuertas({ ...pedido, elementos: [{ ...pedido.elementos[0], input }] })).toThrow(/campos inválidos/);
+    }
+    expect(calcularPuerta(puertaTgm({ diametroTubo: 0 })).avisos).toContainEqual(expect.objectContaining({ codigo: 'TGM_MEDIDAS' }));
+  });
+  it('avisa si la E.T. no da la vuelta al tubo y si el cierre de abajo está medido para Ø42', () => {
+    expect(calcularPuerta(puertaTgm({ diametroTubo: 100 })).avisos).toContainEqual(expect.objectContaining({ codigo: 'TGM_ET_TUBO', nivel: 'error' }));
+    const cierre = expect.objectContaining({ codigo: 'TGM_CIERRE_TUBO', nivel: 'aviso' });
+    expect(calcularPuerta(puertaTgm({ diametroTubo: 50, abajo: 'tubo' })).avisos).toContainEqual(cierre);
+    expect(calcularPuerta(puertaTgm({ diametroTubo: 50, abajo: 'saco' })).avisos).not.toContainEqual(cierre);
+    expect(calcularPuerta(puertaTgm({ abajo: 'tubo' })).avisos).not.toContainEqual(cierre);
+  });
+  it('una puerta nueva cuenta con que el rollo engorda; el dato es opcional en las anteriores', () => {
+    expect(nuevaPuertaDeCliente('tgm', 'enrollable').tgm!.ajustes.engorde).toBe(0.4);
+    const p = puertaTgm(), { ajustes } = p.tgm!;
+    expect(ajustes.engorde).toBeUndefined();
+    const pedido = pedidoDe('PRUEBA', { ...p, tgm: { ...p.tgm!, ajustes } });
+    expect(leerPedidoPuertas(JSON.parse(JSON.stringify(pedido)))).toEqual(pedido);
+    const malo = pedidoDe('PRUEBA', { ...p, tgm: { ...p.tgm!, ajustes: { ...ajustes, engorde: -1 } } });
+    expect(() => leerPedidoPuertas(malo)).toThrow(/campos inválidos/);
+  });
+});
 
 describe('cálculo de la puerta TGM', () => {
   it.each([[5, 14, 23], [7, 16, 25]])('ajusta el cierre del tubo a una soldadura de %s cm', (soldadura, cierreBajo, marcaCierre) => {

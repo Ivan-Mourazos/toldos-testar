@@ -59,10 +59,13 @@ export function leerPedidoPuertas(valor: unknown): PedidoPuertas {
       const t=p.tgm;
       if(!objeto(t))return error();
       const {ajustes}=t;
+      // Cero mientras se escribe: el cálculo pide la medida.
+      const medidaTubo=(x:unknown)=>typeof x==='number'&&x>=0&&x<=200;
       if(!cotas(t,['altoHueco','anadido','anchoEt'])||t.altoTotal!==null&&!cotas(t,['altoTotal'])
-        ||!Number.isFinite(t.diametroEnrolle)||t.diametroTubo!==42||!Number.isFinite(t.grosor)||!Number.isInteger(t.nTubos)
+        ||!Number.isFinite(t.diametroEnrolle)||!medidaTubo(t.diametroTubo)||!Number.isFinite(t.grosor)||!Number.isInteger(t.nTubos)
         ||(t.abajo!=='tubo'&&t.abajo!=='saco'&&t.abajo!=='envolvente')||!objeto(ajustes)
-        ||!['margen','desvio','altoPerfil','anchoPerfil','anguloPerfil'].every(k=>Number.isFinite(ajustes[k])))return error();
+        ||!['margen','desvio','altoPerfil','anchoPerfil','anguloPerfil'].every(k=>Number.isFinite(ajustes[k]))
+        ||ajustes.engorde!==undefined&&!(typeof ajustes.engorde==='number'&&ajustes.engorde>=0&&ajustes.engorde<=5))return error();
       if(t.cotasHoja!=null&&(!lista(t.cotasHoja,99)||!t.cotasHoja.every(n=>Number.isFinite(n))))return error();
       if(t.tubosManual!==null&&(!Array.isArray(t.tubosManual)||!t.tubosManual.every(n=>Number.isFinite(n))))return error();
       if(['cierreBajo','marcaCierre'].some(k=>t[k]!==undefined&&!cotas(t,[k])))return error();

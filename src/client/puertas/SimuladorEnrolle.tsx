@@ -1,8 +1,9 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { construir, radioMedioTubo } from '../../puertas/enrolle/geometria.ts';
+import { angulosAlPerfil, construir, diametroFinal, radioMedioTubo, revisarCiclo } from '../../puertas/enrolle/geometria.ts';
 import type { EnrolleTgm } from '../../puertas/tgm.ts';
 import { InputDecimal } from '../remolques/InputDecimal';
 import { numeroPuerta as numero } from './medidasPuertas';
+import { SegmentedField } from '../components/SegmentedField';
 
 import { avancePorGiro, colasSoldadas, fotograma, giroPorAvance, prepararTrayectoria } from './trayectoriaEnrolle';
 
@@ -108,12 +109,30 @@ function dibujar(canvas: HTMLCanvasElement, trayectoria: ReturnType<typeof prepa
   tubos.forEach(({ x, y }, i) => ctx.fillText(`T${i + 1}`, cx + escala * (x * cos - y * sin), cy - escala * (x * sin + y * cos)));
 }
 
-export function SimuladorEnrolle({ enrolle, manual = false, soloManual = false, cambiarManual }: {
+const etiquetaGrosor = (grosor: number, grosores: number[]) =>
+  `${numero(grosor)} mm${grosor === grosores[0] ? ' (apretado)' : grosor === grosores.at(-1) ? ' (flojo)' : ''}`;
+
+export function SimuladorEnrolle({ enrolle: original, manual = false, soloManual = false, cambiarManual, recalcular }: {
   enrolle: EnrolleTgm;
   manual?: boolean;
   soloManual?: boolean;
   cambiarManual?: (marcas: number[] | null) => void;
+  /** Solo en pedidos con el reparto antiguo, de un solo grosor. */
+  recalcular?: () => void;
 }) {
+  // El dibujo enseña un solo supuesto: al abrir, el que más junta los tubos.
+  const { casos, peor } = original.colocacion;
+  const grosores = [...new Set(casos.map(c => c.grosor))];
+  const conHolgura = new Set(casos.map(c => c.holgada)).size > 1;
+  const [elegido, setElegido] = useState<{ grosor: number; holgada: boolean } | null>(null);
+  const { grosor, holgada } = casos.find(c => c.grosor === elegido?.grosor && c.holgada === elegido.holgada)
+    ?? peor ?? { grosor: original.cfg.grosor, holgada: !original.cfg.conFunda };
+  const enrolle = useMemo(() => {
+    if (grosor === original.cfg.grosor && holgada === !original.cfg.conFunda) return original;
+    const cfg = { ...original.cfg, grosor, conFunda: !holgada };
+    const modelo = construir(cfg, original.colocacion.marcas, original.largo);
+    return { ...original, cfg, colocacion: { ...original.colocacion, parejas: revisarCiclo(modelo), angulos: angulosAlPerfil(modelo), diametroFinal: diametroFinal(modelo) } };
+  }, [original, grosor, holgada]);
   const { largo, cfg, colocacion, ajustes, conSaco } = enrolle;
   const ultimoFijo = enrolle.ultimoFijo ?? !conSaco;
   const modelo = useMemo(() => construir(cfg, colocacion.marcas, largo), [cfg, colocacion.marcas, largo]);
@@ -215,7 +234,7 @@ export function SimuladorEnrolle({ enrolle, manual = false, soloManual = false, 
         <canvas ref={lienzo} width={LADO_LIENZO * RESOLUCION_LIENZO} height={LADO_LIENZO * RESOLUCION_LIENZO} aria-hidden="true" />
         <div className="simulador-enrolle__mandos">
           <label htmlFor={`${id}-avance`}>Enrollado</label>
-          <input id={`${id}-avance`} type="range" min={0} max={largo} step="any" ref={barra} defaultValue={largo}
+          <input key={largo} id={`${id}-avance`} type="range" min={0} max={largo} step="any" ref={barra} defaultValue={largo}
             aria-valuetext={textoAvance} onChange={e => mover(e.currentTarget.valueAsNumber)} />
           <output ref={salida} htmlFor={`${id}-avance`} aria-live="off">{textoAvance}</output>
           <div className="simulador-enrolle__acciones">
@@ -225,6 +244,10 @@ export function SimuladorEnrolle({ enrolle, manual = false, soloManual = false, 
         </div>
       </div>
       <div className="simulador-enrolle__resultados">
+        {grosores.length > 1 && <SegmentedField label="Grosor por vuelta" value={etiquetaGrosor(grosor, grosores)} options={grosores.map(g => etiquetaGrosor(g, grosores))}
+          onChange={v => setElegido({ grosor: grosores.find(g => etiquetaGrosor(g, grosores) === v)!, holgada })} />}
+        {conHolgura && <SegmentedField label="Entradas de tubo" value={holgada ? 'Holgadas' : 'Ajustadas'} options={['Ajustadas', 'Holgadas']}
+          onChange={v => setElegido({ grosor, holgada: v === 'Holgadas' })} />}
         <dl className="simulador-enrolle__datos">
           <div className={haySolape ? 'es-error' : undefined}>
             <dt>Separación mínima</dt>
@@ -233,6 +256,10 @@ export function SimuladorEnrolle({ enrolle, manual = false, soloManual = false, 
           </div>
           <div><dt>Diámetro final</dt><dd>{numero(colocacion.diametroFinal)} mm</dd></div>
         </dl>
+        {recalcular && !manual && <div className="simulador-enrolle__recalcular">
+          <p className="puerta-ayuda">Este pedido conserva el reparto con el que se guardó, calculado con un solo grosor de lona. Recalcularlo mueve los tubos.</p>
+          <button type="button" className="ghost-button" onClick={recalcular}>Recalcular el reparto</button>
+        </div>}
         {cambiarManual && !soloManual && <label className="puerta-casilla">
           <input type="checkbox" checked={manual} onChange={e => { setError(''); cambiarManual(e.target.checked ? [...colocacion.marcas] : null); }} />
           Colocar los tubos a mano

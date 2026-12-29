@@ -16,7 +16,7 @@ export interface VentanalApilable {
   tramo: number;
   margen: number;
 }
-export interface Entrada { altura: number; diametro: 30 | 42; largo: number; alto: number; huecos: Hueco[] }
+export interface Entrada { altura: number; diametro: number; largo: number; alto: number; huecos: Hueco[] }
 export interface MedidasBolsillo { distancia:number; ancho:number; lado:'izquierdo'|'derecho'; altoSuperior:number|null }
 /** ARAUJO: medidas terminadas en cm, por el revés; cada bolsa conserva su propio frente. */
 export type ExtremoAraujo = { tipo: 'canutillo' } | { tipo: 'et'; ancho: number };
@@ -119,7 +119,7 @@ export interface Puerta {
     anadido: number; // cm
     diametroEnrolle: number; // mm
     nTubos: number;
-    diametroTubo: 42; // mm
+    diametroTubo: number; // mm
     anchoEt: number; // cm de corte
     lona: 'pvc' | 'rejilla';
     materialEt: 'LAC650' | 'LAC900'; // Solo para las tiras aparte de la rejilla.
@@ -139,7 +139,7 @@ export interface Puerta {
     grosor: number; // mm
     cotasHoja?: number[] | null; // cm de centro a centro, de abajo arriba.
     tubosManual: number[] | null; // mm desde el perfil; null para reparto automático
-    ajustes: { margen: number; desvio: number; altoPerfil: number; anchoPerfil: number; anguloPerfil: number }; // mm y grados
+    ajustes: { margen: number; desvio: number; altoPerfil: number; anchoPerfil: number; anguloPerfil: number; engorde?: number }; // mm y grados
   };
   /** Opcionales: los documentos anteriores conservan su interpretación y sus bytes. */
   clientePuertas?: string;

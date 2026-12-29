@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG_CODEX } from './geometria.ts';
+import { angulosAlPerfil, CONFIG_CODEX, construir, revisarCiclo, type ConfigEnrolle } from './geometria.ts';
 import { colocarTubos, repartoIgual } from './colocar.ts';
 
 const ajustes = { margen: 5, desvio: 100, anguloPerfil: 20 };
@@ -14,6 +14,63 @@ describe('reparto igual', () => {
 
   it('sin saco el último tubo queda en el final exacto de la lona', () => {
     expect(repartoIgual(4200.05, 3, false)).toEqual([1400, 2800, 4200.05]);
+  });
+});
+
+// AR2605784 (Iván, 29/12/2026): la web repartió con tubos de Ø42 una lona que los lleva de Ø50 y, al ir a montarla, los
+// tubos se montaban. El rollo real tampoco queda tan apretado como el grosor de la lona: engorda más en cada vuelta.
+describe('varios supuestos: el reparto aguanta aunque el rollo engorde o las entradas queden holgadas', () => {
+  const robusto = { ...conPerfil, engorde: 0.4 };
+  const alvarellos = { ...CONFIG_CODEX, diametroEnrolle: 90, diametroTubo: 50, conFunda: true };
+  const conFunda = { ...tgm, conFunda: true };
+
+  it('AR2605784: con el tubo de Ø50 avisa de que el 2 y el de abajo se montan; con Ø42 no lo veía', () => {
+    const manual = [957.8, 1814.8, 2891.8, 3828];
+    const caso = { largo: 3828, nTubos: 4, conSaco: false, manual };
+    const c = colocarTubos(alvarellos, { ...robusto, anguloPerfil: 0 }, caso);
+    expect(c.avisos.map(a => [a.codigo, a.nivel])).toEqual([['TUBOS_SOLAPAN', 'error']]);
+    expect(c.avisos[0].texto).toContain('tubos 2 y 4 se montan');
+    expect(c.marcas).toEqual(manual);
+    expect(colocarTubos(conFunda, conPerfil, { ...caso, largo: 3806, manual: [957.5, 1815, 2891.5, 3806] }).parejas[0].separacion).toBeGreaterThan(40);
+  });
+
+  it.each([
+    { cfg: conFunda, largo: 4200, nTubos: 3, conSaco: false },
+    { cfg: conFunda, largo: 3660, nTubos: 3, conSaco: false },
+    { cfg: conFunda, largo: 4400, nTubos: 3, conSaco: true },
+    { cfg: conFunda, largo: 3806, nTubos: 4, conSaco: false },
+    { cfg: alvarellos, largo: 3828, nTubos: 4, conSaco: false, sinPerfil: true },
+  ])('$largo mm con $nTubos tubos de Ø$cfg.diametroTubo: separados con el rollo apretado o flojo y las entradas ajustadas u holgadas', ({ cfg, sinPerfil, ...caso }: { cfg: ConfigEnrolle; sinPerfil?: boolean; largo: number; nTubos: number; conSaco: boolean }) => {
+    const ajustes = sinPerfil ? { ...robusto, anguloPerfil: 0 } : robusto, c = colocarTubos(cfg, ajustes, caso);
+    expect(c.casos.map(x => [x.grosor, x.holgada])).toEqual([[0.8, false], [1, false], [1.2, false], [0.8, true], [1, true], [1.2, true]]);
+    for (const conFunda of [true, false]) for (const grosor of [0.8, 1, 1.2]) {
+      const m = construir({ ...cfg, conFunda, grosor }, c.marcas, caso.largo);
+      expect(revisarCiclo(m)[0].separacion, `con ${grosor}, ${conFunda ? 'ajustadas' : 'holgadas'}`).toBeGreaterThanOrEqual(robusto.margen);
+      if (grosor === 0.8 && conFunda) expect(Math.min(...angulosAlPerfil(m))).toBeGreaterThanOrEqual(ajustes.anguloPerfil);
+    }
+    expect(c.avisos.filter(a => a.codigo !== 'DESVIO_EXCEDIDO')).toEqual([]);
+    expect(c.peor!.pareja.separacion).toBe(Math.min(...c.casos.map(x => x.pareja!.separacion)));
+  });
+
+  it('con seis tubos no cabe en todos los supuestos: vale el de la lona apretada, con aviso y sin bloquear', () => {
+    const c = colocarTubos(conFunda, robusto, { largo: 6000, nTubos: 6, conSaco: false });
+    expect(c.parejas[0].separacion).toBeGreaterThanOrEqual(5);
+    expect(c.avisos.map(a => [a.codigo, a.nivel])).toEqual([['TUBOS_JUSTOS', 'aviso']]);
+  });
+
+  it('un pedido anterior, sin engorde, conserva sus posiciones y solo avisa si se montarían', () => {
+    const antes: Array<[number, number, boolean, number[], string[]]> = [
+      [4200, 3, false, [1415.625, 2700, 4200], []],
+      [3660, 3, false, [1041, 2429, 3660], ['DESVIO_EXCEDIDO', 'TUBOS_JUSTOS']],
+      [4400, 3, true, [1123, 2122, 3360], ['TUBOS_JUSTOS']],
+      [3806, 4, false, [957.5, 1815, 2891.5, 3806], []],
+    ];
+    for (const [largo, nTubos, conSaco, marcas, avisos] of antes) {
+      const c = colocarTubos(conFunda, conPerfil, { largo, nTubos, conSaco });
+      expect(c.marcas).toEqual(marcas);
+      expect(c.avisos.map(a => a.codigo)).toEqual(avisos);
+      expect(c.avisos.every(a => a.nivel === 'aviso')).toBe(true);
+    }
   });
 });
 
@@ -79,7 +136,7 @@ describe('colocar tubos', () => {
     expect(performance.now() - t).toBeLessThan(2000);
   });
   it('posiciones a mano: no las mueve y avisa si se solapan', () => {
-    const sinPerfil = { ...ajustes, anguloPerfil: 0 };
+    const sinPerfil = { ...ajustes, anguloPerfil: 0, engorde: 0 };
     const c = colocarTubos(CONFIG_CODEX, sinPerfil, { largo: 4200, nTubos: 3, conSaco: false, manual: [1400, 2800, 4200] });
     expect(c.marcas).toEqual([1400, 2800, 4200]);
     expect(c.avisos).toEqual([]); // 6 mm > margen 5
@@ -92,7 +149,7 @@ describe('colocar tubos', () => {
   });
   it('si hace falta más desvío, lo propone con DESVIO_EXCEDIDO', () => {
     // Con ±100 mm se llega a unos 75 mm (prototipo del 18/11); con ±50 no debería bastar para 70.
-    const c = colocarTubos(CONFIG_CODEX, { margen: 70, desvio: 50, anguloPerfil: 0 }, { largo: 4200, nTubos: 3, conSaco: false });
+    const c = colocarTubos(CONFIG_CODEX, { margen: 70, desvio: 50, anguloPerfil: 0, engorde: 0 }, { largo: 4200, nTubos: 3, conSaco: false });
     expect(c.avisos.map(a => a.codigo)).toEqual(['DESVIO_EXCEDIDO']);
     expect(c.desvioUsado).toBe(100);
   });

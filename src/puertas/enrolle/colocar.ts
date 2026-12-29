@@ -5,7 +5,12 @@ export interface AjustesEnrolle {
   margen: number;
   desvio: number;
   anguloPerfil: number;
+  /** mm de más que puede crecer cada vuelta sobre el grosor de la lona (aire, bastillas, E.T.). Sin valor, el pedido es
+   * anterior al 29/12/2026: conserva su reparto, calculado con un solo grosor, y solo se revisa. */
+  engorde?: number;
 }
+/** El rollo en un supuesto: su pareja de tubos más justa y su diámetro. `holgada`: la lona pasa recta junto al tubo. */
+export interface CasoEnrolle { grosor: number; holgada: boolean; pareja: Pareja | null; diametroFinal: number }
 export interface DatosColocar {
   largo: number;
   nTubos: number;
@@ -20,6 +25,19 @@ export interface Colocacion {
   diametroFinal: number;
   desvioUsado: number;
   avisos: AvisoPuerta[];
+  /** Primero el de la lona apretada con las entradas ajustadas; después, con más grosor y con las entradas holgadas. */
+  casos: CasoEnrolle[];
+  /** El caso con los tubos más juntos; null con menos de dos tubos. */
+  peor: CasoEnrolle & { pareja: Pareja } | null;
+}
+// Sin medir todavía en un rollo real (Q-ENR-P01): con 0,4 el AR2605784 sale montado, que es lo que pasó al instalarlo.
+export const ENGORDE_POR_DEFECTO = 0.4;
+/** Los supuestos que se comprueban. Grosor por vuelta: el de la lona, el del rollo flojo y el de en medio. Entradas: la
+ * lona abraza medio tubo, y se acorta, o pasa recta; la entrada real queda entre las dos (contraste del AR2605784). */
+function supuestos(cfg: ConfigEnrolle, engorde: number): ConfigEnrolle[] {
+  if (!(engorde > 0)) return [cfg];
+  const entradas = cfg.conFunda ? [true, false] : [false];
+  return entradas.flatMap(conFunda => [0, engorde / 2, engorde].map(mas => ({ ...cfg, conFunda, grosor: Math.round((cfg.grosor + mas) * 1000) / 1000 })));
 }
 const TRAMO_MINIMO = 50; // mm entre dos tubos o entre el último y el saco
 const mm = (x: number) => Math.round(x).toLocaleString('es-ES');
@@ -35,11 +53,11 @@ export function repartoIgual(largo: number, nTubos: number, conSaco: boolean): n
 interface Candidata {
   marcas: number[];
   separacion: number;
-  sobrePerfil: boolean;
+  sobrePerfil: number;
 }
 
 function compararFinal(a: Candidata, b: Candidata): number {
-  return Number(a.sobrePerfil) - Number(b.sobrePerfil) || b.separacion - a.separacion;
+  return a.sobrePerfil - b.sobrePerfil || b.separacion - a.separacion;
 }
 
 // Cada tubo usa una base prima distinta de la secuencia de Halton para repartir bien los arranques.
@@ -53,23 +71,29 @@ function coordenadaHalton(muestra: number, base: number): number {
   return coordenada;
 }
 
-function buscar(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos: DatosColocar, iguales: number[], desvio: number, memoria: MemoriaContornos): Colocacion {
+function buscar(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos: DatosColocar, iguales: number[], desvio: number, memorias: MemoriaContornos[]): Colocacion {
   const { largo, conSaco } = datos;
+  const cfgs = supuestos(cfg, ajustes.engorde ?? 0);
   const moviles = conSaco ? iguales.length : iguales.length - 1;
-  if (moviles <= 0 || desvio === 0) return evaluar(cfg, ajustes, largo, iguales.slice(), iguales, desvio, memoria);
+  if (moviles <= 0 || desvio === 0) return evaluar(cfg, ajustes, largo, iguales.slice(), iguales, desvio, memorias);
 
+  // Primero el rollo flojo, que es el que más repartos descarta.
+  const orden = cfgs.map((_, k) => k).sort((a, b) => cfgs[b].grosor - cfgs[a].grosor || a - b);
   const cache = new Map<string, Candidata>();
-  const puntuar = (marcas: number[]): Candidata => {
+  // Con otro supuesto la nota solo puede bajar: en cuanto no mejora a la que hay que batir, se deja.
+  const puntuar = (marcas: number[], batir?: Candidata): Candidata => {
     const clave = marcas.join(',');
     const previa = cache.get(clave);
     if (previa) return previa;
 
-    const modelo = construir(cfg, marcas, largo, memoria);
-    const candidata = {
-      marcas,
-      separacion: marcas.length < 2 ? 0 : separacionFinal(modelo).separacion,
-      sobrePerfil: angulosAlPerfil(modelo).some(angulo => angulo < ajustes.anguloPerfil),
-    };
+    // Vale lo que valga en el supuesto que peor le va. Pisar el perfil con la lona apretada pesa más que con el rollo flojo.
+    const candidata: Candidata = { marcas, separacion: marcas.length < 2 ? 0 : Infinity, sobrePerfil: 0 };
+    for (const [n, k] of orden.entries()) {
+      const modelo = construir(cfgs[k], marcas, largo, memorias[k]);
+      if (marcas.length > 1) candidata.separacion = Math.min(candidata.separacion, separacionFinal(modelo).separacion);
+      if (angulosAlPerfil(modelo).some(angulo => angulo < ajustes.anguloPerfil)) candidata.sobrePerfil += k === 0 ? cfgs.length : 1;
+      if (batir && n < cfgs.length - 1 && compararFinal(candidata, batir) >= -1e-6) return candidata;
+    }
     cache.set(clave, candidata);
     return candidata;
   };
@@ -88,7 +112,7 @@ function buscar(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos: DatosColocar
 
             const marcas = mejor.marcas.slice();
             marcas[k] = marca;
-            const candidata = puntuar(marcas);
+            const candidata = puntuar(marcas, mejor);
             if (compararFinal(candidata, mejor) < -1e-6) {
               mejor = candidata;
               mejora = true;
@@ -113,7 +137,9 @@ function buscar(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos: DatosColocar
     if (bases.every(base => primo % base !== 0)) bases.push(primo);
   }
   const limite = Math.floor(desvio);
-  const muestras = pocosTubos ? 16 : 32;
+  // Con varios supuestos hay muchos más repartos malos: se parte de más sitios y solo se pulen los mejores.
+  const robusto = cfgs.length > 1, muestras = robusto ? 150 : pocosTubos ? 16 : 32;
+  const APULIR = 8, mejores: Candidata[] = [];
   for (let i = 1; i <= muestras; i++) {
     const marcas = iguales.slice();
     for (let k = 0; k < moviles; k++) {
@@ -122,14 +148,22 @@ function buscar(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos: DatosColocar
       if (!pocosTubos) punto = punto < 0.5 ? punto * 0.75 : 0.25 + punto * 0.75;
       marcas[k] += Math.floor(punto * (2 * limite + 1)) - limite;
     }
-    if (tramosValidos(marcas)) arranques.add(puntuar(marcas));
+    if (!tramosValidos(marcas)) continue;
+    const candidata = puntuar(marcas, robusto ? mejores[APULIR - 1] : undefined);
+    if (robusto) {
+      mejores.push(candidata);
+      mejores.sort(compararFinal).splice(APULIR);
+    } else arranques.add(candidata);
   }
 
+  for (const c of mejores) arranques.add(c);
   const ordenadas = [...arranques].sort(compararFinal);
-  if (!ordenadas.length) return evaluar(cfg, ajustes, largo, iguales.slice(), iguales, desvio, memoria);
+  if (!ordenadas.length) return evaluar(cfg, ajustes, largo, iguales.slice(), iguales, desvio, memorias);
 
   let pulidas: Candidata[];
-  if (pocosTubos && arranqueIgual) {
+  if (robusto) {
+    pulidas = [...mejores, ...(arranqueIgual ? [arranqueIgual] : [])].map(c => pulir(c, 16));
+  } else if (pocosTubos && arranqueIgual) {
     const alternativas = ordenadas.filter(c => c !== arranqueIgual).slice(0, 2);
     pulidas = [pulir(arranqueIgual, 50), ...alternativas.map(c => pulir(c, 8))];
   } else {
@@ -138,28 +172,42 @@ function buscar(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos: DatosColocar
   }
 
   // El mínimo de todo el enrollado decide entre las mejores al terminar el rollo.
-  const [primera, ...finalistas] = [...new Set(pulidas)].sort(compararFinal).slice(0, 3);
-  let mejor = evaluar(cfg, ajustes, largo, primera.marcas, iguales, desvio, memoria);
+  const [primera, ...finalistas] = [...new Set(pulidas)].sort(compararFinal).slice(0, robusto ? 6 : 3);
+  const nota = (c: Colocacion) => (cfgs.length > 1 ? c.peor?.pareja : c.parejas[0])?.separacion ?? Infinity;
+  let mejor = evaluar(cfg, ajustes, largo, primera.marcas, iguales, desvio, memorias);
   for (const candidata of finalistas) {
     if (candidata.sobrePerfil !== primera.sobrePerfil) break;
-    const resultado = evaluar(cfg, ajustes, largo, candidata.marcas, iguales, desvio, memoria);
-    if ((resultado.parejas[0]?.separacion ?? Infinity) > (mejor.parejas[0]?.separacion ?? Infinity)) mejor = resultado;
+    const resultado = evaluar(cfg, ajustes, largo, candidata.marcas, iguales, desvio, memorias);
+    if (nota(resultado) > nota(mejor)) mejor = resultado;
   }
   return mejor;
 }
 
-function evaluar(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, largo: number, marcas: number[], iguales: number[], desvioUsado: number, memoria?: MemoriaContornos): Colocacion {
-  const modelo = construir(cfg, marcas, largo, memoria);
+function evaluar(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, largo: number, marcas: number[], iguales: number[], desvioUsado: number, memorias: MemoriaContornos[] = []): Colocacion {
+  const modelo = construir(cfg, marcas, largo, memorias[0]);
   const parejas = revisarCiclo(modelo);
+  const casos: CasoEnrolle[] = supuestos(cfg, ajustes.engorde ?? ENGORDE_POR_DEFECTO).map((c, k) => {
+    const m = k === 0 ? modelo : construir(c, marcas, largo, memorias[k]);
+    return { grosor: c.grosor, holgada: !c.conFunda, pareja: (k === 0 ? parejas : revisarCiclo(m))[0] ?? null, diametroFinal: diametroFinal(m) };
+  });
+  const peor = casos.reduce<Colocacion['peor']>((p, { pareja, ...caso }) =>
+    pareja && (!p || pareja.separacion < p.pareja.separacion) ? { ...caso, pareja } : p, null);
   const angulos = angulosAlPerfil(modelo);
   const avisos: AvisoPuerta[] = [];
   const justa = parejas[0];
   if (justa && justa.separacion < ajustes.margen) {
-    const separacion = justa.separacion.toLocaleString('es-ES', { maximumFractionDigits: 1 });
     avisos.push({
       codigo: 'TUBOS_SOLAPAN',
       nivel: 'error',
-      texto: `Los tubos ${justa.i + 1} y ${justa.j + 1} quedan a ${separacion} mm al enrollar (mínimo ${mm(ajustes.margen)} mm). Cambia el número de tubos o el reparto.`,
+      texto: `Los tubos ${comoQuedan(justa, ajustes.margen)}. Cambia el número de tubos o el reparto.`,
+    });
+  } else if (peor && peor.pareja.separacion < ajustes.margen) {
+    // Solo pasa si el rollo engorda o las entradas quedan holgadas, y eso está sin medir: avisa, pero deja seguir.
+    avisos.push({
+      codigo: 'TUBOS_JUSTOS',
+      nivel: 'aviso',
+      texto: `Con ${decimales(peor.grosor)} mm por vuelta y las entradas de tubo ${peor.holgada ? 'holgadas' : 'ajustadas'}, los tubos ${comoQuedan(peor.pareja, ajustes.margen)}. ${
+        ajustes.engorde === undefined ? 'Este reparto se calculó sin contar con ello: recalcúlalo en el simulador.' : 'Cambia el número de tubos o el reparto.'}`,
     });
   }
   const encima = angulos.findIndex(angulo => angulo < ajustes.anguloPerfil);
@@ -170,10 +218,30 @@ function evaluar(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, largo: number, mar
       texto: `El tubo ${encima + 1} cae encima del perfil fleco (${Math.round(angulos[encima])}°, mínimo ${mm(ajustes.anguloPerfil)}°).`,
     });
   }
-  return { marcas, iguales, parejas, angulos, diametroFinal: diametroFinal(modelo), desvioUsado, avisos };
+  return { marcas, iguales, parejas, angulos, diametroFinal: casos[0].diametroFinal, desvioUsado, avisos, casos, peor };
 }
 
+const decimales = (x: number) => x.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+const comoQuedan = ({ i, j, separacion }: Pareja, margen: number) => separacion < 0
+  ? `${i + 1} y ${j + 1} se montan al enrollar (les faltan ${decimales(-separacion)} mm)`
+  : `${i + 1} y ${j + 1} quedan a ${decimales(separacion)} mm al enrollar (mínimo ${mm(margen)} mm)`;
+
+// La pantalla, el corte y el plano piden el mismo reparto varias veces seguidas, y buscarlo es lo que tarda.
+const RECIENTES = 30;
+const recientes = new Map<string, Colocacion>();
+
 export function colocarTubos(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos: DatosColocar): Colocacion {
+  const clave = JSON.stringify([cfg, ajustes, datos]);
+  let colocacion = recientes.get(clave);
+  if (!colocacion) {
+    colocacion = calcularColocacion(cfg, ajustes, datos);
+    if (recientes.size >= RECIENTES) recientes.delete(recientes.keys().next().value!);
+    recientes.set(clave, colocacion);
+  }
+  return { ...colocacion, marcas: [...colocacion.marcas], avisos: [...colocacion.avisos] };
+}
+
+function calcularColocacion(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos: DatosColocar): Colocacion {
   const { largo, nTubos, conSaco, manual } = datos;
   const { desvio } = ajustes;
   const iguales = repartoIgual(largo, nTubos, conSaco);
@@ -181,14 +249,33 @@ export function colocarTubos(cfg: ConfigEnrolle, ajustes: AjustesEnrolle, datos:
     const usado = Math.max(0, ...manual.map((marca, k) => Math.abs(marca - iguales[k])));
     return evaluar(cfg, ajustes, largo, manual, iguales, usado);
   }
-  const memoria: MemoriaContornos = new Map();
-  const dentro = buscar(cfg, ajustes, datos, iguales, desvio, memoria);
-  if (!dentro.avisos.length) return dentro;
-  // Si no cabe dentro del desvío, se prueba con el doble y se avisa para que lo decida el técnico.
-  const ampliado = 2 * desvio;
-  const fuera = buscar(cfg, ajustes, datos, iguales, ampliado, memoria);
-  if (fuera.avisos.length) return dentro;
-  fuera.avisos.push({
+  const anterior = ajustes.engorde === undefined;
+  // Lo que valga con la lona apretada, revisado después en todos los supuestos.
+  const soloApretado = () => {
+    const apretado = calcularColocacion(cfg, { ...ajustes, engorde: 0 }, datos);
+    const c = evaluar(cfg, ajustes, largo, apretado.marcas, iguales, apretado.desvioUsado);
+    return { ...c, avisos: [...apretado.avisos.filter(a => a.codigo === 'DESVIO_EXCEDIDO'), ...c.avisos] };
+  };
+  // Con más de cuatro tubos casi nunca caben en todos los supuestos y la búsqueda se haría eterna en la pantalla.
+  if (ajustes.engorde && nTubos > 4) return soloApretado();
+  const memorias: MemoriaContornos[] = Array.from({ length: 6 }, () => new Map());
+  // En los pedidos anteriores solo cuenta lo que contaba entonces, para que salga el mismo reparto.
+  const cabe = (c: Colocacion) => !c.avisos.some(a => !anterior || a.codigo !== 'TUBOS_JUSTOS');
+  const dentro = buscar(cfg, ajustes, datos, iguales, desvio, memorias);
+  if (cabe(dentro)) return dentro;
+  // Si no cabe dentro del desvío, se prueba con más y se avisa para que lo decida el técnico.
+  let fuera: Colocacion | undefined;
+  for (const veces of anterior ? [2] : [2, 3.5]) {
+    const c = buscar(cfg, ajustes, datos, iguales, veces * desvio, memorias);
+    if (cabe(c)) { fuera = c; break; }
+  }
+  if (!fuera) {
+    if (anterior || !dentro.avisos.some(a => a.nivel === 'error')) return dentro;
+    // Ningún reparto aguanta en todos los supuestos: al menos, que valga con la lona apretada, como hasta ahora.
+    const apretado = soloApretado();
+    return apretado.avisos.some(a => a.nivel === 'error') ? dentro : apretado;
+  }
+  fuera.avisos.unshift({
     codigo: 'DESVIO_EXCEDIDO',
     nivel: 'aviso',
     texto: `Para separar los tubos, algún tramo se aleja del reparto igual más de ${mm(desvio)} mm. Revisa las posiciones.`,

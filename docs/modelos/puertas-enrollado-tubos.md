@@ -116,3 +116,24 @@ Una patente sobre [puertas flexibles con refuerzos transversales](https://patent
 La comprobación física puede hacerse con una muestra de LAC900, entradas de la misma confección y tubos cortos del mismo diámetro para observar la sección. Después hay que confirmar el resultado en una puerta completa, con sus ventanas, bajo y tensión de trabajo. El patrón que se lleve al taller deberá indicar ejes de referencia, secuencia completa, condiciones de uso y tolerancia comprobada.
 
 Antecedentes consultados: [expediente de puertas](./puertas.md), [Portanova con ventanas](./puertas-portanova-ventanas.md) y [dudas abiertas](./dudas-abiertas.md). Los tramos históricos de 50, 60 y 71 cm son referencias de pedidos, no restricciones ni una regla nueva. Este estudio no cambia la web ni los pedidos existentes.
+
+## Puerta TGM: medida del tubo y rollo flojo (29/12/2026)
+
+El AR2605784 se montó con tubos de Ø50 y sus cotas (957,8 / 1814,8 / 2891,8 y bajo a 3828 mm) coinciden, con
+0,3 mm de diferencia, con las que da la web para tubos de Ø42. Con Ø42 el cálculo dejaba 46 mm entre el tubo 2 y el
+del bajo; con Ø50 se montan (les faltan de 9 a 18 mm, según lo flojo que quede el rollo). Falta comparar el cálculo
+con el rollo real: foto de lado, diámetro y qué tubos se montan.
+
+Desde entonces, en las puertas TGM que calculan el reparto:
+
+- **La medida del tubo se escribe** en la pestaña E.T. Sale Ø42 por defecto. Cambia el reparto, el dibujo y los rótulos.
+- **El reparto se comprueba en seis supuestos:** la lona apretada (0,8 mm por vuelta), 0,2 y 0,4 mm más floja, y cada
+  uno con las entradas de tubo ajustadas u holgadas. Vale lo que valga en el peor de ellos.
+- **Si se montan con la lona apretada, es un error.** Si solo pasa en otro supuesto, es un aviso y deja seguir.
+- **No hay un aviso aparte de «mismo lado del rollo»:** dos tubos en el mismo lado acaban uno encima del otro, y eso ya
+  sale como separación menor que el margen.
+- **Los pedidos guardados antes conservan sus tubos.** Avisan si quedan justos y se recalculan con un botón.
+- Con 5 tubos o más, el reparto se busca solo con la lona apretada, y después se avisa de lo que falle en los demás.
+
+En trece alturas de 3300 a 4900 mm, con tres tubos siempre hay un reparto válido. Con cuatro, en cinco de las trece no
+lo encuentra y avisa.

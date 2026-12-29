@@ -53,7 +53,7 @@ export function yEnTramo(p: Puerta, tramo: number, alto: number): number | null 
   if (!Number.isInteger(tramo) || tramo < 1 || tramo >= t.length) return null;
   return n((t[tramo - 1] + t[tramo]) / 2 - alto / 2);
 }
-export function huecosEntrada(largo: number, diametro: 30 | 42, cintas: number[] = [], altoEt?: number): Hueco[] {
+export function huecosEntrada(largo: number, diametro: number, cintas: number[] = [], altoEt?: number): Hueco[] {
   const alto = altoEt ?? (diametro === 42 ? 13.5 : 12), h = diametro === 42 ? 9.5 : 7.5;
   return [{ x: 1, y: (alto - h) / 2, ancho: 5, alto: h, radio: 0.5 },
     { x: largo - 6, y: (alto - h) / 2, ancho: 5, alto: h, radio: 0.5 },

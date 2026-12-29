@@ -15,7 +15,7 @@ export interface FichaClientePuertas {
   rotulos: { espaciador: string; cremallera: string; plantilla: 'portanova'|'general' };
   tipos: TipoPuertaCliente[]; articulos: Record<string,string>;
   enrolle?: {
-    diametroEnrolle: number; diametroTubo: 42; grosor: number; anadido: number; anchoEt: number; nTubos: number;
+    diametroEnrolle: number; diametroTubo: number; grosor: number; engorde: number; anadido: number; anchoEt: number; nTubos: number;
     margen: number; desvio: number; altoPerfil: number; anchoPerfil: number; anguloPerfil: number;
     cierreBajo: number; marcaCierre: number;
   } & Pick<NonNullable<Puerta['tgm']>, 'lona' | 'materialEt'>;
@@ -38,9 +38,9 @@ export function validarFichaClientePuertas(valor:unknown):FichaClientePuertas {
 }
 
 function valoresEnrolleValidos(e: FichaClientePuertas['enrolle']): boolean {
-  return !!e && e.diametroTubo === 42 && Number.isFinite(e.altoPerfil) && e.altoPerfil >= 0
+  return !!e && Number.isFinite(e.engorde) && e.engorde >= 0 && Number.isFinite(e.altoPerfil) && e.altoPerfil >= 0
     && (e.lona === 'pvc' || e.lona === 'rejilla') && (e.materialEt === 'LAC650' || e.materialEt === 'LAC900')
-    && [e.diametroEnrolle, e.grosor, e.anadido, e.anchoEt, e.nTubos, e.margen, e.desvio, e.anchoPerfil, e.anguloPerfil,
+    && [e.diametroEnrolle, e.diametroTubo, e.grosor, e.anadido, e.anchoEt, e.nTubos, e.margen, e.desvio, e.anchoPerfil, e.anguloPerfil,
       e.cierreBajo, e.marcaCierre]
       .every(n => Number.isFinite(n) && n > 0);
 }

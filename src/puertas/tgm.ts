@@ -16,6 +16,7 @@ export interface EnrolleTgm {
   colocacion: Colocacion;
 }
 
+const numero = (x: number) => x.toLocaleString('es-ES', { maximumFractionDigits: 2 });
 const decima = (x: number) => Math.round(x * 10) / 10;
 const positivo = (x: number) => Number.isFinite(x) && x > 0;
 
@@ -73,7 +74,7 @@ function medidasEnrolleTgm(p: Puerta) {
   const t = p.tgm;
   if (!t || ![p.frente, t.anchoEt].every(positivo)) return null;
   const manual = usaCotasCliente(p);
-  if (!manual && (![t.altoHueco, t.diametroEnrolle, t.grosor].every(positivo)
+  if (!manual && (![t.altoHueco, t.diametroEnrolle, t.diametroTubo, t.grosor].every(positivo)
     || !Number.isInteger(t.nTubos) || t.nTubos < 1)) return null;
 
   const altoLona = manual ? p.alto : t.altoTotal !== null && positivo(t.altoTotal) ? t.altoTotal : t.altoHueco + t.anadido;
@@ -121,11 +122,13 @@ export function enrolleTgm(p: Puerta): EnrolleTgm | null {
   const m = medidasEnrolleTgm(p), t = p.tgm;
   if (!m || !t) return null;
   const { altoLona, largo, conSaco, ultimoFijo, marcaInferior } = m;
-  const { margen, desvio, altoPerfil, anchoPerfil, anguloPerfil } = t.ajustes;
+  const { margen, desvio, altoPerfil, anchoPerfil, anguloPerfil, engorde } = t.ajustes;
   const cfg: ConfigEnrolle = {
     diametroEnrolle: t.diametroEnrolle, diametroTubo: t.diametroTubo, grosor: t.grosor, altoPerfil, anchoPerfil, conFunda: true,
   };
-  const ajustes: AjustesEnrolle = { margen, desvio, anguloPerfil };
+  const ajustes: AjustesEnrolle = { margen, desvio, engorde,
+    // Sin perfil no hay nada que pisar. En los pedidos anteriores se deja como estaba, para no mover sus tubos.
+    anguloPerfil: altoPerfil > 0 || engorde === undefined ? anguloPerfil : 0 };
   // El último eje sigue el bajo. Si cambia el alto o el saco, conserva los pasos de la hoja.
   const guardadas = t.tubosManual;
   const manual = ultimoFijo && guardadas?.length === t.nTubos
@@ -198,6 +201,21 @@ export function puertaTgmDerivada(p: Puerta, e: Pick<EnrolleTgm, 'altoLona' | 'c
   };
 }
 
+// Los remates de abajo se tomaron de planos con tubo de Ø42 (Q-TGM05 y Q-TGM07).
+const TUBO_DE_LOS_REMATES = 42;
+function avisosMedidaTubo(p: Puerta): ResultadoPuerta['avisos'] {
+  const t = p.tgm;
+  if (!t || usaCotasCliente(p)) return [];
+  const avisos: ResultadoPuerta['avisos'] = [], o = numero(t.diametroTubo);
+  // La E.T. rodea medio tubo y se suelda por los dos lados.
+  const medioTubo = Math.PI * (t.diametroTubo + t.grosor) / 2;
+  if (t.anchoEt * 10 <= medioTubo) avisos.push({ codigo: 'TGM_ET_TUBO', nivel: 'error',
+    texto: `La E.T. de ${numero(t.anchoEt)} cm no da la vuelta al tubo de Ø${o} y queda sin lona para soldar. Pon una E.T. más ancha.` });
+  if (t.diametroTubo > TUBO_DE_LOS_REMATES && (t.abajo === 'tubo' || t.lona === 'rejilla')) avisos.push({ codigo: 'TGM_CIERRE_TUBO', nivel: 'aviso',
+    texto: `El cierre de abajo está medido para un tubo de Ø${TUBO_DE_LOS_REMATES}. Comprueba que cabe el de Ø${o}.` });
+  return avisos;
+}
+
 export function calcularTgm(p: Puerta, calcularEnrollable: (p: Puerta) => ResultadoPuerta, enrolle?: EnrolleTgm | null): ResultadoPuerta {
   const vacio = (codigo: string, texto: string): ResultadoPuerta => ({
     version: 1, piezas: [], alternativasSaco: null, empates: [], uniones: [], bolsillo: null,
@@ -233,5 +251,5 @@ export function calcularTgm(p: Puerta, calcularEnrollable: (p: Puerta) => Result
   const r = calcularEnrollable(derivada);
   const tubos = demasiadosTubos(p) ? [{ codigo: 'TGM_MAX_TUBOS', nivel: 'aviso' as const,
     texto: `Las puertas TGM llevan ${MAX_TUBOS_TGM} tubos como máximo: con más pesa demasiado y el tubo de enrolle se dobla.` }] : [];
-  return { ...r, avisos: [...tubos, ...(e?.colocacion.avisos ?? []), ...r.avisos] };
+  return { ...r, avisos: [...tubos, ...avisosMedidaTubo(p), ...(e?.colocacion.avisos ?? []), ...r.avisos] };
 }

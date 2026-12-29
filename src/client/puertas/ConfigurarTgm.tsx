@@ -29,7 +29,6 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
   const deLaHoja = usaCotasCliente(p);
   const cliente = deLaHoja ? 'Puertas genéricas' : 'TGM';
   const ayudaCotas = useId();
-  const etiquetaDiametro = useId();
   const [pestana, setPestana] = useState<PestanaTgm>('medidas');
   const [borradorCotas, setBorradorCotas] = useState<string | null>(null);
   const [errorCotas, setErrorCotas] = useState('');
@@ -69,8 +68,8 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
   }
 
   function restaurarAjustes() {
-    const { margen, desvio, altoPerfil, anchoPerfil, anguloPerfil } = fichaPorId('tgm')!.enrolle!;
-    ajustes({ margen, desvio, altoPerfil, anchoPerfil, anguloPerfil });
+    const { margen, desvio, altoPerfil, anchoPerfil, anguloPerfil, engorde } = fichaPorId('tgm')!.enrolle!;
+    ajustes({ margen, desvio, altoPerfil, anchoPerfil, anguloPerfil, engorde });
   }
 
   function elegirLona(opcion: string) {
@@ -117,11 +116,7 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
         {pestana === 'et' && <div className="puerta-campos form-rejilla">
           {!deLaHoja && <>
           <Numero titulo={`Número de tubos (máx. ${MAX_TUBOS_TGM})`} unidad="cantidad" valor={t.nTubos || null} cambiar={v => medidas({ nTubos: Math.trunc(v ?? 0) })} />
-          <div className="dato-calculado">
-            <span id={etiquetaDiametro}>Diámetro de los tubos (mm)</span>
-            <output aria-labelledby={etiquetaDiametro}>{t.diametroTubo.toLocaleString('es-ES')}</output>
-            <small>Fijo para este modelo</small>
-          </div>
+          <Numero titulo="Diámetro de los tubos (mm)" unidad="mm" valor={t.diametroTubo || null} cambiar={v => medidas({ diametroTubo: v ?? 0 })} />
           </>}
           <Numero titulo="Ancho de E.T. (mm)" valor={t.anchoEt || null} cambiar={v => medidas({ anchoEt: v ?? 0 }, { enrollable: { ...p.enrollable, anchoEt: v ?? 0 } })} />
           {!deLaHoja && <>
@@ -190,6 +185,7 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
           <summary>Ajustes del enrolle</summary>
           <div className="puerta-campos form-rejilla">
             <Numero titulo="Margen mínimo (mm)" unidad="mm" valor={t.ajustes.margen} cambiar={v => ajustes({ margen: v ?? 0 })} />
+            <Numero titulo="Engorde del rollo por vuelta (mm)" unidad="mm" valor={t.ajustes.engorde ?? null} cambiar={v => ajustes({ engorde: v ?? 0 })} />
             <Numero titulo="Desvío máximo (mm)" unidad="mm" valor={t.ajustes.desvio} cambiar={v => ajustes({ desvio: v ?? 0 })} />
             <Numero titulo="Alto del perfil fleco (mm)" unidad="mm" valor={t.ajustes.altoPerfil} cambiar={v => ajustes({ altoPerfil: v ?? 0 })} />
             <Numero titulo="Ancho del perfil fleco (mm)" unidad="mm" valor={t.ajustes.anchoPerfil} cambiar={v => ajustes({ anchoPerfil: v ?? 0 })} />
@@ -219,7 +215,8 @@ export function ConfigurarTgm({ p, cambiar, corte, derecha, letra, vistas }: {
       </div>
     </div>
     {!deLaHoja && (enrolle ? <SimuladorEnrolle enrolle={enrolle} manual={t.tubosManual !== null} soloManual={Boolean(t.ventanal)}
-      cambiarManual={tubosManual => medidas({ tubosManual })} />
+      cambiarManual={tubosManual => medidas({ tubosManual })}
+      recalcular={t.ajustes.engorde === undefined ? () => ajustes({ engorde: fichaPorId('tgm')!.enrolle!.engorde }) : undefined} />
       : <section className="simulador-enrolle panel panel-vidrio" aria-label="Simulador de enrolle">
         <h2>Simulador de enrolle</h2><p className="puerta-ayuda">{t.ventanal ? 'Completa las medidas y aplica las cotas de la hoja en E.T. para comprobar el enrolle.' : 'Escribe el frente y el alto del hueco para ver el enrolle.'}</p>
       </section>)}

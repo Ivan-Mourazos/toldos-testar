@@ -133,10 +133,13 @@ Iván confirma eje Ø80, LAC900, refuerzos Ø30 o Ø42 y entradas orientadas hac
 El arranque se estima en tres vueltas, sin cota fija. Se busca repartir los tubos alrededor
 sin pisarlos. [Estudio geométrico preliminar](./puertas-enrollado-tubos.md).
 
-- **Q-ENR-P01:** espesor real de lona, abultamiento de la entrada y referencia de su eje pendientes de medir.
+- **Q-ENR-P01:** espesor real de lona, abultamiento de la entrada y referencia de su eje pendientes de medir. La web supone 0,8 mm por vuelta y hasta 0,4 más con el rollo flojo (29/12/2026): son supuestos, no medidas.
 - **Q-ENR-P02:** recorrido y contacto de la lona pendientes de contrastar con un enrollado físico.
 - **Q-ENR-P03:** pendiente incorporar crecimiento entre tubos, comprobar dos/tres/cuatro vueltas iniciales y continuar el patrón si se supera el primer grupo.
 - **Q-ENR-P04:** pendiente confirmar la separación admisible entre refuerzos por funcionamiento y resistencia. El ajuste geométrico no certifica esa condición.
+- **Q-ENR-P05 · Remates con tubo de Ø50.** El cierre de abajo (14 cm, Q-TGM05) y la E.T. sándwich de rejilla (31 cm, Q-TGM07) se tomaron con Ø42. Falta saber cuánto llevan con Ø50. Mientras, la web avisa y no cambia la medida.
+- **Q-ENR-P06 · Ancho de E.T. según el tubo.** Por defecto sale 14,5 cm, medida de Ø42; el AR2605784, con Ø50, lleva 17. Falta confirmar si 17 es la norma para Ø50. Mientras, se escribe a mano.
+- **Q-ENR-P07 · Tramo máximo sin tubo.** Para separar los tubos, el reparto puede dejar tramos largos (1293 mm en el AR2605784). Falta saber si hay un máximo. Mientras, la web avisa cuando se aleja más de 100 mm del reparto igual.
 
 Los cinco tubos de Ø30 a 72° y cuatro de Ø42 a 90° son candidatos del modelo ideal;
 sus separaciones calculadas todavía no son cotas de fabricación. La web conserva las medidas del pedido.
