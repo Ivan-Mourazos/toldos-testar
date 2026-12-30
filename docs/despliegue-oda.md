@@ -92,7 +92,7 @@ ODA_FILE_CONVERTER=/opt/oda/ODAFileConverter.AppImage
 OFICINA_TECNICA_DIRECTORY=/ruta/al/montaje/Oficina Tecnica
 ```
 
-`OFICINA_TECNICA_DIRECTORY` es la raíz **sin año**, que contiene `AUTOCAD`. La web solo lee allí `MATERIAL PARA STOCK.dwg`. La OF se extrae del número de siete cifras más cercano a `SACO / 120X80 / STOCK`; se cachea por fecha y tamaño del archivo. Si falla, usa la última OF buena del proceso o `0230811` después de un reinicio, y devuelve un aviso.
+`OFICINA_TECNICA_DIRECTORY` es la raíz **sin año**, que contiene `AUTOCAD`. La web solo lee allí `MATERIAL PARA STOCK.dwg`. La OF se extrae del número de siete cifras más cercano al rótulo `SACO / medida / STOCK` (cualquier medida; a 3 m como mucho); se cachea por fecha y tamaño del archivo, también cuando el dibujo no la trae. Si falla, usa la última OF buena del proceso o `0230811` después de un reinicio, y devuelve un aviso.
 
 Los temporales de ODA van al directorio temporal del sistema, fuera de los montajes. Opcionalmente se puede fijar `ODA_TEMP_DIRECTORY` a una carpeta **privada y escribible** del servidor. El módulo crea una carpeta distinta por conversión, limita cada ejecución a 60 segundos y la borra incluso al fallar. Un `.err`, salida vacía o conversión fallida produce error; la falta del ejecutable permite descargar el plano como DXF 2018 con `X-Corte-Lona-Aviso: ODA_NO_DISPONIBLE: plano en DXF 2018`.
 

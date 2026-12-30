@@ -18,6 +18,14 @@ describe('OF de sacos desde el DWG de la oficina, solo lectura', () => {
     expect(extraerOfStock(Buffer.from(separado))).toBe('0230811');
     expect(() => extraerOfStock(Buffer.from('sin textos'))).toThrow(/OF/);
   });
+  it('lee el dibujo de la oficina de hoy (17/11/2026): saco de 130X85 entre bolsas, refuerzos y otras OF', () => {
+    const dibujo = [[592, 210, '\\pxqc;SACO\\P130X85\\PSTOCK'], [586, 210, '1 SACO 130X85 ='], [591, 213, 'SACOS'], [603, 211, 'T.O / REF 20cm STOCK'],
+      [613, 211, '\\pxqc;BOLSA 1\\PSTOCK'], [617, 211, '\\pxqc;BOLSA 7\\P\\pq*;    STOCK'], [578, 210, '0225719'], [567, 210, '0225720'], [626, 212, '0225721'],
+      [549, 213, 'SACO PUERTA PORTANOVA']].map(([x, y, valor]) => texto(x, y, valor, 'MTEXT')).join('');
+    expect(extraerOfStock(Buffer.from(dibujo + texto(592, 210, '0230811', 'MTEXT')))).toBe('0230811');
+    // Sin la suya no se coge otra de las que hay en el dibujo.
+    expect(() => extraerOfStock(Buffer.from(dibujo))).toThrow(/OF/);
+  });
   it('comparte consultas y cachea por fecha; actualiza al cambiar el fichero sin escribir en él', async () => {
     await fs.mkdir(path.dirname(dwg), { recursive: true });
     await fs.writeFile(dwg, 'ORIGINAL');
@@ -46,5 +54,21 @@ describe('OF de sacos desde el DWG de la oficina, solo lectura', () => {
     expect(await leer()).toMatchObject({ of: '1234567', origen: 'ultimoBueno', avisos: [expect.stringContaining('ODA')] });
     await fs.unlink(dwg);
     expect(await leer()).toMatchObject({ of: '1234567', origen: 'ultimoBueno' });
+  });
+  it('si el DWG no trae la OF, avisa siempre pero no lo vuelve a convertir hasta que cambie; un fallo de ODA sí se reintenta', async () => {
+    await fs.mkdir(path.dirname(dwg), { recursive: true });
+    await fs.writeFile(dwg, 'ORIGINAL');
+    const convertir = vi.fn(async () => Buffer.from(texto(0, 0, 'OTRA COSA')));
+    const leer = crearOfStockSacos({ oficinaTecnicaDirectory: raiz, oda: { convertir } });
+    for (let i = 0; i < 3; i++) {
+      expect(await leer()).toMatchObject({ of: '0230811', origen: 'defecto', avisos: [expect.stringContaining('no la trae junto al rótulo SACO')] });
+    }
+    expect(convertir).toHaveBeenCalledTimes(1);
+    await fs.utimes(dwg, new Date(), new Date(Date.now() + 10_000));
+    convertir.mockRejectedValueOnce(new Error('ODA falló'));
+    expect((await leer()).avisos[0]).toContain('ODA');
+    convertir.mockResolvedValue(dxf('1234567'));
+    expect(await leer()).toEqual({ of: '1234567', origen: 'dwg', avisos: [] });
+    expect(convertir).toHaveBeenCalledTimes(3);
   });
 });
