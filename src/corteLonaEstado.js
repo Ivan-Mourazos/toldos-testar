@@ -86,6 +86,17 @@ export function corteLonaDesactualizado(order, corteLona) {
     || corteLonaPendiente(order, corteLona).length > 0;
 }
 
+/** Si los datos nuevos dejan atrás el corte ya hecho: cambia, sobra o falta un toldo de los que corta la web. */
+export function cambiaElCorteLona(antes, ahora) {
+  const firmas = (order) => {
+    if (!order?.awnings?.length) return '';
+    const orden = normalizeOrder(order);
+    return orden.awnings.flatMap((t, i) => corteReadiness(t.model).ready && !motivoCorteManual(t)
+      && telaConCorteModelo(t.model, resolveFabric(orden.sameFabric ? orden.fabric : t.fabric)) ? [firmaToldo(orden, i)] : []).join();
+  };
+  return firmas(antes) !== firmas(ahora);
+}
+
 /** La firma de cada toldo: lo mismo en el corte de la pantalla que en el guardado en la revisión. */
 export const firmasCorteLona = (corteLona) => (corteLona?.toldos ?? []).map(({ clave, letra, firma }) => [clave, letra, firma].map((v) => String(v || '')));
 

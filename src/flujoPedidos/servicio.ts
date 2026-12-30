@@ -357,6 +357,12 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
             reviewer: existente.summary.reviewer,
           }),
         }, usuario, ahora());
+        // El plano sigue siendo el de antes: la ficha lo avisa y pasar a producción pregunta, como en remolques.
+        // Ya generado se mira el pedido entero: se puede corregir una entrega anterior a la última.
+        const conCorte = (p: P) => (p.status === 'PRODUCED' ? p : pedidoEntrega(p));
+        if ((existente.corteConfirmado || existente.corteSimulado) && datosCorte(conCorte(actualizado)) !== datosCorte(conCorte(existente))) {
+          actualizado.corteNoRegenerado = true;
+        }
         await deps.almacen.guardar(actualizado);
         return { status: 200, cuerpo: { ok: true, review: resumenBandeja(actualizado), pedido: actualizado } };
       }

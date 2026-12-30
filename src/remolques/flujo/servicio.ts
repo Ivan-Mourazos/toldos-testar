@@ -11,7 +11,7 @@ import { guardarEscritosBorrador, leerEscritosBorrador, detectarCambiosManualesD
 import { listarBorradoresCad } from "../../cadPaginas/servicioCadPaginas.ts";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
-import { abrirEntrega, conservarOfsGeneradas, ofsNuevas, avisoEntradaEntrega, codigoCorteEditable, cerrarEntrega, codigoAnual, codigoEntrega, entregasPedido, ofsEntrega, pedidoEntrega, numeroEntrega, entregaSinCambios } from '../../entregas.js';
+import { abrirEntrega, conservarOfsGeneradas, ofsNuevas, avisoEntradaEntrega, codigoCorteEditable, cerrarEntrega, codigoAnual, codigoEntrega, entregasPedido, ofsEntrega, pedidoEntrega, pasosEntrega, numeroEntrega, entregaSinCambios } from '../../entregas.js';
 import { materialesRemolques } from '../../materialesEntrega.js';
 import { enviarCorte as enviarCorteCompartido } from "../../corteEnvios.js";
 import { aprobacionDeTodas, crearFlujoDwg, huellaDatos, planosDe, type AjustesFlujoDwg, type ConfirmacionesCorte } from "../../flujoDwg/flujo.ts";
@@ -452,7 +452,11 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
         throw new ErrorPedidoRemolques(`${orderCode} ya está guardado como pedido de toldos: un pedido es de toldos o de remolques. Revisa el número.`, 409);
       }
       const nuevas = registro && existente?.status === 'PRODUCED' ? ofsNuevas(existente, datos.elementos) : [];
-      if (registro && existente && nuevas.length === 0) {
+      // Regenerar algo de una entrega anterior la vuelve a preparar, como en toldos y puertas. Aquí solo se rehacía el
+      // plano de la última: el de la corregida se quedaba viejo y sin aviso (30/12/2026).
+      const deOtraEntrega = existente?.status === 'PRODUCED' && c.decisionCorte === 'regenerar'
+        && corrigeEntregaAnterior(crearPedidoRemolques({ datos, autoria: { technician: '', reviewer: '' }, existente, ahora: ahora(), clienteRps }), existente);
+      if (registro && existente && nuevas.length === 0 && !deOtraEntrega) {
         return await guardarRegistro(existente, datos, salvador, clienteRps, c);
       }
       if (existente?.status === TERMINADO_SIN_GENERAR) {
@@ -523,6 +527,13 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
     } finally {
       ocupados.delete(orderCode);
     }
+  }
+
+  function corrigeEntregaAnterior(editado: PedidoRemolques, existente: PedidoRemolques): boolean {
+    const entregas = entregasPedido(existente);
+    const paso = pasosEntrega({ ...editado, entregas, datosOfsConservadas: existente.datosOfsConservadas })[0];
+    // Los generados de antes de las entregas no guardan su número: es el de la última.
+    return paso?.modo === 'sustituir' && paso.numero !== (existente.entregaActual ?? entregas.at(-1)?.numero);
   }
 
   async function registrarPlano(confirmado: NonNullable<PedidoRemolques['corteConfirmado']>) {

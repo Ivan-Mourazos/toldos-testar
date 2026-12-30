@@ -90,7 +90,7 @@ async function preparar(tipo: 'puertas' | 'remolques', conPdf = false, directo =
     ? { pedido: { ...puerta, elementos: puerta.elementos.map(e => ({ ...e, input: { ...e.input, frente: cambio ? 210 : habitual.frente } })) } }
     : { elementos: remolque.elementos.map(e => ({ ...e, input: { ...e.input, largo: e.input.largo + (cambio ? 10 : 0) } })), params: remolque.params }), ...extra });
   const obtener = () => servicio.obtener(codigo);
-  return { servicio, cuerpo, obtener, codigo, raiz, produccion: (v: boolean) => { produccion = v; }, estado: (v: string) => { estado = v; }, fallar: () => { fallaGuardado = true; }, desconectar: () => { disponible = false; }, sinBorradores: () => { conBorradores = false; },
+  return { servicio, almacen, cuerpo, obtener, codigo, raiz, produccion: (v: boolean) => { produccion = v; }, estado: (v: string) => { estado = v; }, fallar: () => { fallaGuardado = true; }, desconectar: () => { disponible = false; }, sinBorradores: () => { conBorradores = false; },
     fallarPlano: (error: NodeJS.ErrnoException | null) => { falloPlano = error; intentosPlano = 0; }, intentosPlano: () => intentosPlano };
 }
 
@@ -542,8 +542,10 @@ describe('un remolque ya pasado a producción se corrige sin volver a revisión 
   }
   const pdf = { savedBy: 'IVÁN', soloPdf: true, destinoEntrega: { numero: 10, modo: 'sustituir' }, confirmarEntrega: true, confirmOverwrite: true };
 
-  it('editado y regenerado, rehace el PDF y manda a la máquina el corte nuevo', esperarAntesDeLimpiar(async () => {
-    const { servicio, cuerpo, obtener, codigo } = await pasado();
+  it.each([false, true])('editado y regenerado, rehace el PDF y manda a la máquina el corte nuevo (sin número de entrega: %s)', esperarAntesDeLimpiar(async (antiguo: boolean) => {
+    const { servicio, cuerpo, obtener, codigo, almacen } = await pasado();
+    // Los generados de antes de las entregas no guardan el número de la suya.
+    if (antiguo) await almacen.guardar({ ...await obtener(), entregaActual: undefined } as never);
     const primero = (await obtener()).enviosCorte!.at(-1)!.archivos[0].dxfBase64;
     expect((await servicio.guardar(cuerpo(true, { decisionCorte: 'regenerar' }), { registro: true })).status).toBe(200);
     expect(await servicio.generar(codigo, pdf)).toMatchObject({ status: 200 });
@@ -553,6 +555,28 @@ describe('un remolque ya pasado a producción se corrige sin volver a revisión 
     expect(envio.archivos[0].dxfBase64).not.toBe(primero);
     expect(envio.nota ?? '').not.toContain('DXF original');
   }));
+
+  it('regenerar un elemento de una entrega anterior rehace el corte de esa entrega, no el de la última', esperarAntesDeLimpiar(async () => {
+    const { servicio, cuerpo, obtener, codigo } = await pasado();
+    const conOtra = (cambio: boolean, extra = {}) => {
+      const c = cuerpo(cambio, extra) as { elementos: PedidoRemolques['elementos'] };
+      const nueva = structuredClone((cuerpo() as typeof c).elementos[0]);
+      nueva.version = 'nueva'; nueva.input.cabecera.ordenFabricacion = '0239998';
+      return { ...c, elementos: [...c.elementos, nueva] };
+    };
+    expect((await servicio.guardar(conOtra(false, { decisionCorte: 'regenerar' }), { registro: true })).status).toBe(200);
+    expect((await servicio.generar(codigo, { savedBy: 'IVÁN', confirmOverwrite: true })).status).toBe(200);
+    const segunda = await obtener();
+    expect(segunda).toMatchObject({ status: 'PRODUCED', entregaActual: 11 });
+    const planoSegunda = await fs.readFile(segunda.corteConfirmado!.plano);
+    const planoPrimera = await fs.readFile((segunda.entregas![0].corteConfirmado as { plano: string }).plano);
+
+    expect((await servicio.guardar(conOtra(true, { decisionCorte: 'regenerar' }), { registro: true })).status).toBe(200);
+    const corregida = await obtener();
+    expect(corregida).toMatchObject({ status: 'PENDING_REVIEW', entregaActual: 10, corteNoRegenerado: false });
+    await comprobarBytes(corregida.corteConfirmado!.plano, planoPrimera, false);
+    await comprobarBytes(segunda.corteConfirmado!.plano, planoSegunda);
+  }), 30000);
 
   it('editado sin regenerar, deja usar el corte que hay en el PDF', esperarAntesDeLimpiar(async () => {
     const { servicio, cuerpo, obtener, codigo } = await pasado();

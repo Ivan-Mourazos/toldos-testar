@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { adjuntarPedido } from './adjuntosPedido.js';
 import { createWorkflowStore, resolveGeneratedReviewFiles } from './workflow.js';
 import { entregasPedido } from './entregas.js';
+import revision from './domain/corteLona/fixtures/revision-AR2604784.json' with { type: 'json' };
+import { generarCorteLona } from './domain/corteLona/index.js';
+import { crearEstadoCorteLona } from './corteLonaEstado.js';
 import { isPendingGeneration } from './reviewRules.js';
 
 const codigo = 'AR2604441';
@@ -70,6 +73,50 @@ describe('Registro de toldos', () => {
     }
     await guardar();
     expect((await almacen.getReview(codigo)).ediciones).toHaveLength(2);
+  });
+
+  describe('con el corte ya hecho', () => {
+    const conCorte = { ...revision.order, orderCode: codigo };
+    const corteLona = crearEstadoCorteLona(conCorte, { ofStockSacos: '0230811', resultado: generarCorteLona(conCorte, { ofStockSacos: '0230811' }) });
+    const preparar = async (extra = { corteConfirmado: { filename: 'corte.dwg' } }) =>
+      fs.writeFile(rutaPdf, await adjuntarPedido(pdf, { ...pedido, order: conCorte, corteLona, ...extra }, 'toldos'));
+    const cambiado = (cambio) => ({ ...conCorte, awnings: conCorte.awnings.map((t, i) => i ? t : { ...t, ...cambio }) });
+    const marca = async () => (await almacen.getReview(codigo)).corteNoRegenerado ?? false;
+
+    it('avisa de que el corte es el anterior si cambia una medida, y el aviso no se va al volver a guardar', async () => {
+      await preparar();
+      await guardar(cambiado({ width: conCorte.awnings[0].width - 50 }));
+      expect(await marca()).toBe(true);
+      await guardar(cambiado({ width: conCorte.awnings[0].width - 50 }));
+      expect(await marca()).toBe(true);
+    });
+
+    it('avisa si se quita un toldo que está en el corte', async () => {
+      const dos = { ...conCorte, awnings: [{ ...conCorte.awnings[0], letra: 'A' }, { ...conCorte.awnings[0], id: 'segundo', of: '0232569', letra: 'B' }] };
+      await preparar({ order: dos, corteConfirmado: { filename: 'corte.dwg' },
+        corteLona: crearEstadoCorteLona(dos, { ofStockSacos: '0230811', resultado: generarCorteLona(dos, { ofStockSacos: '0230811' }) }) });
+      await guardar(dos);
+      expect(await marca()).toBe(false);
+      await guardar({ ...dos, awnings: dos.awnings.slice(0, 1) });
+      expect(await marca()).toBe(true);
+    });
+
+    it('en un generado avisa aunque se corrija un toldo de una entrega anterior', async () => {
+      const dos = { ...conCorte, awnings: [{ ...conCorte.awnings[0], letra: 'A' }, { ...conCorte.awnings[0], id: 'segundo', of: '0232569', letra: 'B' }] };
+      await preparar({ order: dos, status: 'PRODUCED', production: { createdAt: fecha, files: [] }, corteConfirmado: { filename: 'corte-2.dwg' },
+        entregaActual: 2, entregas: [{ numero: 1, ofs: [dos.awnings[0].of] }, { numero: 2, ofs: ['0232569'] }] });
+      await guardar({ ...dos, awnings: [{ ...dos.awnings[0], width: dos.awnings[0].width - 50 }, dos.awnings[1]] });
+      expect(await marca()).toBe(true);
+    });
+
+    it('no avisa si no cambia nada del corte o el pedido no tiene plano', async () => {
+      await preparar();
+      await guardar({ ...conCorte, customer: 'Cliente editado' });
+      expect(await marca()).toBe(false);
+      await preparar({});
+      await guardar(cambiado({ width: conCorte.awnings[0].width - 50 }));
+      expect(await marca()).toBe(false);
+    });
   });
 
   it('conserva la entrega de un producido antiguo al editar su JSON', async () => {

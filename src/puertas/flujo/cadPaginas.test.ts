@@ -116,7 +116,7 @@ describe('vista CAD con la carpeta de puertas', () => {
     const desactualizado = await servicioCad.obtenerPaginas('AR2605134');
     expect(desactualizado.tieneDwg).toBe(true);
     expect(desactualizado.actualizado).toBe(false);
-    expect(desactualizado.motivoDesactualizado).toMatch(/no coinciden/i);
+    expect(desactualizado.motivoDesactualizado).toMatch(/cambiaron después de generar el DWG/i);
     expect(desactualizado.modificadoAMano).toBe(false);
 
     // Retoque manual en el fichero de la carpeta de planos

@@ -131,6 +131,42 @@ describe('guardar sin revisión en puertas', () => {
     }
   );
 
+  it('si cambia una medida, avisa de que el corte es el anterior y no pasa a producción sin preguntar', async () => {
+    await servicio.guardar({ pedido: pedidoPantalla(), savedBy: 'IVÁN' });
+    await servicio.guardarRegistroSinRevisar('AR2605134', { pedido: pedidoPantalla({ frente: 250 }), usuario: 'DAVID' });
+    expect((await servicio.obtener('AR2605134')).corteNoRegenerado).toBe(true);
+    expect(await servicio.generar('AR2605134', { confirmOverwrite: true, savedBy: 'IVÁN' }))
+      .toMatchObject({ status: 409, cuerpo: { corteNoRegenerado: true, tokenCorte: expect.any(String) } });
+
+    // Guardar otra vez sin tocar nada no quita el aviso: el plano sigue siendo el anterior.
+    await servicio.guardarRegistroSinRevisar('AR2605134', { pedido: pedidoPantalla({ frente: 250 }), usuario: 'DAVID' });
+    expect((await servicio.obtener('AR2605134')).corteNoRegenerado).toBe(true);
+  });
+
+  it('en un generado avisa aunque se corrija una puerta de una entrega anterior', async () => {
+    const dos = (frente?: number) => {
+      const p = pedidoPantalla(frente ? { frente } : {});
+      p.elementos.push({ id: 'puerta-2', input: { ...puertaHabitual(), of: '0239998' } });
+      return p;
+    };
+    await servicio.guardar({ pedido: pedidoPantalla(), savedBy: 'IVÁN' });
+    expect((await servicio.generar('AR2605134', { confirmOverwrite: true, savedBy: 'IVÁN' })).status).toBe(200);
+    await servicio.guardar({ pedido: dos(), savedBy: 'IVÁN', confirmarEntrada: true, confirmarEntrega: true, decisionCorte: 'regenerar', confirmarEntradaEntrega: true });
+    expect((await servicio.generar('AR2605134', { confirmOverwrite: true, savedBy: 'IVÁN' })).status).toBe(200);
+    expect(await servicio.obtener('AR2605134')).toMatchObject({ status: 'PRODUCED', corteNoRegenerado: false });
+    await servicio.guardarRegistroSinRevisar('AR2605134', { pedido: dos(250), usuario: 'DAVID' });
+    expect((await servicio.obtener('AR2605134')).corteNoRegenerado).toBe(true);
+  });
+
+  it('si solo cambia el cliente, el corte sigue valiendo', async () => {
+    await servicio.guardar({ pedido: pedidoPantalla(), savedBy: 'IVÁN' });
+    const editado = pedidoPantalla();
+    editado.cabecera.cliente = 'PORTANOVA EDITADO';
+    await servicio.guardarRegistroSinRevisar('AR2605134', { pedido: editado, usuario: 'DAVID' });
+    expect((await servicio.obtener('AR2605134')).corteNoRegenerado ?? false).toBe(false);
+    expect((await servicio.generar('AR2605134', { confirmOverwrite: true, savedBy: 'IVÁN' })).status).toBe(200);
+  });
+
   it('funciona también con System Dock, abrigo y saco confeccionado', async () => {
     const lonaSd = {
       ...nuevaPuerta('SYSTEMDOCK'),

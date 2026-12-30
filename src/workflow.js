@@ -13,7 +13,7 @@ import { normalizeOrder } from './domain/validation.js';
 import { abreTgmPedidos, rutaParaTgmPedidos } from './flujoDwg/rutaPc.js';
 import { summarizeAwnings } from './domain/awningListSummary.js';
 import { avisoLetrasPedido } from './domain/awningCompleteness.js';
-import { copiarEstadoCorteLona, corteLonaPendiente } from './corteLonaEstado.js';
+import { cambiaElCorteLona, copiarEstadoCorteLona, corteLonaPendiente } from './corteLonaEstado.js';
 import { corteReadiness, telaConCorteModelo } from './domain/corteReadiness.js';
 import { resolveFabric } from './domain/fabricCatalog.js';
 
@@ -558,6 +558,12 @@ export function createWorkflowStore({ settingsFile, defaults }) {
         awningList: summarizeAwnings(normalizado, calculation)
       }
     }, usuario, fecha);
+    // El plano sigue siendo el de antes: la ficha lo avisa y pasar a producción pregunta, como en remolques.
+    // Ya generado se mira el pedido entero: se puede corregir una entrega anterior a la última.
+    const conCorte = (r) => (r.status === 'PRODUCED' ? r : pedidoEntrega(r)).order;
+    if ((review.corteConfirmado || review.corteSimulado) && cambiaElCorteLona(conCorte(review), conCorte(actualizado))) {
+      actualizado.corteNoRegenerado = true;
+    }
     return actualizarRegistro(registro, review.datosOfsConservadas ? conservarOfsGeneradas(actualizado) : actualizado);
   }
 
