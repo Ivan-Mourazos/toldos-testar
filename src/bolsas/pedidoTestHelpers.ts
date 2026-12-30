@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dxfACmt } from '../cmt/index.ts';
 import { cortePedido, type LineaBolsas } from './pedido.ts';
+import { piezasBolsa } from './piezas.ts';
 import { leerReferencia } from './referencia.ts';
 import type { PiezaPuesta } from './rollo.ts';
 import type { Patron } from './tipos.ts';
@@ -46,10 +47,18 @@ export const comprobarPedido = ({ pedido, lineas, oficina }: { pedido: string; l
     const bolsas = lineas.reduce((s, l) => s + l.cantidad, 0);
     expect(c.rollos.map(r => r.tela)).toEqual(['pvc', 'cordura']);
     expect(c.rollos[1].puestas).toHaveLength(bolsas);
+    // Cada línea, con todas sus piezas y ninguna de otra.
+    lineas.forEach((l, n) => {
+      const suyas = c.rollos.flatMap(r => r.puestas.filter((_, i) => r.deLinea[i] === n)).map(p => `${p.pieza.clave} ${p.pieza.w}×${p.pieza.h}`).sort();
+      const debidas = Array.from({ length: l.cantidad }, () => piezasBolsa(l.referencia, l.patron).piezas.map(p => `${p.clave} ${p.w}×${p.h}`)).flat().sort();
+      expect(suyas).toEqual(debidas);
+    });
     for (const r of c.rollos) {
       for (const p of r.puestas) {
         expect(p.x).toBeGreaterThanOrEqual(0); expect(p.y).toBeGreaterThanOrEqual(0);
-        expect(p.y + p.h).toBeLessThanOrEqual(r.ancho + (r.tela === 'cordura' ? 6 : 0));
+        // Solo se pasa del rollo la que por sí sola no cabe: la cordura de Ø45 reforzada.
+        if (p.h > r.ancho) expect([p.y, Math.floor(p.h), p.pieza.clave]).toEqual([0, 1605, 'cordura']);
+        else expect(p.y + p.h).toBeLessThanOrEqual(r.ancho + .001);
         expect(p.x + p.w).toBeLessThanOrEqual(r.largo + .01);
       }
       expect(pisadas(r.puestas)).toBe(0);

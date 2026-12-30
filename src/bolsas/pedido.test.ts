@@ -18,6 +18,11 @@ describe('corte de un pedido de bolsas', () => {
     expect(c.rollos.map(r => r.titulo)).toEqual(['PVC 900 GR AZUL 941', 'PVC 900 GR AMARILLO', 'CORDURA']);
     expect(c.rollos[2].puestas).toHaveLength(2);
   });
+  it('cada cordura sale entera, sin que el orillo le quite nada', () => {
+    const c = cortePedido([linea('BR250X40:45CM', 7, 'normal')]).rollos[1], ys = c.entidades.lineas.flatMap(l => [l.y1, l.y2]);
+    for (const p of c.puestas) expect(p.y + p.h).toBeLessThanOrEqual(1600);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(1600);
+  });
   it('da siempre el mismo corte', () => {
     const l = [linea('CAC30CM50CM', 3, 'normal'), linea('BR260X40:55CM', 1, 'normal')];
     expect(cortePedido(l).dxf).toBe(cortePedido(l).dxf);

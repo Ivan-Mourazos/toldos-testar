@@ -19,7 +19,7 @@ export function pendingYears(now = new Date()) {
 
 // Toldos y remolques en la misma bandeja (fase 5): cada fila dice de qué es y un filtro deja ver
 // solo unos. Un número es de toldos o de remolques; aun así la clave lleva el tipo para no confundirlos.
-export type FiltroProducto = 'todos' | 'toldos' | 'remolques' | 'puertas' | 'cortinas' | 'systemdock' | 'piscinas';
+export type FiltroProducto = 'todos' | 'toldos' | 'remolques' | 'puertas' | 'cortinas' | 'systemdock' | 'piscinas' | 'bolsas';
 export type Producto = Exclude<FiltroProducto, 'todos'>;
 export const filtrosProducto = [
   { key: 'todos', label: 'Todos' },
@@ -29,11 +29,12 @@ export const filtrosProducto = [
   { key: 'cortinas', label: 'Cortinas' },
   { key: 'systemdock', label: 'System Dock' },
   { key: 'piscinas', label: 'Piscinas' },
+  { key: 'bolsas', label: 'Bolsas' },
 ] as const;
 
 export function productoDe(review: { kind?: string } & { summary?: { models?: string[] } }): Producto {
   if (review.kind === 'puertas') return productoDeModelos(review.summary?.models ?? []);
-  if (review.kind === 'piscinas') return 'piscinas';
+  if (review.kind === 'piscinas' || review.kind === 'bolsas') return review.kind;
   return review.kind === 'remolques' ? review.kind : 'toldos';
 }
 

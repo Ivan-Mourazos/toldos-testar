@@ -48,6 +48,8 @@ Las que entiende la máquina:
 | `taladro` | Taladro o punzón |
 | `texto` | Rótulos |
 
+- Sin confirmar: qué herramienta lleva los círculos (Q-MAQ02) y el largo máximo de un corte (Q-MAQ01). Están en
+  [dudas abiertas](./modelos/dudas-abiertas.md#máquina-de-corte--todos-los-productos-30122026).
 - No van a la máquina: `cotas`, `RECUADROS`, `REFERENCIAS`, `REFERENCIA-1`, `DEFPOINTS` ni la capa `0`.
 - Equivalencias de planos antiguos (`capasIniciales.json`): `CORTES - LONA`, `CORTE` y `CORTE (VENT)` son DISCO1;
   `MARCA` es ROTULADOR; `CURV` es CUTTER.

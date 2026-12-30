@@ -26,8 +26,10 @@ export const MODELOS_CON_ESTADO: ModeloConEstado[] = [
   { id: 'remolques:ganado', producto: 'Remolques', nombre: 'Remolque de ganado' },
   { id: 'piscinas:lona-piscina', producto: 'Piscinas', nombre: 'Lona Piscina' },
   { id: 'estandar:combursa', producto: 'Estándar', nombre: 'Combursa' },
-  { id: 'estandar:bolsas', producto: 'Estándar', nombre: 'Bolsas de elevación', enEstudio: true },
+  { id: 'estandar:bolsas', producto: 'Estándar', nombre: 'Bolsas de elevación' },
   { id: 'estandar:systemdock', producto: 'Estándar', nombre: 'System Dock' },
+  // Lo que vale para todos los productos que se cortan.
+  { id: 'corte:maquina', producto: 'Corte', nombre: 'Máquina de corte' },
   { id: 'estudio:carpas', producto: 'En estudio', nombre: 'Carpas', enEstudio: true }
 ];
 

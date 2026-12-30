@@ -403,20 +403,34 @@
     "modelo": "estandar:bolsas",
     "tipo": "duda",
     "pregunta": "BR2 50×35×50: ¿las marcas de un lado van a 16 y 23 cm del borde, como en la de 45 de alto, o a 21 y 28, como en los pedidos AR2201443 y AR2603802?",
-    "mientras": "Las pone a 16 y 23."
+    "mientras": "Las pone a 16 y 23, pero no deja sacar el corte hasta que contestes."
   },
   {
     "id": "Q-BOL08",
     "modelo": "estandar:bolsas",
     "tipo": "duda",
     "pregunta": "¿Cuánto mide la cinta larga de las BR2 50×30×45, 55×35×45 y 65×35×55? No hemos encontrado ni fichero ni plano.",
-    "mientras": "Salen con «medida sin confirmar»."
+    "mientras": "Salen con «medida sin confirmar» y no deja sacar el corte hasta que contestes."
   },
   {
     "id": "Q-BOL09",
     "modelo": "estandar:bolsas",
     "tipo": "duda",
     "pregunta": "BR4 65×32,5×65: ¿la cinta corta mide 330 cm, como en el pedido AR2501492, o 340, como tocaría por las demás medidas?",
-    "mientras": "Pone 330 y avisa."
+    "mientras": "Pone 330, pero no deja sacar el corte hasta que contestes."
+  },
+  {
+    "id": "Q-MAQ01",
+    "modelo": "corte:maquina",
+    "tipo": "duda",
+    "pregunta": "¿Cuál es el largo máximo de un corte en cada máquina, la vieja y la nueva? Si un pedido lo pasa, ¿se parte en dos cortes?",
+    "mientras": "No pone límite: el corte sale tan largo como haga falta."
+  },
+  {
+    "id": "Q-MAQ02",
+    "modelo": "corte:maquina",
+    "tipo": "duda",
+    "pregunta": "Los círculos y las curvas cerradas, como los discos de las bolsas, ¿van con disco (DISCO1) o con cuchilla lenta (CUTTER)? ¿Depende del diámetro o de la máquina?",
+    "mientras": "En las bolsas van en DISCO1, como en los cortes de siempre. En remolques, para la máquina vieja, las curvas de menos de 30 cm de radio van en CUTTER."
   }
 ]

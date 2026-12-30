@@ -103,6 +103,12 @@ describe('pedidoGuardado — «Revisar» de CoordinaOT sin esperar a las listas'
     expect(await de(pedido('PRODUCED', '2026-10-21'), pedido('PRODUCED', '2026-10-01'))).toBe('toldos');
   });
 
+  it('encuentra las bolsas, que están siempre encendidas', async () => {
+    const datos = { orderCode: 'AR2606156', status: 'PENDING_REVIEW' };
+    expect(await pedidoGuardado('AR2606156', servidor({ '/api/bolsas/pedidos/AR2606156': datos })))
+      .toEqual({ orderCode: 'AR2606156', producto: 'bolsas', datos });
+  });
+
   it('piscinas solo si están encendidas', async () => {
     const piscinas = servidor({ '/api/piscinas/pedidos/AR2605158': { orderCode: 'AR2605158', status: 'PRODUCED' } });
     expect(await pedidoGuardado('AR2605158', piscinas)).toBeNull();

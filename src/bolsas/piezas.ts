@@ -1,5 +1,6 @@
 import type { EntidadesPuertas } from '../puertas/tipos.ts';
 import patrones from './patrones.json' with { type: 'json' };
+import { altoDeRegla, enBiblioteca } from './catalogo.ts';
 import { nombreReferencia } from './referencia.ts';
 import type { Bolsa, Patron, PiezaBolsa, Referencia } from './tipos.ts';
 
@@ -111,6 +112,27 @@ function redonda(r: Redonda, patron: Patron): Bolsa {
 /** Cinta larga, en cm, de las que no tienen fichero en la máquina pero sí plano de la oficina (ESTANDARIZACIONES, 01-BOLSAS).
  * La 50X35H50 la confirma el Excel de reservas: 5,6 m en total. */
 const CINTA_LARGA: Record<string, number> = { 'BR2-50X35H50': 415 };
+/** Y sus rayas, en mm: lo que se separa del eje en el fondo y lo que se cierra cada rama. La 50X35H50 lleva la cinta 1 cm más abierta que
+ * la de 45 de alto: así están la ficha de `BR2.dwg` y el corte de AR2603802. */
+const RAYAS_LARGA: Record<string, { separa: number; cierra: number }> = { 'BR2-50X35H50': { separa: 145, cierra: 88.4 } };
+/** Largo de la cordura, en mm, donde el fichero de la máquina está mal: el de la 50X40H45 pone 1810, pero en AR2601451 se cortaron siete de
+ * 1850, que es la fórmula y lo que lleva la de 50 de alto. */
+const LARGO_CORDURA: Record<string, number> = { 'BR2-50X40H45': 1850 };
+
+function abrirCinta(b: Br2, { separa, cierra }: { separa: number; cierra: number }): Br2 {
+  const eje = b.cuerpo.h / 2, enFondo = ([x1, y1, x2, y2]: Recta) => y1 === y2 && Math.min(x1, x2) < b.cuerpo.w / 2 && Math.max(x1, x2) > b.cuerpo.w / 2 && Math.abs(x2 - x1) > 200;
+  const antes = Math.abs(b.cuerpo.marcas.find(enFondo)![1] - eje), abre = separa - antes;
+  return { ...b, cuerpo: { ...b.cuerpo, marcas: b.cuerpo.marcas.map(m => {
+    const [x1, y1, x2, y2] = m, lado = Math.sign((y1 + y2) / 2 - eje), rama = Math.abs(x2 - x1) > 200 && y1 !== y2;
+    if (rama) { // El extremo del fondo es el más separado del eje.
+      const y = (v: number, otro: number) => eje + lado * (Math.abs(v - eje) > Math.abs(otro - eje) ? separa : separa - cierra);
+      return [x1, y(y1, y2), x2, y(y2, y1)];
+    }
+    // La raya del fondo y sus flechas, que van encima.
+    const enCentro = [x1, x2].every(x => Math.abs(x - b.cuerpo.w / 2) < 120) && [y1, y2].every(v => Math.abs(Math.abs(v - eje) - antes) < 45);
+    return enFondo(m) || enCentro ? [x1, y1 + lado * abre, x2, y2 + lado * abre] : m;
+  }) } };
+}
 
 /** La misma base con otro alto: los dos faldones crecen o menguan por fuera; el fondo y los fuelles no cambian. */
 function cambiarAlto(b: Br2, mm: number): Br2 {
@@ -136,12 +158,14 @@ function rectangular(r: Rectangular): Bolsa {
     const larga = CINTA_LARGA[nombre] ?? null;
     if (larga === null) avisos.push(`Falta confirmar la medida de la cinta larga de ${nombre}.`);
     b = { ...b, cintas: [larga, ...b.cintas.slice(1)] };
+    if (RAYAS_LARGA[nombre]) b = abrirCinta(b, RAYAS_LARGA[nombre]);
   }
+  const cordura = { ...b.cordura, w: LARGO_CORDURA[nombre] ?? b.cordura.w };
   const pieza = (clave: 'cuerpo' | 'funda', c: Contorno): PiezaBolsa => ({ clave, tela: 'pvc', forma: clave === 'cuerpo' ? 'cruz' : 'rectangulo',
     w: c.w, h: c.h, entidades: { ...vacias(), lineas: [...c.corte.map(l => recta('DISCO1', l)), ...c.marcas.map(l => recta('ROTULADOR', apartar(l, c.w, c.h)))] } });
   return {
-    piezas: [pieza('cuerpo', b.cuerpo), pieza('funda', b.funda), { clave: 'cordura', tela: 'cordura', forma: 'rectangulo', ...b.cordura,
-      entidades: { ...vacias(), lineas: rectangulo(b.cordura.w, b.cordura.h).map(l => recta('DISCO1', l)) } }],
+    piezas: [pieza('cuerpo', b.cuerpo), pieza('funda', b.funda), { clave: 'cordura', tela: 'cordura', forma: 'rectangulo', ...cordura,
+      entidades: { ...vacias(), lineas: rectangulo(cordura.w, cordura.h).map(l => recta('DISCO1', l)) } }],
     herrajes: { tablero: `${r.largo - 1} × ${r.ancho}`, anillas: 2, cintas: b.cintas.map((medida, i) => ({ cantidad: i ? 2 : 1, medida })) },
     avisos,
   };
@@ -193,5 +217,9 @@ function cuatroAsas(r: Rectangular): Bolsa {
 }
 
 /** Las piezas de una bolsa, tal como se cortan. Lanza un error si la medida no se conoce. */
-export const piezasBolsa = (r: Referencia, patron: Patron): Bolsa =>
-  !('largo' in r) ? redonda(r, patron) : r.modelo === 'BR2' ? rectangular(r) : cuatroAsas(r);
+export function piezasBolsa(r: Referencia, patron: Patron): Bolsa {
+  const conocida = enBiblioteca(r);
+  if (!conocida && !altoDeRegla(r)) throw new Error(`No hay piezas de la bolsa ${nombreReferencia(r)}`);
+  const bolsa = !('largo' in r) ? redonda(r, patron) : r.modelo === 'BR2' ? rectangular(r) : cuatroAsas(r);
+  return conocida ? bolsa : { ...bolsa, avisos: [...bolsa.avisos, `${nombreReferencia(r)} no está en la biblioteca: sale de la regla de su diámetro. Compruébala antes de cortar.`] };
+}

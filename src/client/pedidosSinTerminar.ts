@@ -9,6 +9,7 @@ const productos: [Producto, string, string, string][] = [
   ['cortinas', 'Cortinas', 'lona', 'lonas'],
   ['systemdock', 'System Dock', 'lona', 'lonas'],
   ['piscinas', 'Piscinas', 'lona', 'lonas'],
+  ['bolsas', 'Bolsas de elevación', 'línea', 'líneas'],
 ];
 
 /** Una fila por producto con algo dentro; el que está vacío no sale. */

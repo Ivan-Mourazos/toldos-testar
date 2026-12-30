@@ -73,7 +73,7 @@ export function pedidoDeMensaje(datos: unknown): PedidoDeCoordina | null {
   return numero ? { numero, modo: 'pedido' } : null;
 }
 
-export type PedidoGuardado = { orderCode: string; producto: 'toldos' | 'remolques' | 'puertas' | 'piscinas'; datos: unknown };
+export type PedidoGuardado = { orderCode: string; producto: 'toldos' | 'remolques' | 'puertas' | 'bolsas' | 'piscinas'; datos: unknown };
 
 /**
  * El pedido guardado con ese número, preguntando a la vez en cada producto: así «Revisar» no espera a que lleguen las
@@ -87,7 +87,7 @@ export async function pedidoGuardado(
 ): Promise<PedidoGuardado | null> {
   const codigo = encodeURIComponent(numero);
   const sitios = [
-    ['toldos', 'reviews'], ['remolques', 'remolques/pedidos'], ['puertas', 'puertas/pedidos'],
+    ['toldos', 'reviews'], ['remolques', 'remolques/pedidos'], ['puertas', 'puertas/pedidos'], ['bolsas', 'bolsas/pedidos'],
     ...(piscinas ? [['piscinas', 'piscinas/pedidos'] as const] : []),
   ] as const;
   const leidos = await Promise.all(sitios.map(async ([producto, ruta]) => {
@@ -122,6 +122,7 @@ export async function destinoDeEnlace(
     `/api/remolques/pedidos/${codigo}`,
     `/api/puertas/pedidos/${codigo}`,
     ...(piscinas ? [`/api/piscinas/pedidos/${codigo}`] : []),
+    `/api/bolsas/pedidos/${codigo}`,
   ];
   for (const url of urls) {
     try {

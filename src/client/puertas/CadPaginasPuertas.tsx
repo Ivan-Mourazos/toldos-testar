@@ -26,7 +26,7 @@ export function CadPaginasPuertas({
   actions,
   fallback,
 }: {
-  producto?: 'puertas' | 'remolques' | 'piscinas';
+  producto?: 'puertas' | 'remolques' | 'piscinas' | 'bolsas';
   orderCode: string;
   version?: string;
   noRegenerado?: boolean;

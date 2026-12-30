@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { piezasBolsa } from './piezas.ts';
 import { vistaBolsa, vistaCintas, vistaPiezas } from './planteamiento.ts';
 import { vistaBolsaRectangular, vistaCintasRectangular, vistaPiezasRectangular } from './planteamientoRectangular.ts';
-import { herrajesBolsa, tituloBolsa } from './plano.ts';
+import { herrajesBolsa } from './herrajes.ts';
+import { tituloBolsa } from './plano.ts';
 
 const r = { modelo: 'CAC', diametro: 30, alto: 50 } as const;
 const redondo = (n: number) => Math.round(n * 10) / 10;
@@ -72,5 +73,39 @@ describe('planteamiento de las BR2', () => {
     const { lienzo } = vistaCintasRectangular({ ...br2, largo: 50, ancho: 30, alto: 45 }, 3);
     expect(lienzo.cotas).toEqual([]);
     expect(lienzo.textos[0].valor).toContain('SIN CONFIRMAR');
+  });
+});
+
+it('la anilla va a 37 cm de la boca en las BR2 cuya ficha lo dice, y en las demás no se acota', () => {
+  const de = (alto: number) => vistaBolsaRectangular({ modelo: 'BR2', largo: 60, ancho: 40, alto }, 3).lienzo;
+  expect(medidas(de(60))).toEqual([60, 37, 60]);
+  expect(Math.max(...de(60).circulos.map(c => c.y + c.r))).toBeCloseTo(97, 6);
+  expect(medidas(de(55))).toEqual([55, 60]);
+});
+
+describe('planteamiento de las BR4', () => {
+  const br4 = { modelo: 'BR4', largo: 65, ancho: 32.5, alto: 65 } as const;
+
+  it('AR2501492: cuatro asas, tablero y cinta corta de 330 cm (Q-BOL09)', () => {
+    const bolsa = vistaBolsaRectangular(br4, 3).lienzo;
+    expect(medidas(bolsa)).toEqual([65, 65]);
+    expect(herrajesBolsa({ referencia: br4, patron: 'normal' })).toEqual([
+      'BASE MADERA 64 × 32,5 CM', '4 ASAS DE 30 CM', 'BOCAS: B.N. (5)', 'FRENTES: SOLDADURA · SOLAPE 3 CM',
+    ]);
+    const cintas = vistaCintasRectangular(br4, 3).lienzo;
+    expect(medidas(cintas)).toEqual([62, 296, 62, 52, 226, 52]);
+    expect(cintas.textos.map(t => t.valor)).toEqual(['1 CINTA LARGA DE 420 CM', '1 CINTA CORTA DE 330 CM']);
+  });
+
+  it('AR2501589: banda, dos frentes y cordura con las marcas del corte y cotas reales', () => {
+    const b = { ...br4, largo: 60, ancho: 30, alto: 60 };
+    const piezas = vistaPiezasRectangular(b, 3).lienzo;
+    expect(medidas(piezas)).toEqual(expect.arrayContaining([190, 30, 66, 68, 66, 68, 185, 33]));
+    const marcas = (ls: typeof piezas.lineas) => ls.filter(l => l.capa === 'ROTULADOR').map(l => [redondo(l.x2 - l.x1), redondo(l.y2 - l.y1)]);
+    expect(marcas(piezas.lineas)).toEqual(piezasBolsa(b, 'normal').piezas.flatMap(p =>
+      marcas(p.entidades.lineas).map(v => v.map(n => n / 10))));
+    for (const vista of [piezas, vistaBolsaRectangular(b, 3).lienzo, vistaCintasRectangular(b, 3).lienzo]) {
+      expect(vista.cotas.map(c => redondo(c.valor))).toEqual(medidas(vista));
+    }
   });
 });

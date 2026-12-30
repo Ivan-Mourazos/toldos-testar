@@ -201,7 +201,7 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
     // Con errores en las comprobaciones no sale el corte: se corrigen antes de mandarlo a revisar.
     const errores = producto.calcular(enviado).avisos.filter((aviso) => aviso.nivel === "error");
     if (errores.length) {
-      throw new ErrorPedidoRemolques(`Antes de guardar, corrige lo siguiente: ${errores.slice(0, 3).map((aviso) => aviso.texto).join(" · ")}${errores.length > 3 ? ` (y ${errores.length - 3} más)` : ""}.`);
+      throw new ErrorPedidoRemolques(`Antes de guardar, corrige lo siguiente: ${errores.slice(0, 3).map((aviso) => aviso.texto.replace(/\.$/, "")).join(" · ")}${errores.length > 3 ? ` (y ${errores.length - 3} más)` : ""}.`);
     }
     const cabecera = validarCabecera((c.pedido as { cabecera?: unknown }).cabecera ?? {}, ahora().slice(0, 10));
     const ocupado = ocupados.get(orderCode);
@@ -537,7 +537,7 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
     exigirOfs(enviado);
     const errores = producto.calcular(enviado).avisos.filter((aviso) => aviso.nivel === "error");
     if (errores.length) {
-      throw new ErrorPedidoRemolques(`Antes de abrir el corte, corrige lo siguiente: ${errores.slice(0, 3).map((aviso) => aviso.texto).join(" · ")}${errores.length > 3 ? ` (y ${errores.length - 3} más)` : ""}.`);
+      throw new ErrorPedidoRemolques(`Antes de abrir el corte, corrige lo siguiente: ${errores.slice(0, 3).map((aviso) => aviso.texto.replace(/\.$/, "")).join(" · ")}${errores.length > 3 ? ` (y ${errores.length - 3} más)` : ""}.`);
     }
     if (!deps.plano) throw new ErrorPedidoRemolques(`El plano ${producto.textos.deProducto} no está disponible en este servidor.`, 404);
     if (ocupados.has(orderCode)) return { status: 409, cuerpo: { error: MENSAJE_OCUPADO } };

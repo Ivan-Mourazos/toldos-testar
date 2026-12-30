@@ -2,7 +2,7 @@ import React from 'react';
 import { Blinds, Boxes, Caravan, DoorOpen, Store, Waves } from 'lucide-react';
 import type { CategoriaConModelos } from '../modelosInicio';
 
-export type Producto = 'toldos' | 'remolques' | 'puertas' | 'cortinas' | 'systemdock' | 'piscinas';
+export type Producto = 'toldos' | 'remolques' | 'puertas' | 'cortinas' | 'systemdock' | 'piscinas' | 'bolsas';
 
 // Lo último que se eligió se recuerda en este navegador (como el modo oscuro).
 export const PRODUCTO_KEY = 'planteamientos-producto';
@@ -10,7 +10,7 @@ export const PRODUCTO_KEY = 'planteamientos-producto';
 export function leerProducto(storage: Storage | null = window.localStorage): Producto {
   try {
     const valor = storage?.getItem(PRODUCTO_KEY);
-    return valor === 'remolques' || valor === 'puertas' || valor === 'cortinas' || valor === 'systemdock' || valor === 'piscinas' ? valor : 'toldos';
+    return valor === 'remolques' || valor === 'puertas' || valor === 'cortinas' || valor === 'systemdock' || valor === 'piscinas' || valor === 'bolsas' ? valor : 'toldos';
   } catch {
     return 'toldos';
   }
@@ -22,7 +22,7 @@ export function guardarProducto(producto: Producto, storage: Storage | null = wi
 
 
 export type ResumenPedido = { numero: string; elementos: number; cliente?: string };
-const nombres = { toldos: 'Toldos', remolques: 'Remolques', puertas: 'Puertas', cortinas: 'Cortinas', systemdock: 'System Dock', piscinas: 'Piscinas' };
+const nombres = { toldos: 'Toldos', remolques: 'Remolques', puertas: 'Puertas', cortinas: 'Cortinas', systemdock: 'System Dock', piscinas: 'Piscinas', bolsas: 'Bolsas de elevación' };
 
 /** La categoría se elige en el inicio; dentro del pedido solo se indica el trabajo actual. */
 export function SelectorProducto({ producto, pedidos, inicio = false, disabled = false, puertas = true, piscinas = false, transicion, onCategoria, embudos = false }: {
@@ -37,7 +37,7 @@ export function SelectorProducto({ producto, pedidos, inicio = false, disabled =
     ...(puertas ? [['puertas','Puertas','Enrollables, apilables y autorreparables',<DoorOpen key="i" aria-hidden="true"/>] as [CategoriaConModelos,string,string,React.ReactNode]] : []),
     ...(puertas ? [['cortinas','Cortinas','Lonas cortina, con riel o sin riel',<Blinds key="i" aria-hidden="true"/>] as [CategoriaConModelos,string,string,React.ReactNode]] : []),
     ...(piscinas ? [['piscinas','Piscinas','Rectangulares o con forma, con mordazas o goma',<Waves key="i" aria-hidden="true"/>] as [CategoriaConModelos,string,string,React.ReactNode]] : []),
-    ['estandar','Estándar','Combursa, Embudos y System Dock',<Boxes key="i" aria-hidden="true"/>],
+    ['estandar','Estándar','Bolsas de elevación, Combursa, Embudos y System Dock',<Boxes key="i" aria-hidden="true"/>],
   ];
   return <div className="producto-contexto inicio-productos">
     <span className="producto-etiqueta">O empieza uno en blanco</span>

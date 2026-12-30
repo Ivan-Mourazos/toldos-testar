@@ -1,0 +1,213 @@
+/* Bolsas de elevación: a la izquierda las bolsas del pedido y a la derecha la hoja o el corte.
+   Solo tokens de coordina/tokens.css y piezas de coordina/piezas.css, en claro y oscuro. */
+
+.bolsas-espacio {
+  align-items: start;
+  color: var(--text);
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(640px, 1fr) minmax(0, 1.1fr);
+}
+
+.bolsas-pedido {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 14px 16px;
+}
+
+.bolsas-patron {
+  align-items: end;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 13rem minmax(0, 1fr);
+}
+
+.bolsas-patron p,
+.bolsas-fuera p {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+  margin: 0;
+  max-width: 76ch;
+}
+
+.bolsas-patron p { padding-bottom: 7px; }
+
+/* ── Tabla de bolsas ── */
+.bolsas-tabla {
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  table-layout: fixed;
+  width: 100%;
+}
+
+.bolsas-tabla th:nth-child(1) { width: 38px; }
+.bolsas-tabla th:nth-child(2) { width: 84px; }
+.bolsas-tabla th:nth-child(3) { width: 142px; }
+.bolsas-tabla th:nth-child(4) { width: 62px; }
+.bolsas-tabla th:nth-child(5) { width: 84px; }
+.bolsas-tabla th:nth-child(7) { width: 38px; }
+
+.bolsas-tabla thead th {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 4px 6px;
+  text-align: left;
+}
+
+.bolsas-tabla tbody :is(th, td) {
+  border-top: 1px solid var(--border);
+  padding: 6px 4px;
+}
+
+.bolsas-tabla td.field { display: table-cell; }
+.bolsas-tabla td input { padding-inline: 8px; width: 100%; }
+.bolsas-tabla .select-control { gap: 4px; padding-inline: 8px; }
+/* El nombre de cada campo lo da la cabecera de la tabla; aquí queda para quien no la ve. */
+.bolsas-tabla .select-field { display: block; }
+.bolsas-tabla .select-field > span:first-child {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.bolsas-letra {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+  height: 30px;
+  width: 30px;
+}
+
+.bolsas-tabla tr[aria-selected="true"] .bolsas-letra {
+  border-color: var(--control-active-border);
+  color: var(--text);
+}
+
+.bolsas-tabla tr[aria-selected="true"] > * { background: color-mix(in srgb, var(--color-brand-400) 9%, transparent); }
+
+.bolsas-pie {
+  align-items: center;
+  color: var(--text-muted);
+  display: flex;
+  font-size: 12px;
+  justify-content: space-between;
+}
+
+.bolsas-avisos {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.bolsas-contestar { justify-self: start; }
+
+.bolsas-fuera {
+  border-top: 1px solid var(--border);
+  display: grid;
+  font-size: 13px;
+  gap: 4px;
+  padding-top: 12px;
+}
+
+.bolsas-fuera h4 { font-size: 13px; font-weight: 650; margin: 0; }
+.bolsas-fuera ul { list-style: none; margin: 4px 0 0; padding: 0; }
+
+/* ── Hoja y corte ── */
+.bolsas-vista {
+  display: grid;
+  gap: 12px;
+  max-height: calc(100dvh - var(--topnav-height) - 24px);
+  min-width: 0;
+  overflow: auto;
+  padding: 12px;
+  position: sticky;
+  top: calc(var(--topnav-height) + 12px);
+}
+
+.bolsas-vista > header {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.bolsas-vista > header .tira-3d { display: flex; }
+.bolsas-vista > header [role="status"] { color: var(--text-muted); font-size: 12px; }
+
+.bolsas-vista [role="tabpanel"] {
+  display: grid;
+  gap: 16px;
+  transition: opacity 150ms ease;
+}
+
+.bolsas-vista .is-cargando { opacity: 0.45; }
+
+.bolsas-metros {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 13px;
+  gap: 4px 20px;
+  margin: 0;
+}
+
+.bolsas-metros > div { display: flex; gap: 8px; }
+.bolsas-metros dt { color: var(--text-muted); }
+.bolsas-metros dd { font-variant-numeric: tabular-nums; font-weight: 650; margin: 0; }
+
+.bolsas-rollo { display: grid; gap: 6px; margin: 0; }
+
+.bolsas-rollo figcaption {
+  display: flex;
+  font-size: 12px;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.bolsas-rollo figcaption span { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.bolsas-rollo svg { display: block; height: auto; max-height: 60dvh; width: 100%; }
+.bolsas-rollo :is(path, rect) { fill: none; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.bolsas-rollo .bolsas-rollo-lona { fill: var(--surface); stroke: var(--border-strong); }
+.bolsas-rollo .bolsas-rollo-corte { stroke: var(--text); }
+.bolsas-rollo .bolsas-rollo-marcas { stroke: var(--accent-text); }
+
+.bolsas-rollo text {
+  dominant-baseline: central;
+  fill: var(--text-muted);
+  font-family: var(--font);
+  text-anchor: middle;
+}
+
+.bolsas-rollo text.es-elegida { fill: var(--text); font-weight: 750; }
+
+/* ── Pedido guardado ── */
+.bolsas-planteamiento { align-content: start; display: grid; gap: 12px; }
+/* La tabla mide lo suyo aunque el corte de al lado sea más alto. */
+.bolsas-planteamiento table { align-self: start; }
+.bolsas-planteamiento p { font-size: 13px; margin: 0; }
+.bolsas-planteamiento table { border-collapse: collapse; font-size: 13px; width: 100%; }
+
+.bolsas-planteamiento :is(th, td) {
+  border-bottom: 1px solid var(--border);
+  padding: 6px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.bolsas-planteamiento thead th { color: var(--text-muted); font-size: 11px; font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bolsas-vista [role="tabpanel"] { transition: none; }
+}

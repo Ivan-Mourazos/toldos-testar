@@ -1,5 +1,20 @@
 # Dudas abiertas
 
+## Máquina de corte · todos los productos (30/12/2026)
+
+Las pide Iván; hay que preguntarlas a quien lleva las máquinas. En la web, en «Estado de los modelos» → «Máquina de corte».
+
+- **Q-MAQ01 · Largo máximo del corte.** ¿Cuánto admite cada máquina, la vieja (CMT) y la nueva (DXF)? Si un pedido lo
+  pasa, ¿se parte en dos cortes? La web no pone límite en ningún producto. Como pista, entre 479 CMT de 2025 y 2026 hay
+  rectas de corte seguidas de hasta 46,8 m (AR2600191). Eso dice lo que se ha dibujado, no el límite.
+- **Q-MAQ02 · Círculos: DISCO1 o CUTTER.** ¿Con qué herramienta van los círculos y las curvas cerradas? ¿Depende del
+  diámetro o de la máquina? Hoy no hay un criterio único:
+  - Bolsas: discos de unos 20 a 52 cm en DISCO1. Así están los círculos de AR2502313 y AR2603802.
+  - Remolques, máquina vieja: curvas de menos de 30 cm de radio en CUTTER (`src/cmt/curvasCutter.ts`, 16/11/2026). Con
+    esa regla, todos los discos de las bolsas irían en CUTTER.
+  - Círculos enteros en esos 479 CMT: por debajo de 10 cm, 35 en CUTTER; de 10 a 30 cm, 25 en DISCO1 y 6 en CUTTER;
+    de 30 a 70 cm, 39 en DISCO1.
+
 ## Combursa · dibujos de confección (15/12/2026)
 
 - **Q-ACD01.** Iván debe decidir si una vista nueva del maestro sustituye

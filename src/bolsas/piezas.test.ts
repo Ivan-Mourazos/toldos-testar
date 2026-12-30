@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import patrones from './patrones.json' with { type: 'json' };
+import { CATALOGO } from './catalogo.ts';
 import { MARGEN_ROTULADOR, piezasBolsa } from './piezas.ts';
-import { leerReferencia } from './referencia.ts';
-import type { Patron } from './tipos.ts';
+import { leerReferencia, nombreReferencia } from './referencia.ts';
+import type { Patron, Referencia } from './tipos.ts';
 
 const bolsa = (codigo: string, patron: Patron = 'normal') => piezasBolsa(leerReferencia(codigo)!, patron);
 const medidas = (codigo: string, patron?: Patron) => bolsa(codigo, patron).piezas.map(p => `${p.clave} ${p.w}x${p.h}`);
@@ -68,6 +68,9 @@ describe('piezas de BR2', () => {
       cintas: [{ cantidad: 1, medida: 480 }, { cantidad: 2, medida: 40 }, { cantidad: 2, medida: 30 }] });
     expect(bolsa('BR260X40:55CM').avisos).toEqual([]);
   });
+  it('la cordura de la 50X40H45 es la que se fabricó en AR2601451, igual que en la de 50 de alto', () => {
+    for (const alto of [45, 50]) expect(medidas(`BR250X40:${alto}CM`)[2]).toBe('cordura 1850x400');
+  });
   it('no cambian con el patrón', () => {
     expect(bolsa('BR265X40:60CM', 'reforzado')).toEqual(bolsa('BR265X40:60CM', 'normal'));
   });
@@ -77,6 +80,14 @@ describe('piezas de BR2', () => {
     expect(b.avisos).toEqual(['No hay fichero de BR2-50X35H50: sale de BR2-50X35H45 cambiando el alto.']);
     // El plano de la oficina pone 415, no los 390 de la de 45 de alto.
     expect(b.herrajes.cintas.map(c => c.medida)).toEqual([415, 40, 30]);
+  });
+  it('las rayas de la cinta de la 50X35H50 son las de su ficha y del corte de AR2603802', () => {
+    const rayas = bolsa('BR250X35:50CM').piezas[0].entidades.lineas.filter(l => l.capa === 'ROTULADOR' && Math.abs(l.x2 - l.x1) > 200);
+    const fondo = rayas.filter(l => l.y1 === l.y2), ramas = rayas.filter(l => l.y1 !== l.y2);
+    expect(fondo.map(l => l.y1).sort()).toEqual([295, 585]);
+    expect(ramas.map(l => Math.max(Math.abs(l.y1 - 440), Math.abs(l.y2 - 440)))).toEqual([145, 145, 145, 145]);
+    // 88,4 mm en 500 de rama; aquí la raya acaba antes, a 1,5 cm del corte.
+    ramas.forEach(l => expect(Math.abs((l.y2 - l.y1) / (l.x2 - l.x1))).toBeCloseTo(88.4 / 500, 2));
   });
   it('sin plano, la cinta larga queda sin confirmar', () => {
     const b = bolsa('BR265X35:55CM');
@@ -122,21 +133,28 @@ describe('rotulador a 1,5 cm del corte', () => {
     const t = largo ? Math.max(0, Math.min(1, ((x - l.x1) * dx + (y - l.y1) * dy) / largo)) : 0;
     return Math.hypot(x - l.x1 - t * dx, y - l.y1 - t * dy);
   };
-  const redondas = [20, 25, 30, 35, 40, 45, 50].flatMap(d => [40, 45, 50, 60, 70, 100, 200].flatMap(h => [`CAC${d}CM${h}CM`, `BN${d}CM${h}CM`]));
-  const br2 = [...Object.keys(patrones.br2), 'BR2-50X30H45', 'BR2-50X35H50', 'BR2-55X35H45', 'BR2-65X35H55']
-    .map(n => n.replace(/^BR2-(\d+X\d+)H(\d+)$/, 'BR2$1:$2CM'));
-  const br4 = ['50X25', '55X27,5', '60X30', '65X32,5'].flatMap(b => [40, 45, 50, 55, 60, 65].map(h => `BR4${b}:${h}CM`));
+  const deRegla: Referencia[] = [20, 25, 30, 35, 40, 45, 50].flatMap(diametro => [25, 100].map(alto => ({ modelo: 'CAC' as const, diametro, alto })));
   it.each(['normal', 'reforzado'] as const)('en todas las referencias, patrón %s', patron => {
-    for (const codigo of [...redondas, ...br2, ...br4]) for (const p of bolsa(codigo, patron).piezas) {
+    for (const r of [...CATALOGO, ...deRegla]) for (const p of piezasBolsa(r, patron).piezas) {
       const corte = p.entidades.lineas.filter(l => l.capa === 'DISCO1');
       for (const m of p.entidades.lineas.filter(l => l.capa === 'ROTULADOR')) {
         const cerca = Math.min(...corte.flatMap(l => [distancia(m.x1, m.y1, l), distancia(m.x2, m.y2, l)]));
-        expect(cerca, `${codigo} ${p.clave} ${JSON.stringify(m)}`).toBeGreaterThanOrEqual(MARGEN_ROTULADOR - 1e-6);
+        expect(cerca, `${nombreReferencia(r)} ${p.clave} ${JSON.stringify(m)}`).toBeGreaterThanOrEqual(MARGEN_ROTULADOR - 1e-6);
       }
     }
   });
   it('la marca corta de la funda se corre entera y conserva su sitio', () => {
     const funda = bolsa('BR260X40:55CM').piezas[1].entidades.lineas.filter(l => l.capa === 'ROTULADOR' && l.y1 > 300);
     expect(funda.map(l => [l.x1, l.y1, l.x2, l.y2])).toEqual([[20, 580, 20, 567], [430, 580, 430, 567]]);
+  });
+});
+
+describe('bolsas que no están en la biblioteca', () => {
+  it.each(['BN30CM00CM', 'CAC30CM999CM', 'BR460X30:65CM', 'BR260X40:70CM'])('%s no se corta', codigo => {
+    expect(() => bolsa(codigo)).toThrow('No hay piezas de la bolsa');
+  });
+  it('una redonda con un alto de los que se venden sale de la regla, con aviso', () => {
+    expect(bolsa('CAC30CM55CM').avisos.join()).toContain('CAC30H55 no está en la biblioteca');
+    expect(bolsa('CAC30CM50CM').avisos).toEqual([]);
   });
 });

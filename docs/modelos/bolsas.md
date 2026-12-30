@@ -1,6 +1,6 @@
 # Bolsas de elevación (BR2, BR4, BN, CAC)
 
-- Fecha: 30/12/2026. Producto nuevo, sin código en la web. Pedidos de arranque: AR2606156 y AR2606170.
+- Fecha: 30/12/2026. Está en la web en Estándar → Bolsas de elevación. Pedidos de arranque: AR2606156 y AR2606170.
 - Encargo de Iván: tener todas las referencias en la máquina, cada una con su dibujo y su corte, y que la web monte el
   corte del pedido colocando esas piezas en el rollo. Las etiquetas, después.
 
@@ -76,6 +76,9 @@ cifras más («SU PEDIDO Nº 3102353261»). Contraste de los 125 pedidos con CAC
 **BR2.** Cuerpo en cruz de (2H + A + 100) × (L + A + 30), funda del tablero de (A + 50) × unos L − 5, y cordura de
 2(L + A) + 50 × 400. La hoja estándar pone 2·ALTO + ANCHO + 13 y LARGO + 4,5, que no es lo que se corta. En varias
 medidas pequeñas y en las de ancho 30 y 35 hay diferencias de 10 a 50 mm con estas fórmulas: manda la medida del fichero.
+Excepción: la cordura de la 50×40×45 mide 1850 y no los 1810 del fichero de la máquina. Las siete de AR2601451 se cortaron a
+1850, igual que la fórmula y que la 50×40×50.
+El 30/12/2026 se cambió también en la máquina y en `REFERENCIAS ESTANDAR`.
 
 La cinta larga de las BR2 **no sigue una regla con el alto**: en 45×40, 50×40, 60×40 o 70×35 es la misma en los dos altos, y
 en 65×40 y 70×40 sube de 460 a 480. Si una medida no tiene dato, se deja sin confirmar. La 50×35×50 lleva 415: lo pone el
@@ -153,7 +156,8 @@ Largo de rollo, en metros, con las mismas bolsas (30/12/2026):
 ### Planteamiento (entrega 2)
 
 Hoja A4 con cajetín por cada bolsa: la bolsa de pie, sus piezas derechas, las cintas y el corte del pedido
-(`src/bolsas/planteamiento.ts`, `planteamientoRectangular.ts` y `plano.ts`). Hecho para CAC, BN y BR2; **BR4, sin hacer**.
+(`src/bolsas/planteamiento.ts`, `planteamientoRectangular.ts` y `plano.ts`). Hecho para CAC, BN, BR2 y BR4
+(`planteamientoCuatroAsas.ts`); las BR4 las tiene que ver Iván.
 Iván dio el visto bueno al dibujo, de principio, con la CAC30H50 del AR2606170 y la BR2 60×40×55 del AR2606156 (30/12/2026).
 Falta abrirlos en ZWCAD y cortar el primero.
 
@@ -188,7 +192,22 @@ En el corte individual las piezas se giran y se juntan a lo ancho del rollo, con
 153 m de PVC en vez de los 292 de ponerlas en fila. El planteamiento es otro dibujo: la bolsa de pie, como mejor se
 entienda la pieza y su confección (Iván, 30/12/2026).
 
+### La pantalla
+
+- El número de pedido trae de RPS las bolsas, las cantidades, las OF, el cliente y el color. Todo se puede corregir. Lo que
+  no es una bolsa (un TRAMEX, por ejemplo) sale aparte y no entra en el corte.
+- Un solo patrón para todo el pedido; las BR2 y BR4 no cambian con él. La web lo propone y dice por qué.
+- Si RPS no dice un color conocido, la lona queda por elegir.
+- Una bolsa con una duda abierta (Q-BOL07, 08 o 09) no deja sacar el corte hasta que se conteste.
+- Un archivo de corte por pedido, con el PVC y la cordura. Después sigue el camino de los demás productos.
+- No reserva material en RPS.
+
+El código está en `src/bolsas/flujo/` y `src/client/bolsas/`.
+
 ## Dudas
+
+Con qué herramienta van los discos (Q-MAQ02) y el largo máximo de un corte (Q-MAQ01) son dudas de todos los productos:
+están en [máquina de corte](./dudas-abiertas.md#máquina-de-corte--todos-los-productos-30122026).
 
 Las que esperan respuesta (Q-BOL07, 08 y 09) están también en la [lista única](./dudas-abiertas.md#bolsas-de-elevación--30122026) y se contestan en la web, en
 «Estado de los modelos» (`src/estadoModelos/pendientes.json`).

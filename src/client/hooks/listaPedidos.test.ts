@@ -11,10 +11,11 @@ describe('leerPedidosDelAnio', () => {
       if (url.startsWith('/api/reviews')) return respuesta(200, { reviews: [{ orderCode: 'AR1' }] });
       return url.startsWith('/api/remolques')
         ? respuesta(200, { reviews: [{ orderCode: 'AR2', kind: 'remolques' }] })
+        : url.startsWith('/api/bolsas') ? respuesta(200, { reviews: [{ orderCode: 'AR4', kind: 'bolsas' }] })
         : respuesta(200, { reviews: [{ orderCode: 'AR3', kind: 'puertas' }] });
     });
-    expect(pedidas).toEqual(['/api/reviews?year=2026', '/api/remolques/pedidos?year=2026', '/api/puertas/pedidos?year=2026']);
-    expect(r).toEqual({ pedidos: [{ orderCode: 'AR1' }, { orderCode: 'AR2', kind: 'remolques' }, { orderCode: 'AR3', kind: 'puertas' }], avisoRemolques: null });
+    expect(pedidas).toEqual(['/api/reviews?year=2026', '/api/remolques/pedidos?year=2026', '/api/puertas/pedidos?year=2026', '/api/bolsas/pedidos?year=2026']);
+    expect(r).toEqual({ pedidos: [{ orderCode: 'AR1' }, { orderCode: 'AR2', kind: 'remolques' }, { orderCode: 'AR3', kind: 'puertas' }, { orderCode: 'AR4', kind: 'bolsas' }], avisoRemolques: null });
   });
 
   it('si fallan los de remolques siguen los demás, con el aviso', async () => {

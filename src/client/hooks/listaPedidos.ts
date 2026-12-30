@@ -27,17 +27,18 @@ export async function leerPedidosDelAnio(
   pedir: Pedir = (url) => fetch(url),
   { piscinas = false }: { piscinas?: boolean } = {},
 ): Promise<{ pedidos: PedidoBandeja[]; avisoRemolques: string | null }> {
-  const [toldos, remolques, puertas, dePiscinas] = await Promise.all([
+  const [toldos, remolques, puertas, dePiscinas, bolsas] = await Promise.all([
     lista(pedir, `/api/reviews?year=${year}`, 'No se pudo cargar la bandeja.'),
     listaOpcional(pedir, `/api/remolques/pedidos?year=${year}`, 'No se pudieron cargar los pedidos de remolques.'),
     listaOpcional(pedir, `/api/puertas/pedidos?year=${year}`, 'No se pudieron cargar los pedidos de puertas.'),
     piscinas
       ? listaOpcional(pedir, `/api/piscinas/pedidos?year=${year}`, 'No se pudieron cargar los pedidos de piscinas.')
       : Promise.resolve({ pedidos: [] as PedidoBandeja[], aviso: null as string | null }),
+    listaOpcional(pedir, `/api/bolsas/pedidos?year=${year}`, 'No se pudieron cargar los pedidos de bolsas.'),
   ]);
-  const avisos = [remolques.aviso, puertas.aviso, dePiscinas.aviso].filter(Boolean);
+  const avisos = [remolques.aviso, puertas.aviso, dePiscinas.aviso, bolsas.aviso].filter(Boolean);
   return {
-    pedidos: [...toldos, ...remolques.pedidos, ...puertas.pedidos, ...dePiscinas.pedidos],
-    avisoRemolques: avisos.length ? avisos.join(' ') : null,
+    pedidos: [...toldos, ...remolques.pedidos, ...puertas.pedidos, ...dePiscinas.pedidos, ...bolsas.pedidos],
+    avisoRemolques: avisos.length ? [...new Set(avisos)].join(' ') : null,
   };
 }

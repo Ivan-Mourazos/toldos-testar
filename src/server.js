@@ -27,6 +27,8 @@ import { crearServicioPedidosPuertas } from './puertas/flujo/servicio.ts';
 import { crearServicioBorradoresPuertas } from './puertas/flujo/borradores.ts';
 import { crearCarpetaPedidosPuertas, registrarRutasExtraPuertas, registrarRutasPedidosPuertas, registrarRutasSalidaPuertas } from './puertas/flujo/rutasPedidos.ts';
 import { crearComprobadorProducto } from './flujoPedidos/otroProducto.ts';
+import { crearFlujoBolsas } from './bolsas/flujo/rutas.ts';
+import { registrarConsultasBolsas } from './bolsas/flujo/rutasConsulta.ts';
 import { crearFlujoPiscinas } from './piscinas/flujo/rutas.ts';
 import { registrarConsultasPiscinas } from './piscinas/flujo/rutasConsulta.ts';
 import { registrarRutasProduccion } from './flujoPedidos/rutasPedidos.ts';
@@ -288,8 +290,15 @@ const piscinas = config.piscinasEnabled ? crearFlujoPiscinas({
 // En pausa no se consulta siquiera la carpeta de piscinas.
 const esPedidoDePiscinas = piscinas ? codigo => yaEsPedidoDeRemolques(piscinas.almacen, codigo,
   mensaje => console.error(mensaje.replace('de remolques', 'de piscinas').replace('como toldos', 'igual'))) : undefined;
+const bolsas = crearFlujoBolsas({
+  ajustes: () => workflowStore.getSettings(), tecnicos: formOptions.tecnicos, oda, coordina, stockLona, presentacionesPdf,
+  otroProducto: codigo => otroProducto('bolsas', codigo),
+});
+const esPedidoDeBolsas = codigo => yaEsPedidoDeRemolques(bolsas.almacen, codigo,
+  mensaje => console.error(mensaje.replace('de remolques', 'de bolsas').replace('como toldos', 'igual')));
 const otroProducto = crearComprobadorProducto({
   toldos: esPedidoDeToldos, remolques: esPedidoDeRemolques, puertas: yaEsPedidoDePuertas, piscinas: esPedidoDePiscinas,
+  bolsas: esPedidoDeBolsas,
 });
 // La OF de los sacos de stock (MATERIAL PARA STOCK.dwg): la usan el corte de toldos y el de puertas.
 const ofStockSacos = crearOfStockSacos({ oficinaTecnicaDirectory: config.oficinaTecnicaDirectory, oda });
@@ -356,8 +365,8 @@ const borradores = crearServicioBorradores({
   almacen: crearAlmacenBorradores({ carpeta: async () => (await workflowStore.getSettings()).draftsDirectory }),
   tecnicos: formOptions.tecnicos,
   esPedidoDeToldos,
-  // El servicio antiguo consulta toldos primero. Con piscinas activas se comprueban los otros tres.
-  esPedidoDeRemolques: piscinas ? async codigo => Boolean(await otroProducto('toldos', codigo)) : esPedidoDeRemolques
+  // El servicio antiguo consulta toldos primero. Aquí se comprueban los demás productos.
+  esPedidoDeRemolques: async codigo => Boolean(await otroProducto('toldos', codigo))
 });
 
 app.use(compression());
@@ -1192,6 +1201,8 @@ if (piscinas) {
   registrarConsultasPiscinas(app);
   piscinas.registrar(app, { rutaRemolques, sinOfsEnReservas });
 }
+registrarConsultasBolsas(app);
+bolsas.registrar(app, { rutaRemolques, sinOfsEnReservas });
 
 app.get('/api/remolques/pedidos', rutaRemolques(async (req, res) => {
   const year = Number(req.query.year) || new Date().getFullYear();
@@ -2231,7 +2242,7 @@ async function prepararArranque() {
   // De una en una: la web ya está atendiendo. Un fallo aquí no es de nadie: al pedir la lista saldrá con su mensaje.
   for (const leer of [
     () => workflowStore.listReviews(anio), () => workflowStore.listReviews(anio - 1),
-    () => pedidosRemolques.listar(anio), () => pedidosPuertas.listar(anio), () => piscinas?.pedidos.listar(anio),
+    () => pedidosRemolques.listar(anio), () => pedidosPuertas.listar(anio), () => bolsas.pedidos.listar(anio), () => piscinas?.pedidos.listar(anio),
   ]) {
     try {
       await leer();

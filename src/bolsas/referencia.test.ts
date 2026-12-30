@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { CATALOGO } from './catalogo.ts';
 import { patronDePedido } from './patron.ts';
-import { leerReferencia, nombreReferencia } from './referencia.ts';
+import { codigoArticulo, leerReferencia, nombreReferencia } from './referencia.ts';
 
 describe('referencia de una bolsa por su código de RPS', () => {
   it.each([
@@ -15,6 +16,10 @@ describe('referencia de una bolsa por su código de RPS', () => {
   });
 });
 
+it('cada bolsa del catálogo tiene su artículo y vuelve a ser la misma', () => {
+  for (const r of CATALOGO) expect(leerReferencia(codigoArticulo(r))).toEqual(r);
+});
+
 describe('patrón según el pedido', () => {
   it('EROM y Acciona van reforzadas por el cliente', () => {
     expect(patronDePedido({ cliente: 'EROM S.L.U', textos: [] }).patron).toBe('reforzado');
@@ -27,5 +32,6 @@ describe('patrón según el pedido', () => {
   it('el resto va normal, aunque lleve otro número largo', () => {
     expect(patronDePedido({ cliente: 'BATIC SYSTEM S.L', textos: ['SU PEDIDO Nº P1647-26'] }).patron).toBe('normal');
     expect(patronDePedido({ cliente: 'HINE', textos: ['PEDIDO 4531021733049'] }).patron).toBe('normal');
+    expect(patronDePedido({ cliente: 'BATIC SYSTEM S.L', textos: ['SU PEDIDO Nº P1647-26', 'LOTE Z3102173304X'] }).patron).toBe('normal');
   });
 });

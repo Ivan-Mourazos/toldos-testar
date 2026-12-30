@@ -12,7 +12,7 @@ async function datosPdf(bytes) {
     const pdf = await tarea.promise;
     const adjuntos = await pdf.getAttachments();
     for (const [clave, adjunto] of adjuntos instanceof Map ? adjuntos : Object.entries(adjuntos ?? {})) {
-      if (!/\.(toldos|puertas|remolques|piscinas)\.json$/i.test(adjunto.filename ?? clave)) continue;
+      if (!/\.(toldos|puertas|remolques|piscinas|bolsas)\.json$/i.test(adjunto.filename ?? clave)) continue;
       return JSON.parse(Buffer.from(adjunto.content ?? await pdf.getAttachmentContent(clave)).toString('utf8'));
     }
   } catch { /* Un PDF histórico sin datos sigue apareciendo como tal. */ }
@@ -62,8 +62,8 @@ export async function catalogoEntregas(pedido, ajustes) {
 }
 
 function modelos(p, pedido) {
-  // Las fichas de piscina no llevan modelo individual. Todas usan el del resumen.
-  if (pedido?.kind === 'piscinas') return pedido.summary?.models ?? [];
+  // Las fichas de piscina y de bolsas no llevan modelo individual. Todas usan el del resumen.
+  if (['piscinas', 'bolsas'].includes(pedido?.kind)) return pedido.summary?.models ?? [];
   return [...new Set((p?.order?.awnings ?? p?.elementos ?? []).map(e => e.model ?? e.input?.modelo ?? e.tipo).filter(Boolean))];
 }
 

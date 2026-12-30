@@ -22,6 +22,7 @@ const iconos = { toldos:Store, puertas:DoorOpen, cortinas:Blinds, remolques:Cara
 export function idEstado({ accion, valor }: OpcionModelo): string | undefined {
   if (accion) return `estandar:${accion}`;
   if (!valor || valor.producto === 'puertas') return undefined;
+  if (valor.producto === 'bolsas') return 'estandar:bolsas';
   return valor.producto === 'toldos' ? idToldo(valor.modelo) : `${valor.producto}:${valor.modelo}`;
 }
 

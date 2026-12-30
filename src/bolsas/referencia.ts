@@ -12,3 +12,10 @@ export function leerReferencia(codigo: string): Referencia | null {
 /** El mismo nombre que llevan los ficheros de la máquina. */
 export const nombreReferencia = (r: Referencia) => 'largo' in r
   ? `${r.modelo}-${r.largo}X${String(r.ancho).replace('.', ',')}H${r.alto}` : `${r.modelo}${r.diametro}H${r.alto}`;
+
+/** El artículo de RPS de una referencia: lo contrario de `leerReferencia`. */
+export const codigoArticulo = (r: Referencia) => 'largo' in r
+  ? `${r.modelo}${r.largo}X${String(r.ancho).replace('.', ',')}:${r.alto}CM` : `${r.modelo}${r.diametro}CM${r.alto}CM`;
+
+const cm = (n: number) => n.toLocaleString('es-ES');
+export const textoMedida = (r: Referencia) => 'largo' in r ? `${cm(r.largo)} × ${cm(r.ancho)} × ${cm(r.alto)}` : `Ø${r.diametro} × ${r.alto}`;

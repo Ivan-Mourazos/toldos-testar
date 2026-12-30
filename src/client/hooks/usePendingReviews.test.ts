@@ -49,14 +49,14 @@ it('al llegar el catálogo pide cada lista una sola vez', async () => {
   pintar(null);
   pintar(true);
   await vi.waitFor(() => expect(pintar(true).loading).toBe(false));
-  expect(pedidas).toHaveLength(8);
-  expect(new Set(pedidas).size).toBe(8);
+  expect(pedidas).toHaveLength(10);
+  expect(new Set(pedidas).size).toBe(10);
 });
 
 it('sin piscinas (o si el catálogo falla) lee las demás listas', () => {
   const pedidas = servidor();
   pintar(null);
   pintar(false);
-  expect(pedidas).toHaveLength(6);
+  expect(pedidas).toHaveLength(8);
   expect(pedidas.some((url) => url.includes('piscinas'))).toBe(false);
 });

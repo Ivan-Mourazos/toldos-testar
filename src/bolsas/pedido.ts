@@ -22,11 +22,9 @@ export interface RolloBolsas {
   /** Con el origen en la esquina del rollo. */
   entidades: EntidadesPuertas;
 }
-export interface CortePedido { rollos: RolloBolsas[]; entidades: EntidadesPuertas; dxf: string; avisos: string[] }
+export interface CortePedido { /** Las del pedido, en su orden: es el de `deLinea`. */ lineas: LineaBolsas[]; rollos: RolloBolsas[]; entidades: EntidadesPuertas; dxf: string; avisos: string[] }
 
 const ANCHO = { pvc: 3000, cordura: 1600 };
-/** La cordura de Ø45 reforzada mide 1605 y va igual a lo ancho: se come ese medio centímetro (Iván, 30/12/2026). */
-const ADMITE = { pvc: 3000, cordura: 1606 };
 const ENTRE_ROLLOS = 600;
 const ALTO_TITULO = 120;
 const ALTO_ROTULO = 40;
@@ -99,7 +97,7 @@ export function cortePedido(lineas: LineaBolsas[]): CortePedido {
   const nombres = [...porRollo.keys()].sort((a, b) => Number(a === 'CORDURA') - Number(b === 'CORDURA'));
   const rollos = nombres.map((titulo): RolloBolsas => {
     const piezas = porRollo.get(titulo)!, tela = piezas[0].tela;
-    const { puestas, largo } = colocarEnRollo(piezas, ADMITE[tela]);
+    const { puestas, largo } = colocarEnRollo(piezas, ANCHO[tela]);
     const e: EntidadesPuertas = { lineas: [], textos: [], arcos: [], circulos: [] };
     for (const p of puestas) {
       const suya = trasladar(girada({ ...p.pieza.entidades, textos: [] }, p), p.x, p.y);
@@ -117,5 +115,5 @@ export function cortePedido(lineas: LineaBolsas[]): CortePedido {
     entidades.textos.push({ capa: 'texto', x: 0, y: y + r.ancho + ALTO_TITULO, h: ALTO_TITULO, valor: r.titulo });
     y += r.ancho + 2 * ALTO_TITULO + ENTRE_ROLLOS;
   }
-  return { rollos, entidades, avisos: [...avisos], dxf: escribirDxf2004(entidades) };
+  return { lineas, rollos, entidades, avisos: [...avisos], dxf: escribirDxf2004(entidades) };
 }

@@ -3,6 +3,10 @@ import { Choques, siluetas, type Giro, type Silueta } from './siluetas.ts';
 
 /** Entre un disco o una cordura curva y lo que tenga al lado. El hueco más justo de la oficina, en cuatro pedidos medidos, es de 10,4 a 12,8 mm. */
 export const SEPARACION_CURVAS = 10;
+/** Lo que se admite que una pieza sola pase del rollo: la cordura de Ø45 reforzada mide 1605 y se come ese medio centímetro (Iván, 30/12/2026). */
+export const SOBRA = 6;
+/** Las siluetas redondean las curvas unas centésimas: con esto la separación de verdad no baja de la que se pide. */
+const REDONDEO = .1;
 export interface PiezaPuesta { pieza: PiezaBolsa; x: number; y: number; giro: Giro; w: number; h: number }
 interface Puesta { s: Silueta; x: number; y: number }
 interface Turno { tipo: number; postura: number | null }
@@ -49,13 +53,14 @@ function poner(turnos: Turno[], posturas: Silueta[][], rollo: number, choques: C
   for (const { tipo, postura } of turnos.slice(hechas.length)) {
     let mejor: Puesta | null = null, fin = tope;
     for (const s of postura === null ? posturas[tipo] : [posturas[tipo][postura]]) {
-      if (s.h > rollo) continue;
-      const alturas = new Set([0, rollo - s.h]), recta = s.trozos[0].recto, aire = recta ? 0 : SEPARACION_CURVAS + .1;
+      if (s.h > rollo + SOBRA) continue;
+      // La que se pasa del rollo va sola a lo ancho, desde el borde.
+      const alturas = new Set([0, Math.max(0, rollo - s.h)]), recta = s.trozos[0].recto, aire = recta ? 0 : SEPARACION_CURVAS + 2 * REDONDEO;
       const anotar = (y: number) => { if (y >= 0 && y <= rollo - s.h) alturas.add(y); };
       for (const p of puestas) {
         // Dos curvas se encajan a cualquier altura: de eso se ocupa la rejilla.
         if (!recta && !p.s.trozos[0].recto) continue;
-        const junto = p.s.trozos[0].recto ? aire : SEPARACION_CURVAS + .1;
+        const junto = p.s.trozos[0].recto ? aire : SEPARACION_CURVAS + 2 * REDONDEO;
         anotar(p.y + p.s.h + junto); anotar(p.y - s.h - junto);
         if (recta) { anotar(p.y); anotar(p.y + p.s.h - s.h); }
       }
@@ -78,8 +83,8 @@ export function colocarEnRollo(piezas: PiezaBolsa[], rollo: number, intentos = M
   if (!piezas.length) return { puestas: [], largo: 0 };
   const clave = (p: PiezaBolsa) => `${p.forma} ${p.w} ${p.h}`;
   const tipos = [...new Map(piezas.map(p => [clave(p), p])).values()];
-  const posturas = tipos.map(siluetas), choques = new Choques(SEPARACION_CURVAS), azar = sorteo(piezas.length);
-  tipos.forEach((p, i) => { if (posturas[i].every(s => s.h > rollo)) throw new Error(`Una pieza de ${p.w} × ${p.h} mm no cabe en un rollo de ${rollo} mm`); });
+  const posturas = tipos.map(siluetas), choques = new Choques(SEPARACION_CURVAS + REDONDEO), azar = sorteo(piezas.length);
+  tipos.forEach((p, i) => { if (posturas[i].every(s => s.h > rollo + SOBRA)) throw new Error(`Una pieza de ${p.w} × ${p.h} mm no cabe en un rollo de ${rollo} mm`); });
   const deTipo = piezas.map(p => tipos.findIndex(t => clave(t) === clave(p)));
   // Los discos, al final: entran en los huecos que dejan los cuerpos.
   const peso = (t: number) => (tipos[t].forma === 'disco' ? 0 : 1e9) + tipos[t].w * tipos[t].h;
@@ -87,7 +92,7 @@ export function colocarEnRollo(piezas: PiezaBolsa[], rollo: number, intentos = M
   const salidas: Turno[][] = [orden.map(tipo => ({ tipo, postura: null }))];
   for (const tumbada of [0, 1]) salidas.push(orden.map(tipo => {
     const cabe = posturas[tipo][tumbada];
-    return { tipo, postura: cabe && cabe.h <= rollo ? tumbada : null };
+    return { tipo, postura: cabe && cabe.h <= rollo + SOBRA ? tumbada : null };
   }));
   type Reparto = { turnos: Turno[]; puestas: Puesta[]; largo: number; coste: number };
   const probar = (turnos: Turno[], actual: Reparto | null, tope: number): Reparto | null => {

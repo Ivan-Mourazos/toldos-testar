@@ -1,5 +1,6 @@
 import { anchoArial } from '../domain/corteLona/texto.js';
 import type { Punto } from '../puertas/tipos.ts';
+import { vistaBolsaCuatroAsas, vistaCintasCuatroAsas, vistaPiezasCuatroAsas } from './planteamientoCuatroAsas.ts';
 import { piezasBolsa } from './piezas.ts';
 import { ANCHO_CINTA, herramientas, linea, numero, piezaDerecha, trazo, vacio, type Vista } from './planteamiento.ts';
 import type { PiezaBolsa, Referencia } from './tipos.ts';
@@ -13,9 +14,10 @@ const COSTURA = 1.5;
 const CORDURA_VISTA = 35;
 /** Cuánto se ve del fondo de la bolsa, y con qué giro, al dibujarla un poco de lado. */
 const FONDO = .5, GIRO_FONDO = 35;
+/** «ASAS: 37 CM A PUNTA DE ANILLA», desde la boca. Solo lo dicen las fichas de estas dos; en las demás la anilla se dibuja donde llevan las rayas. */
+const PUNTA_ANILLA: Record<string, number> = { '60X40H60': 37, '65X40H60': 37 };
 
 function partes(r: Rectangular) {
-  if (r.modelo !== 'BR2') throw new Error('El planteamiento de las BR4 todavía no está hecho.');
   const { piezas, herrajes } = piezasBolsa(r, 'normal'), [cuerpo, funda, cordura] = piezas;
   return { cuerpo, funda, cordura, herrajes, m: medidas(cuerpo, r) };
 }
@@ -38,6 +40,7 @@ function medidas(cuerpo: PiezaBolsa, r: Rectangular) {
 
 /** La bolsa terminada, de pie, por su costado largo y un poco de lado. */
 export function vistaBolsaRectangular(r: Rectangular, T: number): Vista {
+  if (r.modelo === 'BR4') return vistaBolsaCuatroAsas(r, T);
   const l = vacio(), { m } = partes(r), { texto, cota, llamada } = herramientas(l, T), W = r.largo / 2, H = r.alto;
   const g = GIRO_FONDO * Math.PI / 180, dx = r.ancho * FONDO * Math.cos(g), dy = r.ancho * FONDO * Math.sin(g);
   trazo(l, 'corte', [[-W, 0], [W, 0], [W, H], [-W, H]], true);
@@ -47,8 +50,8 @@ export function vistaBolsaRectangular(r: Rectangular, T: number): Vista {
   trazo(l, 'ejes', [[-W, H], [-W + dx, H + dy], [W + dx, H + dy]]);
   linea(l, 'referencias', -W, H, -W, yc); linea(l, 'referencias', W, H, W, yc); linea(l, 'referencias', W + dx, H + dy, W + dx, yc + dy);
   // El asa del frente: la cinta va por fuera de su raya y las dos patas se juntan en la anilla. La otra, igual, detrás.
-  const punta = m.separa / m.cierre, x = (h: number, fuera: number) => Math.max(0, m.separa - m.cierre * h) + fuera;
-  const RADIO = 3.5, techo = punta + RADIO, enPunta = punta - 1;
+  const RADIO = 3.5, asa = PUNTA_ANILLA[`${r.largo}X${r.ancho}H${r.alto}`], punta = asa ? H + asa - RADIO : m.separa / m.cierre;
+  const x = (h: number, fuera: number) => Math.max(0, m.separa * (1 - h / punta)) + fuera, techo = punta + RADIO, enPunta = punta - 1;
   for (const s of [-1, 1]) {
     trazo(l, 'corte', [[s * x(0, 0), 0], [s * x(enPunta, 0), enPunta]]);
     trazo(l, 'corte', [[s * x(0, ANCHO_CINTA), 0], [s * x(enPunta, ANCHO_CINTA), enPunta], [s * RADIO, punta]]);
@@ -69,6 +72,7 @@ export function vistaBolsaRectangular(r: Rectangular, T: number): Vista {
   trazo(l, 'ejes', [lado(-b.medio, b.alto), lado(b.medio, b.alto), lado(b.medio, b.alto - ANCHO_CINTA), lado(-b.medio, b.alto - ANCHO_CINTA)], true);
 
   cota(-W, 0, -W, H, -W - 2.5 * T);
+  if (asa) cota(-W, H, -W, H + asa, -W - 2.5 * T);
   cota(-W, 0, W, 0, -2.5 * T);
   // El ancho va en escorzo: una cota mediría lo dibujado, así que se escribe.
   texto(`ANCHO ${numero(r.ancho)}`, W + dx / 2 + .8 * T, dy / 2 - 1.3 * T);
@@ -89,6 +93,7 @@ export function vistaBolsaRectangular(r: Rectangular, T: number): Vista {
 
 /** El cuerpo, la funda del tablero y la cordura, tal como se cortan, con lo terminado en rosa. */
 export function vistaPiezasRectangular(r: Rectangular, T: number): Vista & { origenCuerpo: Punto } {
+  if (r.modelo === 'BR4') return vistaPiezasCuatroAsas(r, T);
   const l = vacio(), { cuerpo, funda, cordura, m } = partes(r), { texto, cota } = herramientas(l, T);
   const [w, h, wf, hf, wc, hc] = [cuerpo.w, cuerpo.h, funda.w, funda.h, cordura.w, cordura.h].map(n => n / 10), eje = Math.max(w, wc) / 2, ox = eje - w / 2;
   piezaDerecha(l, cuerpo, ox, 0);
@@ -124,6 +129,7 @@ export function vistaPiezasRectangular(r: Rectangular, T: number): Vista & { ori
 
 /** La cinta larga y, debajo, las de las asas de mano. */
 export function vistaCintasRectangular(r: Rectangular, T: number): Vista {
+  if (r.modelo === 'BR4') return vistaCintasCuatroAsas(r, T);
   const l = vacio(), { herrajes } = partes(r), { texto, cota } = herramientas(l, T), [larga, ...cortas] = herrajes.cintas;
   const cinta = (x: number, y: number, medida: number) => trazo(l, 'corte', [[x, y], [x + medida, y], [x + medida, y + ANCHO_CINTA], [x, y + ANCHO_CINTA]], true);
   // Sin medida confirmada se dibuja, pero no se acota.

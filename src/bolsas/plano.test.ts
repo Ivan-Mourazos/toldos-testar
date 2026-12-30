@@ -45,3 +45,27 @@ it('AR2606156: una hoja por bolsa, con su OF, y su letra en todas sus piezas del
   const letras = hojas[0].textos.map(t => t.texto).filter(t => /^[A-D]$/.test(t));
   expect(['A', 'B', 'C', 'D'].map(v => letras.filter(t => t === v).length)).toEqual([4, 32, 4, 3]);
 });
+
+it('no dibuja un corte con las bolsas en otro orden: las letras dirían la de al lado', () => {
+  const lineas = [linea('CAC', 30, 50, 'normal')[1], linea('BN', 30, 100, 'reforzado')[1]];
+  expect(() => escribirPlanoBolsas([...lineas].reverse(), cortePedido(lineas), cabecera)).toThrow('El corte no es el de estas bolsas');
+});
+
+// Las 18 fichas de BR4.dxf, desde 40 cm de alto hasta el largo de la base.
+const cuatroAsas = [50, 55, 60, 65].flatMap(largo => Array.from({ length: (largo - 40) / 5 + 1 },
+  (_, i) => ({ modelo: 'BR4' as const, largo, ancho: largo / 2, alto: 40 + 5 * i })));
+it.each(cuatroAsas)('la hoja BR4 $largo × $ancho × $alto se lee entera y sin nada encima', referencia => {
+  const hojas = hojasDe([{ referencia, patron: 'normal', cantidad: 1, color: 'AZUL', of: '1' }]);
+  expect(hojas).toHaveLength(1);
+  legible(hojas[0]);
+});
+
+it('las letras de varias BR4 dejan libres las flechas de la banda y los frentes', () => {
+  const hojas = hojasDe([cuatroAsas[0], cuatroAsas.at(-1)!].map(referencia =>
+    ({ referencia, patron: 'normal', cantidad: 1, color: 'AZUL', of: '1' })));
+  expect(hojas).toHaveLength(2);
+  for (const hoja of hojas) {
+    legible(hoja);
+    expect(hoja.textos.filter(t => /^[AB]$/.test(t.texto))).toHaveLength(8);
+  }
+});

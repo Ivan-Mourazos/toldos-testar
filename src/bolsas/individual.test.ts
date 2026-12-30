@@ -40,7 +40,7 @@ describe('corte individual de una bolsa', () => {
   });
 
   // Todas las formas que hay: bajas y anchas, altas y estrechas, y rectangulares.
-  const VARIADAS = ['CAC30CM40CM', 'CAC45CM50CM', 'CAC50CM100CM', 'BN20CM200CM', 'BN45CM60CM', 'BR275X40:60CM', 'BR260X40:55CM', 'BR460X30:50CM', 'BR465X32,5:65CM'];
+  const VARIADAS = ['CAC30CM40CM', 'CAC45CM50CM', 'CAC50CM100CM', 'BN20CM200CM', 'BN40CM100CM', 'BR275X40:60CM', 'BR260X40:55CM', 'BR460X30:50CM', 'BR465X32,5:65CM'];
   const caja = (cs: ReturnType<typeof corte>['colocadas']) => ({
     largo: Math.max(...cs.map(c => c.x + c.w)) - Math.min(...cs.map(c => c.x)), ancho: Math.max(...cs.map(c => c.y + c.h)) - Math.min(...cs.map(c => c.y)) });
 
