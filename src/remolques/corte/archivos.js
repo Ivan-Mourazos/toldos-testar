@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { carpetaCorte } from '../../corteLonaArchivos.js';
@@ -5,6 +6,7 @@ import { writeFileAtomic } from '../../workflow.js';
 import { generarCorteRemolques } from './index.js';
 import { elementosSinOf, exigirOfsCorte } from './of.js';
 import { OF_STOCK_POR_DEFECTO } from '../../ofStockSacos.js';
+import { recordarResultados } from '../../recordarResultados.js';
 import { cortesDelDxf } from '../../cadPaginas/cortesDxf.ts';
 import { renderizarPaginasDxf } from '../../cadPaginas/renderDxfSvg.ts';
 
@@ -16,6 +18,13 @@ import { renderizarPaginasDxf } from '../../cadPaginas/renderDxfSvg.ts';
 // como último recurso y siempre con un mínimo de 1,5 m»: van después de los sacos, en lo que sobra, y de 1500 mm o más.
 export const LARGO_MINIMO_TIRA_STOCK_MM = 1500;
 export function crearCorteRemolques({ ajustes, oda, aprovecharStock = false, ofStockSacos = async () => ({ of: OF_STOCK_POR_DEFECTO, avisos: [] }) }) {
+  // Generar un pedido lee el mismo DWG dos o tres veces (comprobar el corte, sacar el dibujo de la hoja) y ODA tarda un
+  // segundo en cada una. Se recuerda por el contenido: si alguien lo guarda en ZWCAD, se vuelve a convertir.
+  /** @type {(clave: string, hacer: () => Promise<string>) => Promise<string>} */
+  const recordarDxf = recordarResultados(6);
+  const dxfDelDwg = (contenido) => recordarDxf(createHash('sha256').update(contenido).digest('hex'),
+    async () => Buffer.from(await oda.convertir(contenido, { desde: 'dwg', hasta: 'dxf' })).toString('utf8'));
+
   async function generar(pedido) {
     // Sin stock no hace falta su OF ni sus avisos.
     if (!aprovecharStock) return { ...generarCorteRemolques(pedido), avisosStock: [] };
@@ -58,7 +67,7 @@ export function crearCorteRemolques({ ajustes, oda, aprovecharStock = false, ofS
     const contenido = await fs.readFile(ruta);
     if (!ruta.toLowerCase().endsWith('.dwg')) return contenido.toString('utf8');
     if (!oda.disponible) throw new Error('ODA no está disponible: no se puede leer el DWG del corte.');
-    return Buffer.from(await oda.convertir(contenido, { desde: 'dwg', hasta: 'dxf' })).toString('utf8');
+    return dxfDelDwg(contenido);
   }
 
   async function escribir(ficheros) {
@@ -122,7 +131,7 @@ export function crearCorteRemolques({ ajustes, oda, aprovecharStock = false, ofS
 
   async function leerContenido({ filename, contenido }) {
     if (!filename.toLowerCase().endsWith('.dwg')) return Buffer.from(contenido).toString('utf8');
-    return Buffer.from(await oda.convertir(contenido, { desde: 'dwg', hasta: 'dxf' })).toString('utf8');
+    return dxfDelDwg(contenido);
   }
 
   /** El plano que escribiría la web, con los mismos sacos de stock que al generar; sin escribirlo. */

@@ -1,6 +1,7 @@
 import type { ResumenPedidoRemolques } from '../remolques/flujo/tipos.ts';
 import type { ResumenPedidoPuertas } from '../puertas/flujo/tipos.ts';
 import type { ResumenPedidoPiscinas } from '../piscinas/flujo/tipos.ts';
+import type { FilaPedidos } from '../filaPedidos.ts';
 
 export type Model = {
   code: string;
@@ -854,7 +855,7 @@ export type ReviewSummary = {
 };
 
 /** Una fila de Pedidos: toldos, remolques, puertas o piscinas. */
-export type PedidoBandeja = ReviewSummary | ResumenPedidoRemolques | ResumenPedidoPuertas | ResumenPedidoPiscinas;
+export type PedidoBandeja = FilaPedidos<ReviewSummary> | FilaPedidos<ResumenPedidoRemolques> | FilaPedidos<ResumenPedidoPuertas> | FilaPedidos<ResumenPedidoPiscinas>;
 
 export type ReviewPackage = ReviewSummary & {
   order: DraftState & { parameters?: RuleParameters; parametersVersion?: number | null };

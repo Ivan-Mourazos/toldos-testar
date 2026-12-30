@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { DEFAULT_PARAMS } from "../../calc/params.ts";
 import { crearAlmacenPedidosRemolques, ficheroPedido, SIN_CARPETA_INTERNA } from "../almacen.ts";
@@ -59,9 +59,32 @@ describe("almacén de pedidos de remolques", () => {
     expect(avisos).toHaveLength(2);
   });
 
+  it("para las listas resume cada pedido una vez y solo vuelve a leer el que cambia", async () => {
+    const dir = carpetaNueva();
+    const avisos: string[] = [];
+    const almacen = crearAlmacenPedidosRemolques({ carpeta: async () => dir, registrar: (mensaje) => avisos.push(mensaje) });
+    const resumidos: string[] = [];
+    const resumir = (p: PedidoRemolques) => { resumidos.push(p.orderCode); return `${p.orderCode} ${p.createdBy}`; };
+    await almacen.guardar(pedido("AR2600001", "2026-09-01T08:00:00.000Z"));
+    await almacen.guardar(pedido("AR2600002", "2026-09-05T08:00:00.000Z"));
+    writeFileSync(path.join(dir, "roto.json"), "{no es json");
+    expect(await almacen.listarResumen(resumir)).toEqual(["AR2600002 IVÁN", "AR2600001 IVÁN"]);
+    expect(await almacen.listarResumen(resumir)).toEqual(["AR2600002 IVÁN", "AR2600001 IVÁN"]);
+    expect(resumidos.sort()).toEqual(["AR2600001", "AR2600002"]);
+    // El ilegible no se recuerda: se avisa cada vez, como en listar().
+    expect(avisos).toHaveLength(2);
+
+    await almacen.guardar(pedido("AR2600001", "2026-09-09T08:00:00.000Z", { createdBy: "JAIME" }));
+    expect(await almacen.listarResumen(resumir)).toEqual(["AR2600001 JAIME", "AR2600002 IVÁN"]);
+    expect(resumidos).toHaveLength(3);
+    unlinkSync(path.join(dir, "AR2600002.json"));
+    expect(await almacen.listarResumen(resumir)).toEqual(["AR2600001 JAIME"]);
+  });
+
   it("sin carpeta puesta no hay pedidos, y guardar lo dice", async () => {
     const almacen = crearAlmacenPedidosRemolques({ carpeta: async () => "" });
     expect(await almacen.listar()).toEqual([]);
+    expect(await almacen.listarResumen((p) => p)).toEqual([]);
     expect(await almacen.obtener("AR2604286")).toBeNull();
     await expect(almacen.guardar(pedido("AR2604286", "2026-10-01T08:00:00.000Z"))).rejects.toThrow(SIN_CARPETA_INTERNA);
   });

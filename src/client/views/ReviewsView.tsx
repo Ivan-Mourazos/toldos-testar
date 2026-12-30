@@ -22,6 +22,7 @@ import { useCoordinaStatus } from '../hooks/useCoordinaStatus';
 import { generateState } from '../generatePermission';
 import { abrirCorteToldos, guardarToldosEditable, preguntarCambioCorte, decidirCortePendiente } from '../toldosEditable';
 import { leerPedidosDelAnio } from '../hooks/listaPedidos';
+import { pedidoGuardado } from '../enlacePedido';
 import { productoDe } from '../ordersInbox';
 import { PedidoRemolquesDetalle } from '../remolques/PedidoRemolquesDetalle';
 import { BuscadorRemolques } from '../remolques/BuscadorRemolques';
@@ -137,14 +138,17 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
   }, [year, refreshKey, onToast, piscinas]);
 
   // Cada producto abre su ficha.
-  const abrirCodigo=useCallback(async (orderCode:string, producto:string) => {
+  const abrirCodigo=useCallback(async (orderCode:string, producto:string, leido?:unknown) => {
     const solicitud=++solicitudApertura.current;
     origenApertura.current={boton:document.activeElement instanceof HTMLElement?document.activeElement:null,scroll:window.scrollY};
     try {
       const ruta=producto==='remolques'?'remolques/pedidos':producto==='puertas'||producto==='systemdock'||producto==='cortinas'?'puertas/pedidos':producto==='piscinas'?'piscinas/pedidos':'reviews';
-      const respuesta=await fetch(`/api/${ruta}/${encodeURIComponent(orderCode)}`,{cache:'no-store'});
-      const datos=await respuesta.json();
-      if(!respuesta.ok)throw new Error(datos.error||'No se pudo abrir el pedido.');
+      let datos=leido;
+      if(!datos){
+        const respuesta=await fetch(`/api/${ruta}/${encodeURIComponent(orderCode)}`,{cache:'no-store'});
+        datos=await respuesta.json();
+        if(!respuesta.ok)throw new Error((datos as {error?:string}).error||'No se pudo abrir el pedido.');
+      }
       if(solicitud!==solicitudApertura.current)return;
       await transicionPedido(()=>{
         if(producto==='remolques'){setRemolquesLeido(datos as PedidoRemolques);setSelectedRemolques(orderCode);}
@@ -160,9 +164,14 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
   const abrir=useCallback((review:PedidoBandeja)=>abrirCodigo(review.orderCode,productoDe(review)),[abrirCodigo]);
 
   const atendidoAlCargar = useRef<string | null>(null);
-  // EL PEDIDO QUE MANDA COORDINAOT. Se espera a que estén las dos listas: si no está en
-  // pendientes puede estar en el Historial (ya generado). Si no está en ninguna, se dice: lo
-  // normal es que aún no se haya guardado para revisión desde aquí.
+  const vivo = useRef(false);
+  useEffect(() => { vivo.current = true; return () => { vivo.current = false; }; }, []);
+  // El número que no se encontró preguntando por él: se mira en las listas cuando estén.
+  const [buscarEnListas, setBuscarEnListas] = useState<string | null>(null);
+  // EL PEDIDO QUE MANDA COORDINAOT. Se pregunta por él directamente, sin esperar a las listas de
+  // Pedidos. Si no contesta, se espera a que estén las dos: si no está en pendientes puede estar
+  // en el Historial (ya generado). Si no está en ninguna, se dice: lo normal es que aún no se
+  // haya guardado para revisión desde aquí.
   useEffect(() => {
     // Sin pedido pedido se olvida el último: buscar otra vez el mismo debe abrirlo de nuevo.
     if (!abrirAlCargar) { atendidoAlCargar.current = null; return; }
@@ -176,12 +185,31 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
       queueMicrotask(() => { onAbiertoAlCargar?.(); void abrirCodigo(codigo, producto); });
       return;
     }
+    if (buscarEnListas !== codigo) {
+      atendidoAlCargar.current = codigo;
+      queueMicrotask(async () => {
+        const solicitud = solicitudApertura.current;
+        const guardado = await pedidoGuardado(codigo, undefined, { piscinas });
+        // Ya no es lo que se espera: se cambió de pantalla o llegó otro pedido.
+        if (!vivo.current || atendidoAlCargar.current !== codigo) return;
+        if (!guardado) {
+          atendidoAlCargar.current = null;
+          setBuscarEnListas(codigo);
+          return;
+        }
+        onAbiertoAlCargar?.();
+        // Si mientras tanto se abrió otro a mano, se queda el que se eligió.
+        if (solicitud === solicitudApertura.current) void abrirCodigo(guardado.orderCode, guardado.producto, guardado.datos);
+      });
+      return;
+    }
     if (pendingLoading || historyLoading) return;
     atendidoAlCargar.current = codigo;
     const sinPuntos = (codigo: string) => codigo.replace(/[.\s-]/g, '').toUpperCase();
     // También en todos: lo que se busca en la cabecera puede ser un generado del año anterior.
     const encontrado = [...pending, ...history, ...todos].find((p) => sinPuntos(p.orderCode) === abrirAlCargar);
     queueMicrotask(() => {
+      setBuscarEnListas(null);
       onAbiertoAlCargar?.();
       if (!encontrado) {
         onToast(`${abrirAlCargar} no está guardado aquí. Empiézalo en «Nuevo pedido».`, { tone: 'warning', title: 'No encuentro el pedido' });
@@ -189,7 +217,7 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
       }
       abrir(encontrado);
     });
-  }, [abrirAlCargar, inicial, pendingLoading, historyLoading, pending, history, todos, onAbiertoAlCargar, onToast, abrir, abrirCodigo]);
+  }, [abrirAlCargar, inicial, pendingLoading, historyLoading, pending, history, todos, onAbiertoAlCargar, onToast, abrir, abrirCodigo, buscarEnListas, piscinas]);
 
   const detailIsCurrent = detail?.orderCode === selectedCode;
   const selectedReview = detailIsCurrent ? detail.review : null;

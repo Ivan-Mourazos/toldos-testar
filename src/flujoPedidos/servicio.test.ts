@@ -20,7 +20,7 @@ function preparar(error = false) {
   };
   const guardar = vi.fn<(pedido: Pedido) => Promise<string>>().mockResolvedValue('');
   const servicio = crearServicioPedidos(producto, {
-    almacen: { guardar, obtener: async () => null, crear: async () => 'creado', listar: async () => [] },
+    almacen: { guardar, obtener: async () => null, crear: async () => 'creado', listar: async () => [], listarResumen: async () => [] },
     tecnicos: ['Ana'], otroProducto: async () => null, ajustes: async () => ({}),
     coordina: { statusOf: async () => ({ disponible: true }) },
   });

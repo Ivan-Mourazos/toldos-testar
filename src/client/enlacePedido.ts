@@ -5,6 +5,8 @@
 // Y con `?revisar=AR2604351` (Iván, 19/10/2026): cuando el pedido ya se mandó a revisión,
 // el botón de CoordinaOT pasa a «Revisar» y abre Pedidos con ese pedido ya abierto.
 
+import { isPendingGeneration } from '../reviewRules.js';
+
 // Dos letras y siete cifras hoy (AR2604351); se deja algo de holgura por si cambia la serie.
 const NUMERO_PEDIDO = /^[A-Z]{1,3}\d{5,9}$/;
 
@@ -69,6 +71,39 @@ export function pedidoDeMensaje(datos: unknown): PedidoDeCoordina | null {
   if (revisar) return { numero: revisar, modo: 'revisar' };
   const numero = pedidoDeEnlace(busqueda);
   return numero ? { numero, modo: 'pedido' } : null;
+}
+
+export type PedidoGuardado = { orderCode: string; producto: 'toldos' | 'remolques' | 'puertas' | 'piscinas'; datos: unknown };
+
+/**
+ * El pedido guardado con ese número, preguntando a la vez en cada producto: así «Revisar» no espera a que lleguen las
+ * listas enteras de Pedidos. Si estuviera en dos productos, el mismo que saldría en la bandeja: antes el pendiente y,
+ * si no, el más reciente. null si no está (o no se ha podido leer): entonces se busca en las listas, como antes.
+ */
+export async function pedidoGuardado(
+  numero: string,
+  pedir: (url: string) => Promise<Response> = (url) => fetch(url, { cache: 'no-store' }),
+  { piscinas = false }: { piscinas?: boolean } = {},
+): Promise<PedidoGuardado | null> {
+  const codigo = encodeURIComponent(numero);
+  const sitios = [
+    ['toldos', 'reviews'], ['remolques', 'remolques/pedidos'], ['puertas', 'puertas/pedidos'],
+    ...(piscinas ? [['piscinas', 'piscinas/pedidos'] as const] : []),
+  ] as const;
+  const leidos = await Promise.all(sitios.map(async ([producto, ruta]) => {
+    try {
+      const respuesta = await pedir(`/api/${ruta}/${codigo}`);
+      if (!respuesta.ok) return null;
+      const datos = await respuesta.json() as { orderCode?: string; status?: string; updatedAt?: string };
+      if (datos.orderCode?.replace(/[.\s-]/g, '').toUpperCase() !== numero) return null;
+      return { orderCode: datos.orderCode, producto, datos, pendiente: isPendingGeneration(datos.status ?? ''), updatedAt: datos.updatedAt ?? '' };
+    } catch {
+      return null;
+    }
+  }));
+  const [mejor] = leidos.filter((leido) => leido !== null)
+    .sort((a, b) => Number(b.pendiente) - Number(a.pendiente) || b.updatedAt.localeCompare(a.updatedAt));
+  return mejor ? { orderCode: mejor.orderCode, producto: mejor.producto, datos: mejor.datos } : null;
 }
 
 /**

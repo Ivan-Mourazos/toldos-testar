@@ -632,6 +632,40 @@ describe("ver la hoja guardada y el PDF generado", () => {
     expect(await falla(servicio.obtener("AR2600000"))).toEqual([404, "No se encontró el pedido de remolques."]);
   });
 
+  it("abrir otra vez el mismo pedido no vuelve a pintar la hoja; si cambia el pedido o su dibujo, sí", async () => {
+    let svg = "<svg>uno</svg>";
+    const corte = {
+      preparar: async () => ({ ficheros: [], avisos: [] }), escribir: async () => {}, vista: async () => null,
+      dibujos: async () => ({ "0231780": { svg, anchoMm: 10, altoMm: 10, origen: "dwg" } }),
+    } as unknown as CorteRemolques;
+    const { servicio, llamadas } = montar({ corte });
+    await guardar(servicio);
+    const [primera] = await Promise.all([servicio.vistaPrevia("AR2604286"), servicio.vistaPrevia("AR2604286")]);
+    const otra = await servicio.vistaPrevia("AR2604286");
+    expect(llamadas.pdf).toHaveLength(1);
+    expect((await leerDatosPedido(otra.pdf))).toEqual(await leerDatosPedido(primera.pdf));
+
+    svg = "<svg>cambiado en ZWCAD</svg>";
+    await servicio.vistaPrevia("AR2604286");
+    expect(llamadas.pdf).toHaveLength(2);
+    await guardar(servicio, { params: { ...DEFAULT_PARAMS, demasiaAlto: DEFAULT_PARAMS.demasiaAlto + 1 }, confirmOverwrite: true });
+    await servicio.vistaPrevia("AR2604286");
+    expect(llamadas.pdf).toHaveLength(3);
+    // El PDF que se archiva se hace siempre de nuevo.
+    await servicio.generar("AR2604286", {});
+    expect(llamadas.pdf).toHaveLength(4);
+  });
+
+  it("la lista no lleva las entregas ni los envíos, que se leen al abrir el pedido", async () => {
+    const { servicio } = montar();
+    await guardar(servicio);
+    await servicio.generar("AR2604286", {});
+    const [fila] = (await servicio.listar(2026)).reviews;
+    expect(fila).toMatchObject({ kind: "remolques", orderCode: "AR2604286", numeroPedido: "AR.26.04286", status: "PRODUCED", ofsEntregaActual: ["0231780", "0231781"] });
+    expect(fila.summary.awningList).toHaveLength(2);
+    for (const campo of ["elementos", "params", "entregas", "enviosCorte", "production", "corteConfirmado"]) expect(fila).not.toHaveProperty(campo);
+  });
+
   it("el generado se abre de planteamientos o, si RPS ya se lo llevó, de oficina técnica", async () => {
     const { servicio, pdfPlan, pdfOficina } = montar();
     await guardar(servicio);

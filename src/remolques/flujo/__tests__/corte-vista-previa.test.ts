@@ -34,7 +34,7 @@ beforeEach(async () => {
   obtener.mockImplementation(async () => pedido);
   ajustes.mockResolvedValue({ productionEnabled: true, corteLonaPlanoDirectory: raiz, corteLonaDxfDirectory: raiz, corteLonaBotDirectory: raiz });
   servicio = crearServicioPedidosRemolques({
-    almacen: { guardar, obtener, crear: vi.fn(), listar: vi.fn(async () => []) }, ajustes,
+    almacen: { guardar, obtener, crear: vi.fn(), listar: vi.fn(async () => []), listarResumen: vi.fn(async () => []) }, ajustes,
     parametros, tecnicos: ['IVÁN'],
     coordina: { statusOf: vi.fn(async () => ({ disponible: true })) },
     hacerPdf: vi.fn(), esPedidoDeToldos: vi.fn(async () => false),

@@ -7,6 +7,7 @@ import { mkdir, mkdtemp, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { avisoEntradaEntrega, codigoCorteEditable, cerrarEntrega, codigoAnual, codigoEntrega, entregasPedido, ofsEntrega, pedidoEntrega, numeroEntrega, abrirEntrega, entregaSinCambios } from '../entregas.js';
 import { adjuntarPedido } from '../adjuntosPedido.js';
+import { filaPedidos, type FilaPedidos } from '../filaPedidos.ts';
 import { enviarCorte as enviarCorteCompartido } from "../corteEnvios.js";
 import { aprobacionDeTodas, crearFlujoDwg, huellaDatos, planosDe } from "../flujoDwg/flujo.ts";
 import { conRevisor, htmlPresentaciones, sinDibujarEnPdf } from "../flujoDwg/planoDxf.js";
@@ -124,9 +125,10 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
     return pedido;
   }
 
-  async function listar(anio: number): Promise<{ year: number; reviews: Omit<P, 'elementos'>[] }> {
-    const pedidos = await deps.almacen.listar();
-    return { year: anio, reviews: pedidos.filter((pedido) => anioPedido(pedido) === anio).map(resumenBandeja) };
+  const filaConAnio = (pedido: P) => ({ anio: anioPedido(pedido), fila: filaPedidos(resumenBandeja(pedido)) });
+  async function listar(anio: number): Promise<{ year: number; reviews: FilaPedidos<Omit<P, 'elementos'>>[] }> {
+    const filas = await deps.almacen.listarResumen(filaConAnio);
+    return { year: anio, reviews: filas.filter((f) => f.anio === anio).map((f) => f.fila) };
   }
 
   /**

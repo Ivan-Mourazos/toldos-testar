@@ -6,9 +6,12 @@ import { actualizarStockLona as comprobarDeNuevo, pasarAProduccionConStock, type
 import type { Material } from '../calc/materiales-seed.ts';
 import { numerarEntrega, aplicarDestino, necesitaPrepararDestino } from '../../entregasRps.js';
 import { apuntarEdicion } from "../../workflow.js";
+import { filaPedidos, type FilaPedidos } from "../../filaPedidos.ts";
+import { recordarResultados } from "../../recordarResultados.js";
 import { reabrirRegistro, terminarRegistro } from "../../gestionRegistro.js";
 import { guardarEscritosBorrador, leerEscritosBorrador, detectarCambiosManualesDwg, registrarArchivosEscritos, MENSAJE_CAMBIOS_A_MANO } from "../../cadPaginas/cambiosManuales.ts";
 import { listarBorradoresCad } from "../../cadPaginas/servicioCadPaginas.ts";
+import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { abrirEntrega, conservarOfsGeneradas, ofsNuevas, avisoEntradaEntrega, codigoCorteEditable, cerrarEntrega, codigoAnual, codigoEntrega, entregasPedido, ofsEntrega, pedidoEntrega, pasosEntrega, numeroEntrega, entregaSinCambios } from '../../entregas.js';
@@ -379,9 +382,10 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
     return pedido;
   }
 
-  async function listar(anio: number): Promise<{ year: number; reviews: ResumenPedidoRemolques[] }> {
-    const pedidos = await deps.almacen.listar();
-    return { year: anio, reviews: pedidos.filter((pedido) => anioPedido(pedido) === anio).map(resumenBandeja) };
+  const filaConAnio = (pedido: PedidoRemolques) => ({ anio: anioPedido(pedido), fila: filaPedidos(resumenBandeja(pedido)) });
+  async function listar(anio: number): Promise<{ year: number; reviews: FilaPedidos<ResumenPedidoRemolques>[] }> {
+    const filas = await deps.almacen.listarResumen(filaConAnio);
+    return { year: anio, reviews: filas.filter((f) => f.anio === anio).map((f) => f.fila) };
   }
 
   /** El buscador (diseño 02/10/2026): todos los pedidos guardados, de todos los años, elemento a elemento. */
@@ -788,6 +792,7 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
     }
   }
 
+  const recordarVistaPrevia: (clave: string, hacer: () => Promise<Uint8Array>) => Promise<Uint8Array> = recordarResultados(40);
   async function vistaPrevia(orderCode: string): Promise<{ pdf: Uint8Array; nombre: string }> {
     const pedido = await obtener(orderCode);
     const datos: DatosHojaPedido = {
@@ -795,7 +800,11 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
       revisadoPor: pedido.status === "PRODUCED" ? pedido.reviewedBy : "",
     };
     const conMetros = await conMetrosCorte(datos, deps.corte, () => conResultadosDeLaHoja(pedidoEntrega(pedido), datos), registrar, rutaPlanoRevisado(pedido));
-    return { pdf: await adjuntarDatosPedido(await deps.hacerPdf(conMetros), pedido), nombre: pedido.entregaActual ? `${codigoEntrega(pedido)}.pdf` : nombrePdf(pedido.numeroPedido) };
+    // Se recuerda la hoja ya pintada por todo lo que lleva dentro (medidas, ML, dibujo del DWG): abrir otra vez el mismo
+    // pedido no la vuelve a pintar, y con cualquier cambio sale otra. Los datos del pedido se adjuntan siempre los de ahora.
+    const huella = createHash("sha256").update(JSON.stringify(conMetros)).digest("hex");
+    const hoja = await recordarVistaPrevia(huella, () => deps.hacerPdf(conMetros));
+    return { pdf: await adjuntarDatosPedido(hoja, pedido), nombre: pedido.entregaActual ? `${codigoEntrega(pedido)}.pdf` : nombrePdf(pedido.numeroPedido) };
   }
 
   async function archivo(orderCode: string): Promise<{ pdf: Uint8Array; nombre: string }> {

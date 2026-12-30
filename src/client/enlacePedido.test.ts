@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MENSAJE_ABRIR_PEDIDO, destinoDeEnlace, origenDeCoordina, pedidoDeEnlace, pedidoDeMensaje, revisionDeEnlace, sinPedidoEnEnlace } from './enlacePedido';
+import { MENSAJE_ABRIR_PEDIDO, destinoDeEnlace, origenDeCoordina, pedidoDeEnlace, pedidoDeMensaje, pedidoGuardado, revisionDeEnlace, sinPedidoEnEnlace } from './enlacePedido';
 
 describe('pedidoDeEnlace', () => {
   it('saca el número de pedido de la dirección', () => {
@@ -81,5 +81,36 @@ describe('destinoDeEnlace — «Plantear» de CoordinaOT con un pedido ya guarda
   });
   it('si no se puede comprobar, se plantea como hasta ahora', async () => {
     expect(await destinoDeEnlace('AR2605999', async () => { throw new Error('sin red'); })).toBe('plantear');
+  });
+});
+
+describe('pedidoGuardado — «Revisar» de CoordinaOT sin esperar a las listas', () => {
+  const servidor = (pedidos: Record<string, object>) => async (url: string) => ({
+    ok: url in pedidos, status: url in pedidos ? 200 : 404, json: async () => pedidos[url] ?? { error: 'No está' },
+  }) as Response;
+
+  it('pregunta en todos los productos y da el pedido ya leído', async () => {
+    const datos = { orderCode: 'AR2605158', status: 'PENDING_REVIEW', updatedAt: '2026-10-21' };
+    expect(await pedidoGuardado('AR2605158', servidor({ '/api/remolques/pedidos/AR2605158': datos })))
+      .toEqual({ orderCode: 'AR2605158', producto: 'remolques', datos });
+  });
+
+  it('en dos productos, antes el pendiente y si no el más reciente, como en la bandeja', async () => {
+    const pedido = (status: string, updatedAt: string) => ({ orderCode: 'AR2605158', status, updatedAt });
+    const de = async (toldos: object, puertas: object) => (await pedidoGuardado('AR2605158',
+      servidor({ '/api/reviews/AR2605158': toldos, '/api/puertas/pedidos/AR2605158': puertas })))?.producto;
+    expect(await de(pedido('PRODUCED', '2026-10-21'), pedido('PENDING_REVIEW', '2026-10-01'))).toBe('puertas');
+    expect(await de(pedido('PRODUCED', '2026-10-21'), pedido('PRODUCED', '2026-10-01'))).toBe('toldos');
+  });
+
+  it('piscinas solo si están encendidas', async () => {
+    const piscinas = servidor({ '/api/piscinas/pedidos/AR2605158': { orderCode: 'AR2605158', status: 'PRODUCED' } });
+    expect(await pedidoGuardado('AR2605158', piscinas)).toBeNull();
+    expect((await pedidoGuardado('AR2605158', piscinas, { piscinas: true }))?.producto).toBe('piscinas');
+  });
+
+  it('sin respuesta o con otro número dentro, null: se busca en las listas', async () => {
+    expect(await pedidoGuardado('AR2605158', async () => { throw new Error('sin red'); })).toBeNull();
+    expect(await pedidoGuardado('AR2605158', servidor({ '/api/reviews/AR2605158': { orderCode: 'AR2600001' } }))).toBeNull();
   });
 });

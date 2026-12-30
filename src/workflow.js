@@ -1,4 +1,5 @@
 import { adjuntarPedido } from './adjuntosPedido.js';
+import { filaPedidos } from './filaPedidos.ts';
 import { normalizeOf } from './reviewRules.js';
 import { comprobarConfirmacionPapelera, errorRegistro, moverRegistroAPapelera, reabrirRegistro, terminarRegistro } from './gestionRegistro.js';
 import fs from 'node:fs/promises';
@@ -662,7 +663,7 @@ export function createWorkflowStore({ settingsFile, defaults }) {
             recordados.set(name, { huella, resumen: null });
             continue;
           }
-          const resumen = reviewSummary(review);
+          const resumen = filaPedidos(reviewSummary(review));
           recordados.set(name, { huella, resumen });
           reviews.push(resumen);
         } catch (error) {

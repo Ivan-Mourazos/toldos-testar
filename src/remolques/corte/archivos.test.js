@@ -38,6 +38,28 @@ describe('archivos del corte de remolques', () => {
     expect(await fs.readdir(pendientes)).toEqual([]);
   });
 
+  it('el mismo DWG se convierte una vez; guardado otra vez en ZWCAD, se vuelve a convertir', async () => {
+    const { pendientes } = await montar();
+    const ruta = path.join(pendientes, 'AR2605132.dwg');
+    let convertidos = 0, falla = false;
+    const oda = { disponible: true, convertir: async (contenido) => {
+      convertidos++;
+      if (falla) throw new Error('ODA no responde');
+      return Buffer.from(`dxf de ${contenido}`);
+    } };
+    const corte = crearCorteRemolques({ ajustes: async () => ({}), oda });
+    await fs.writeFile(ruta, 'uno');
+    expect(await Promise.all([corte.leer(ruta), corte.leer(ruta), corte.leerContenido({ filename: 'x.dwg', contenido: Buffer.from('uno') })]))
+      .toEqual(['dxf de uno', 'dxf de uno', 'dxf de uno']);
+    expect(convertidos).toBe(1);
+    await fs.writeFile(ruta, 'dos');
+    falla = true;
+    await expect(corte.leer(ruta)).rejects.toThrow('ODA no responde');
+    falla = false;
+    expect(await corte.leer(ruta)).toBe('dxf de dos');
+    expect(convertidos).toBe(3);
+  });
+
   // Iván, 11/11/2026: «de principio en los cortes de remolques no vamos a aprovechar con cosas de stock».
   it('de entrada no mete sacos ni tiras de stock en los huecos; queda apagado, no borrado', async () => {
     const ajustes = async () => ({});

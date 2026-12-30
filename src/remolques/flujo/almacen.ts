@@ -1,4 +1,4 @@
-import { link, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { link, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { renombrarAtomico } from '../../renombrarAtomico.js';
 import path from "node:path";
 import { comprobarConfirmacionPapelera, moverRegistroAPapelera } from "../../gestionRegistro.js";
@@ -26,6 +26,11 @@ export interface AlmacenPedidos<T extends PedidoJson> {
   crear(pedido: T): Promise<"creado" | "ya-existe">;
   /** Todos, del más reciente al más antiguo. Un fichero que no es un pedido se salta (y se avisa). */
   listar(): Promise<T[]>;
+  /**
+   * Lo mismo para una lista: `resumir` cada pedido y recordarlo mientras no cambie su fichero, sin volver a leerlos todos.
+   * `resumir` tiene que ser siempre la misma función y depender solo del pedido.
+   */
+  listarResumen<R>(resumir: (pedido: T) => R): Promise<R[]>;
   enviarAPapelera?(orderCode: string, opciones: { usuario: string; confirmacion?: unknown; fecha?: string }): Promise<string>;
 }
 
@@ -66,11 +71,28 @@ export function crearAlmacenPedidos<T extends PedidoJson>({ carpeta, tipo, nombr
   registrar?: (mensaje: string) => void;
 }): AlmacenPedidos<T> & Required<Pick<AlmacenPedidos<T>, "enviarAPapelera">> {
   const esPedido = esPedidoDe(tipo);
+  type Recordado = { huella: string; updatedAt: string; resumen: unknown };
+  const resumenes = new WeakMap<object, Map<string, Recordado>>();
   async function leer(fichero: string): Promise<T> {
     const datos: unknown = JSON.parse(await readFile(fichero, "utf8"));
     if (!esPedido(datos)) throw new Error(`${path.basename(fichero)} no es un pedido de ${nombre}.`);
     return datos as T;
   }
+
+  /** Los JSON de la carpeta; sin carpeta o si aún no existe, ninguno. */
+  async function ficheros(): Promise<string[]> {
+    const dir = (await carpeta()).trim();
+    if (!dir) return [];
+    try {
+      return (await readdir(dir)).filter((fichero) => fichero.toLowerCase().endsWith(".json")).map((fichero) => path.join(dir, fichero));
+    } catch (error) {
+      if (codigo(error) === "ENOENT") return [];
+      throw error;
+    }
+  }
+
+  const avisarIlegible = (fichero: string, error: unknown) =>
+    registrar(`No se pudo leer el pedido de ${nombre} ${path.basename(fichero)}: ${error instanceof Error ? error.message : String(error)}`);
 
   async function carpetaObligatoria() {
     const dir = (await carpeta()).trim();
@@ -137,26 +159,44 @@ export function crearAlmacenPedidos<T extends PedidoJson>({ carpeta, tipo, nombr
     },
 
     async listar() {
-      const dir = (await carpeta()).trim();
-      if (!dir) return [];
-      let nombres: string[];
-      try {
-        nombres = await readdir(dir);
-      } catch (error) {
-        if (codigo(error) === "ENOENT") return [];
-        throw error;
-      }
-      const pedidos = await Promise.all(nombres.filter((fichero) => fichero.toLowerCase().endsWith(".json")).map(async (fichero) => {
+      const pedidos = await Promise.all((await ficheros()).map(async (fichero) => {
         try {
-          return await leer(path.join(dir, fichero));
+          return await leer(fichero);
         } catch (error) {
-          registrar(`No se pudo leer el pedido de ${nombre} ${fichero}: ${error instanceof Error ? error.message : String(error)}`);
+          avisarIlegible(fichero, error);
           return null;
         }
       }));
       return pedidos
         .filter((pedido): pedido is Awaited<T> => pedido !== null)
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    },
+
+    async listarResumen<R>(resumir: (pedido: T) => R) {
+      const anteriores = resumenes.get(resumir);
+      const recordados = new Map<string, Recordado>();
+      const nuevos: { fichero: string; huella: string; pedido: T }[] = [];
+      await Promise.all((await ficheros()).map(async (fichero) => {
+        try {
+          // La huella, antes de leer: si lo guardan a la vez, la próxima lista lo ve cambiado y lo vuelve a leer.
+          const { mtimeMs, ctimeMs, size, ino } = await stat(fichero);
+          const huella = `${mtimeMs}:${ctimeMs}:${size}:${ino}`;
+          const anterior = anteriores?.get(fichero);
+          if (anterior?.huella === huella) {
+            recordados.set(fichero, anterior);
+            return;
+          }
+          const pedido = await leer(fichero);
+          nuevos.push({ fichero, huella, pedido });
+        } catch (error) {
+          avisarIlegible(fichero, error);
+        }
+      }));
+      for (const { fichero, huella, pedido } of nuevos) recordados.set(fichero, { huella, updatedAt: pedido.updatedAt, resumen: resumir(pedido) });
+      resumenes.set(resumir, recordados);
+      return [...recordados.values()]
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+        .map(({ resumen }) => resumen as R);
     },
   };
 }

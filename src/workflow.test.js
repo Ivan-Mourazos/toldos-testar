@@ -429,7 +429,8 @@ describe('flujo de revisión y producción', () => {
     expect(await fs.readdir(savedDirectory)).toEqual(['AR2601234.pdf']);
     expect(listing).toHaveLength(1);
     expect(listing[0].orderCode).toBe('AR2601234');
-    expect(listing[0]).not.toHaveProperty('order');
+    for (const campo of ['order', 'corteLona', 'entregas', 'enviosCorte', 'production']) expect(listing[0]).not.toHaveProperty(campo);
+    expect(listing[0].summary.awningList).toHaveLength(1);
     expect((await store.getReview('AR2601234')).order.customer).toBe('Cliente');
 
     const approved = markReviewApproved(review, {

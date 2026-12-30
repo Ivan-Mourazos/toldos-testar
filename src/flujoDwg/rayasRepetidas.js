@@ -15,20 +15,30 @@ function juntar(p, q) {
   return { ...larga, ...(a.t < 0 ? { x1: a.x, y1: a.y } : {}), ...(b.t > largo ? { x2: b.x, y2: b.y } : {}) };
 }
 
+// Lo que ocupa cada raya, con holgura de sobra sobre MISMA_RECTA: dos que ni se rozan no se pueden juntar. Sin este
+// descarte se comparaban todas con todas, y un plano de miles de rayas tardaba veinte veces más.
+const HOLGURA = 0.1;
+const caja = (l) => [Math.min(l.x1, l.x2) - HOLGURA, Math.min(l.y1, l.y2) - HOLGURA, Math.max(l.x1, l.x2) + HOLGURA, Math.max(l.y1, l.y2) + HOLGURA];
+const separadas = (a, b) => a[0] > b[2] || b[0] > a[2] || a[1] > b[3] || b[1] > a[3];
+
 export function sinRectasRepetidas(lineas) {
-  const salida = [];
+  const salida = [], cajas = [];
   for (const linea of lineas) {
-    let actual = linea, sitio = salida.length;
+    let actual = linea, ocupa = caja(linea), sitio = salida.length;
     // Al alargarse puede llegar a pisar otra que ya estaba: se repite hasta que no toca ninguna.
     for (let i = 0; i < salida.length; i++) {
-      const otra = salida[i], junta = otra && otra.capa === actual.capa ? juntar(otra, actual) : null;
+      const otra = salida[i];
+      if (!otra || otra.capa !== actual.capa || separadas(cajas[i], ocupa)) continue;
+      const junta = juntar(otra, actual);
       if (!junta) continue;
       if (sitio < salida.length) salida[sitio] = null;
       [actual, sitio] = [junta, Math.min(i, sitio)];
+      ocupa = caja(actual);
       salida[i] = null;
       i = -1;
     }
     salida[sitio] = actual;
+    cajas[sitio] = ocupa;
   }
   return salida.filter(Boolean);
 }
