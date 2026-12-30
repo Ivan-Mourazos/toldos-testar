@@ -1,3 +1,4 @@
+import { conTarea } from '../tareas';
 import type { CabeceraPuertas, PedidoPuertasGuardado, ResumenPedidoPuertas } from '../../puertas/flujo/tipos.ts';
 import type { PedidoPuertas, Puerta } from '../../puertas/tipos.ts';
 import type { AskForConfirmation, Notify } from '../components/NotificationCenter';
@@ -88,10 +89,10 @@ export async function guardarPuertasParaRevision<
     const planos = plano?.files.map((fichero) => fichero.filename) ?? [];
     const avisos = plano?.avisos ?? [];
     if (regenerar) {
-      notify('Pedido guardado y corte regenerado.', { tone: 'success', title: 'Corte regenerado' });
+      notify(`${codigo}. Revísalo antes de seguir.`, { tone: 'success', title: 'Corte regenerado', ...(avisos.length ? { details: avisos } : {}) });
     } else {
-      notify(`Guardado en Pedidos: ${codigo}.${planos.length ? ` Plano: ${planos.join(' · ')}.` : ''}${avisos.length ? ` ${avisos.join(' ')}` : ''}`,
-        { tone: 'success', title: 'Pedido guardado' });
+      notify(`${codigo} está en Pedidos${planos.length ? `, con el plano ${planos.join(' · ')}` : ''}.`,
+        { tone: 'success', title: 'Pedido guardado', ...(avisos.length ? { details: avisos } : {}) });
     }
     return { ok: true, review: datos.review as R | undefined };
   } catch (error) {
@@ -117,11 +118,11 @@ export async function guardarPuertas<
 }): Promise<ResultadoGuardadoPuertas<R>> {
   const codigo = pedido.orderCode.trim();
   try {
-    const respuesta = await fetch(`${rutaBase}/pedidos/${encodeURIComponent(codigo)}/guardar-registro`, {
+    const respuesta = await conTarea('Guardando el pedido', codigo, () => fetch(`${rutaBase}/pedidos/${encodeURIComponent(codigo)}/guardar-registro`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ pedido, usuario, siExiste: !enEdicion }),
-    });
+    }));
     if (respuesta.status === 204) {
       return guardarPuertasParaRevision<P, R>({ pedido, usuario, preguntar, notify, soloNuevo: true, rutaBase });
     }
@@ -131,7 +132,7 @@ export async function guardarPuertas<
     }
     if (!respuesta.ok) throw new Error(typeof datos.error === 'string' ? datos.error : 'No se pudo guardar el pedido.');
     const nuevaEntrega = Boolean(datos.nuevaEntrega);
-    notify(nuevaEntrega ? 'Las OF nuevas quedan pendientes de generar.' : 'Se han guardado los cambios del pedido.',
+    notify(nuevaEntrega ? `${codigo}. Falta generar las OF nuevas.` : codigo,
       { tone: 'success', title: 'Pedido guardado' });
     return { ok: true, editado: true, review: datos.review as R | undefined, nuevaEntrega };
   } catch (error) {

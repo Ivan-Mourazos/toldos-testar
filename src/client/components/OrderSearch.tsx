@@ -1,5 +1,5 @@
 import React from 'react';
-import { LoaderCircle, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { lookupOnEnter } from './orderLookup';
 
 export function OrderSearch({ number, onChange, loading, onSearch }: {
@@ -14,7 +14,7 @@ export function OrderSearch({ number, onChange, loading, onSearch }: {
         onKeyDown={event => lookupOnEnter({ key: event.key, composing: event.nativeEvent.isComposing,
           disabled, preventDefault: () => event.preventDefault(), lookup: onSearch })} />
       <button className="primary-button order-search-button" type="submit" disabled={disabled} aria-busy={loading}>
-        {loading ? <LoaderCircle className="is-spinning" aria-hidden="true" /> : <Search aria-hidden="true" />}
+        <Search aria-hidden="true" />
         {loading ? 'Buscando…' : 'Buscar'}
       </button>
     </div>

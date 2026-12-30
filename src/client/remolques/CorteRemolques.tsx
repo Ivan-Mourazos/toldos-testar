@@ -1,3 +1,5 @@
+import { pedidoDeRuta } from '../salidaPedido';
+import { conTarea } from '../tareas';
 import React, { useEffect, useState } from 'react';
 import { FileDown, Scissors } from 'lucide-react';
 import type { AskForConfirmation, Notify } from '../components/NotificationCenter';
@@ -49,16 +51,17 @@ export type PlanoCorte = { files: Array<{ filename: string }>; avisos: string[];
  */
 export async function escribirPlanoCorte(ruta: string, existentes: string[], preguntar: AskForConfirmation): Promise<PlanoCorte | 'conservado'> {
   const eleccion = await preguntar({
-    title: 'Plano del corte',
-    message: `El plano ${existentes.join(' · ')} ya está en su carpeta. ¿Sustituirlo por el de la web?`,
+    title: '¿Sustituir el plano del corte?',
+    message: 'Ya hay uno en su carpeta. Si está retocado a mano, se pierden los retoques.',
+    details: existentes,
     confirmLabel: 'Sustituir plano',
     cancelLabel: 'Conservar el actual',
     tone: 'warning',
   });
   if (eleccion !== 'confirm') return 'conservado';
-  const respuesta = await fetch(`${ruta}/plano-corte`, {
+  const respuesta = await conTarea('Guardando el plano del corte', pedidoDeRuta(ruta), () => fetch(`${ruta}/plano-corte`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirmOverwrite: true }),
-  });
+  }));
   const datos = await respuesta.json().catch(() => ({})) as { error?: string; planoCorte?: PlanoCorte };
   if (!respuesta.ok) throw new Error(datos.error || 'No se pudo guardar el plano del corte.');
   return datos.planoCorte ?? null;
@@ -89,7 +92,7 @@ export function CorteRemolques({ ruta, version, generado = false, notify, onConf
   async function guardarPlano() {
     setGuardandoPlano(true);
     try {
-      const respuesta = await fetch(`${ruta}/plano-corte`, { method: 'POST' });
+      const respuesta = await conTarea('Guardando el plano del corte', pedidoDeRuta(ruta), () => fetch(`${ruta}/plano-corte`, { method: 'POST' }));
       const datos = await respuesta.json().catch(() => ({})) as { error?: string; existing?: string[]; planoCorte?: PlanoCorte };
       let planoCorte = datos.planoCorte ?? null;
       if (respuesta.status === 409 && datos.existing?.length) {
@@ -99,10 +102,8 @@ export function CorteRemolques({ ruta, version, generado = false, notify, onConf
       } else if (!respuesta.ok) throw new Error(datos.error || 'No se pudo guardar el plano del corte.');
       const planos = planoCorte?.files.map((fichero) => fichero.filename) ?? [];
       const avisos = planoCorte?.avisos ?? [];
-      const mensaje = planos.length
-        ? `Plano del corte guardado para revisar: ${planos.join(' · ')}.${avisos.length ? ` ${avisos.join(' ')}` : ''}`
-        : avisos.join(' ') || 'Este pedido no tiene corte de lona que guardar.';
-      notify(mensaje, { tone: planos.length ? 'success' : 'warning', title: 'Plano del corte' });
+      if (planos.length) notify(`${planos.join(' · ')}. Revísalo antes de aprobar.`, { tone: 'success', title: 'Plano del corte guardado', ...(avisos.length ? { details: avisos } : {}) });
+      else notify(avisos.join(' ') || 'Este pedido no lleva corte de lona.', { tone: 'warning', title: 'No se ha guardado el plano' });
     } catch (error) {
       notify(error instanceof Error ? error.message : 'No se pudo guardar el plano del corte.', { tone: 'error' });
     } finally {
@@ -117,7 +118,7 @@ export function CorteRemolques({ ruta, version, generado = false, notify, onConf
     <section className="corte-lona panel bloque-3d" aria-label="Corte" aria-busy={!estado}>
       <CabeceraDocumento titulo="Corte" icono={<Scissors aria-hidden="true" />}>
         {!generado && (
-          <button className="ghost-button boton-3d" type="button" disabled={guardandoPlano || !datos?.cortes.length} onClick={() => void guardarPlano()}>
+          <button aria-busy={guardandoPlano} className="ghost-button boton-3d" type="button" disabled={guardandoPlano || !datos?.cortes.length} onClick={() => void guardarPlano()}>
             <FileDown aria-hidden="true" />{guardandoPlano ? 'Guardando plano…' : 'Guardar plano para revisar'}
           </button>
         )}

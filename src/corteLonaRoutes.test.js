@@ -187,7 +187,7 @@ describe('Rutas del corte de lona, sin escribir archivos de producción', () => 
     convertir.mockRejectedValue(new Error('ODA dejó un fichero .err'));
     const fallida = await post('/api/corte-lona/plano', { order: revision.order });
     expect(fallida.status).toBe(502);
-    expect((await fallida.json()).error).toContain('.err');
+    expect((await fallida.json()).error).toMatch(/^No se pudo generar el DWG de .+\. Avisa a informática\.$/);
   });
   it('selecciona cada tela por idMaterial y obliga a elegir cuando hay varias', async () => {
     const order = structuredClone(revision.order);

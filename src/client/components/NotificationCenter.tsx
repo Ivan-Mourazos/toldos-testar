@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle2, CircleAlert, CircleX, Info, TriangleAlert, X } from 'lucide-react';
+import { tareasEnCurso, type Tarea } from '../tareas';
 
 export type NotificationTone = 'success' | 'error' | 'warning' | 'info';
 export type DialogTone = 'default' | 'warning' | 'danger';
@@ -10,8 +11,14 @@ export type DialogResult = 'confirm' | 'alternative' | 'cancel' | 'dismiss';
 export type NotifyOptions = {
   tone?: NotificationTone;
   title?: string;
+  /** 0 = se queda hasta que se cierra. Sin decirlo, lo que se tarda en leerlo. */
   duration?: number;
+  /** Archivos o avisos sueltos: uno por línea, en vez de todo seguido en una frase. */
+  details?: string[];
 };
+
+/** Una línea de la confirmación: el archivo y, debajo, qué es y dónde está. */
+export type DetalleConfirmacion = { texto: string; nota?: string };
 
 export type ConfirmOptions = {
   /** Deja espacio a decisiones con etiquetas largas, sin recortarlas. */
@@ -28,7 +35,7 @@ export type ConfirmOptions = {
   /** 'neutral' pinta la segunda salida como botón normal; por defecto 'danger' (rojo). */
   alternativeTone?: 'danger' | 'neutral';
   tone?: DialogTone;
-  details?: string[];
+  details?: (string | DetalleConfirmacion)[];
   confirmHref?: string;
 };
 
@@ -41,16 +48,45 @@ type ToastItem = {
   tone: NotificationTone;
   title: string;
   duration: number;
+  details?: string[];
 };
 
 type ActiveDialog = ConfirmOptions & { id: number };
 
 const toastTitles: Record<NotificationTone, string> = {
-  success: 'Listo',
-  error: 'No se pudo completar',
-  warning: 'Revisa este dato',
-  info: 'Información'
+  success: 'Hecho',
+  error: 'No se ha podido hacer',
+  warning: 'Atención',
+  info: 'Aviso'
 };
+
+/** El tiempo de leerlo: corto si es un «guardado», más si hay que enterarse de algo. */
+export function duracionAviso(tone: NotificationTone, message: string, details: string[] = []) {
+  const letras = message.length + details.join('').length;
+  const minimo = tone === 'error' ? 8000 : tone === 'warning' ? 7000 : 4500;
+  return Math.min(16000, Math.max(minimo, 2500 + letras * 55));
+}
+
+/**
+ * Un aviso sin título enseña lo que ha pasado, no un «Hecho» que no dice nada: su primera frase hace de título y el
+ * resto queda debajo. Si la frase es demasiado larga para título, sale el genérico y el aviso entero.
+ */
+export function partirAviso(message: string, tone: NotificationTone): { title: string; message: string } {
+  const texto = message.trim();
+  const corte = /[.:…](?=\s|$)/.exec(texto);
+  const primera = corte ? texto.slice(0, corte.index) : texto;
+  if (primera.length < 12 || primera.length > 70) return { title: toastTitles[tone], message: texto };
+  const resto = corte ? texto.slice(corte.index + 1).trim() : '';
+  return { title: primera + (corte?.[0] === '…' ? '…' : ''), message: resto.charAt(0).toUpperCase() + resto.slice(1) };
+}
+
+/** A partir de aquí el aviso sale recortado, con «Ver todo». */
+const LETRAS_AVISO = 170;
+const LINEAS_AVISO = 3;
+const SALIDA_MS = 140;
+
+/** Mismo aviso: título, texto y lista. Dos pedidos a los que les falta lona son dos avisos. */
+const claveAviso = (t: Pick<ToastItem, 'title' | 'message' | 'details'>) => [t.title, t.message, ...(t.details ?? [])].join('\n');
 
 export function useNotifications() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -62,12 +98,13 @@ export function useNotifications() {
     const tone = options.tone || 'info';
     const toast: ToastItem = {
       id: nextId.current++,
-      message,
       tone,
-      title: options.title || toastTitles[tone],
-      duration: options.duration ?? (tone === 'error' ? 7500 : 5500)
+      ...(options.title ? { title: options.title, message } : partirAviso(message, tone)),
+      duration: options.duration ?? duracionAviso(tone, message, options.details),
+      ...(options.details?.length ? { details: options.details } : {})
     };
-    setToasts((current) => [...current, toast].slice(-4));
+    // El mismo aviso otra vez (se pulsa dos veces el botón) sustituye al que hay: no se apilan copias.
+    setToasts((current) => [...current.filter(t => claveAviso(t) !== claveAviso(toast)), toast].slice(-4));
   }, []);
 
   const dismissToast = useCallback((id: number) => {
@@ -115,11 +152,14 @@ export function NotificationCenter({
   onDismissToast: (id: number) => void;
   onResolveDialog: (result: DialogResult) => void;
 }) {
+  const tareas = useSyncExternalStore(tareasEnCurso.suscribir, tareasEnCurso.leer, tareasEnCurso.leer);
   if (typeof document === 'undefined') return null;
 
   return createPortal(
     <>
       <div className="notification-stack" aria-label="Notificaciones">
+        {/* Lo que está en marcha, siempre lo primero: ahí mismo sale después el resultado. */}
+        {tareas.map((tarea) => <TareaEnCurso key={tarea.id} tarea={tarea} />)}
         {/* Arriba, la más nueva primero. */}
         {[...toasts].reverse().map((toast) => (
           <NotificationToast key={toast.id} toast={toast} onDismiss={onDismissToast} />
@@ -131,19 +171,45 @@ export function NotificationCenter({
   );
 }
 
+/** «Generando el PDF…» con su rueda; si se alarga, los segundos que lleva, para saber que sigue vivo. */
+function TareaEnCurso({ tarea }: { tarea: Tarea }) {
+  const [segundos, setSegundos] = useState(0);
+  useEffect(() => {
+    const reloj = window.setInterval(() => setSegundos(Math.floor((Date.now() - tarea.desde) / 1000)), 1000);
+    return () => window.clearInterval(reloj);
+  }, [tarea.desde]);
+  return (
+    <div className="app-notification notification-tarea" role="status">
+      <span className="notification-icon"><span className="rueda-tarea" aria-hidden="true" /></span>
+      <span className="notification-copy"><strong>{tarea.titulo}…</strong>{tarea.detalle && <span>{tarea.detalle}</span>}</span>
+      <span className="tarea-segundos" aria-hidden="true">{segundos >= 4 ? `${segundos} s` : ''}</span>
+      <span className="tarea-barra" aria-hidden="true" />
+    </div>
+  );
+}
+
 function NotificationToast({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: number) => void }) {
   const [paused, setPaused] = useState(false);
+  const [entero, setEntero] = useState(false);
+  const [saliendo, setSaliendo] = useState(false);
   const remaining = useRef(toast.duration);
+  const parado = paused || entero;
 
   useEffect(() => {
-    if (remaining.current <= 0 || paused) return undefined;
+    if (remaining.current <= 0 || parado) return undefined;
     const startedAt = Date.now();
-    const timer = window.setTimeout(() => onDismiss(toast.id), remaining.current);
+    const timer = window.setTimeout(() => setSaliendo(true), remaining.current);
     return () => {
       window.clearTimeout(timer);
-      remaining.current = Math.max(0, remaining.current - (Date.now() - startedAt));
+      remaining.current = Math.max(1, remaining.current - (Date.now() - startedAt));
     };
-  }, [toast.id, paused, onDismiss]);
+  }, [toast.id, parado]);
+
+  useEffect(() => {
+    if (!saliendo) return undefined;
+    const timer = window.setTimeout(() => onDismiss(toast.id), SALIDA_MS);
+    return () => window.clearTimeout(timer);
+  }, [saliendo, toast.id, onDismiss]);
 
   const Icon = toast.tone === 'success'
     ? CheckCircle2
@@ -152,10 +218,12 @@ function NotificationToast({ toast, onDismiss }: { toast: ToastItem; onDismiss: 
       : toast.tone === 'warning'
         ? TriangleAlert
         : Info;
+  const lineas = toast.details ?? [];
+  const largo = toast.message.length > LETRAS_AVISO || lineas.length > LINEAS_AVISO || lineas.some(l => l.length > LETRAS_AVISO);
 
   return (
     <div
-      className={`app-notification notification-${toast.tone}`}
+      className={`app-notification notification-${toast.tone}${largo && !entero ? ' is-recortada' : ''}${saliendo ? ' is-saliendo' : ''}`}
       role={toast.tone === 'error' ? 'alert' : 'status'}
       aria-atomic="true"
       onMouseEnter={() => setPaused(true)}
@@ -164,9 +232,14 @@ function NotificationToast({ toast, onDismiss }: { toast: ToastItem; onDismiss: 
       onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false); }}
     >
       <span className="notification-icon"><Icon aria-hidden="true" /></span>
-      <span className="notification-copy"><strong>{toast.title}</strong><span>{toast.message}</span></span>
-      <button type="button" className="notification-close" onClick={() => onDismiss(toast.id)} aria-label="Cerrar notificación"><X aria-hidden="true" /></button>
-      {toast.duration > 0 && <span className="notification-timer" style={{ animationDuration: `${toast.duration}ms` }} aria-hidden="true" />}
+      <div className="notification-copy">
+        <strong>{toast.title}</strong>
+        {toast.message && <span>{toast.message}</span>}
+        {lineas.length > 0 && <ul>{lineas.map((linea, i) => <li key={i}>{linea}</li>)}</ul>}
+        {largo && <button type="button" className="notification-mas" aria-expanded={entero} onClick={() => setEntero(v => !v)}>{entero ? 'Ver menos' : 'Ver todo'}</button>}
+      </div>
+      <button type="button" className="notification-close" onClick={() => setSaliendo(true)} aria-label="Cerrar notificación"><X aria-hidden="true" /></button>
+      {toast.duration > 0 && !entero && <span className="notification-timer" style={{ animationDuration: `${toast.duration}ms` }} aria-hidden="true" />}
     </div>
   );
 }
@@ -327,15 +400,14 @@ function ConfirmationDialog({ dialog, onResolve }: { dialog: ActiveDialog; onRes
         <button type="button" className="confirmation-close boton-3d" onClick={() => onResolve('dismiss')} aria-label="Cerrar diálogo"><X aria-hidden="true" /></button>
         <div className="confirmation-heading">
           <span className="confirmation-icon"><Icon aria-hidden="true" /></span>
-          <div>
-            <span>Confirmación necesaria</span>
-            <h2 id={`confirmation-title-${dialog.id}`}>{dialog.title}</h2>
-          </div>
+          <h2 id={`confirmation-title-${dialog.id}`}>{dialog.title}</h2>
         </div>
         <p id={`confirmation-message-${dialog.id}`}>{dialog.message}</p>
         {dialog.details && dialog.details.length > 0 && (
           <ul className="confirmation-details">
-            {dialog.details.map((detail, index) => <li key={`${detail}-${index}`}>{detail}</li>)}
+            {dialog.details.map((detalle, index) => typeof detalle === 'string'
+              ? <li key={index}>{detalle}</li>
+              : <li key={index}><span className="confirmation-archivo">{detalle.texto}</span>{detalle.nota && <small>{detalle.nota}</small>}</li>)}
           </ul>
         )}
         <div className="confirmation-actions">

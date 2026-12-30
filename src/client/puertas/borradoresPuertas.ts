@@ -1,3 +1,4 @@
+import { conTarea } from '../tareas';
 import type { BorradorPuertas, ResumenBorradorPuertas } from '../../puertas/flujo/borradores.ts';
 import type { AskForConfirmation } from '../components/NotificationCenter';
 import { controlLabel } from '../components/controlLabels';
@@ -35,11 +36,11 @@ export async function guardarBorradorPuertas<P = PedidoPantallaPuertas, R = Resu
   for (;;) {
     let respuesta: Response;
     try {
-      respuesta = await pedir(direccion(numero, rutaBase), {
+      respuesta = await conTarea('Guardando el borrador', numero.trim(), () => pedir(direccion(numero, rutaBase), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ savedBy: usuario, contenido: { pedido }, confirmOverwrite }),
-      });
+      }));
     } catch {
       return { ok: false, mensaje: 'No se pudo guardar el borrador.' };
     }
@@ -48,8 +49,8 @@ export async function guardarBorradorPuertas<P = PedidoPantallaPuertas, R = Resu
     if (respuesta.status === 409 && datos.needsConfirmation === true && !confirmOverwrite) {
       const deQuien = controlLabel(String(datos.savedBy ?? '')) || 'otra persona';
       const eleccion = await confirmar({
-        title: `Sustituir el borrador de ${numero.trim()}`,
-        message: `Este borrador es de ${deQuien}, ¿lo sustituyes? Lo que guardó se perderá.`,
+        title: `¿Sustituir el borrador de ${numero.trim()}?`,
+        message: `Lo guardó ${deQuien} y se perderá lo que puso.`,
         confirmLabel: 'Sustituir borrador',
         cancelLabel: 'Conservar el suyo',
         tone: 'warning',

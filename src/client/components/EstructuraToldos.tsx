@@ -1,3 +1,5 @@
+import { pedidoDeRuta } from '../salidaPedido';
+import { conTarea } from '../tareas';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PdfPreviewViewer } from './PdfPreviewViewer';
 import { PreviewShell } from './ReviewPlanteamientoPreview';
@@ -17,7 +19,8 @@ export function EstructuraToldos({ ruta, notify, children }: {
     pendiente.current = control;
     setOcupado(true);
     try {
-      const respuesta = await fetch(ruta, { method: guardar ? 'POST' : 'GET', signal: control.signal });
+      const respuesta = await conTarea(guardar ? 'Guardando el PDF de estructura' : 'Preparando el PDF de estructura', pedidoDeRuta(ruta),
+        () => fetch(ruta, { method: guardar ? 'POST' : 'GET', signal: control.signal }));
       if (!respuesta.ok) {
         const datos = await respuesta.json().catch(() => ({}));
         throw new Error(datos.error || 'No se pudo preparar el PDF de estructura.');
@@ -29,7 +32,7 @@ export function EstructuraToldos({ ruta, notify, children }: {
         if (!control.signal.aborted) setUrl(URL.createObjectURL(pdf));
       }
     } catch (error) {
-      if (!control.signal.aborted) notify(error instanceof Error ? error.message : 'No se pudo preparar el PDF de estructura.', { tone: 'warning' });
+      if (!control.signal.aborted) notify(error instanceof Error ? error.message : 'No se pudo preparar el PDF de estructura.', { tone: 'error' });
     } finally { if (!control.signal.aborted) setOcupado(false); }
   }
 

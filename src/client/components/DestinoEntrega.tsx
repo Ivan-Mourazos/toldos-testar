@@ -1,5 +1,7 @@
+import { pdfDeLaEntrega } from '../archivosEntrega';
 import React, { useEffect, useRef, useState } from 'react';
 import type { DestinoEntrega as Destino } from '../../entregasTipos';
+import type { ConfirmOptions } from './NotificationCenter';
 import type { LonaAprobada, PropuestaStockLona } from '../salidaPedido';
 import { aprobarLonas, LonasEntrega, type LonaEditable } from './LonasEntrega';
 
@@ -7,6 +9,8 @@ export interface CatalogoEntregas {
   siguiente: number;
   entregaCorte?: number;
   recomendado: Destino;
+  /** Nombre del PDF de cada entrega en la carpeta del año, que se escribe a la vez que el de Planteamientos. */
+  copiasAnuales?: Record<number, string>;
   pasos: { numero: number; modo: string; ofs: string[] }[];
   existentes: { numero: number; fecha?: string; ofs: string[]; modelos?: string[]; origen: string; pdfManualReciente?: boolean; archivos: { filename: string }[] }[];
 }
@@ -28,8 +32,25 @@ export function OpcionesEntrega({ datos, destino, elegir }: { datos: CatalogoEnt
   </>;
 }
 
-export function ElegirDestinoEntrega({ ruta, rutaStock, codigo, preguntar, cancelar, generar, etiqueta = 'Generar archivos' }: {
+/** Qué archivos se van a cambiar y qué son, y nada más: con «Solo PDF» no se habla de corte ni de reservas. */
+export function preguntaSustituir(datos: CatalogoEntregas, codigo: string, numero: number, soloPdf: boolean): ConfirmOptions {
+  const existente = datos.existentes.find(e => e.numero === numero);
+  // Las reservas en RPS solo las lleva toldos, y solo al pasar a producción.
+  const conReservas = !soloPdf && datos.entregaCorte !== undefined;
+  const otroCorte = datos.entregaCorte && datos.entregaCorte !== numero;
+  const message = existente?.pdfManualReciente
+    ? 'Este PDF se guardó hoy a mano: comprueba que es de este pedido.' + (otroCorte
+      ? ` El corte preparado es de la entrega ${datos.entregaCorte}: después tendrás que regenerarlo.` : '')
+    : soloPdf ? 'Se cambian solo estos PDF. El plano y el corte no se tocan.'
+      : conReservas ? 'Se cambian estos PDF y las reservas de RPS de sus OF.' : 'Se cambian estos PDF.';
+  return { title: `¿Sustituir la entrega ${numero}?`, message, details: pdfDeLaEntrega(codigo, numero, existente?.archivos, datos.copiasAnuales?.[numero]),
+    confirmLabel: 'Sí, sustituir', cancelLabel: 'Cancelar', tone: 'danger' };
+}
+
+export function ElegirDestinoEntrega({ ruta, rutaStock, codigo, preguntar, cancelar, generar, etiqueta = 'Generar archivos', soloPdf = false }: {
   etiqueta?: string;
+  /** Solo se rehace el PDF: ni corte ni reservas. */
+  soloPdf?: boolean;
   ruta: string; codigo: string; preguntar: import('./NotificationCenter').AskForConfirmation;
   rutaStock?: string;
   cancelar: () => void; generar: (d: Destino, lonas?: LonaAprobada[]) => void;
@@ -77,18 +98,7 @@ export function ElegirDestinoEntrega({ ruta, rutaStock, codigo, preguntar, cance
     if (rutaStock && !aprobadas) return;
     if (destino.modo === 'sustituir') {
       dialogo.current?.close();
-      const existente = datos.existentes.find(e => e.numero === destino.numero);
-      const nombre = /^AR(\d{2})(\d{5})/.exec(codigo);
-      const pdf = nombre ? `AR.${nombre[1]}.${nombre[2]}-${destino.numero}.pdf` : `${codigo}-${destino.numero}.pdf`;
-      const otroCorte = datos.entregaCorte && datos.entregaCorte !== destino.numero;
-      const mensaje = existente?.pdfManualReciente
-        ? 'Se sustituirá ' + pdf + '. ' + (otroCorte
-          ? 'El corte está preparado para la entrega ' + datos.entregaCorte + '. Antes de sustituir este PDF tendrás que regenerar y revisar el corte de la entrega ' + destino.numero + '.'
-          : 'El corte preparado ya corresponde a esta entrega.')
-        : `Se sustituirá ${pdf} y sus archivos de corte. Las reservas de las OF de esta entrega se volverán a subir y RPS sustituirá las suyas.`;
-      const eleccion = await preguntar({ title: `Sustituir la entrega ${destino.numero}`, message: mensaje,
-        details: [...new Set([pdf, `${codigo}-${destino.numero}.dwg / .dxf`, ...(existente?.archivos.map(a => a.filename) ?? [])])], confirmLabel: 'Sí, sustituir archivos', cancelLabel: 'Cancelar', tone: 'danger' });
-      if (eleccion !== 'confirm') { cancelar(); return; }
+      if (await preguntar(preguntaSustituir(datos, codigo, destino.numero, soloPdf)) !== 'confirm') { cancelar(); return; }
     }
     generar(destino, aprobadas);
   }

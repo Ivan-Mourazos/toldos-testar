@@ -60,7 +60,7 @@ try {
   await page.getByLabel('Ventanal confirmado con el dibujo', { exact: true }).check();
   await page.screenshot({ path: `${SALIDA}/pantalla-cabecera-1280x720.png` });
   await page.getByRole('button', { name: 'Guardar para revisión', exact: true }).click();
-  await page.getByText(`Guardado en Pedidos para revisión: ${CODIGO}`).waitFor();
+  await page.getByText('Pedido guardado', { exact: true }).first().waitFor();
   const guardado = JSON.parse(fs.readFileSync(pedidoJson, 'utf8'));
   assert.equal(guardado.kind, 'puertas');
   assert.equal(guardado.summary.customer, 'PORTANOVA PRUEBA');

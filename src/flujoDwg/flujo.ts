@@ -83,7 +83,7 @@ export async function existeFichero(fichero: string): Promise<boolean> {
     return (await stat(fichero)).isFile();
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
-    throw new ErrorFlujoDwg(`No se puede leer la carpeta ${path.dirname(fichero)}: comprueba que está disponible.`, 503);
+    throw new ErrorFlujoDwg(`No se puede leer la carpeta «${path.basename(path.dirname(fichero))}». Comprueba el acceso.`, 503);
   }
 }
 
@@ -92,10 +92,10 @@ export function motivoPlano(error: unknown, nombre: string): string {
   if (error instanceof Error && 'respaldo' in error) return error.message;
   const codigo = (error as NodeJS.ErrnoException).code;
   if (codigo === "EACCES" || codigo === "EPERM") {
-    return `No se pudo sustituir ${nombre}: el servidor no tiene permiso para cambiar el plano o el archivo está bloqueado. Comprueba los permisos de la carpeta y que nadie tenga el plano abierto; después vuelve a guardar.`;
+    return `No se pudo sustituir ${nombre}. Comprueba los permisos, cierra el plano en todos los puestos y guarda otra vez.`;
   }
-  if (codigo === "EBUSY" || codigo === "ETXTBSY") return `No se pudo sustituir ${nombre}: está abierto (quizá en AutoCAD o ZWCAD). Ciérralo y vuelve a intentarlo.`;
-  return `No se pudo escribir ${nombre} en su carpeta. Comprueba que la carpeta está disponible y vuelve a guardar.`;
+  if (codigo === "EBUSY" || codigo === "ETXTBSY") return `${nombre} está abierto. Ciérralo y vuelve a guardar.`;
+  return `No se pudo guardar ${nombre}. Comprueba el acceso a la carpeta y vuelve a guardar.`;
 }
 
 /** La huella de varios planos juntos; con uno, la suya (así no cambia la de los pedidos de un solo plano). */
@@ -146,8 +146,8 @@ async function negarPlanosAjenos(rutas: Array<{ filename: string; ruta: string }
   for (const r of rutas) if (!propios.has(rutaComparable(r.ruta)) && await existeFichero(r.ruta)) ajenos.push(r.filename);
   if (!ajenos.length) return;
   const cual = ajenos.length > 1 ? `los planos ${ajenos.join(' · ')}` : `el plano ${ajenos[0]}`;
-  throw new ErrorFlujoDwg(`En la carpeta del año ya está ${cual} y no lo ha hecho la web para este pedido (puede ser de otro técnico). ` +
-    'No se sustituye: si sobra, muévelo o cámbiale el nombre y vuelve a guardar.', 409);
+  throw new ErrorFlujoDwg(`Ya existe ${cual} en la carpeta del año y puede ser de otro técnico. ` +
+    'No se sustituirá: si sobra, muévelo o renómbralo y guarda otra vez.', 409);
 }
 
 export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
@@ -168,7 +168,7 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
       nombres = await readdir(carpeta);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
-      throw new ErrorFlujoDwg(`No se puede leer la carpeta ${carpeta}: comprueba que está disponible.`, 503);
+      throw new ErrorFlujoDwg(`No se puede leer la carpeta «${path.basename(carpeta)}». Comprueba el acceso.`, 503);
     }
     const codigo = orderCode.toUpperCase();
     const delPedido = nombres.filter((n) => /\.(dwg|dxf)$/i.test(n) && [`${codigo}.`, `${codigo} (`].some((p) => n.toUpperCase().startsWith(p)));
@@ -185,7 +185,7 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
       dxf = await deps.leer!(ruta);
     } catch (error) {
       registrar(`No se pudo leer el plano del corte ${ruta}: ${(error as Error).message}`);
-      throw new ErrorFlujoDwg(`No se pudo leer el plano del corte: ${(error as Error).message}`, 503);
+      throw new ErrorFlujoDwg(`No se pudo leer ${path.basename(ruta)}. Comprueba que abre en ZWCAD; si abre bien, avisa a informática.`, 503);
     }
     return { ...(corteDelPlano(dxf) as { error: string | null; avisos: string[]; huella?: string; fuera: unknown[]; entidades: Array<{ capa: string }> }), dxf };
   }
@@ -323,16 +323,16 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
     const borradores = ajustes.corteBorradoresDirectory ? await borradoresDe(ajustes.corteBorradoresDirectory, orderCode) : [];
     const confirmacion = await deps.confirmaciones!.leer(orderCode);
     if (!borradores.length || !confirmacion) {
-      throw new ErrorFlujoDwg("Antes de guardar para revisión, abre el corte («Abrir corte»), revísalo en ZWCAD y pulsa «Confirmar corte».", 409);
+      throw new ErrorFlujoDwg("Antes de guardar para revisión, pulsa «Abrir corte», revísalo en ZWCAD y pulsa «Confirmar corte».", 409);
     }
     const leido = await leerCortes(borradores);
     if (leido.error) throw new ErrorFlujoDwg(leido.error, 409);
     if (leido.huella !== confirmacion.huella) {
-      throw new ErrorFlujoDwg("El borrador del corte ha cambiado desde que lo confirmaste: revísalo y vuelve a pulsar «Confirmar corte».", 409);
+      throw new ErrorFlujoDwg("El borrador ha cambiado. Revísalo y vuelve a pulsar «Confirmar corte».", 409);
     }
     const apuntados = await deps.confirmaciones!.leer(claveDatos(orderCode));
     if (datos && apuntados && apuntados.huella !== datos) {
-      throw new ErrorFlujoDwg("Los datos del pedido han cambiado desde que se creó este corte: el DWG no los lleva. Pulsa «Abrir corte» y «Generar de nuevo», revísalo y confírmalo. Si el DWG tenía cambios hechos en ZWCAD, habrá que repetirlos.", 409);
+      throw new ErrorFlujoDwg("El DWG no incluye los cambios del pedido. Pulsa «Abrir corte» y «Generar de nuevo», repite los retoques de ZWCAD, revisa y confirma.", 409);
     }
     if (!ajustes.corteLonaPlanoDirectory) throw new ErrorFlujoDwg("Falta la carpeta de planos del corte en Configuración.", 409);
     const carpeta = carpetaCorte(ajustes.corteLonaPlanoDirectory, { orderCode, technician });
@@ -366,7 +366,7 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
           return [];
         } catch (error) {
           registrar(`Pedido ${orderCode}: no se pudo quitar el borrador: ${(error as Error).message}`);
-          return [`El plano ya está en su carpeta, pero no se pudo quitar el borrador ${planos.map((p) => p.filename).join(" · ")}: bórralo a mano.`];
+          return [`Plano guardado. Borra a mano el borrador ${planos.map((p) => p.filename).join(" · ")}.`];
         }
       },
     };
@@ -723,7 +723,7 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
       siguiente = Math.max(...ys) + dy + 1000;
     }
     if (noConvertibles) {
-      throw new ErrorFlujoDwg(`En el recuadro CORTE hay ${noConvertibles} ${noConvertibles === 1 ? "objeto" : "objetos"} que no se pueden mandar al bot (bloques, sombreados…): explótalos o bórralos en ZWCAD.`, 409);
+      throw new ErrorFlujoDwg(`En el recuadro CORTE hay ${noConvertibles} ${noConvertibles === 1 ? "objeto" : "objetos"} que el bot no admite. Explótalos o bórralos en ZWCAD.`, 409);
     }
     return { huella: leido.huella, avisos: leido.cortes.flatMap(c => c.avisos), dxf: escribirDxf2004(juntos) as string, plano: leido.cortes[0].dxf, planos: leido.cortes.map((c) => c.dxf) };
   }
@@ -801,7 +801,7 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
     }
     if (aceptarCambio !== true) {
       return { respuesta: { status: 409, cuerpo: { cambioCorte: true,
-        error: conAvisos("El corte del DWG ha cambiado desde que se confirmó y se revisó. Si lo mandas, irá con esos cambios y quedará apuntado. Si hay que revisarlo, pásalo a revisión en CoordinaOT: cuando lo aprueben otra vez, saldrá sin preguntar.", dwg.avisos) } } };
+        error: conAvisos("El DWG no es el que se aprobó. Puedes mandarlo así, y quedará apuntado, o devolverlo a revisión en CoordinaOT.", dwg.avisos) } } };
     }
     return { dwg, nota: `Corte cambiado en el DWG después de confirmarlo; lo mandó ${usuario} con los cambios.` };
   }

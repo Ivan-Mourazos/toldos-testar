@@ -56,7 +56,7 @@ export function PdfPreviewToolbar({ heading, actions, zoom, pageNumber, pageCoun
       </nav>
     </div>}
     {(actions || onPrint) && <div className="pdf-carousel-actions">
-      {onPrint && <button type="button" className="ghost-button" onClick={onPrint} disabled={printing}>
+      {onPrint && <button type="button" className="ghost-button" onClick={onPrint} disabled={printing} aria-busy={printing}>
         <Printer aria-hidden="true" />{printing ? 'Preparando…' : 'Imprimir'}
       </button>}
       {actions}

@@ -143,7 +143,7 @@ export function BuscadorPlanos({ onElegir, buscar = fetch }: { onElegir: (archiv
         <input type="search" value={texto} placeholder="Buscar por pedido o nombre, p. ej. 5626" autoComplete="off" spellCheck={false}
           onChange={e => setTexto(e.target.value)} />
       </label>
-      <button type="button" className="ghost-button" disabled={cargando} title="Vuelve a leer la carpeta: para un plano que se acaba de guardar"
+      <button aria-busy={cargando} type="button" className="ghost-button" disabled={cargando} title="Vuelve a leer la carpeta: para un plano que se acaba de guardar"
         onClick={() => setConsulta(actual => ({ ...actual, actualizar: true }))}>{cargando ? 'Leyendo…' : 'Actualizar'}</button>
     </div>
     {error && <p className="cmt-error" role="alert">{error}</p>}

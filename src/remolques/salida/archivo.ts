@@ -31,7 +31,7 @@ export class ErrorArchivoPdf extends Error {
   }
 }
 
-export const mensajeCarpetaNoDisponible = (raiz: string) => `La carpeta de archivo no está disponible o no permite escribir: ${raiz}`;
+export const mensajeCarpetaNoDisponible = (raiz: string) => `No se puede guardar en «${path.basename(raiz)}». Revisa la carpeta y los permisos.`;
 export const MENSAJE_PDF_EXISTENTE = "Ya existe un PDF de este pedido en las carpetas de archivo. Se sustituirán las dos copias.";
 
 /** La parte fija de una plantilla, hasta el primer {YYYY}: tiene que existir (es el montaje de red). */
@@ -50,7 +50,7 @@ export function destinosPdfRemolques(
   const planteamientos = carpetas.remolquesPlanteamientosDirectory.trim();
   const oficina = carpetas.remolquesOficinaTecnicaDirectory.trim();
   if (!planteamientos || !oficina) {
-    throw new ErrorArchivoPdf("Faltan las carpetas de remolques en Configuración (planteamientos y oficina técnica). No se ha guardado el PDF.", 400, "SIN_CARPETAS");
+    throw new ErrorArchivoPdf("No se ha guardado el PDF. Configura las carpetas de planteamientos y oficina técnica de remolques.", 400, "SIN_CARPETAS");
   }
   const raices: [string, string] = [raizPlantilla(planteamientos), raizPlantilla(oficina)];
   if (!raices.every((raiz) => path.isAbsolute(raiz))) {

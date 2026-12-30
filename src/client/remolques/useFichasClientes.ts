@@ -1,3 +1,4 @@
+import { conTarea } from '../tareas';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { resumenCambios } from '../../remolques/clientes/diferencias.ts';
 import type { FichaCliente } from '../../remolques/clientes/tipos.ts';
@@ -14,7 +15,8 @@ type Borradores = Record<string, Borrador>;
 export type ResultadoCrear = SaveDraftResult & { id?: string };
 
 async function pedir(ruta: string, method: string, cuerpo: unknown) {
-  const response = await fetch(ruta, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+  const response = await conTarea(method === 'DELETE' ? 'Quitando la ficha' : 'Guardando la ficha', undefined,
+    () => fetch(ruta, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) }));
   const data = await response.json().catch(() => ({}));
   return { response, data };
 }

@@ -42,7 +42,7 @@ export default function LoteSabado({ onCerrar }: { onCerrar: () => void }) {
   const invalidar = () => { setAbierto(false); setConfirmado(false); setEnvio(''); };
   const descartar = async () => !manuales.length || await n.askForConfirmation({
     title: '¿Descartar las líneas a mano?',
-    message: 'Si continúas, se perderán las líneas que has añadido y sus palets.',
+    message: 'Se pierden las líneas que has añadido y sus palets.',
     confirmLabel: 'Descartar líneas', tone: 'warning',
   }) === 'confirm';
   // Con el corte ya enviado no hay nada que perder.
@@ -138,10 +138,10 @@ export default function LoteSabado({ onCerrar }: { onCerrar: () => void }) {
               <input value={pedido} placeholder="AR.26.06013" autoComplete="off" disabled={ocupado}
                 onChange={e => void cambiar(true, e.target.value)} />
             </label>
-            {!lote && <button className="ghost-button" type="submit" disabled={ocupado}>{ocupado ? 'Preparando…' : 'Empezar pedido'}</button>}
+            {!lote && <button className="ghost-button" type="submit" disabled={ocupado} aria-busy={ocupado}>{ocupado ? 'Preparando…' : 'Empezar pedido'}</button>}
           </> : <>
           <div className="form-campo"><label htmlFor="combursa-fecha">Fecha de entrega</label><SelectorFecha id="combursa-fecha" value={fecha} disabled={ocupado} required onChange={valor => { setFecha(valor); setLote(null); setSueltas({}); setPalets({}); setManuales([]); setSinRps(false); invalidar(); }} /></div>
-          <button className="ghost-button" type="submit" disabled={ocupado}>{ocupado ? 'Preparando…' : 'Leer lote de RPS'}</button>
+          <button className="ghost-button" type="submit" disabled={ocupado} aria-busy={ocupado}>{ocupado ? 'Preparando…' : 'Leer lote de RPS'}</button>
           </>}
           {lote && <dl className="combursa-resumen">
             {!suelto && <div><dt>Pedidos</dt><dd>{new Set(lote.lineas.filter(l => !l.manual).map(l => l.CodOrder)).size}</dd></div>}

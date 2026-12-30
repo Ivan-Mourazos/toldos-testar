@@ -307,7 +307,7 @@ export function CadPaginas({
     <div className={`cad-aviso-fila${enModal ? ' is-modal' : ''}`} role="status">
       <p className="corte-aviso">{datos?.motivoDesactualizado || CORTE_NO_REGENERADO}</p>
       {onActualizarCorte && (
-        <button
+        <button aria-busy={ocupadoActualizar}
           type="button"
           className="primary-button boton-3d"
           disabled={ocupadoActualizar}

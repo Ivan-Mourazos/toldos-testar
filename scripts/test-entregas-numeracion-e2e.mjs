@@ -182,7 +182,7 @@ try {
     await page.getByRole('button', { name: 'Generar archivos', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Generar archivos', exact: true }).click();
     for (let intento = 0; intento < 20; intento++) {
-      const boton = page.getByRole('button', { name: /Incluir en la reserva|Sustituir archivos|Sustituir plano/, exact: true });
+      const boton = page.getByRole('button', { name: /Sí, reservarlas|Sí, sustituir/, exact: true });
       if (await boton.isVisible()) await boton.click();
       if ((await leer()).status === 'PRODUCED') break;
       await page.waitForTimeout(500);
@@ -235,7 +235,7 @@ try {
     assert.match(renumerar.data.error, /mismo número/);
     await foto('selector-correccion');
     await page.getByRole('dialog').getByRole('button', { name: 'Generar archivos', exact: true }).click();
-    await page.getByRole('heading', { name: `Sustituir la entrega ${primeraN}`, exact: true }).waitFor();
+    await page.getByRole('heading', { name: `¿Sustituir la entrega ${primeraN}?`, exact: true }).waitFor();
     await foto('aviso-sustitucion');
     await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
     assert.equal((await leer()).status, 'PENDING_REVIEW');

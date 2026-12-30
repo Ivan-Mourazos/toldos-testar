@@ -1,3 +1,4 @@
+import { conTarea } from '../tareas';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye, FolderOpen, Save, X } from 'lucide-react';
@@ -240,8 +241,8 @@ export function PiscinasView({
     ultimoModelo.current = modeloInicialSolicitado.id;
     void (async () => {
       if (tieneDatosPiscinas(pedido) && await askForConfirmation({
-        title: 'Empezar otro pedido de Piscinas',
-        message: 'Se sustituirá el pedido a medias de Piscinas por uno nuevo en blanco.',
+        title: '¿Empezar otro pedido de Piscinas?',
+        message: 'Se perderá el que tienes a medias.',
         confirmLabel: 'Empezar pedido',
         cancelLabel: 'Conservar formulario',
         tone: 'warning',
@@ -269,8 +270,8 @@ export function PiscinasView({
           tieneCambiosSinGuardarPiscinas(pedido, formularioGuardado.current),
         );
       if (preguntar && await askForConfirmation({
-        title: `Abrir ${guardado.orderCode} en Piscinas`,
-        message: 'Se sustituirá lo que hay ahora en Piscinas por el pedido guardado.',
+        title: `¿Abrir ${guardado.orderCode}?`,
+        message: 'Se perderá lo que tienes ahora en Piscinas.',
         confirmLabel: 'Abrir pedido',
         cancelLabel: 'Conservar pantalla',
         tone: 'warning',
@@ -283,8 +284,8 @@ export function PiscinasView({
       setTextosRps({});
       setPedido(cargado);
       notify(
-        modo === 'corregir' ? `Pedido ${guardado.orderCode} cargado para editar.` : `Datos de ${guardado.orderCode} cargados.`,
-        { tone: 'info', title: modo === 'corregir' ? 'Modo de edición' : 'Datos reutilizados' },
+        modo === 'corregir' ? 'Cambia lo que necesites y pulsa «Guardar».' : 'Cambia el número y las OF si es un pedido nuevo.',
+        { tone: 'info', title: modo === 'corregir' ? `Editando ${guardado.orderCode}` : `Datos de ${guardado.orderCode} cargados` },
       );
     })();
   }, [pedidoGuardadoSolicitado, pedido, askForConfirmation, notify]);
@@ -298,10 +299,10 @@ export function PiscinasView({
     setPedido(cargado);
     setTextosRps(textosPorId);
     const n = rps.lonas.length;
-    const resumen = n === 1 ? '1 lona traída de RPS.' : `${n} lonas traídas de RPS.`;
+    const resumen = n === 1 ? '1 lona traída de RPS' : `${n} lonas traídas de RPS`;
     notify(
-      rps.avisos.length ? `${resumen} ${rps.avisos.join(' ')}` : `${resumen} Revisa las medidas con la hoja.`,
-      { tone: rps.avisos.length ? 'warning' : 'success', title: 'Piscinas' },
+      'Revisa las medidas con la hoja.',
+      { tone: rps.avisos.length ? 'warning' : 'success', title: resumen, ...(rps.avisos.length ? { details: rps.avisos } : {}) },
     );
   }, [notify]);
 
@@ -312,8 +313,8 @@ export function PiscinasView({
     const { numero, rps } = pedidoRpsSolicitado;
     void (async () => {
       if (tieneDatosPiscinas(pedido) && await askForConfirmation({
-        title: `Abrir ${numero} en Piscinas`,
-        message: 'Se sustituirá lo que hay ahora en Piscinas por lo que dice RPS.',
+        title: `¿Abrir ${numero}?`,
+        message: 'Se perderá lo que tienes ahora en Piscinas.',
         confirmLabel: 'Abrir pedido',
         cancelLabel: 'Conservar pantalla',
         tone: 'warning',
@@ -334,7 +335,7 @@ export function PiscinasView({
       if (borrador) {
         const eleccion = await askForConfirmation({
           title: `${borrador.orderCode} tiene un borrador`,
-          message: 'Puedes seguir con ese borrador o traer los datos de RPS.',
+          message: 'Sigue con él o empieza con los datos de RPS.',
           confirmLabel: 'Abrir borrador',
           alternativeLabel: 'Traer de RPS',
           alternativeTone: 'neutral',
@@ -346,22 +347,22 @@ export function PiscinasView({
           setEditandoCodigo(null);
           setTextosRps({});
           setPedido(borrador.contenido.pedido);
-          notify(`Borrador ${borrador.orderCode} cargado.`, { tone: 'info', title: 'Borrador' });
+          notify(borrador.orderCode, { tone: 'info', title: 'Borrador abierto' });
           return;
         }
       }
-      const respuesta = await fetch(`${RUTA_PISCINAS}/rps-pedido?numero=${encodeURIComponent(numero)}`);
+      const respuesta = await conTarea('Buscando el pedido en RPS', numero, () => fetch(`${RUTA_PISCINAS}/rps-pedido?numero=${encodeURIComponent(numero)}`));
       const datos = await respuesta.json().catch(() => ({})) as { error?: string; pedido?: PiscinasRps | null };
       if (!respuesta.ok) throw new Error(datos.error || 'No se pudo consultar RPS.');
       if (!datos.pedido) {
-        notify('No encuentro ese pedido en RPS.', { tone: 'warning' });
+        notify('Comprueba el número.', { tone: 'warning', title: 'Ese pedido no está en RPS' });
         return;
       }
       if (datos.pedido.lonas.length) {
         const sinLonasEscritas = !pedido.elementos.some(e => fichaTieneDatos(e.input));
         if (sinLonasEscritas || await askForConfirmation({
-          title: `Traer ${numero} de RPS`,
-          message: 'Se sustituirán las lonas de esta pantalla por las del pedido de RPS.',
+          title: `¿Traer ${numero} de RPS?`,
+          message: 'Se perderán las lonas que tienes en pantalla.',
           confirmLabel: 'Traer pedido',
           cancelLabel: 'Conservar pantalla',
           tone: 'warning',
@@ -376,7 +377,7 @@ export function PiscinasView({
         ...(datos.pedido.cliente ? { clienteRps: structuredClone(datos.pedido.cliente) } : {}),
       });
       if (datos.pedido.avisos.length) {
-        notify(datos.pedido.avisos.join(' '), { tone: 'warning', title: 'Piscinas' });
+        notify('', { tone: 'warning', title: 'Revisa esto del pedido', details: datos.pedido.avisos });
       }
     } catch (error) {
       notify(error instanceof Error ? error.message : 'No se pudo consultar RPS.', { tone: 'error' });
@@ -451,7 +452,7 @@ export function PiscinasView({
       formularioGuardado.current = sinFoto;
       setFotoGuardada(sinFoto);
       setPedido(pedidoPiscinasVacio());
-      notify(`Borrador guardado: ${resultado.borrador.orderCode}.`, { tone: 'success', title: 'Borrador guardado' });
+      notify(resultado.borrador.orderCode, { tone: 'success', title: 'Borrador guardado' });
       return true;
     } finally {
       setGuardando(false);
@@ -460,8 +461,8 @@ export function PiscinasView({
 
   async function limpiar() {
     if (tieneDatosPiscinas(pedido) && await askForConfirmation({
-      title: 'Limpiar Piscinas',
-      message: 'Se borrarán las lonas y los datos de esta pantalla.',
+      title: '¿Limpiar la pantalla?',
+      message: 'Se borran las lonas y los datos que has escrito. Lo guardado no cambia.',
       confirmLabel: 'Limpiar',
       cancelLabel: 'Conservar',
       tone: 'warning',
@@ -472,7 +473,7 @@ export function PiscinasView({
     formularioGuardado.current = sinFoto;
     setFotoGuardada(sinFoto);
     setPedido(pedidoPiscinasVacio());
-    notify('Formulario listo para un pedido nuevo.', { tone: 'success', title: 'Formulario limpio' });
+    notify('Listo para un pedido nuevo.', { tone: 'success', title: 'Pantalla limpia' });
   }
 
   const motivoBorrador = enEdicion
@@ -512,7 +513,7 @@ export function PiscinasView({
         regenerar={() => guardar(true)}
         limpiar={limpiar}
       />
-      <button
+      <button aria-busy={flujo.ocupado}
         type="button"
         className="ghost-button"
         disabled={guardando || flujo.ocupado || Boolean(motivoAbrirCorte)}
@@ -556,7 +557,7 @@ export function PiscinasView({
                   onChange={e => setPedido(actual => ({ ...actual, orderCode: e.target.value }))}
                 />
               </label>
-              <button
+              <button aria-busy={trayendo}
                 type="button"
                 className="ghost-button"
                 disabled={trayendo || !pedido.orderCode.trim()}

@@ -145,7 +145,7 @@ export function crearServicioCadPaginasFlujo<T extends PedidoCadFlujo>({
       let dxfBytes: Uint8Array = bytes;
       if (f.filename.toLowerCase().endsWith('.dwg')) {
         if (!oda.disponible) {
-          throw Object.assign(new Error('ODA no está disponible en este servidor para leer el DWG.'), { statusCode: 503 });
+          throw Object.assign(new Error('No se puede leer el DWG del corte. Avisa a informática.'), { statusCode: 503 });
         }
         dxfBytes = await oda.convertir(bytes, { desde: 'dwg', hasta: 'dxf' });
       }

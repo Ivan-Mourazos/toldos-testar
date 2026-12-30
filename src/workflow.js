@@ -112,7 +112,7 @@ export function normalizeWorkflowSettings(input, current = defaultWorkflowSettin
     throw new Error('La carpeta de borradores del corte no lleva plantillas: todos los borradores van en la misma carpeta.');
   }
   if (settings.corteBorradoresRed && !abreTgmPedidos(settings.corteBorradoresRed)) {
-    throw new Error('La carpeta de borradores del corte vista desde los PC tiene que estar dentro de Oficina Tecnica: \\\\toldosgomez.local\\DFS_POL\\oftecnica\\BORRADORES CORTE.');
+    throw new Error('Elige una carpeta de borradores del corte dentro de «Oficina Tecnica» en la red.');
   }
   if (settings.draftsDirectory.includes('{YYYY}')) {
     throw new Error('La carpeta de borradores no lleva {YYYY}: todos los borradores van en la misma carpeta.');
@@ -246,6 +246,10 @@ export function directoryTemplateRoot(template) {
 function directoryCheckError(error) {
   if (error?.code === 'ENOENT') return 'La carpeta no existe o no está accesible.';
   if (error?.code === 'EACCES' || error?.code === 'EPERM') return 'El servidor no tiene permiso de escritura.';
+  if (error?.code) {
+    console.error('No se pudo comprobar la carpeta', error);
+    return 'No se pudo comprobar la carpeta. Revisa el acceso.';
+  }
   return error instanceof Error ? error.message : 'No se pudo comprobar la carpeta.';
 }
 

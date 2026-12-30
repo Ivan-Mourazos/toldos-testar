@@ -1,3 +1,4 @@
+import { conTarea } from '../tareas';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { calcLona, type LonaInput } from '../../remolques/calc/lona.ts';
 import { calcBaqueton, type BaquetonInput } from '../../remolques/calc/baqueton.ts';
@@ -414,7 +415,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
       // en memoria y hay que decirlo.
       if (!guardado && lineas.length > 0 && !avisoBorradores.current) {
         avisoBorradores.current = true;
-        avisar('error', 'No se han podido guardar los borradores en este navegador: no cierres la pestaña sin terminar el pedido.');
+        avisar('error', 'Este navegador no puede guardar el borrador. No cierres la pestaña sin guardar el pedido.');
       }
     }, PAUSA_GUARDADO_MS);
     return () => window.clearTimeout(temporizador);
@@ -476,7 +477,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
 
   const nuevaLinea = useCallback((nuevoTipo: TipoPlanteamiento) => {
     if (!numeroPedido.trim()) {
-      avisar('info', 'Introduce primero el número de pedido.');
+      avisar('info', 'Escribe primero el número de pedido.');
       return;
     }
     if (cargandoPedido) {
@@ -503,7 +504,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     };
     despachar({ tipo: 'LINEA_ANADIDA', linea });
     // Las líneas van ordenadas por versión y la nueva tiene la mayor: es la última.
-    avisar('info', `${rotuloElemento(linea, lineas.length)} añadido al pedido. Completa sus datos.`);
+    avisar('info', `${rotuloElemento(linea, lineas.length)} añadido. Completa sus datos.`);
   }, [avisar, cargandoPedido, clientePedido, fecha, input, lineas, numeroPedido, usuario]);
 
   const eliminarLinea = useCallback(async (version: string) => {
@@ -511,15 +512,15 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     if (indice < 0) return;
     const rotulo = rotuloElemento(lineas[indice], indice);
     const respuesta = await confirmar({
-      title: `Eliminar ${rotulo}`,
-      message: 'Se quitará del pedido junto con lo que hayas escrito en él. No se puede deshacer.',
+      title: `¿Eliminar ${rotulo}?`,
+      message: 'Se borra con todo lo que has escrito en él. No se puede deshacer.',
       confirmLabel: 'Eliminar',
       cancelLabel: 'Cancelar',
       tone: 'danger',
     });
     if (respuesta !== 'confirm') return;
     despachar({ tipo: 'LINEA_ELIMINADA', version });
-    avisar('exito', `${rotulo} eliminado del pedido.`);
+    avisar('exito', `${rotulo} eliminado del pedido`);
   }, [avisar, confirmar, lineas]);
 
   /**
@@ -533,8 +534,8 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     const rotulo = rotuloElemento(linea, indice);
     const destino = nuevo === 'lona' ? 'lona alta' : 'baquetón';
     const respuesta = await confirmar({
-      title: `Pasar ${rotulo} a ${destino}`,
-      message: `Se quedan la OF, la cantidad, el largo, el ancho, el material, la rotulación y las observaciones; el alto pasa ${nuevo === 'lona' ? 'del baquetón a la lona' : 'de la lona al baquetón'}. Lo demás (ollaos, perfil, recogidas…) se vuelve a rellenar con la ficha del cliente o queda por completar.`,
+      title: `¿Pasar ${rotulo} a ${destino}?`,
+      message: 'Se conservan la OF, las medidas, el material y las observaciones. Los ollaos, el perfil y las recogidas hay que revisarlos.',
       confirmLabel: `Pasar a ${destino}`,
       cancelLabel: 'Cancelar',
     });
@@ -545,11 +546,11 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
       try {
         ficha = fichaPorCodigo((await leerFichas()).fichas, cliente.codigo);
       } catch {
-        avisar('info', 'No se pudieron leer las fichas de cliente: el elemento cambia sin ellas.');
+        avisar('info', 'No se pudieron leer las fichas de cliente. El cambio se hace sin ellas.');
       }
     }
     despachar({ tipo: 'LINEA_ANADIDA', linea: cambiarTipoLinea(linea, nuevo, ficha, params) });
-    avisar('exito', `${rotulo} pasa a ${destino}.${ficha ? ` Con la ficha de ${ficha.nombre}.` : ''} Revisa lo que falta.`);
+    avisar('exito', `${rotulo} pasa a ${destino}. Revisa lo que falta${ficha ? `; lleva la ficha de ${ficha.nombre}` : ''}.`);
   }, [avisar, confirmar, lineas, params, rps.pedido]);
 
   /** Las bobinas hacen falta para proponer la de RPS; si aún no han llegado, se piden ya. */
@@ -572,28 +573,25 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
       ...plan.coincidencias.map(({ existente }, i) => `${describirLineaRps(pedido.lineas[i])}: ${existente ? `ya está como ${rotuloDe(existente)}` : 'no está en el pedido'}`),
       ...plan.ajenas.map((linea) => `${rotuloDe(linea)}: no corresponde a ninguna línea de RPS`),
     ];
-    const n = actuales.length;
-    const tiene = `El pedido ya tiene ${n} ${n === 1 ? 'elemento' : 'elementos'}.`;
-    const sustituir = '«Sustituir» deja solo las líneas de RPS con sus datos y quita lo demás: se pierde lo escrito o corregido a mano.';
-    const total = pedido.lineas.length;
+    const sustituir = 'Si sustituyes, se pierde lo que has escrito o corregido a mano.';
     if (plan.faltan.length > 0) {
       const f = plan.faltan.length;
       const respuesta = await confirmar({
-        title: `Obtener datos de ${pedido.numero}`,
-        message: `${tiene} RPS trae ${total} ${total === 1 ? 'línea' : 'líneas'} de remolque y ${f === 1 ? 'una no está' : `${f} no están`} todavía en el pedido. «Añadir solo las que faltan» no toca lo que ya hay. ${sustituir}`,
+        title: f === 1 ? 'Falta una línea de RPS en el pedido' : `Faltan ${f} líneas de RPS en el pedido`,
+        message: `Añádelas sin tocar lo que ya hay o cámbialo todo por lo de RPS. ${sustituir}`,
         details,
         confirmLabel: 'Añadir solo las que faltan',
-        alternativeLabel: 'Sustituir por las líneas de RPS',
+        alternativeLabel: 'Sustituir todo por RPS',
         cancelLabel: 'Cancelar',
         tone: 'warning',
       });
       return respuesta === 'confirm' ? 'anadir' : respuesta === 'alternative' ? 'sustituir' : null;
     }
     const respuesta = await confirmar({
-      title: `Obtener datos de ${pedido.numero}`,
-      message: `${tiene} Todas las líneas de RPS ya están, pero ${plan.ajenas.length > 0 ? 'hay elementos que no vienen de RPS o ' : ''}sus datos no coinciden con los de RPS. ${sustituir}`,
+      title: '¿Cambiar el pedido por lo de RPS?',
+      message: `${plan.ajenas.length > 0 ? 'Hay elementos que no están en RPS o con otros datos' : 'Los datos no coinciden con los de RPS'}. ${sustituir}`,
       details,
-      confirmLabel: 'Sustituir por las líneas de RPS',
+      confirmLabel: 'Sustituir todo por RPS',
       cancelLabel: 'Cancelar',
       tone: 'danger',
     });
@@ -614,7 +612,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
       fichas = leidas.fichas;
       if (leidas.ilegible) avisar('info', AVISO_FICHAS_ILEGIBLES);
     } catch {
-      avisar('info', 'No se pudieron leer las fichas de cliente: el pedido se obtiene sin ellas.');
+      avisar('info', 'No se pudieron leer las fichas de cliente. El pedido se trae sin ellas.');
       return null;
     }
     const { ficha, sugerida } = decidirFicha(fichas, pedido.cliente);
@@ -623,7 +621,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     if (await confirmar(preguntaSugerencia(sugerida, pedido)) !== 'confirm') return null;
     if (!sigueVigente()) return null;
     if (!usuario) {
-      avisar('info', `Se aplica la ficha de ${sugerida.nombre}, pero el código no se guarda en ella: elige «Soy» primero.`);
+      avisar('info', `Ficha de ${sugerida.nombre} aplicada. Para guardar el código en ella, elige antes «Soy».`);
       return sugerida;
     }
     try {
@@ -653,7 +651,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
       === normalizarNumeroPedidoRps(pedido.numero);
     if (!esteMismo() || estadoRef.current.cargandoPedido) return;
     if (pedido.lineas.length === 0) {
-      avisar('info', 'El pedido existe en RPS, pero no tiene líneas de lona de remolque: añade los elementos a mano.');
+      avisar('info', 'RPS no trae lonas de remolque en este pedido. Añádelas a mano.');
       return;
     }
     const materiales = await asegurarMateriales();
@@ -674,26 +672,26 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     const actuales = estadoRef.current.lineas;
     const revisar = pedido.lineas.filter((linea) => linea.requiereRevision).length;
     const notaRevisar = revisar === 0 ? '' : revisar === 1
-      ? ' Una línea de RPS necesita revisión: está marcada en su elemento.'
-      : ` ${revisar} líneas de RPS necesitan revisión: están marcadas en sus elementos.`;
+      ? ' Hay una línea marcada para revisar.'
+      : ` Hay ${revisar} líneas marcadas para revisar.`;
     if (actuales.length === 0) {
       despachar({ tipo: 'RPS_IMPORTADO', lineas: deRps, modo: 'sustituir' });
-      avisar(revisar ? 'info' : 'exito', `${deRps.length} ${deRps.length === 1 ? 'elemento creado' : 'elementos creados'} desde RPS, uno por línea del pedido. Completa en cada pestaña lo que falta; todo se puede editar.${notaRevisar}${conFicha}`);
+      avisar(revisar ? 'info' : 'exito', `${deRps.length} ${deRps.length === 1 ? 'elemento traído' : 'elementos traídos'} de RPS. Completa lo que falta en cada pestaña.${notaRevisar}${conFicha}`);
       return;
     }
     const plan = planificarImportacionRps(actuales, deRps);
     if (plan.alDia) {
-      avisar('info', 'El pedido ya tiene todas las líneas de RPS con sus mismos datos: no hay nada nuevo que traer.');
+      avisar('info', 'No hay nada nuevo en RPS. El pedido ya tiene los mismos datos.');
       return;
     }
     const modo = await preguntarModoImportacion(pedido, plan, actuales);
     if (!modo || !vigente() || !esteMismo()) return;
     despachar({ tipo: 'RPS_IMPORTADO', lineas: deRps, modo });
     if (modo === 'sustituir') {
-      avisar('exito', `Elementos sustituidos por ${deRps.length === 1 ? 'la línea' : `las ${deRps.length} líneas`} de RPS.${notaRevisar}${conFicha}`);
+      avisar('exito', `Pedido cambiado por lo de RPS.${notaRevisar}${conFicha}`);
     } else {
       const n = plan.faltan.length;
-      avisar('exito', `${n} ${n === 1 ? 'línea de RPS añadida' : 'líneas de RPS añadidas'} al pedido; lo que ya había no se ha tocado.${conFicha}`);
+      avisar('exito', `${n} ${n === 1 ? 'línea añadida' : 'líneas añadidas'} de RPS. Lo que ya había sigue igual.${conFicha}`);
     }
   }, [asegurarMateriales, avisar, fichaDelPedido, params, preguntarModoImportacion, usuario]);
 
@@ -721,10 +719,10 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     try {
       let payload: { pedido?: PedidoRps | null; error?: string } = { pedido: pedidoLeido };
       if (!pedidoLeido) {
-        const response = await fetch(`/api/remolques/rps-pedido?numero=${encodeURIComponent(numero)}`, {
+        const response = await conTarea('Buscando el pedido en RPS', numero, () => fetch(`/api/remolques/rps-pedido?numero=${encodeURIComponent(numero)}`, {
           signal: controller.signal,
           cache: 'no-store',
-        });
+        }));
         payload = await response.json() as typeof payload;
         if (!response.ok) throw new Error(payload.error ?? 'No se pudo consultar RPS.');
       }
@@ -825,8 +823,8 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
   const limpiarFormulario = useCallback(async ({ preguntar = true }: { preguntar?: boolean } = {}) => {
     if (preguntar && hayDatos()) {
       const respuesta = await confirmar({
-        title: 'Limpiar el formulario',
-        message: 'Se borrarán todos los datos del pedido actual, con sus elementos y el borrador guardado en este navegador. Esta acción no elimina los archivos que ya estén guardados.',
+        title: '¿Limpiar el formulario?',
+        message: 'Se borra lo que has escrito. Lo guardado en Pedidos no cambia.',
         confirmLabel: 'Limpiar formulario',
         cancelLabel: 'Volver al pedido',
         tone: 'danger',
@@ -839,7 +837,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     limpiarBorradores(almacen, estadoRef.current.numeroPedido);
     setParamsGuardados(null);
     despachar({ tipo: 'PEDIDO_LIMPIADO' });
-    if (preguntar) avisar('exito', 'El formulario está listo para un pedido nuevo.');
+    if (preguntar) avisar('exito', 'Formulario limpio. Listo para un pedido nuevo.');
   }, [almacen, avisar, confirmar, hayDatos]);
 
   /**
@@ -852,7 +850,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     const estados = Object.fromEntries(actual.lineas.map((linea) => [linea.version, estadoLinea(linea, params.demasiaLonaHecha)]));
     const falta = faltaParaPdf(actual.lineas, estados);
     if (falta) {
-      notificar.current.notify(`Para guardar falta: ${falta}`, { tone: 'warning', title: 'Faltan datos' });
+      notificar.current.notify(falta, { tone: 'warning', title: 'Falta esto para guardar' });
       return;
     }
     // Nunca con los parámetros del código: hasta leer los comunes, no se guarda.
@@ -874,12 +872,12 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
         alGuardar.current?.();
         if (regenerar) {
           formularioGuardado.current = apuntarFormularioGuardado('remolques', firmaFormulario(actual));
-          notificar.current.notify('Pedido guardado y corte regenerado.', { tone: 'success' });
+          notificar.current.notify(`${datos.review?.orderCode ?? actual.numeroPedido}. Revísalo antes de seguir.`, { tone: 'success', title: 'Corte regenerado' });
           return;
         }
         if (!pantallaSigueIgual(estadoRef.current, actual)) {
           // Mientras se guardaba se cambió o cargó otro pedido: la pantalla no se toca.
-          notificar.current.notify(`${datos.review?.orderCode ?? actual.numeroPedido} guardado. No se ha tocado lo que tienes en pantalla.`, { tone: 'info', title: 'Pedido guardado' });
+          notificar.current.notify(`${datos.review?.orderCode ?? actual.numeroPedido}. Lo que tienes ahora en pantalla sigue igual.`, { tone: 'success', title: 'Pedido guardado' });
           return;
         }
         limpiarBorradores(almacen, actual.numeroPedido);
@@ -890,7 +888,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
           despachar({ tipo: 'PEDIDO_LIMPIADO' });
         };
         const codigo = datos.review?.orderCode ?? actual.numeroPedido;
-        notificar.current.notify(`Pedido ${codigo} guardado.`, { tone: 'success' });
+        notificar.current.notify(`${codigo} está en Pedidos.`, { tone: 'success', title: 'Pedido guardado' });
         if (alVerGuardado.current) alVerGuardado.current(codigo, limpiar);
         else limpiar();
         return;
@@ -913,15 +911,15 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
       hayDatos && firmaFormulario(actual) !== formularioGuardado.current)) {
       const respuesta = await confirmar(modo === 'corregir'
         ? {
-            title: `Editar ${pedido.orderCode}`,
-            message: 'El formulario se sustituirá por los datos guardados de este pedido.',
+            title: `¿Editar ${pedido.orderCode}?`,
+            message: 'Se perderá lo que tienes en el formulario.',
             confirmLabel: 'Editar pedido',
             cancelLabel: 'Conservar formulario',
             tone: 'warning',
           }
         : {
-            title: `Reutilizar ${pedido.orderCode}`,
-            message: 'Se sustituirá el formulario por los datos de este pedido, incluidos el número de pedido y las OF, y se recalculará con los parámetros actuales. Cámbialos antes de guardar si vas a crear un pedido nuevo.',
+            title: `¿Reutilizar los datos de ${pedido.orderCode}?`,
+            message: 'Se perderá lo que tienes en el formulario. Trae también el número y las OF: cámbialos si es un pedido nuevo.',
             confirmLabel: 'Reutilizar datos',
             cancelLabel: 'Conservar formulario',
             tone: 'warning',
@@ -950,8 +948,8 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
       lineas,
     });
     avisar(modo === 'corregir' ? 'info' : 'exito', modo === 'corregir'
-      ? `Pedido ${pedido.orderCode} abierto para editar.`
-      : `Datos de ${pedido.orderCode} cargados como un pedido nuevo, con los parámetros actuales.`);
+      ? `Editando ${pedido.orderCode}. Cambia lo que necesites y pulsa «Guardar».`
+      : `Datos de ${pedido.orderCode} cargados. Cambia el número y las OF si es un pedido nuevo.`);
   }, [almacen, avisar, confirmar, usuario, volcar]);
 
   /**
@@ -984,7 +982,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
       }
       alGuardar.current?.();
       if (!pantallaSigueIgual(estadoRef.current, actual)) {
-        notificar.current.notify(`Borrador de ${resultado.borrador.orderCode} guardado. No se ha tocado lo que tienes en pantalla.`, { tone: 'info', title: 'Borrador guardado' });
+        notificar.current.notify(`${resultado.borrador.orderCode}. Lo que tienes ahora en pantalla sigue igual.`, { tone: 'success', title: 'Borrador guardado' });
         return false;
       }
       consultaEnCurso.current?.abort();
@@ -993,7 +991,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
       limpiarBorradores(almacen, actual.numeroPedido);
       setParamsGuardados(null);
       despachar({ tipo: 'PEDIDO_LIMPIADO' });
-      notificar.current.notify(`Borrador guardado: ${resultado.borrador.orderCode}.`, { tone: 'success', title: 'Borrador guardado' });
+      notificar.current.notify(resultado.borrador.orderCode, { tone: 'success', title: 'Borrador guardado' });
       return true;
     } finally {
       setGuardandoBorrador(false);
@@ -1010,8 +1008,8 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     const hayDatos = Boolean(actual.numeroPedido.trim() || actual.cliente.trim() || actual.lineas.length > 0);
     if (preguntar && hayDatos) {
       const respuesta = await confirmar({
-        title: `Seguir con el borrador de ${borrador.orderCode}`,
-        message: 'Los datos que haya ahora en Remolques se sustituirán por los del borrador. El borrador sigue en Pedidos hasta que lo guardes para revisión o lo descartes.',
+        title: `¿Seguir con el borrador de ${borrador.orderCode}?`,
+        message: 'Se perderá lo que tienes ahora en Remolques.',
         confirmLabel: 'Seguir con el borrador',
         cancelLabel: 'Conservar formulario',
         tone: 'warning',
@@ -1035,7 +1033,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
       fecha: contenido.fecha || hoy(),
       lineas: contenido.lineas,
     });
-    avisar('info', `Borrador de ${borrador.orderCode} abierto: sigue con él y guárdalo para revisión cuando esté listo.`);
+    avisar('info', `Borrador de ${borrador.orderCode} abierto. Cuando esté listo, pulsa «Guardar».`);
   }, [almacen, avisar, confirmar, volcar]);
 
   /**
@@ -1070,7 +1068,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
   const empezarConTipo=useCallback(async(tipo:'lona'|'baqueton'|'ganado')=>{
     const actual=estadoRef.current;
     if((actual.numeroPedido.trim()||actual.cliente.trim()||actual.lineas.length)&&await confirmar({
-      title:'Empezar otro pedido de Remolques',message:'Se sustituirá el pedido a medias de Remolques por uno nuevo con el tipo elegido.',
+      title:'¿Empezar otro pedido de Remolques?',message:'Se perderá el que tienes a medias.',
       confirmLabel:'Empezar pedido',cancelLabel:'Conservar formulario',tone:'warning',
     })!=='confirm')return;
     consultaEnCurso.current?.abort();consultaEnEspera.current=null;pendienteRef.current=null;

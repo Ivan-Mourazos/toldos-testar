@@ -36,7 +36,7 @@ it('solo los toldos nuevos van a TOLDOS y no pisan un plano hecho por otro técn
   const ajeno = path.join(raiz, '2026', 'TOLDOS', filename);
   await fs.mkdir(path.dirname(ajeno), { recursive: true });
   await fs.writeFile(ajeno, 'Plano de otro técnico');
-  await expect(regenerar(flujo)).rejects.toMatchObject({ statusCode: 409, message: expect.stringContaining('no lo ha hecho la web') });
+  await expect(regenerar(flujo)).rejects.toMatchObject({ statusCode: 409, message: expect.stringContaining('puede ser de otro técnico. No se sustituirá') });
 });
 
 it('mantiene la ruta histórica y las copias de cada guardado fuera de Planos a corte', async () => {

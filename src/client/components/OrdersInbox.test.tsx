@@ -34,7 +34,7 @@ describe('Pedidos con toldos y remolques', () => {
     expect(html).toContain('orders-kind-tag familia-tag is-toldos">Toldo<');
     expect(html).toContain('orders-kind-tag familia-tag is-remolques">Remolque<');
     expect(html).toContain('orders-model-tag familia-tag is-nombre is-remolques" title="Recto">Recto<');
-    expect(html).toContain('<span class="is-end">Elementos</span>');
+    expect(html).toContain('<span>Autor</span><span>Fecha</span><span>Elementos</span>');
   });
 
   it('con las puertas en pausa no sale el filtro de puertas', () => {

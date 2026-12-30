@@ -16,15 +16,17 @@ export async function pasarAProduccion(pasos) {
       hechos.push(nombre);
       avisos.push(...(resultado.cuerpo.avisos ?? []));
     } catch (error) {
+      if (error.code && !error.statusCode) console.error('Falló el paso de producción', nombre, error);
       return { status: 500, cuerpo: { parcial: true, hechos, pendientes: preparados.map(p => p.nombre).filter(p => !hechos.includes(p)),
-        error: `${hechos.length ? `Hecho: ${hechos.join(', ')}.` : 'No se ha completado ningún paso.'} Falta: ${preparados.map(p => p.nombre).filter(p => !hechos.includes(p)).join(', ')}. ${error.message}` } };
+        error: `${hechos.length ? `Hecho: ${hechos.join(', ')} ·` : 'Sin pasos completados ·'} Falta: ${preparados.map(p => p.nombre).filter(p => !hechos.includes(p)).join(', ')}. ${error.code && !error.statusCode ? 'Comprueba el acceso a las carpetas.' : error.message}` } };
     }
   }
   try {
     for (const { plan } of preparados) await plan.finalizar?.();
   } catch (error) {
+    console.error('No se pudo cerrar la entrega', error);
     return { status: 500, cuerpo: { parcial: true, hechos, pendientes: ['Registrar la entrega'],
-      error: `Hecho: ${hechos.join(', ')}. No se pudo registrar la entrega como terminada. Avisa a informática antes de repetir. ${error.message}` } };
+      error: `Hecho: ${hechos.join(', ')}, pero falta registrar la entrega. Avisa a informática antes de repetir.` } };
   }
   return { status: 200, cuerpo: { ok: true, hechos, avisos, mensaje: `Pedido pasado a producción. Hecho: ${hechos.join(', ')}.` } };
 }

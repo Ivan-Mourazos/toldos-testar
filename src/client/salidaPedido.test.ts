@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { ejecutarSalidaPedido } from './salidaPedido';
+import { ejecutarSalidaPedido, pedidoDeRuta } from './salidaPedido';
+import { tareasEnCurso } from './tareas';
 afterEach(() => vi.unstubAllGlobals());
 const respuesta = (status: number, cuerpo: object) => new Response(JSON.stringify(cuerpo), { status });
 it.each(['reviews/AR2600001', 'remolques/pedidos/AR2600001', 'puertas/pedidos/AR2600001'])('vuelve al listado solo tras completar %s y muestra lo hecho', async ruta => {
@@ -7,7 +8,7 @@ it.each(['reviews/AR2600001', 'remolques/pedidos/AR2600001', 'puertas/pedidos/AR
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuesta(200, { mensaje: 'PDF, plano y DXF al bot guardados.' })));
   await ejecutarSalidaPedido({ ruta: '/api/' + ruta + '/produccion', usuario: 'IVÁN', preguntar: vi.fn(), notify, terminado });
   expect(terminado).toHaveBeenCalledOnce();
-  expect(notify).toHaveBeenCalledWith('PDF, plano y DXF al bot guardados.', { tone: 'success' });
+  expect(notify).toHaveBeenCalledWith('PDF, plano y DXF al bot guardados.', { tone: 'success', title: 'Pedido en producción' });
 });
 it('conserva las confirmaciones de cada salida antes de completar el pedido', async () => {
   const terminado = vi.fn(), preguntar = vi.fn().mockResolvedValue('confirm');
@@ -57,7 +58,7 @@ it('en modo directo confirma la máquina, conserva la sustitución de ambos fich
     .mockResolvedValueOnce(respuesta(200, { envio, mensaje: 'DXF y CMT mandados a la máquina de corte.' }));
   vi.stubGlobal('fetch', pedir);
   await ejecutarSalidaPedido({ ruta: '/produccion', usuario: 'IVÁN', preguntar, notify: vi.fn(), bot: true, maquina: true, terminado: vi.fn(), recibido });
-  expect(preguntar.mock.calls[0][0]).toMatchObject({ title: 'Mandar corte a la máquina', confirmLabel: 'Sí, mandar a la máquina' });
+  expect(preguntar.mock.calls[0][0]).toMatchObject({ title: '¿Mandar el corte a la máquina?', confirmLabel: 'Sí, mandar a la máquina' });
   expect(JSON.parse(pedir.mock.calls[1][1].body)).toMatchObject({ confirmBot: true, confirmDxfOverwrite: true });
   expect(recibido).toHaveBeenCalledWith(expect.objectContaining({ envio }));
 });
@@ -107,4 +108,22 @@ it('si el material ya está reservado, solo repite la reserva al confirmarlo', a
   expect(preguntar.mock.calls[0][0]).toMatchObject({ title: 'Material ya reservado', details: ['OF 0235072: ya reservada en RPS'] });
   expect(JSON.parse(pedir.mock.calls[1][1].body).confirmarReserva).toBe(true);
   expect(terminado).toHaveBeenCalledOnce();
+});
+
+it('enseña qué se está haciendo mientras espera al servidor, y no mientras pregunta', async () => {
+  const vistas: string[] = [];
+  const mirar = () => { vistas.push(tareasEnCurso.leer().map(t => `${t.titulo} · ${t.detalle}`).join()); };
+  const pedir = vi.fn()
+    .mockImplementationOnce(async () => { mirar(); return respuesta(409, { needsConfirmation: true, existing: ['AR2606153-10.pdf'] }); })
+    .mockImplementationOnce(async () => { mirar(); return respuesta(500, { error: 'No se puede escribir.' }); });
+  vi.stubGlobal('fetch', pedir);
+  await ejecutarSalidaPedido({ ruta: '/api/remolques/pedidos/AR2606153/regenerar', cuerpo: { soloPdf: true }, usuario: 'IVÁN',
+    preguntar: vi.fn(async () => { mirar(); return 'confirm' as const; }), notify: vi.fn(), terminado: vi.fn() });
+  mirar();
+  expect(vistas).toEqual(['Generando el PDF · AR2606153', '', 'Generando el PDF · AR2606153', '']);
+});
+it('saca el pedido de la ruta', () => {
+  expect(pedidoDeRuta('/api/reviews/AR.26.04286/produccion')).toBe('AR.26.04286');
+  expect(pedidoDeRuta('/api/remolques/pedidos/AR2606153-2/corte/enviar')).toBe('AR2606153-2');
+  expect(pedidoDeRuta('/api/parametros')).toBeUndefined();
 });

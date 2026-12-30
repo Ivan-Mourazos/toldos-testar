@@ -1,3 +1,4 @@
+import { conTarea } from './tareas';
 import type { AskForConfirmation, Notify } from './components/NotificationCenter';
 import type { EstadoCorte } from './corteLona';
 import { confirmarRegeneracionDwg } from './toldosEditable';
@@ -37,11 +38,13 @@ export async function confirmarCorteDwg({ ruta, orderCode, usuario, notify }: {
     return false;
   }
   try {
-    const respuesta = await fetch(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderCode, savedBy: usuario }) });
-    const datos = await respuesta.json().catch(() => ({})) as { error?: string; avisos?: string[] };
+    const { respuesta, datos } = await conTarea('Leyendo el corte del DWG', orderCode, async () => {
+      const r = await fetch(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderCode, savedBy: usuario }) });
+      return { respuesta: r, datos: await r.json().catch(() => ({})) as { error?: string; avisos?: string[] } };
+    });
     if (!respuesta.ok) throw new Error(datos.error || 'No se pudo confirmar el corte.');
-    notify(['Ya puedes guardar para revisión. Si vuelves a cambiar el borrador en ZWCAD, confírmalo otra vez.', ...datos.avisos ?? []].join(' '),
-      { tone: datos.avisos?.length ? 'warning' : 'success', title: 'Corte confirmado' });
+    notify('Ya puedes guardar. Si lo cambias en ZWCAD, confírmalo otra vez.',
+      { tone: datos.avisos?.length ? 'warning' : 'success', title: 'Corte confirmado', ...(datos.avisos?.length ? { details: datos.avisos } : {}) });
     return true;
   } catch (error) {
     notify(error instanceof Error ? error.message : 'No se pudo confirmar el corte.', { tone: 'error', title: 'Corte sin confirmar' });
@@ -67,11 +70,13 @@ export async function abrirCorteDwg({ ruta, orderCode, cuerpo, usuario, pregunta
     return false;
   }
   const pedir = async (regenerar: boolean, abrirCorteIgual = false, confirmarPerderCambiosDwg = false) => {
-    const respuesta = await fetch(ruta, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...cuerpo, orderCode, savedBy: usuario, regenerar, ...(abrirCorteIgual ? { abrirCorteIgual } : {}), ...(confirmarPerderCambiosDwg ? { confirmarPerderCambiosDwg } : {}) }),
+    const { respuesta, datos } = await conTarea(regenerar ? 'Regenerando el corte' : 'Preparando el corte', orderCode, async () => {
+      const r = await fetch(ruta, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...cuerpo, orderCode, savedBy: usuario, regenerar, ...(abrirCorteIgual ? { abrirCorteIgual } : {}), ...(confirmarPerderCambiosDwg ? { confirmarPerderCambiosDwg } : {}) }),
+      });
+      return { respuesta: r, datos: await r.json().catch(() => ({})) as RespuestaBorrador };
     });
-    const datos = await respuesta.json().catch(() => ({})) as RespuestaBorrador;
     if (!respuesta.ok && !datos.corteDesactualizado && !(respuesta.status === 409 && datos.needsManualDwgConfirmation)) throw new Error(datos.error || 'No se pudo preparar el borrador del corte.');
     return datos;
   };
@@ -79,8 +84,8 @@ export async function abrirCorteDwg({ ruta, orderCode, cuerpo, usuario, pregunta
     let datos = await pedir(false);
     if (datos.corteDesactualizado) {
       const eleccion = await preguntar({
-        title: 'Has cambiado datos y el corte no está actualizado',
-        message: 'Puedes abrir el plano guardado o rehacer el borrador con los datos del formulario.',
+        title: 'El corte no lleva los últimos cambios',
+        message: 'Abre el que hay o regenéralo con los datos del formulario.',
         confirmLabel: 'Abrir igual', alternativeLabel: 'Regenerar y abrir', alternativeTone: 'neutral',
         cancelLabel: 'Cancelar', tone: 'warning', amplio: true
       });
@@ -90,8 +95,9 @@ export async function abrirCorteDwg({ ruta, orderCode, cuerpo, usuario, pregunta
     // Si ya hay un borrador, puede llevar cambios hechos en ZWCAD: no se pisa sin preguntar.
     if (datos.existente && !editable) {
       const eleccion = await preguntar({
-        title: `Corte de ${orderCode}`,
-        message: `Ya hay un borrador del corte (${datos.filename}) y puede tener cambios hechos en ZWCAD. ¿Abres ese o lo generas de nuevo con los datos de la pantalla?`,
+        title: 'Ya hay un corte empezado',
+        message: 'Si lo generas de nuevo, se pierde lo que se haya retocado en ZWCAD.',
+        details: datos.filename ? [datos.filename] : undefined,
         confirmLabel: 'Abrir el que hay', alternativeLabel: 'Generar de nuevo', cancelLabel: 'Cancelar', tone: 'warning',
       });
       if (eleccion === 'alternative') datos = await pedir(true);
@@ -109,8 +115,7 @@ export async function abrirCorteDwg({ ruta, orderCode, cuerpo, usuario, pregunta
       abrir(fichero.url);
     }
     alAbrir?.(datos.existente ? 'existente' : datos.sustituido ? 'regenerado' : 'creado', datos.corteLona);
-    const avisos = datos.avisos?.length ? ` ${datos.avisos.join(' ')}` : '';
-    notify(`Abriendo en ZWCAD: ${ficheros.map((f) => f.ruta.split(/[\\/]/).pop()).join(' · ')}.${avisos}`, { tone: 'success', title: datos.existente ? 'Borrador del corte' : datos.sustituido ? 'Borrador generado de nuevo' : 'Borrador del corte creado' });
+    notify(ficheros.map((f) => f.ruta.split(/[\\/]/).pop()).join(' · '), { tone: 'success', title: datos.sustituido ? 'Corte regenerado, abriendo en ZWCAD' : 'Abriendo el corte en ZWCAD', ...(datos.avisos?.length ? { details: datos.avisos } : {}) });
     return true;
   } catch (error) {
     notify(error instanceof Error ? error.message : 'No se pudo abrir el corte.', { tone: 'error' });

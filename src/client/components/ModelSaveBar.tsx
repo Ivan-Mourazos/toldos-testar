@@ -55,7 +55,7 @@ export function ModelSaveBar({ ambitos, estado }: { ambitos: string[]; estado: E
         <TextField label="Motivo (opcional)" value={motivo} placeholder="Por qué cambia, si hace falta" onChange={setMotivo} />
         <button type="button" className="ghost-button" disabled={!pendiente || estado.saving} onClick={() => setConfirmando(true)}><Undo2 aria-hidden="true" />Descartar cambios</button>
         <button type="button" className="primary-button" disabled={!pendiente || estado.saving || !usuario} title={usuario ? `Se guarda como ${usuario}` : 'Elige «Soy» arriba para guardar.'}
-          onClick={() => void guardar()}>
+          aria-busy={estado.saving} onClick={() => void guardar()}>
           <Save aria-hidden="true" />{estado.saving ? 'Guardando…' : 'Guardar'}
         </button>
       </>}

@@ -1,5 +1,4 @@
 import { chromium, type Browser } from "playwright-core";
-import { ORDEN_INSTALAR_CHROMIUM } from "../../../scripts/lib/deploy-remolques.mjs";
 
 // Chromium sin ventana para la hoja de taller de remolques (fase 4). Se abre una vez y se
 // reutiliza (arrancarlo cuesta segundos); los PDF se hacen de uno en uno, con un tiempo máximo y
@@ -67,14 +66,14 @@ class ErrorTiempo extends ErrorSalidaPdf {}
 
 const texto = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-/** Lo que se le enseña a la persona: la primera línea, sin el «Call log» de Playwright. */
+/** Resumen para el registro. */
 export const primeraLinea = (error: unknown) => texto(error).split("\n")[0].trim();
 
 export function mensajeFalloLanzar(error: unknown): string {
   const detalle = texto(error);
   return /Executable doesn't exist|playwright install/i.test(detalle)
-    ? `Falta el Chromium de la hoja de taller en el servidor. Instálalo con: ${ORDEN_INSTALAR_CHROMIUM}`
-    : `No se pudo abrir Chromium para hacer el PDF: ${primeraLinea(error)}`;
+    ? "Falta el programa para generar la hoja de taller. Avisa a informática."
+    : "No se pudo iniciar la generación del PDF. Vuelve a intentarlo.";
 }
 
 /** Los errores de consola que no estropean la hoja: solo que falte el icono de la pestaña. */
@@ -193,10 +192,10 @@ export function crearServicioPdf({
   let pendientes = 0;
   let cerrado = false;
 
-  /** Al cliente, la primera línea; al registro, todo. */
+  /** El detalle técnico se queda en el registro. */
   function fallo(prefijo: string, error: unknown): ErrorSalidaPdf {
     registrar(`${prefijo}: ${error instanceof Error && error.stack ? error.stack : texto(error)}`);
-    return new ErrorSalidaPdf(`${prefijo}: ${primeraLinea(error)}`);
+    return new ErrorSalidaPdf(`${prefijo}. Vuelve a intentarlo.`);
   }
 
   async function cerrarNavegador(nav: NavegadorPdf): Promise<void> {
@@ -241,12 +240,16 @@ export function crearServicioPdf({
   async function imprimir(pagina: PaginaHojaPdf, url: string): Promise<Buffer> {
     await pagina.ir(url, tiempoPlaywrightMs);
     const error = await pagina.esperarHoja(tiempoPlaywrightMs);
-    if (error) throw new ErrorSalidaPdf(`No se pudo preparar la hoja de taller: ${error}`);
+    if (error) {
+      registrar(`Falló la hoja de taller: ${error}`);
+      throw new ErrorSalidaPdf("No se pudo preparar la hoja de taller. Vuelve a pedir el PDF.");
+    }
     if (pagina.errores.length > 0) {
-      throw new ErrorSalidaPdf(`La hoja de taller dio errores al pintarse: ${pagina.errores.join(" · ")}`);
+      registrar(`Errores al mostrar la hoja de taller: ${pagina.errores.join(" · ")}`);
+      throw new ErrorSalidaPdf("No se pudo mostrar la hoja de taller. Avisa a informática.");
     }
     const pdf = await pagina.pdf();
-    if (pdf.subarray(0, 4).toString("ascii") !== "%PDF") throw new ErrorSalidaPdf("Chromium no devolvió un PDF válido.");
+    if (pdf.subarray(0, 4).toString("ascii") !== "%PDF") throw new ErrorSalidaPdf("El PDF de la hoja de taller no es válido. Vuelve a generarlo.");
     return pdf;
   }
 
@@ -264,7 +267,7 @@ export function crearServicioPdf({
         (tarde) => void tarde.cerrar().catch(() => {}));
     } catch (error) {
       descartar(nav, "no abrió la página");
-      throw fallo("No se pudo abrir una página en Chromium", error);
+      throw fallo("No se pudo abrir la hoja de taller", error);
     }
     let colgada = false;
     try {

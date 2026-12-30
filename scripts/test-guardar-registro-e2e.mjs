@@ -103,7 +103,7 @@ try {
     if (tema === 'dark' && viewport.width === 1600) {
       await pagina.getByRole('textbox', { name: 'Letra del elemento A' }).fill('J');
       await barra.getByRole('button', { name: 'Abrir corte', exact: true }).click();
-      const corteViejo = pagina.getByRole('alertdialog', { name: 'Has cambiado datos y el corte no está actualizado' });
+      const corteViejo = pagina.getByRole('alertdialog', { name: 'El corte no lleva los últimos cambios' });
       await corteViejo.getByRole('button', { name: 'Abrir igual' }).waitFor();
       await corteViejo.getByRole('button', { name: 'Regenerar y abrir' }).waitFor();
       await corteViejo.getByRole('button', { name: 'Cancelar' }).click();

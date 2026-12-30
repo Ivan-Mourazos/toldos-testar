@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   crearServicioPdf, ErrorSalidaPdf, errorConsolaIgnorable, MENSAJE_COLA_LLENA, mensajeFalloLanzar, type NavegadorPdf, type PaginaHojaPdf,
 } from "../navegador.ts";
@@ -96,13 +96,15 @@ describe("servicio de PDF con Chromium", () => {
     await expect(servicio.generar("b")).resolves.toEqual(PDF);
   });
 
-  it("devuelve lo que dice la página o sus errores de consola", async () => {
-    const conError = crearServicioPdf({ urlHoja, lanzar: navegadorFalso(() => paginaFalsa([], { error: "Falta el identificador de la hoja." })).lanzar });
-    await expect(conError.generar("a")).rejects.toThrow("No se pudo preparar la hoja de taller: Falta el identificador de la hoja.");
+  it("registra los errores de la página y muestra cómo seguir", async () => {
+    const registro = vi.fn();
+    const conError = crearServicioPdf({ urlHoja, registrar: registro, lanzar: navegadorFalso(() => paginaFalsa([], { error: "Falta el identificador de la hoja." })).lanzar });
+    await expect(conError.generar("a")).rejects.toThrow("No se pudo preparar la hoja de taller. Vuelve a pedir el PDF.");
+    expect(registro).toHaveBeenCalledWith("Falló la hoja de taller: Falta el identificador de la hoja.");
     const conConsola = crearServicioPdf({ urlHoja, lanzar: navegadorFalso(() => paginaFalsa([], { errores: ["TypeError: x"] })).lanzar });
-    await expect(conConsola.generar("a")).rejects.toThrow("La hoja de taller dio errores al pintarse: TypeError: x");
+    await expect(conConsola.generar("a")).rejects.toThrow("No se pudo mostrar la hoja de taller. Avisa a informática.");
     const sinPdf = crearServicioPdf({ urlHoja, lanzar: navegadorFalso(() => paginaFalsa([], { pdf: Buffer.from("<html>") })).lanzar });
-    await expect(sinPdf.generar("a")).rejects.toThrow("Chromium no devolvió un PDF válido.");
+    await expect(sinPdf.generar("a")).rejects.toThrow("El PDF de la hoja de taller no es válido. Vuelve a generarlo.");
   });
 
   it("todos los fallos son 503 para la ruta", async () => {
@@ -118,10 +120,10 @@ describe("servicio de PDF con Chromium", () => {
       throw new Error("browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium-1234/chrome");
     };
     const servicio = crearServicioPdf({ urlHoja, lanzar });
-    await expect(servicio.generar("a")).rejects.toThrow("Falta el Chromium de la hoja de taller en el servidor. Instálalo con: PLAYWRIGHT_SKIP_BROWSER_GC=1 pnpm exec playwright-core install chromium");
+    await expect(servicio.generar("a")).rejects.toThrow("Falta el programa para generar la hoja de taller. Avisa a informática.");
     await expect(servicio.generar("b")).rejects.toThrow(ErrorSalidaPdf);
     expect(intentos).toBe(2);
-    expect(mensajeFalloLanzar(new Error("sin memoria"))).toBe("No se pudo abrir Chromium para hacer el PDF: sin memoria");
+    expect(mensajeFalloLanzar(new Error("sin memoria"))).toBe("No se pudo iniciar la generación del PDF. Vuelve a intentarlo.");
   });
 
   it("al cerrar el servidor cierra Chromium", async () => {
@@ -167,7 +169,7 @@ describe("la cola nunca se queda parada", () => {
     let abiertas = 0;
     const { estado, lanzar } = navegadorFalso(() => (abiertas++ === 0 ? nunca<PaginaHojaPdf>() : paginaFalsa(registro)));
     const servicio = crearServicioPdf({ urlHoja, lanzar, tiempoCierreMs: 20, registrar: callado });
-    await expect(servicio.generar("a")).rejects.toThrow("No se pudo abrir una página en Chromium: Chromium no abrió la página a tiempo.");
+    await expect(servicio.generar("a")).rejects.toThrow("No se pudo abrir la hoja de taller. Vuelve a intentarlo.");
     await expect(servicio.generar("b")).resolves.toEqual(PDF);
     expect(estado.lanzados).toBe(2);
   });
@@ -228,17 +230,17 @@ describe("la cola nunca se queda parada", () => {
     ]);
   });
 
-  it("a la persona, solo la primera línea del error de Chromium; al registro, todo", async () => {
+  it("guarda el error de Chromium en el registro y muestra cómo seguir", async () => {
     const detalle: string[] = [];
     const falloIr = new Error("page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4310/hoja\nCall log:\n  - navigating to …");
     const { lanzar } = navegadorFalso(() => paginaFalsa([], { falloIr }));
     const servicio = crearServicioPdf({ urlHoja, lanzar, registrar: (m) => detalle.push(m) });
     const error = await servicio.generar("a").catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ErrorSalidaPdf);
-    expect((error as Error).message).toBe("No se pudo hacer el PDF: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4310/hoja");
+    expect((error as Error).message).toBe("No se pudo hacer el PDF. Vuelve a intentarlo.");
     expect(detalle.join("\n")).toContain("Call log:");
     expect(mensajeFalloLanzar(new Error("browserType.launch: Target closed\n=== logs ===\n…"))).toBe(
-      "No se pudo abrir Chromium para hacer el PDF: browserType.launch: Target closed",
+      "No se pudo iniciar la generación del PDF. Vuelve a intentarlo.",
     );
   });
 

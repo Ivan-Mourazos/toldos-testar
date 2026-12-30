@@ -61,7 +61,7 @@ export function registrarReservaToldos(app, { obtener, ajustes, calcular, estado
 
     // Si la carpeta de red no llega, crearla dejaría la reserva donde RPS no la ve.
     const plantillas = [settings.rpsUploadDirectory, settings.planteamientosDirectory];
-    if ((await esperarCarpetas(plantillas.map(directoryTemplateRoot))).length) throw fallo(503, 'No se llega a la carpeta de RPS o a la de planteamientos. No se ha reservado nada: vuelve a probar en un momento.');
+    if ((await esperarCarpetas(plantillas.map(directoryTemplateRoot))).length) throw fallo(503, 'No se ha reservado nada. Comprueba las carpetas de RPS y planteamientos y vuelve a intentarlo.');
     const [carpeta, copias] = plantillas.map(p => resolveDirectoryTemplate(p, codigo));
     const ficheros = ficherosReserva(reserva, { carpeta, codigo: sanitizeOrderCode(codigoEntrega(pedido)) });
 
@@ -75,7 +75,7 @@ export function registrarReservaToldos(app, { obtener, ajustes, calcular, estado
       else if (generadas.has(of) || await existe(path.join(carpeta, 'procesados', f.filename))) existing.push(`OF ${of}: ya reservada en RPS`);
     }
     if (existing.length && entrada.confirmarReserva !== true) {
-      return { status: 409, cuerpo: { reservaExistente: true, existing, error: 'Este material ya se ha reservado. Si sigues, RPS sustituirá la reserva de la OF por la de ahora.' } };
+      return { status: 409, cuerpo: { reservaExistente: true, existing, error: 'Ya hay una reserva para esta OF. Si sigues, RPS la sustituirá por la nueva.' } };
     }
 
     const contenidos = await Promise.all(ficheros.map(f => f.build()));

@@ -4,6 +4,7 @@ import { corteReadiness, telaConCorteModelo } from '../../domain/corteReadiness.
 import { resolveFabric } from '../../domain/fabricCatalog.js';
 import { letraToldo } from '../../domain/awningCompleteness.js';
 import { AJUSTES_POR_DEFECTO } from '../../domain/corteLona/despiece.js';
+import { conTarea } from '../tareas';
 import type { DraftState } from '../types';
 import { textoEstadoCorte, type AjustesCorte, type CorteRespuesta, type EstadoCorte, type PendienteCorte, type VistaCorte } from '../corteLona';
 import '../coordina/corte-lona.css';
@@ -88,8 +89,10 @@ export const CorteLona = forwardRef<CorteLonaControl, {
     setGenerando(true); onGenerando?.(true);
     setError('');
     try {
-      const response = await fetch('/api/corte-lona', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order, ajustes }) });
-      const datos: CorteRespuesta & { error?: string } = await response.json();
+      const { response, datos } = await conTarea('Generando el corte', order.orderCode, async () => {
+        const r = await fetch('/api/corte-lona', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order, ajustes }) });
+        return { response: r, datos: await r.json() as CorteRespuesta & { error?: string } };
+      });
       if (!response.ok) throw new Error(datos.error || 'No se pudo generar el corte.');
       if (solicitud !== secuencia.current || entrada !== entradaActual.current) return;
       setVista({ entrada, datos });
@@ -105,7 +108,7 @@ export const CorteLona = forwardRef<CorteLonaControl, {
   return <section className="corte-lona panel bloque-3d" aria-label={reviewCode ? 'Corte' : 'Corte de lona'} aria-busy={generando}>
     <CabeceraDocumento titulo={reviewCode ? 'Corte' : 'Corte de lona'} icono={<Scissors aria-hidden="true" />}>
       <span className={`corte-estado is-${sinOf ? 'aviso' : estadoVisible}`} role="status">{!sinOf && estadoVisible === 'hecho' && <CheckCircle2 size={16} aria-hidden="true" />}{sinOf ? 'Vista previa · falta la OF' : noRegenerado ? 'Corte pendiente de regenerar' : enDwg ? 'Corte guardado en ZWCAD' : pendientes === null ? 'Comprobando el corte…' : textoEstadoCorte(estadoVisible)}</span>
-      {!generarArriba && (!reviewCode || (regenerable && pendientes !== null && estadoVisible !== 'hecho')) && <button className="primary-button boton-3d" type="button" disabled={generando} onClick={() => void generar()}><RefreshCw size={16} aria-hidden="true" />{generando ? 'Generando corte…' : 'Generar corte'}</button>}
+      {!generarArriba && (!reviewCode || (regenerable && pendientes !== null && estadoVisible !== 'hecho')) && <button aria-busy={generando} className="primary-button boton-3d" type="button" disabled={generando} onClick={() => void generar()}><RefreshCw size={16} aria-hidden="true" />{generando ? 'Generando corte…' : 'Generar corte'}</button>}
       {acciones?.(Boolean(datos && pendientes?.length === 0))}
     </CabeceraDocumento>
     <p className="corte-ayuda">{toldos.some(({ t }) => t.model.startsWith('FALDON '))

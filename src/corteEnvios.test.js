@@ -117,7 +117,7 @@ describe('Envío común del corte, independiente de generar archivos', () => {
     const anterior = { id: 'primero', numero: 1, entrega: 2, destino: 'bot', archivos: [] };
     const pedido = { ...entrada.pedido, entregaActual: 2, enviosCorte: [anterior] };
     const aviso = await enviarCorte({ ...entrada, pedido, destino: 'bot' });
-    expect(aviso).toMatchObject({ status: 409, cuerpo: { needsBotConfirmation: true, error: expect.stringContaining('no puede saber si ya se cortó') } });
+    expect(aviso).toMatchObject({ status: 409, cuerpo: { needsBotConfirmation: true, error: 'Este corte ya se mandó al bot y quizá ya se cortó. ¿Quieres mandarlo otra vez?' } });
     await fs.mkdir(path.join(raiz, 'bot/Ivan.Sanchez'), { recursive: true });
     const resultado = await enviarCorte({ ...entrada, pedido, destino: 'bot', confirmBot: true });
     expect(resultado).toMatchObject({ status: 200, cuerpo: { envio: { numero: 2, entrega: 2 } } });
@@ -170,7 +170,7 @@ describe('Envío común del corte, independiente de generar archivos', () => {
     preparar.mockResolvedValue([{ filename: 'primero.dxf', contents: Buffer.from('uno') }, { filename: 'segundo.dxf', contents: Buffer.from('dos') }]);
     const abrir = fs.open.bind(fs);
     vi.spyOn(fs, 'open').mockImplementation(async (p, ...r) => { if (String(p).endsWith('segundo.dxf')) throw new Error('carpeta caída'); return abrir(p, ...r); });
-    await expect(enviarCorte(entrada)).rejects.toThrow(/parte del corte.*registrad/i);
+    await expect(enviarCorte(entrada)).rejects.toThrow(/se registró parte del corte.*Avisa a informática antes de repetirlo/i);
     expect(guardar).toHaveBeenCalledWith(expect.objectContaining({ enviosCorte: [expect.objectContaining({ parcial: true, archivos: [expect.objectContaining({ filename: 'primero.dxf' })] })] }));
   });
 });

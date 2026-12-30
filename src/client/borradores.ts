@@ -1,3 +1,4 @@
+import { conTarea } from './tareas';
 import type {
   Borrador, ContenidoRemolques, ContenidoToldos, ResumenBorrador,
 } from '../borradores/tipos.ts';
@@ -62,11 +63,11 @@ export async function guardarBorradorPreguntando({ numero, cuerpo, confirmar, pe
   for (;;) {
     let respuesta: Response;
     try {
-      respuesta = await pedir(direccion(numero), {
+      respuesta = await conTarea('Guardando el borrador', numero.trim(), () => pedir(direccion(numero), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...cuerpo, confirmOverwrite }),
-      });
+      }));
     } catch {
       return { ok: false, mensaje: 'No se pudo guardar el borrador.' };
     }
@@ -75,8 +76,8 @@ export async function guardarBorradorPreguntando({ numero, cuerpo, confirmar, pe
     if (respuesta.status === 409 && datos.needsConfirmation === true && !confirmOverwrite) {
       const deQuien = controlLabel(String(datos.savedBy ?? '')) || 'otra persona';
       const eleccion = await confirmar({
-        title: `Sustituir el borrador de ${numero.trim()}`,
-        message: `Este borrador es de ${deQuien}, ¿lo sustituyes? Lo que guardó se perderá.`,
+        title: `¿Sustituir el borrador de ${numero.trim()}?`,
+        message: `Lo guardó ${deQuien} y se perderá lo que puso.`,
         confirmLabel: 'Sustituir borrador',
         cancelLabel: 'Conservar el suyo',
         tone: 'warning',

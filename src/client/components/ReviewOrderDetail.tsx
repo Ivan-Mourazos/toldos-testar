@@ -151,7 +151,7 @@ export function ReviewOrderDetail({
   async function reservarMaterial() {
     if (!review || reservando) return;
     const ofs = ofsEntrega(review);
-    if (await onConfirm({ title: 'Reservar material en RPS', message: `Se mandará a RPS la reserva de ${ofs.length === 1 ? 'la OF' : 'las OF'} ${ofs.join(', ')}. No genera el PDF ni manda el corte.`,
+    if (await onConfirm({ title: '¿Reservar el material en RPS?', message: `${ofs.length === 1 ? 'OF' : 'Las OF'} ${ofs.join(', ')}. Solo la reserva: ni PDF ni corte.`,
       confirmLabel: 'Reservar material', cancelLabel: 'Cancelar' }) !== 'confirm') return;
     setReservando(true);
     try {

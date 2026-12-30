@@ -119,7 +119,7 @@ async function informarStock(pedido, { lonas, consultado, faltas, avisos }, coor
       motivo = error instanceof Error ? error.message : String(error);
     }
     console.warn(`[stock] CoordinaOT no aceptó el stock de lona de ${pedido.pedido}: ${motivo ?? 'sin motivo'}`, JSON.stringify(datos));
-    return { consultado, faltas, avisos: [...avisos, motivo ? `${avisoEnvio.slice(0, -1)} (${motivo}).` : avisoEnvio] };
+    return { consultado, faltas, avisos: [...avisos, avisoEnvio] };
   }
   return { consultado, faltas, avisos };
 }

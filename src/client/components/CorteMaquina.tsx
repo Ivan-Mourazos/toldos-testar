@@ -31,7 +31,7 @@ export function BotonMandarMaquina({ ruta, cuerpo, onEnviado, carpeta, guardado,
     finally { setOcupado(false); }
   }
   return <div className="cmt-mandar">
-    <button type="button" className={`${principal ? 'primary-button' : 'ghost-button'} boton-3d`} disabled={Boolean(motivo) || ocupado} title={motivo || undefined} onClick={() => void mandar()}>{ocupado ? 'Mandando…' : 'Mandar a la máquina de corte'}</button>
+    <button type="button" className={`${principal ? 'primary-button' : 'ghost-button'} boton-3d`} disabled={Boolean(motivo) || ocupado} aria-busy={ocupado} title={motivo || undefined} onClick={() => void mandar()}>{ocupado ? 'Mandando…' : 'Mandar a la máquina de corte'}</button>
     {motivo && <small>{motivo}</small>}
   </div>;
 }

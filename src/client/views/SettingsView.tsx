@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Scissors, AlertTriangle, CheckCircle2, FolderCheck, FolderCog, LoaderCircle, ShieldCheck, XCircle } from 'lucide-react';
+import { Scissors, AlertTriangle, CheckCircle2, FolderCheck, FolderCog, ShieldCheck, XCircle } from 'lucide-react';
 import type { WorkflowDirectoryCheck, WorkflowReadiness, WorkflowSettings } from '../types';
 import type { Notify } from '../components/NotificationCenter';
 import { TablaCapasCorte } from '../components/TablaCapasCorte';
@@ -70,8 +70,8 @@ export function SettingsView({
       // Al guardar se comprueban solas las carpetas guardadas (Iván, 02/10/2026).
       if (estaConfigurado(data.settings)) void checkDirectories({ silent: true, settings: data.settings });
       onToast(data.readiness.productionReady
-        ? 'Rutas guardadas. El autor ya puede generar los archivos de sus pedidos cuando estén aprobados en CoordinaOT.'
-        : 'Rutas guardadas. La generación de archivos sigue deshabilitada.', {
+        ? 'Ya se pueden generar archivos de los pedidos aprobados en CoordinaOT.'
+        : 'La generación de archivos sigue desactivada.', {
         tone: 'success',
         title: 'Configuración guardada'
       });
@@ -98,10 +98,10 @@ export function SettingsView({
       setDirectoryCheck(data);
       if (!silent || !data.ok) {
         onToast(data.ok
-          ? 'Las carpetas configuradas están disponibles desde el servidor.'
-          : 'Hay carpetas que no están accesibles. Revisa el detalle antes de generar archivos.', {
+          ? 'El servidor llega a todas.'
+          : 'Míralas en la lista antes de generar archivos.', {
           tone: data.ok ? 'success' : 'warning',
-          title: data.ok ? 'Carpetas comprobadas' : 'Revisión de carpetas'
+          title: data.ok ? 'Carpetas comprobadas' : 'Hay carpetas a las que no se llega'
         });
       }
     } catch (error) {
@@ -266,11 +266,11 @@ export function SettingsView({
                       : 'La generación sigue desactivada'}</span>
         </div>
         <div className="workflow-settings-actions">
-          <button className="ghost-button" type="button" disabled={saving || checking || !formIsConfigured} onClick={() => void checkDirectories()}>
-            {checking ? <LoaderCircle className="is-spinning" aria-hidden="true" /> : <FolderCheck aria-hidden="true" />}
+          <button className="ghost-button" type="button" disabled={saving || checking || !formIsConfigured} aria-busy={checking} onClick={() => void checkDirectories()}>
+            <FolderCheck aria-hidden="true" />
             {checking ? 'Comprobando…' : 'Volver a comprobar'}
           </button>
-          <button className="primary-button" type="button" disabled={saving || checking} onClick={save}>
+          <button className="primary-button" type="button" disabled={saving || checking} aria-busy={saving} onClick={save}>
             {saving ? 'Guardando…' : 'Guardar configuración'}
           </button>
         </div>

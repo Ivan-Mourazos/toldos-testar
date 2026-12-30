@@ -10,7 +10,7 @@ describe('CargandoPedido', () => {
     expect(html).toContain('role="status"');
     expect(html).toContain('aria-busy="true"');
     expect(html).toContain('Cargando el pedido AR2605470 de CoordinaOT…');
-    expect(html).toContain('is-spinning');
+    expect(html).toContain('rueda-tarea');
   });
 
   it('no enseña nada cuando no se está cargando ningún pedido', () => {

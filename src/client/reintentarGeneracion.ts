@@ -1,3 +1,5 @@
+export const AVISO_REINTENTO = 'El servidor se está reiniciando. Se vuelve a intentar solo.';
+
 /** Un reinicio puede cortar también la lectura del cuerpo: se repite la petición completa. */
 export async function solicitarGeneracion<T>(url: string, init: RequestInit, leer: (respuesta: Response) => Promise<T>, alReintentar: () => void): Promise<T> {
   for (let intento = 0; ; intento++) {

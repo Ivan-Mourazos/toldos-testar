@@ -127,7 +127,7 @@ export function BuscarPlanoToldos({ ruta, filename, usuario, notify, cerrar, act
     </div>
     <footer>
       <button type="button" className="accion-plano-texto" disabled={guardando} onClick={cerrar}>Cerrar</button>
-      {elegido && <button type="button" className="primary-button boton-3d" onClick={() => void usar()}
+      {elegido && <button type="button" className="primary-button boton-3d" aria-busy={guardando} onClick={() => void usar()}
         disabled={guardando || !usuario || !lista?.escrituraActivada || !seleccionado?.usable}
         title={seleccionado?.motivo || (!usuario ? 'Elige quién eres en «Soy».' : !lista?.escrituraActivada ? 'La escritura del corte no está activada.' : undefined)}>
         {guardando ? 'Guardando…' : 'Usar este ' + elegido.nombre.split('.').at(-1)?.toUpperCase()}

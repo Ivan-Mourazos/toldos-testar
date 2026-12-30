@@ -56,7 +56,7 @@ export function useGuardarEnFicha({ usuario, numeroPedido, pedidoRps, params, no
         claves,
         updatedBy: usuario,
       });
-      notify(`Guardado en la ficha de ${ficha.nombre}.`, { tone: 'success', title: 'Ficha del cliente' });
+      notify(`Guardado en la ficha de ${ficha.nombre}.`, { tone: 'success' });
       setAbierta(null);
     } catch (error) {
       notify(error instanceof Error ? error.message : 'No se pudo guardar en la ficha del cliente.', { tone: 'error' });

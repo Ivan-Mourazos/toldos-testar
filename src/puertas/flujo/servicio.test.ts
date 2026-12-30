@@ -162,7 +162,7 @@ describe('corte', () => {
     expect(pedido.enviosCorte?.map((e) => e.archivos.map((a) => a.filename))).toEqual([['AR2605134.dxf']]);
     expect(pedido.enviosCorte?.[0].usuario).toBe('DAVID');
     // La carpeta del bot no la crea la web.
-    await expect(servicio.enviarCorte('AR2605134', { usuario: 'IVÁN', destino: 'bot', confirmBot: true })).rejects.toThrow(/No existe la carpeta del bot/);
+    await expect(servicio.enviarCorte('AR2605134', { usuario: 'IVÁN', destino: 'bot', confirmBot: true })).rejects.toThrow(/Falta la carpeta del bot/);
   });
 });
 
@@ -199,7 +199,7 @@ describe('borrador del corte', () => {
     borradores = false;
     await expect(servicio.borradorCorte({ pedido: pedidoPantalla(), savedBy: 'IVÁN' })).rejects.toMatchObject({ message: expect.stringContaining('borradores') });
     borradores = true;
-    await expect(servicio.borradorCorte({ pedido: pedidoPantalla({ alto: 0 }), savedBy: 'IVÁN' })).rejects.toMatchObject({ message: expect.stringContaining('comprobaciones') });
+    await expect(servicio.borradorCorte({ pedido: pedidoPantalla({ alto: 0 }), savedBy: 'IVÁN' })).rejects.toMatchObject({ message: expect.stringContaining('corrige lo siguiente') });
     expect(escritos).toEqual([]);
   });
 });

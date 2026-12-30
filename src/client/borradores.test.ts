@@ -63,7 +63,7 @@ describe('guardarBorradorPreguntando', () => {
     let pregunta: ConfirmOptions | null = null;
     const confirmar = vi.fn(async (opciones: ConfirmOptions): Promise<DialogResult> => { pregunta = opciones; return 'confirm'; });
     expect(await guardarBorradorPreguntando({ numero: 'AR.26.04286', cuerpo, confirmar, pedir })).toEqual({ ok: true, borrador: resumen });
-    expect(pregunta).toMatchObject({ message: expect.stringContaining('Este borrador es de Jaime, ¿lo sustituyes?'), confirmLabel: 'Sustituir borrador' });
+    expect(pregunta).toMatchObject({ title: '¿Sustituir el borrador de AR.26.04286?', message: expect.stringContaining('Lo guardó Jaime'), confirmLabel: 'Sustituir borrador' });
     expect(JSON.parse(String(pedir.mock.calls[1][1]?.body)).confirmOverwrite).toBe(true);
 
     const noSustituir = vi.fn<Pedir>(async () => respuesta(409, { needsConfirmation: true, savedBy: 'JAIME' }));

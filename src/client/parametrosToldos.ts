@@ -1,3 +1,4 @@
+import { conTarea } from './tareas';
 import type { RuleParameters } from './types';
 import { changedRuleSections, normalizeRuleParameters } from '../domain/ruleParameters.js';
 import { applyScope, changedScopes, rebaseDraft } from '../domain/parameterScopes.js';
@@ -110,11 +111,11 @@ export async function guardarAmbito(ambito: string, updatedBy: string, motivo: s
   if (!antes.draft || !ambitosPendientes(antes).includes(ambito)) return { status: 'saved' };
   poner((e) => ({ ...e, saving: true }));
   try {
-    const response = await fetch(`${RUTA_PARAMETROS}/models/${encodeURIComponent(ambito)}`, {
+    const response = await conTarea('Guardando los parámetros', undefined, () => fetch(`${RUTA_PARAMETROS}/models/${encodeURIComponent(ambito)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ baseVersion: antes.shared.modelos[ambito]?.version ?? 0, parameters: antes.draft, updatedBy, motivo })
-    });
+    }));
     const data = await response.json().catch(() => ({}));
     if (response.status === 409) {
       // Otro puesto guardó este modelo antes: se cargan sus valores y el borrador se conserva.

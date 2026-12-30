@@ -57,7 +57,7 @@ export function registrarEstructuraToldos(app, { obtener, ajustes, calcular, opc
           await writeFileAtomic(destino, pdf);
         } catch (error) {
           console.error('No se pudo guardar el PDF de estructura de ' + codigo + ' en ' + destino + ':', error);
-          throw fallo(503, i ? 'PDF guardado en planteamientos. No se pudo guardar la copia del año. Comprueba su carpeta y vuelve a guardar.'
+          throw fallo(503, i ? 'PDF guardado en planteamientos, sin copia del año. Revisa la carpeta del año y vuelve a guardar.'
             : 'No se pudo guardar el PDF de estructura. Comprueba la carpeta de planteamientos y vuelve a guardar.');
         }
       }

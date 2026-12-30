@@ -1,3 +1,4 @@
+import { conTarea } from '../tareas';
 import { useState } from 'react';
 import { calcularPuerta } from '../../puertas/calcular.ts';
 import type { PedidoPuertas } from '../../puertas/tipos.ts';
@@ -57,12 +58,14 @@ export async function abrirCortePuertas({
     return false;
   }
   const pedir = async (extra: Record<string, unknown>) => {
-    const respuesta = await fetch(ruta, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...cuerpo, orderCode, savedBy: usuario, ...extra }),
+    const { respuesta, datos } = await conTarea(extra.regenerar ? 'Regenerando el corte' : 'Preparando el corte', orderCode, async () => {
+      const r = await fetch(ruta, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...cuerpo, orderCode, savedBy: usuario, ...extra }),
+      });
+      return { respuesta: r, datos: await r.json().catch(() => ({})) as RespuestaBorradorPuertas };
     });
-    const datos = await respuesta.json().catch(() => ({})) as RespuestaBorradorPuertas;
     if (!respuesta.ok && !datos.corteDesactualizado && !datos.needsManualDwgConfirmation) {
       throw new Error(datos.error || 'No se pudo preparar el borrador del corte.');
     }
@@ -72,8 +75,8 @@ export async function abrirCortePuertas({
     let datos = await pedir({ regenerar: false });
     if (datos.corteDesactualizado) {
       const eleccion = await preguntar({
-        title: 'Has cambiado datos y el corte no está actualizado',
-        message: 'Puedes abrir el plano guardado o rehacer el borrador con los datos del formulario.',
+        title: 'El corte no lleva los últimos cambios',
+        message: 'Abre el que hay o regenéralo con los datos del formulario.',
         confirmLabel: 'Abrir igual',
         alternativeLabel: 'Regenerar y abrir',
         alternativeTone: 'neutral',
@@ -86,8 +89,8 @@ export async function abrirCortePuertas({
     }
     if (datos.needsManualDwgConfirmation) {
       const eleccion = await preguntar({
-        title: 'El DWG tiene cambios hechos a mano',
-        message: datos.error || 'El DWG tiene cambios hechos a mano; si regeneras se pierden',
+        title: 'El DWG está retocado a mano',
+        message: datos.error || 'Si regeneras el corte, se perderán los retoques de ZWCAD.',
         details: datos.archivosModificados,
         confirmLabel: 'Regenerar igual',
         cancelLabel: 'Cancelar',
@@ -103,10 +106,10 @@ export async function abrirCortePuertas({
       abrir(fichero.url);
     }
     alAbrir?.(datos.existente ? 'existente' : datos.sustituido ? 'regenerado' : 'creado');
-    const avisos = datos.avisos?.length ? ` ${datos.avisos.join(' ')}` : '';
-    notify(`Abriendo en ZWCAD: ${ficheros.map((f) => f.ruta.split(/[\\/]/).pop()).join(' · ')}.${avisos}`, {
+    notify(ficheros.map((f) => f.ruta.split(/[\\/]/).pop()).join(' · '), {
       tone: 'success',
-      title: datos.existente ? 'Borrador del corte' : datos.sustituido ? 'Borrador generado de nuevo' : 'Borrador del corte creado',
+      title: datos.sustituido ? 'Corte regenerado, abriendo en ZWCAD' : 'Abriendo el corte en ZWCAD',
+      ...(datos.avisos?.length ? { details: datos.avisos } : {}),
     });
     return true;
   } catch (error) {

@@ -63,7 +63,7 @@ describe('sustituir el plano del corte que ya está', () => {
     vi.stubGlobal('fetch', pedir);
     const preguntar = vi.fn(async () => 'cancel' as const);
     expect(await escribirPlanoCorte('/api/remolques/pedidos/AR2604286', ['AR2604286.dwg'], preguntar)).toBe('conservado');
-    expect(preguntar).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('AR2604286.dwg ya está en su carpeta') }));
+    expect(preguntar).toHaveBeenCalledWith(expect.objectContaining({ title: '¿Sustituir el plano del corte?', details: ['AR2604286.dwg'] }));
     expect(pedir).not.toHaveBeenCalled();
   });
 

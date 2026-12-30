@@ -239,7 +239,7 @@ try {
     const casillaMedida = ventana.getByRole('checkbox', { name: /^Medida/ });
     assert.ok(await casillaMedida.isChecked(), 'la medida con sus ollaos sale marcada');
     await ventana.getByRole('button', { name: 'Guardar en la ficha' }).click();
-    await page.getByText(`Guardado en la ficha de ${nombreFicha}.`).waitFor();
+    await page.getByText(`Guardado en la ficha de ${nombreFicha}`).waitFor();
     const conMedida = (await api('/api/remolques/clientes')).datos;
     const medidaPedido = conMedida.fichas.find((f) => f.id === id).medidas.find((m) => m.largo === linea.largo && m.ancho === linea.ancho);
     assert.deepEqual(medidaPedido?.ollaos, posiciones, 'la ficha guarda la medida con sus ollaos tal cual');

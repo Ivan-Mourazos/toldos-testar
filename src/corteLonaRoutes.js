@@ -87,8 +87,8 @@ export function registrarRutasCorteLona(app, { workflowStore, ofStockSacos, oda,
         } catch (error) {
           // Configuración de una instalación que ya no existe: la alternativa sigue disponible.
           if (!['ENOENT', 'EACCES'].includes(error.cause?.code)) {
-            error.statusCode = 502;
-            throw error;
+            console.error('Falló la conversión del plano', pedido, error);
+            throw Object.assign(new Error(`No se pudo generar el DWG de ${pedido}. Avisa a informática.`), { statusCode: 502 });
           }
         }
       }
@@ -115,7 +115,7 @@ function idMaterial(item) { return `${item.codigoTela}|${item.anchoRollo ?? ''}$
 function elegirMaterial(lista, material) {
   if (!lista?.length) throw new Error('No hay corte disponible para esa opción.');
   const candidatos = material == null ? lista : lista.filter((c) => [idMaterial(c), c.codigoTela, c.material].includes(material));
-  if (candidatos.length !== 1) throw new Error('Indica un material del corte sin ambigüedad (idMaterial).');
+  if (candidatos.length !== 1) throw new Error('Elige un solo material para el corte.');
   return candidatos[0];
 }
 

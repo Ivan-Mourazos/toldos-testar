@@ -177,7 +177,7 @@ export function RemolquesView({ controlRef, usuario, notify, askForConfirmation,
         motivoBorrador={ws.conParamsGuardados ? 'El pedido ya está en Pedidos. Usa «Guardar».' : !hayPedido ? 'Escribe el número de pedido.' : !usuario ? 'Elige quién eres en «Soy».' : undefined}
         motivoRegenerar={bloqueoCorte ?? (!tieneCorte ? 'Este pedido no tiene corte.' : undefined)}
         guardarBorrador={ws.guardarBorrador} regenerar={regenerar} limpiar={onLimpiar ?? ws.limpiarFormulario} />
-      <button type="button" className="ghost-button" disabled={ws.guardando || flujo.ocupado || ['incompleto', 'sin-flujo'].includes(flujo.paso.paso)}
+      <button aria-busy={flujo.ocupado} type="button" className="ghost-button" disabled={ws.guardando || flujo.ocupado || ['incompleto', 'sin-flujo'].includes(flujo.paso.paso)}
         title={flujo.paso.paso === 'incompleto' ? flujo.paso.motivo : flujo.paso.paso === 'sin-flujo' ? (lineas.length ? 'Este pedido no tiene lona que cortar.' : 'Añade un elemento.') : undefined}
         onClick={() => void flujo.abrir()}>
         <FolderOpen aria-hidden="true" />{flujo.ocupado ? 'Abriendo…' : 'Abrir corte'}

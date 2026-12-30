@@ -22,11 +22,11 @@ describe('avisoSinCalculo', () => {
   it('con el toldo completo y el cálculo fallado no pide añadir un toldo: dice que no se pudo calcular y por qué (AR2605535, 16/11/2026)', () => {
     expect(incompleteAwningLines(completo)).toEqual([]);
     expect(avisoSinCalculo(completo, null, { estado: 'error', error: 'Sin conexión con RPS.' }, 'antes de guardarlo para revisión')).toEqual({
-      title: 'No se pudo calcular', message: 'No se ha podido calcular el pedido: Sin conexión con RPS. Se vuelve a intentar ahora; espera unos segundos y repite.' });
-    expect(avisoSinCalculo(completo, null, { estado: 'error', error: '' }, 'para ver el planteamiento').message).toBe('No se ha podido calcular el pedido. Se vuelve a intentar ahora; espera unos segundos y repite.');
+      title: 'No se pudo calcular', message: 'Sin conexión con RPS. Se está intentando otra vez: repite en unos segundos.' });
+    expect(avisoSinCalculo(completo, null, { estado: 'error', error: '' }, 'para ver el planteamiento').message).toBe('Se está intentando otra vez: repite en unos segundos.');
   });
 
   it('mientras calcula pide esperar', () => {
-    expect(avisoSinCalculo(completo, null, { estado: 'validating', error: '' }, 'para ver el planteamiento')).toEqual({ title: 'Calculando', message: 'El pedido se está calculando. Espera un momento y repite.' });
+    expect(avisoSinCalculo(completo, null, { estado: 'validating', error: '' }, 'para ver el planteamiento')).toEqual({ title: 'Calculando', message: 'Espera un momento y repite.' });
   });
 });

@@ -20,7 +20,7 @@ const conPunto = (texto: string) => (/[.!?]$/.test(texto.trim()) ? texto.trim() 
 export function preguntaSugerencia(ficha: FichaCliente, pedido: PedidoRps): ConfirmOptions {
   return {
     title: `¿Es de la ficha ${ficha.nombre}?`,
-    message: `El cliente de ${pedido.numero} en RPS, ${nombreClienteRps(pedido.cliente)} (código ${pedido.cliente.codigo}), no está en ninguna ficha, pero su nombre se parece al de ${conPunto(ficha.nombre)} Si añades el código, sus pedidos tomarán la ficha solos.`,
+    message: `En RPS el cliente es ${nombreClienteRps(pedido.cliente)} (código ${pedido.cliente.codigo}) y se parece a ${conPunto(ficha.nombre)} Si añades el código, sus próximos pedidos cogerán la ficha solos.`,
     confirmLabel: 'Añadir el código y aplicar',
     cancelLabel: 'No',
   };

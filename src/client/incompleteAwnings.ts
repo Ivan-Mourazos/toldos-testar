@@ -21,7 +21,7 @@ export function avisoSinCalculo(awnings: Awning[], order: { fabric: string; same
   const incomplete = incompleteAwningLines(awnings, order);
   if (incomplete.length) return { title: 'Faltan datos', message: incomplete.join('. ') };
   if (awnings.length && calculo.estado === 'error') return { title: 'No se pudo calcular',
-    message: `No se ha podido calcular el pedido${calculo.error ? `: ${calculo.error.replace(/\.$/, '')}` : ''}. Se vuelve a intentar ahora; espera unos segundos y repite.` };
-  if (awnings.length && calculo.estado === 'validating') return { title: 'Calculando', message: 'El pedido se está calculando. Espera un momento y repite.' };
+    message: `${calculo.error ? `${calculo.error.replace(/\.$/, '')}. ` : ''}Se está intentando otra vez: repite en unos segundos.` };
+  if (awnings.length && calculo.estado === 'validating') return { title: 'Calculando', message: 'Espera un momento y repite.' };
   return { title: 'Faltan datos', message: `Añade al menos un toldo ${paraQue}.` };
 }

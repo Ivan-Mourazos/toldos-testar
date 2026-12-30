@@ -12,7 +12,7 @@ describe('la misma decisión de corte antes de generar o enviar', () => {
   it('usar devuelve el permiso recibido y muestra las tres opciones', async () => {
     const preguntar = vi.fn().mockResolvedValue('alternative');
     expect(await decidirCortePendiente({ tokenCorte: 'versión actual' }, preguntar, guardado)).toBe('versión actual');
-    expect(preguntar).toHaveBeenCalledWith(expect.objectContaining({ confirmLabel: 'Regenerar', alternativeLabel: 'Usar este corte igualmente', cancelLabel: 'Cancelar' }));
+    expect(preguntar).toHaveBeenCalledWith(expect.objectContaining({ confirmLabel: 'Regenerar', alternativeLabel: 'Usar el que hay', cancelLabel: 'Cancelar' }));
   });
   it('regenerar guarda una vez sin otra pregunta de sustitución', async () => {
     const fetch = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ review: {} }) }); vi.stubGlobal('fetch', fetch);

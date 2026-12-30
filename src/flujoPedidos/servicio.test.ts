@@ -29,7 +29,7 @@ function preparar(error = false) {
 
 it('impide guardar si el cálculo encuentra errores', async () => {
   const { servicio, guardar } = preparar(true);
-  await expect(servicio.guardar(entrada)).rejects.toThrow('Antes de guardar, resuelve las comprobaciones: Falta el ancho.');
+  await expect(servicio.guardar(entrada)).rejects.toThrow('Antes de guardar, corrige lo siguiente: Falta el ancho.');
   expect(guardar).not.toHaveBeenCalled();
 });
 

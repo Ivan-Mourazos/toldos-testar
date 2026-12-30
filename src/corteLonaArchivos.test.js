@@ -63,7 +63,7 @@ describe('Reglas y salidas del corte', () => {
     expect(() => exigirCorteAlDia(order, null)).toThrow(/A.*generar/);
     const viejo = structuredClone(order);
     viejo.awnings[0].width += 10;
-    expect(() => exigirCorteAlDia(viejo, corteLona)).toThrow(/A.*viejo/);
+    expect(() => exigirCorteAlDia(viejo, corteLona)).toThrow(/A.*cambiaron las medidas o los ajustes/);
     expect(() => exigirCorteAlDia(order, corteLona)).not.toThrow();
   });
   // AR2605535 (16/11/2026): al corregir se quitó el toldo y se volvió a añadir; el cálculo guardado ya no era el suyo,
@@ -95,7 +95,7 @@ describe('Reglas y salidas del corte', () => {
       expect(salida.files).toHaveLength(1);
     }
     Object.assign(otro.awnings[1], { valanceCurve: 'RECTA', curtainHasWindow: false });
-    expect(() => exigirCorteAlDia(otro, estado)).toThrow(/B.*viejo/);
+    expect(() => exigirCorteAlDia(otro, estado)).toThrow(/B.*cambiaron las medidas o los ajustes/);
   });
   it('sin habilitar escrituras no crea ni convierte nada', async () => {
     const resultado = await escribirPlanosCorte({ order, corteLona, settings: { productionEnabled: false }, oda });
@@ -111,7 +111,7 @@ describe('Reglas y salidas del corte', () => {
       expect(guardado.files).toHaveLength(1);
       expect(guardado.files[0].savedPath).toContain(path.join('2026', order.orderCode));
       expect(guardado.files[0].writtenAt).toBeTruthy();
-      expect(guardado.avisos.join()).toMatch(/ODA/);
+      expect(guardado.avisos.join()).toBe('Plano guardado en DXF 2018. No se pudo generar el DWG.');
       expect(await fs.readFile(guardado.files[0].savedPath, 'utf8')).toContain('AC1032');
       await fs.writeFile(guardado.files[0].savedPath, 'viejo');
       const existente = await escribirPlanosCorte({ order, corteLona, settings, oda });
@@ -129,7 +129,7 @@ describe('Reglas y salidas del corte', () => {
     const settings = { productionEnabled: true, corteLonaPlanoDirectory: path.resolve('tmp/plano') };
     const convertido = await prepararArchivosCorte({ order, corteLona, settings, tipo: 'plano', oda: { disponible: true, convertir: async () => Buffer.from('DWG') } });
     expect(convertido.files[0].filename).toMatch(/\.dwg$/);
-    await expect(prepararArchivosCorte({ order, corteLona, settings, tipo: 'plano', oda: { disponible: true, convertir: async () => { throw new Error('Conversión fallida'); } } })).rejects.toThrow('Conversión fallida');
+    await expect(prepararArchivosCorte({ order, corteLona, settings, tipo: 'plano', oda: { disponible: true, convertir: async () => { throw new Error('Conversión fallida'); } } })).rejects.toThrow('No se pudo generar el DWG del corte. Avisa a informática.');
   });
   it('nunca escribe el corte de un toldo sin OF, que solo es vista previa', async () => {
     const sinOf = structuredClone(order);

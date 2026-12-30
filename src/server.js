@@ -412,14 +412,14 @@ const flujoToldos = crearFlujoDwg({
   toldos: true,
   async leerContenido(fichero) {
     if (!fichero.filename.toLowerCase().endsWith('.dwg')) return Buffer.from(fichero.contenido).toString('utf8');
-    if (!oda.disponible) throw new Error('ODA no está disponible: no se puede leer el DWG del corte.');
+    if (!oda.disponible) throw new Error('No se puede leer el DWG del corte. Avisa a informática.');
     return Buffer.from(await oda.convertir(fichero.contenido, { desde: 'dwg', hasta: 'dxf' })).toString('utf8');
   },
   ajustes: () => workflowStore.getSettings(),
   async leer(ruta) {
     const contenido = await fs.readFile(ruta);
     if (!ruta.toLowerCase().endsWith('.dwg')) return contenido.toString('utf8');
-    if (!oda.disponible) throw new Error('ODA no está disponible: no se puede leer el DWG del corte.');
+    if (!oda.disponible) throw new Error('No se puede leer el DWG del corte. Avisa a informática.');
     return convertirDwgUnaVez(ruta, contenido, async bytes => Buffer.from(await oda.convertir(bytes, { desde: 'dwg', hasta: 'dxf' })).toString('utf8'));
   },
   async escribir(fichero) {
@@ -989,7 +989,7 @@ app.get('/api/remolques/rps-pedido', async (req, res) => {
     res.set('Cache-Control', 'no-store').json({ pedido: enriquecido });
   } catch (error) {
     console.error('No se pudo consultar RPS para remolques', error instanceof Error ? error.message : error);
-    res.status(503).json({ error: error instanceof Error ? error.message : 'No se pudo consultar RPS.' });
+    res.status(503).json({ error: 'No se pudo consultar RPS. Vuelve a intentarlo en unos minutos.' });
   }
 });
 
@@ -1058,7 +1058,7 @@ app.get('/api/remolques/clientes', async (_req, res, next) => {
 
 // Antes se guardaban todas a la vez: una pestaña abierta con la web de antes lo sabrá al guardar.
 app.put('/api/remolques/clientes', (_req, res) => {
-  res.status(410).json({ error: 'La web se ha actualizado: recarga la página (F5) y guarda la ficha con su botón «Guardar».' });
+  res.status(410).json({ error: 'La web se ha actualizado. Recarga la página con F5 y guarda la ficha.' });
 });
 
 // Crear una ficha: se guarda al momento con «Ficha creada» en su historial.
@@ -1165,7 +1165,7 @@ app.post('/api/remolques/pdf', async (req, res, next) => {
     } else {
       // Un fallo que no es del pedido ni de Chromium es del servidor: 500, no el 400 por defecto.
       console.error('Fallo inesperado al hacer la hoja de taller de remolques:', error);
-      next(httpError(500, 'No se pudo hacer la hoja de taller por un fallo del servidor. Avisa a informática.'));
+      next(httpError(500, 'No se pudo hacer la hoja de taller. Avisa a informática.'));
     }
   } finally {
     if (id) fichasHojaRemolques.borrar(id);
@@ -1180,7 +1180,7 @@ function rutaRemolques(manejar) {
     } catch (error) {
       if (error?.statusCode) return next(error);
       console.error('Fallo inesperado en los pedidos de remolques:', error);
-      return next(httpError(500, 'No se pudo completar la operación por un fallo del servidor. Avisa a informática.'));
+      return next(httpError(500, 'No se pudo completar la operación. Avisa a informática.'));
     }
   };
 }
@@ -1314,7 +1314,7 @@ app.get('/api/puertas/rps-pedido', async (req, res) => {
     res.set('Cache-Control', 'no-store').json({ pedido });
   } catch (error) {
     console.error('No se pudo consultar RPS para puertas', error instanceof Error ? error.message : error);
-    res.status(503).json({ error: error instanceof Error ? error.message : 'No se pudo consultar RPS.' });
+    res.status(503).json({ error: 'No se pudo consultar RPS. Vuelve a intentarlo en unos minutos.' });
   }
 });
 
@@ -1347,7 +1347,7 @@ function rutaBorradores(manejar) {
     } catch (error) {
       if (error?.statusCode) return next(error);
       console.error('Fallo inesperado en los borradores:', error);
-      return next(httpError(500, 'No se pudo completar la operación por un fallo del servidor. Avisa a informática.'));
+      return next(httpError(500, 'No se pudo completar la operación. Avisa a informática.'));
     }
   };
 }
@@ -1741,7 +1741,7 @@ app.post('/api/reviews/:orderCode/request-changes', async (req, res, next) => {
     const review = await workflowStore.getReview(req.params.orderCode);
     exigirToldosAbierto(review);
     if (review.status === 'APPROVED' || review.status === 'PRODUCED') {
-      throw httpError(409, 'La revisión ya está cerrada y no se puede devolver sin guardar antes una nueva versión del pedido.');
+      throw httpError(409, 'La revisión está cerrada. Guarda una nueva versión del pedido antes de devolverlo.');
     }
     const reviewer = String(req.body?.reviewer || '').trim();
     const note = String(req.body?.note || '').trim();
@@ -1766,7 +1766,7 @@ app.post(['/api/reviews/:orderCode/mark-approved', '/api/reviews/:orderCode/appr
     const review = await workflowStore.getReview(req.params.orderCode);
     exigirToldosAbierto(review);
     if (review.status === 'PRODUCED') {
-      throw httpError(409, 'Este pedido ya pertenece al histórico de producción y no se puede cambiar desde la revisión web.');
+      throw httpError(409, 'El pedido ya está en el histórico de producción. No puedes cambiarlo desde la revisión.');
     }
     if (review.status === 'APPROVED') {
       res.json({ ok: true, review, unchanged: true });
@@ -1822,7 +1822,7 @@ async function generarArchivosToldos(orderCode, cuerpo, prepararSolo = false) {
     if (!pedidoEntrega(review).order.awnings.length) throw httpError(409, 'No hay OF nuevas o cambiadas para esta entrega.');
     const order = normalizeOrder(pedidoEntrega(review).order);
     assertDeploymentModelsEnabled(order, deploymentFeatures);
-    if (review.corteSimulado) throw httpError(409, 'El corte se calculó en simulación: regenera el corte para escribir el plano antes de generar archivos.');
+    if (review.corteSimulado) throw httpError(409, 'El corte es de simulación. Vuelve a generarlo para guardar el plano antes de generar los archivos.');
     exigirCorteParaSalir(review, order);
 
     // Solo se genera lo que CoordinaOT ha aprobado, OF por OF, preguntando en el momento.
@@ -1848,7 +1848,7 @@ async function generarArchivosToldos(orderCode, cuerpo, prepararSolo = false) {
     const calculation = await medirFaseGenerar('calculo', () => calculateConfiguredOrder(order));
     const blockingDiagnostics = calculation.diagnostics.filter((item) => item.level === 'error' || item.level === 'pending');
     if (calculation.ofs.length !== order.awnings.length || blockingDiagnostics.length > 0) {
-      throw new Error('El pedido tiene toldos incompletos o diagnósticos bloqueantes. Guarda una nueva revisión corregida antes de generar archivos.');
+      throw new Error('Hay toldos incompletos o con errores. Corrígelos y guarda otra revisión antes de generar los archivos.');
     }
 
     const { telas: nonAcrylicFabrics, excluidas: excludedNonAcrylicFabrics, reserva: reservation, materiales } =
@@ -1966,7 +1966,8 @@ async function generarArchivosToldos(orderCode, cuerpo, prepararSolo = false) {
         await medirFaseGenerar('saveReview', () => workflowStore.saveReview(guardado, pdf));
         return res.json({ ok: true, review: updated, saved, excludedNonAcrylicFabrics, conCad, avisos });
       } catch (error) {
-        throw httpError(500, `${escritos.length ? `Archivos guardados: ${escritos.join(', ')}.` : 'No se ha guardado ningún archivo.'} No se completaron los PDF y las reservas: ${error.message}`);
+        console.error('Falló la generación de PDF y reservas', escritos, error);
+        throw httpError(500, `${escritos.length ? `Archivos guardados: ${escritos.map(ruta => path.basename(ruta)).join(', ')}.` : 'No se ha guardado ningún archivo.'} No se completaron los PDF y las reservas.`);
       }
     };
     return prepararSolo ? {
@@ -2053,14 +2054,14 @@ app.post('/api/export/save', async (req, res, next) => {
     assertLegacyExportsEnabled(deploymentFeatures);
     if (!config.fileWritesEnabled) {
       res.status(403).json({
-        error: 'Modo de simulación activo: el guardado de reservas y archivos compartidos está deshabilitado.'
+        error: 'Simulación activa. No se han guardado reservas ni archivos compartidos.'
       });
       return;
     }
 
     if (!config.exportDirectory) {
       res.status(400).json({
-        error: 'No hay carpeta de guardado configurada. Define EXPORT_DIRECTORY en .env.'
+        error: 'Falta configurar la carpeta de guardado. Avisa a informática.'
       });
       return;
     }
@@ -2103,7 +2104,7 @@ app.post('/api/export/save', async (req, res, next) => {
     if (orderPayload && reservation.orderCode) {
       if (!config.orderArchiveRoot) {
         res.status(400).json({
-          error: 'No hay carpeta raíz de archivo configurada. Define ORDER_ARCHIVE_ROOT en .env.'
+          error: 'Falta configurar la carpeta de archivo. Avisa a informática.'
         });
         return;
       }
@@ -2166,7 +2167,7 @@ app.post('/api/export/save', async (req, res, next) => {
         console.error(error);
         throw httpError(
           500,
-          `Las reservas de OF se guardaron, pero no se pudo escribir el archivo de pedido ${archiveTarget.filename}. Revisa la carpeta de archivo.`
+          `Reservas de OF guardadas, pero falta ${archiveTarget.filename}. Revisa la carpeta de archivo.`
         );
       }
       orderArchive = {
@@ -2185,7 +2186,7 @@ app.post('/api/export/save', async (req, res, next) => {
         console.error(error);
         throw httpError(
           500,
-          `Las reservas se guardaron, pero no se pudo escribir el planteamiento ${planteamientoTarget.filename}. Revisa la carpeta de TOLDOS.`
+          `Reservas guardadas, pero falta ${planteamientoTarget.filename}. Revisa la carpeta de TOLDOS.`
         );
       }
       planteamiento = {
@@ -2211,7 +2212,8 @@ app.use((error, req, res, _next) => {
   const status = error.statusCode || 400;
   // Los errores sin código propio (de disco, red…) también se apuntan aunque se respondan como 400.
   if (status >= 500 || !error.statusCode) console.error(`${req.method} ${req.originalUrl}:`, error);
-  res.status(status).json({ error: error.message || 'No se pudo completar la operación.' });
+  const falloTecnico = error.syscall || (error.code && !error.statusCode) || error instanceof SyntaxError;
+  res.status(status).json({ error: falloTecnico ? 'No se pudo completar la operación. Avisa a informática.' : error.message || 'No se pudo completar la operación.' });
 });
 
 const server = app.listen(config.port, config.host, () => {
@@ -2379,7 +2381,7 @@ function httpError(status, message) {
 function buildPartialSaveMessage(failedFilename, saved) {
   const savedList = saved.map((item) => item.filename).join(', ');
   return saved.length > 0
-    ? `No se pudo guardar ${failedFilename}. Sí se guardaron: ${savedList}. Revisa la carpeta compartida y vuelve a generar.`
+    ? `Falló ${failedFilename}, pero se guardó lo siguiente: ${savedList}. Revisa la carpeta compartida y vuelve a generar.`
     : `No se pudo guardar ${failedFilename}. Revisa el acceso a la carpeta compartida.`;
 }
 

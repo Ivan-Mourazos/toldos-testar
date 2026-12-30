@@ -143,7 +143,7 @@ export function StockLonaPlano({ deteccion, cerrar }: { deteccion: Extract<Detec
       });
       const datos = await respuesta.json().catch(() => ({}));
       if (!respuesta.ok) throw new Error(datos.error || ERROR_STOCK_PLANO);
-      notify('Stock de lona comprobado y enviado a CoordinaOT.', { tone: 'success' });
+      notify('CoordinaOT ya lo tiene.', { tone: 'success', title: 'Stock de lona comprobado' });
       dialogo.current?.close();
     } catch (e) {
       setError(e instanceof TypeError || !(e instanceof Error) ? ERROR_STOCK_PLANO : e.message);
@@ -203,7 +203,7 @@ export function StockLonaPlano({ deteccion, cerrar }: { deteccion: Extract<Detec
       </div>
       <footer>
         <button type="button" className="ghost-button boton-3d" onClick={() => dialogo.current?.close()}>Ahora no</button>
-        <button type="submit" className="primary-button boton-3d"
+        <button aria-busy={enviando} type="submit" className="primary-button boton-3d"
           disabled={!pedidoValido || sinOf || !filasValidas || consultando || cargandoStock || enviando}>
           {enviando ? 'Avisando a CoordinaOT…' : 'Confirmar y avisar a CoordinaOT'}
         </button>

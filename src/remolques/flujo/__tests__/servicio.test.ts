@@ -402,7 +402,7 @@ describe("generar archivos", () => {
     const primero = m.servicio.generar("AR2604286", {});
     await dentro;
     expect(await guardar(m.servicio, { savedBy: "JAIME", confirmOverwrite: true })).toEqual({
-      status: 409, cuerpo: { error: "Se están generando los archivos de este pedido: espera a que terminen antes de volver a guardarlo." },
+      status: 409, cuerpo: { error: "Espera a que se generen los archivos antes de volver a guardar." },
     });
     soltar();
     expect((await primero).status).toBe(200);
@@ -579,7 +579,7 @@ describe("plano del corte para revisar antes de aprobar", () => {
 
   it("si no le dejan sustituir el plano que había (hecho por otra persona o abierto), dice por qué y qué hacer", async () => {
     // AR2605158 (21/10/2026): el DWG de Iván solo deja leer a la cuenta del servidor y el «Sustituir» no hacía nada.
-    for (const [code, motivo] of [["EACCES", /permiso/], ["EPERM", /permiso/], ["EBUSY", /abierto/]] as const) {
+    for (const [code, motivo] of [["EACCES", /lo creó otra persona/], ["EPERM", /lo creó otra persona/], ["EBUSY", /abierto/]] as const) {
       const corte: CorteRemolques = {
         preparar: async () => ({ ficheros: [{ ...plano, contenido: new Uint8Array([2]) }], avisos: [] }),
         escribir: async () => { throw Object.assign(new Error(`${code}: rename`), { code }); },
@@ -592,7 +592,7 @@ describe("plano del corte para revisar antes de aprobar", () => {
       expect(avisos).toHaveLength(1);
       expect(avisos[0]).toMatch(/AR2604286\.dwg/);
       expect(avisos[0]).toMatch(motivo);
-      expect(avisos[0]).toMatch(/vuelve a guardar el plano/);
+      expect(avisos[0]).toContain(code === "EBUSY" ? "Ciérralo y vuelve a guardar el plano." : "Bórralo o cámbiale el nombre y guarda otra vez.");
     }
   });
 });
@@ -604,7 +604,7 @@ describe("generar: fallos al archivar", () => {
     m.averias.almacenGuardar = new Error("disco lleno");
     const [estado, mensaje] = await falla(m.servicio.generar("AR2604286", {}));
     expect(estado).toBe(500);
-    expect(mensaje).toBe("Los PDF ya están en sus carpetas, pero no se pudo apuntar el pedido como generado. Avisa a informática antes de volver a generarlo.");
+    expect(mensaje).toBe("PDF guardados, pero el pedido sigue sin marcar como generado. Avisa a informática antes de repetir.");
     expect(existsSync(m.pdfPlan)).toBe(true);
   });
 
@@ -614,7 +614,7 @@ describe("generar: fallos al archivar", () => {
     sinAcceso.activo = true;
     const [estado, mensaje] = await falla(m.servicio.generar("AR2604286", {}));
     expect(estado).toBe(503);
-    expect(mensaje).toContain("La carpeta de archivo no está disponible o no permite escribir");
+    expect(mensaje).toContain("No se puede guardar en «PLANTEAMIENTOS». Revisa la carpeta y los permisos.");
   });
 });
 

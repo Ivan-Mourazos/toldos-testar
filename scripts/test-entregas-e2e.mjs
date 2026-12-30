@@ -176,7 +176,7 @@ try {
     await page.getByRole('button', { name: 'Generar archivos', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Generar archivos', exact: true }).click();
     for (let intento = 0; intento < 20; intento++) {
-      const boton = page.getByRole('button', { name: /Incluir en la reserva|Sustituir archivos|Sustituir plano/, exact: true });
+      const boton = page.getByRole('button', { name: /Sí, reservarlas|Sí, sustituir/, exact: true });
       if (await boton.isVisible()) await boton.click();
       if ((await leer()).status === 'PRODUCED') break;
       await page.waitForTimeout(500);
@@ -228,7 +228,7 @@ try {
     await foto('correccion-destino');
     await page.getByRole('dialog').getByRole('button', { name: 'Generar archivos', exact: true }).click();
     for (let intento = 0; intento < 20; intento++) {
-      const boton = page.getByRole('button', { name: /Incluir en la reserva|Sustituir archivos|Sustituir plano|Sí, sustituir archivos/, exact: true });
+      const boton = page.getByRole('button', { name: /Sí, reservarlas|Sí, sustituir/, exact: true });
       if (await boton.first().isVisible()) await boton.first().click();
       if ((await leer()).status === 'PRODUCED') break;
       await page.waitForTimeout(500);

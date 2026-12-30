@@ -59,7 +59,7 @@ describe('detección de cambios hechos a mano en el DWG', () => {
       modificadoAMano: true,
       archivosModificados: ['AR2601234 (plano).dwg']
     });
-    expect(MENSAJE_CAMBIOS_A_MANO).toBe('El DWG tiene cambios hechos a mano; si regeneras se pierden');
+    expect(MENSAJE_CAMBIOS_A_MANO).toBe('Si regeneras el corte, se perderán los retoques hechos en ZWCAD.');
   });
 
   it('detecta cambios en registros legacy (sin archivosEscritos) por mtime posterior a la fecha guardada', async () => {

@@ -97,7 +97,7 @@ it('si falla el CMT, registra el DXF como parcial y avisa sin acudir al bot', as
   vi.spyOn(fs, 'open').mockImplementation(async (p, ...r) => { if (String(p).endsWith('.cmt')) throw new Error('Disco lleno'); return abrir(p, ...r); });
   const res = await enviar();
   expect(res.status).toBe(500);
-  expect((await res.json()).error).toContain('Solo una parte');
+  expect((await res.json()).error).toMatch(/se registró parte del corte.*Avisa a informática/);
   const [nombre] = await fs.readdir(path.join(raiz, 'registro'));
   expect(JSON.parse(await fs.readFile(path.join(raiz, 'registro', nombre), 'utf8'))).toMatchObject({ parcial: true, archivos: [expect.objectContaining({ filename: 'plano manual.dxf' })] });
 });

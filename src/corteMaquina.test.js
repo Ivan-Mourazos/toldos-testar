@@ -48,7 +48,7 @@ it('exige confirmación de corte y después pregunta por todos los archivos exis
 it('un fallo al publicar el segundo fichero registra el primero y explica la salida parcial', async () => {
   const abrir = fs.open.bind(fs);
   vi.spyOn(fs, 'open').mockImplementation(async (p, ...r) => { if (String(p).endsWith('.cmt')) throw new Error('Disco lleno'); return abrir(p, ...r); });
-  await expect(enviarCorte(entrada)).rejects.toThrow(/Solo una parte/);
+  await expect(enviarCorte(entrada)).rejects.toThrow(/se registró parte del corte.*Avisa a informática antes de repetirlo/);
   expect(guardar.mock.calls[0][0].enviosCorte[0]).toMatchObject({ destino: 'maquina', parcial: true, archivos: [expect.objectContaining({ filename: 'AR2600001.dxf' })] });
 });
 it('simulación devuelve 403 antes de convertir o preparar', async () => {
@@ -57,7 +57,7 @@ it('simulación devuelve 403 antes de convertir o preparar', async () => {
 });
 it('no crea una raíz de máquina que no existe', async () => {
   entrada.settings.corteMaquinaCmtDirectory = path.join(raiz, 'no-existe/{YYYY}');
-  await expect(enviarCorte(entrada)).rejects.toThrow(/raíz/);
+  await expect(enviarCorte(entrada)).rejects.toThrow(/No se ha escrito nada.*carpeta de la máquina/);
   expect(await fs.readdir(path.join(raiz, 'maquina'))).toEqual([]);
 });
 it('si desaparece la raíz después de preparar producción, tampoco la vuelve a crear', async () => {
@@ -79,7 +79,7 @@ it('comprobar carpetas acepta el año pendiente sin crearlo; apagado no comprueb
 it('un fichero antiguo cambiado después del envío y una excepción del conversor son dudas, no otro DXF', async () => {
   const savedPath = path.join(raiz, 'antiguo.dxf'); await fs.writeFile(savedPath, 'otro dibujo');
   await expect(fuenteCorte({ orderCode: 'AR2600001', enviosCorte: [{ fecha: '2020-01-01T00:00:00Z', archivos: [{ filename: 'antiguo.dxf', savedPath }] }] }, vi.fn())).rejects.toMatchObject({ statusCode: 409 });
-  await expect(convertirCorte(Buffer.from('dxf'), () => { throw new Error('DXF roto'); })).rejects.toMatchObject({ statusCode: 409, message: expect.stringContaining('DXF roto') });
+  await expect(convertirCorte(Buffer.from('dxf'), () => { throw new Error('DXF roto'); })).rejects.toMatchObject({ statusCode: 409, message: 'No se pudo convertir el DXF. No se ha enviado nada.' });
 });
 it('el destino máquina se rechaza con el interruptor apagado y el bot conserva su piloto', async () => {
   entrada.settings.corteDirectoEnabled = false;

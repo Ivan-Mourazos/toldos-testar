@@ -392,7 +392,7 @@ describe.each(['puertas', 'remolques'] as const)('%s: reglas comunes del pedido 
     await fs.writeFile(ruta, 'Plano manual ajeno');
     for (const extra of [{}, { confirmPlanoOverwrite: true }, { confirmPlanoOverwrite: true, decisionCorte: 'regenerar' }]) {
       await expect(t.servicio.guardar(t.cuerpo(false, extra))).rejects.toMatchObject({
-        statusCode: 409, message: expect.stringContaining('no lo ha hecho la web') });
+        statusCode: 409, message: expect.stringContaining('puede ser de otro técnico. No se sustituirá') });
       expect(await fs.readFile(ruta, 'utf8')).toBe('Plano manual ajeno');
       await expect(t.obtener()).rejects.toMatchObject({ statusCode: 404 });
     }
@@ -463,7 +463,7 @@ describe.each(['puertas', 'remolques'] as const)('%s: reglas comunes del pedido 
     expect((await t.obtener()).corteConfirmado).toBeUndefined();
     await comprobarBytes(ruta, bytes);
     t.produccion(true);
-    await expect(t.servicio.generar(t.codigo, { savedBy: 'IVÁN' })).rejects.toMatchObject({ statusCode: 409, message: expect.stringMatching(/simulación.*regenera/i) });
+    await expect(t.servicio.generar(t.codigo, { savedBy: 'IVÁN' })).rejects.toMatchObject({ statusCode: 409, message: 'El corte es de simulación. Vuelve a generarlo para guardar el plano antes de generar los archivos.' });
   }));
 
   it('un DWG cambiado pregunta, aceptar guarda su huella y sin cambios sigue', esperarAntesDeLimpiar(async () => {
@@ -527,7 +527,7 @@ describe.each(['puertas', 'remolques'] as const)('%s: reglas comunes del pedido 
 
 it.each(['EBUSY', 'ETXTBSY'])('con %s dice que el plano está abierto: en la carpeta de red de Linux el bloqueo de ZWCAD llega así', async code => {
   const { motivoPlano } = await import('./flujo.ts');
-  expect(motivoPlano(Object.assign(new Error('ocupado'), { code }), 'AR2605535 (plano).dwg')).toMatch(/AR2605535 \(plano\)\.dwg: está abierto.*Ciérralo/);
+  expect(motivoPlano(Object.assign(new Error('ocupado'), { code }), 'AR2605535 (plano).dwg')).toMatch(/AR2605535 \(plano\)\.dwg está abierto\. Ciérralo y vuelve a guardar\./);
 });
 
 describe('un remolque ya pasado a producción se corrige sin volver a revisión (AR2606102 y AR2606153, 29/12/2026)', () => {

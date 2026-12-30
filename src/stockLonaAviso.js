@@ -7,10 +7,10 @@ export function textoAvisoStock(faltas) {
   if (!faltas.length) return [];
   return [
     ...faltas.map(f => (f.bobinaMayor !== undefined && f.tramos
-      ? `No hay bobinas de ${nombre(f)} para todos los rollos del corte (${f.tramos.map(m).join(' + ')}): la mayor tiene ${m(f.bobinaMayor)} y en total hay ${m(f.disponible)}. Cada rollo tiene que salir entero de una bobina, todas de la misma marca.`
+      ? `${nombre(f)}: faltan bobinas para ${f.tramos.map(m).join(' + ')} (máxima ${m(f.bobinaMayor)}, total ${m(f.disponible)}). Usa una por rollo, todas de la misma marca.`
       : f.bobinaMayor !== undefined
-      ? `No llega ninguna bobina de ${nombre(f)}: la mayor tiene ${m(f.bobinaMayor)} y necesita ${m(f.necesita)}. En total hay ${m(f.disponible)}, pero no se pueden juntar bobinas ni marcas.`
-      : `No llega el stock de ${nombre(f)}: stock ${m(f.stock)} − reservado por otros pedidos ${m(f.reservado)} = disponible ${m(f.disponible)}; necesita ${m(f.necesita)}, faltan ${m(f.necesita - f.disponible)}.`)
+      ? `${nombre(f)}: necesitas ${m(f.necesita)} y la mayor bobina tiene ${m(f.bobinaMayor)}. Hay ${m(f.disponible)} en total, pero no puedes juntar bobinas ni marcas.`
+      : `${nombre(f)}: faltan ${m(f.necesita - f.disponible)}. Necesitas ${m(f.necesita)} y hay ${m(f.disponible)}${f.reservado > 0 ? ` libres (${m(f.stock)} en stock y ${m(f.reservado)} reservados por otros pedidos)` : ' en stock'}.`)
       + (f.reservadoPropio > 0 ? ` Reservado para este pedido: ${m(f.reservadoPropio)} (no se resta).` : '')),
     'Al pasar el pedido en CoordinaOT podrás mandar el correo a Compras y Almacén.',
   ];

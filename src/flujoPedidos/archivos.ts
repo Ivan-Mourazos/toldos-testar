@@ -44,7 +44,7 @@ export function crearPlano<P extends PedidoFlujo, C extends CorteFlujo>(producto
           if (!codigo || !["ENOENT", "EACCES"].includes(codigo)) throw error;
         }
       }
-      if (extension === "dxf") avisos.push(`ODA no disponible: el plano de ${pedido.orderCode} se ha guardado en DXF.`);
+      if (extension === "dxf") avisos.push(`Plano de ${pedido.orderCode} guardado en DXF. No se pudo generar el DWG.`);
       const filename = `${pedido.orderCode}.${extension}`;
       const carpeta = carpetaBorradores ?? carpetaCorte(corteLonaPlanoDirectory, { orderCode: pedido.orderCode, technician: s.technician });
       return { fichero: { type: producto.tipoPlano, filename, savedPath: path.join(carpeta, filename), contenido }, avisos };
@@ -59,7 +59,7 @@ export function crearPlano<P extends PedidoFlujo, C extends CorteFlujo>(producto
     async leer(ruta) {
       const contenido = await fs.readFile(ruta);
       if (!ruta.toLowerCase().endsWith(".dwg")) return contenido.toString("utf8");
-      if (!oda.disponible) throw new Error("ODA no está disponible: no se puede leer el DWG del corte.");
+      if (!oda.disponible) throw new Error("No se puede leer el DWG del corte. Avisa a informática.");
       return Buffer.from(await oda.convertir(contenido, { desde: "dwg", hasta: "dxf" })).toString("utf8");
     },
 

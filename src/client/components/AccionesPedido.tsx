@@ -39,7 +39,7 @@ export function AccionesPedido({ generado, ocupado, editandoPermitido, onEditar,
     {!generado && regenerar && <button className="ghost-button boton-3d" type="button" disabled={ocupado} onClick={() => void regenerarCortePedido(preguntar, regenerar, faltaPlano)}>
       <RefreshCw aria-hidden="true" />Regenerar corte
     </button>}
-    {!produccion && !generado && <button className="primary-button boton-3d review-generate-button" type="button" disabled={ocupado || !generarPermitido}
+    {!produccion && !generado && <button className="primary-button boton-3d review-generate-button" type="button" disabled={ocupado || !generarPermitido} aria-busy={enviando}
       title={!generarPermitido ? motivoGenerar : undefined} onClick={() => rutaDestinos ? setEligiendo(true) : generar()}>
       <Factory aria-hidden="true" />{enviando ? 'Generando…' : 'Generar archivos'}
     </button>}

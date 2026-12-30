@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ArrowUp, Check, ChevronDown, CircleAlert, FilePen, FileSearch, FolderOpen, Search, Trash2 } from 'lucide-react';
 import type { CoordinaStatus, PedidoBandeja } from '../types';
 import {
-  recortarPorMeses, groupByMonth, generadosDeHoy, prioridadDe, borradoresVisibles, claveBandeja, collapseAwnings, detalleEnColumnas, fechaBorrador, filtrosProducto, formatListDate, groupByDay, inboxSections, limitModels, notasDevolucion, pendingGroups, productoDe,
+  anchosBandeja, recortarPorMeses, groupByMonth, generadosDeHoy, prioridadDe, borradoresVisibles, claveBandeja, collapseAwnings, detalleEnColumnas, fechaBorrador, filtrosProducto, formatListDate, groupByDay, inboxSections, limitModels, notasDevolucion, pendingGroups, productoDe,
   type FiltroProducto, type Producto,
 } from '../ordersInbox';
 import { controlLabel } from './controlLabels';
@@ -70,10 +70,16 @@ export function OrdersInbox({ modo = 'pedidos', onIrHistorial, pending, history,
   const groups = pendingGroups(sections.pending, coordinaStatus);
   const drafts = borradoresVisibles(borradores, { me: currentUser, scope, query, producto });
 
+  const enLista = historialModo ? historial.visibles : [...sections.pending, ...hoy];
+  const anchos = anchosBandeja([...enLista.map((review) => ({
+    cliente: review.summary.customer || '',
+    fichas: fichasDe(review, coordinaStatus).map((ficha) => ({ label: ficha.label, aviso: ficha.items[0].state !== 'ok' })),
+  })), ...(historialModo ? [] : drafts.map((borrador) => ({ cliente: borrador.summary.customer || '', fichas: [] })))]);
+
   const columns = (withDate: boolean) => (
     <div className={withDate ? 'orders-columns' : 'orders-columns is-history'} aria-hidden="true">
       <span />
-      <span>Pedido</span><span>Cliente</span><span>Modelos</span><span>Autor</span>{withDate && <span>Fecha</span>}<span className="is-end">Elementos</span>
+      <span>Pedido</span><span>Cliente</span><span>Modelos</span><span>Autor</span>{withDate && <span>Fecha</span>}<span>Elementos</span>
     </div>
   );
   // En el historial ya se agrupa por días: la fecha de cada fila sobra, como en CoordinaOT.
@@ -98,7 +104,7 @@ export function OrdersInbox({ modo = 'pedidos', onIrHistorial, pending, history,
   );
 
   return (
-    <section className="orders-inbox" aria-label="Pedidos">
+    <section className="orders-inbox" aria-label="Pedidos" style={{ '--ancho-cliente': `${anchos.cliente}px`, '--ancho-elementos': `${anchos.elementos}px` } as React.CSSProperties}>
       {/* Como CoordinaOT: sin panel de fondo; buscador y filtros en una barra encima de la lista. */}
       <header className={`orders-inbox-bar orders-filters${historialModo ? ' orders-history-filters' : ''}`}>
         {/* El buscador va en la cabecera (11/11/2026); aquí solo queda para filtrar un año del Historial. */}
@@ -262,7 +268,7 @@ function OrderRow({ review, mine, open, onToggle, onOpen, withDate, coordinaStat
         {withDate && <span className="orders-date">{formatListDate(review.updatedAt)}</span>}
         <span className="orders-awnings">
           {awnings?.length
-            ? collapseAwnings(awnings, (item) => `${item.state}|${coordinaOf(item, coordinaStatus, toldos) ?? ''}`, 6, toldos).map((group, indice) => <AwningChip key={indice} item={group.items[0]} group={group} coordinaStatus={coordinaStatus} toldos={toldos} />)
+            ? fichasDe(review, coordinaStatus).map((group, indice) => <AwningChip key={indice} item={group.items[0]} group={group} coordinaStatus={coordinaStatus} toldos={toldos} />)
             : <span className="orders-models">{review.summary.awnings} {review.summary.awnings === 1 ? 'elemento' : 'elementos'}</span>}
         </span>
       </div>
@@ -413,6 +419,12 @@ function ModelTags({ models, producto, borrador = false }: { models?: string[]; 
 function coordinaOf(item: AwningItem, coordinaStatus: CoordinaStatus | null, _toldos = false) {
   const estado = coordinaStatus?.disponible ? coordinaStatus.ofs?.[normalizeOf(item.of)]?.estado : undefined;
   return estado === 'pasada' ? 'aprobada' : estado;
+}
+
+/** Las fichas de la fila: una por elemento, o por tramo de vecinos iguales si hay muchos. */
+function fichasDe(review: PedidoBandeja, coordinaStatus: CoordinaStatus | null) {
+  const toldos = productoDe(review) === 'toldos';
+  return collapseAwnings(review.summary.awningList ?? [], (item) => `${item.state}|${coordinaOf(item, coordinaStatus, toldos) ?? ''}`, 6, toldos);
 }
 
 function AwningChip({ item, group, coordinaStatus, toldos = false }: { item: AwningItem; group?: { label: string; items: AwningItem[] }; coordinaStatus: CoordinaStatus | null; toldos?: boolean }) {

@@ -26,14 +26,14 @@ describe('la pregunta y el aviso', () => {
     const p = pedido('099999', 'ENGANCHES AYALA', 'REMOLQUES AYALA NORTE');
     expect(preguntaSugerencia(fichas[1], p)).toEqual({
       title: '¿Es de la ficha AYALA?',
-      message: 'El cliente de AR.26.04286 en RPS, REMOLQUES AYALA NORTE (código 099999), no está en ninguna ficha, pero su nombre se parece al de AYALA. Si añades el código, sus pedidos tomarán la ficha solos.',
+      message: 'En RPS el cliente es REMOLQUES AYALA NORTE (código 099999) y se parece a AYALA. Si añades el código, sus próximos pedidos cogerán la ficha solos.',
       confirmLabel: 'Añadir el código y aplicar',
       cancelLabel: 'No',
     });
   });
   it('un nombre de ficha que acaba en punto no lleva punto doble', () => {
     const ficha = { ...fichas[1], nombre: 'TALLERES CAL, C. B.' };
-    expect(preguntaSugerencia(ficha, pedido('016573', 'TALLERES CAL')).message).toContain('al de TALLERES CAL, C. B. Si añades');
+    expect(preguntaSugerencia(ficha, pedido('016573', 'TALLERES CAL')).message).toContain('se parece a TALLERES CAL, C. B. Si añades');
   });
   it('el aviso dice de qué ficha viene lo marcado, solo si puso algo', () => {
     expect(notaFicha(fichas[0], [{ version: '10', tipo: 'lona', input: {} as never, delCliente: { ficha: 'HIJOS DE PEDRO LOPEZ', campos: ['material'] } }]))

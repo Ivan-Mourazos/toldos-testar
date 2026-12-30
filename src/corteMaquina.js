@@ -22,7 +22,10 @@ export const convertirCmtRemolques = (texto, opciones = {}) => dxfACmt(texto, { 
 export async function convertirCorte(contents, convertir = dxfACmt) {
   let resultado;
   try { resultado = await convertir(textoDxf(contents), { sinLeyenda: true }); }
-  catch (error) { throw fallo(`No se pudo convertir el DXF. No se ha enviado nada. ${error.message}`); }
+  catch (error) {
+    console.error('Falló la conversión del DXF', error);
+    throw fallo('No se pudo convertir el DXF. No se ha enviado nada.');
+  }
   if (!resultado.cmt || resultado.dudas.length) {
     throw fallo(`No se ha generado el CMT. No se ha enviado nada.\n${[...new Set(resultado.dudas.map(lineaDuda))].join('\n')}`);
   }
@@ -52,7 +55,7 @@ export async function fuenteCorte(pedido, preparar) {
         if (Number.isFinite(Date.parse(envio.fecha)) && stat.mtimeMs > Date.parse(envio.fecha) + 2000) throw fallo('El fichero enviado ha cambiado después del envío.');
         contents = await fs.readFile(archivo.savedPath);
       }
-      catch { throw fallo('El DXF enviado ya no está disponible en su carpeta. No se puede asegurar el mismo corte; recupera el DXF original y usa «Planos a corte».'); }
+      catch { throw fallo('Falta el DXF enviado y el corte podría cambiar. Recupera el original y usa «Planos a corte».'); }
     }
   } else {
     if (pedido.corteNoRegenerado) throw fallo('El corte no está regenerado con los últimos datos. Revísalo antes de descargarlo.');
@@ -66,13 +69,13 @@ export async function fuenteCorte(pedido, preparar) {
 /** Solo se crean el año y sus subcarpetas. La parte fija de cada ruta tiene que existir ya. */
 export async function prepararMaquina(archivos, settings, order, convertir) {
   if (!settings.corteDirectoEnabled || !settings.corteMaquinaDxfDirectory || !settings.corteMaquinaCmtDirectory) {
-    throw fallo('Envío directo a la máquina sin activar en Configuración. Indica las dos carpetas y activa el interruptor.');
+    throw fallo('Envío directo desactivado. Indica las dos carpetas y actívalo en Configuración.');
   }
   const plantillas = [settings.corteMaquinaDxfDirectory, settings.corteMaquinaCmtDirectory];
   for (const plantilla of plantillas) {
     if (!plantilla.includes('{YYYY}') || /\{(?!YYYY\})/.test(plantilla)) throw fallo('Las carpetas de la máquina deben llevar solamente la plantilla {YYYY}.');
     const raiz = directoryTemplateRoot(plantilla);
-    if (!(await fs.stat(raiz).then(s => s.isDirectory(), () => false))) throw fallo(`No existe la raíz de la máquina «${raiz}». La web no la crea. No se ha escrito nada.`);
+    if (!(await fs.stat(raiz).then(s => s.isDirectory(), () => false))) throw fallo(`No se ha escrito nada. Comprueba la carpeta de la máquina «${path.basename(raiz)}».`);
   }
   const dxfDir = carpetaCorte(plantillas[0], order), cmtDir = carpetaCorte(plantillas[1], order);
   const files = [];

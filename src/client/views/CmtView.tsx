@@ -231,7 +231,7 @@ function Ficha({ fila, listos, descargando, onProcesar, onCambio, onStock, onGua
         </p>
       </div>
       <div className="cmt-fichero-acciones">
-        {r?.preparado && !r.listo && <button type="button" className="primary-button boton-3d" disabled={Boolean(fila.ocupado)}
+        {r?.preparado && !r.listo && <button aria-busy={fila.ocupado === 'Generando…'} type="button" className="primary-button boton-3d" disabled={Boolean(fila.ocupado)}
           onClick={() => onProcesar({ generar: true })}>{fila.ocupado === 'Generando…' ? 'Generando…' : 'Generar DXF y CMT'}</button>}
         {r && terminado && <>
           {r.stockLona?.aplica && <button type="button" className="ghost-button boton-3d" onClick={onStock}>Comprobar stock</button>}

@@ -93,7 +93,7 @@ describe('toldos: aceptación al pasar a revisión, sin Confirmar corte', { time
     const ruta = path.join(carpeta, nombres[0]);
     await fs.writeFile(ruta, 'retoques previos de ZWCAD');
     await expect(editable.prepararRegeneracion({ orderCode: pedido.orderCode, technician: 'ANA', usuario: 'IVÁN', preparar }))
-      .rejects.toMatchObject({ statusCode: 409, message: expect.stringContaining('no lo ha hecho la web') });
+      .rejects.toMatchObject({ statusCode: 409, message: expect.stringContaining('puede ser de otro técnico. No se sustituirá') });
     const nuevo = await editable.prepararRegeneracion({ orderCode: pedido.orderCode, technician: 'ANA', usuario: 'IVÁN', preparar, propios: [ruta] });
     expect(await fs.readFile(ruta, 'utf8')).toBe('retoques previos de ZWCAD');
     await nuevo.escribir();

@@ -91,7 +91,7 @@ export function TablaCapasCorteForm({ tabla, ocupado, onCambio, onGuardar, sucio
     </fieldset>
     {error && <p className="cmt-error" role="alert">{error}</p>}
     <div className="cmt-resultado-acciones">
-      <button type="button" className="primary-button" disabled={ocupado || !sucio} onClick={onGuardar}>{ocupado ? 'Guardando…' : 'Guardar capas'}</button>
+      <button aria-busy={ocupado} type="button" className="primary-button" disabled={ocupado || !sucio} onClick={onGuardar}>{ocupado ? 'Guardando…' : 'Guardar capas'}</button>
       <span className="cmt-progreso" role="status">{mensaje}</span>
     </div>
   </section>;

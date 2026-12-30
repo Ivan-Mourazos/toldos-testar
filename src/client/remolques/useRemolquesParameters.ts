@@ -1,3 +1,4 @@
+import { conTarea } from '../tareas';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CalcParams } from '../../remolques/calc/params';
 import { PARAMS_GENERALES, sinEntradasDeCliente } from '../../remolques/clientes/params-efectivos';
@@ -68,7 +69,7 @@ export function useRemolquesParameters() {
     savingRef.current = true;
     setSaving(true);
     try {
-      const response = await fetch(endpoint, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ baseVersion: draft.baseVersion, parameters: draft.parameters, updatedBy, reason }) });
+      const response = await conTarea('Guardando los parámetros', undefined, () => fetch(endpoint, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ baseVersion: draft.baseVersion, parameters: draft.parameters, updatedBy, reason }) }));
       const data = await response.json();
       if (response.status === 409 && data.current) {
         savedRef.current = data.current;

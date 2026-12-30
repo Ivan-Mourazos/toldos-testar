@@ -144,7 +144,7 @@ try {
       const antesCancelar = await hashes(); await page.getByRole('button', { name: 'Cancelar', exact: true }).click(); assert.equal(await hashes(), antesCancelar);
       await page.getByRole('button', { name: 'Guardar para revisión', exact: true }).click();
       await page.getByRole('button', { name: 'No, mantener mi corte', exact: true }).click();
-      await page.getByText(new RegExp(`Guardado en Pedidos para revisión: ${codigo}`)).waitFor();
+      await page.getByText('Pedido guardado', { exact: true }).first().waitFor();
       await page.getByRole('button', { name: /^Pedidos/ }).first().click();
       await page.locator('.orders-row', { hasText: codigo }).getByText('El corte no está regenerado con los últimos datos').waitFor(); await shot('marca-lista');
       await abrir(); await shot('marca-pedido');
@@ -153,7 +153,7 @@ try {
       await request('/api/workflow/settings', { ...settings, productionEnabled: true }, 'PUT');
       await page.getByRole('button', { name: 'Generar archivos', exact: true }).click();
       await page.getByRole('button', { name: 'Sí, generar archivos', exact: true }).click();
-      await page.getByRole('button', { name: 'Usar este corte igualmente', exact: true }).waitFor(); await shot('corte-pendiente-generar');
+      await page.getByRole('button', { name: 'Usar el que hay', exact: true }).waitFor(); await shot('corte-pendiente-generar');
       const antesHuella = await hashes(); await page.getByRole('button', { name: 'Cancelar', exact: true }).click(); assert.equal(await hashes(), antesHuella);
       // Se comprueba el contrato real del enlace sin arrancar ZWCAD en el PC de pruebas.
       await page.route(`**${detalle}/corte-dwg`, async route => {

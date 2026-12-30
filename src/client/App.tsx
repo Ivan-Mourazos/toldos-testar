@@ -1,3 +1,4 @@
+import { conTarea } from './tareas';
 import { CorteMaquinaContexto } from './components/CorteMaquina';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { debePreguntarAlCorregir } from './correccionPedido';
@@ -145,7 +146,7 @@ export default function App() {
   async function empezarModelo(valor: ModeloInicio) {
     if(valor.producto==='toldos') {
       if((draft.orderCode||draft.customer||draft.fabric||draft.notes||draft.awnings.length) && await askForConfirmation({
-        title:'Empezar otro pedido', message:'Se sustituirá el pedido a medias por uno nuevo con el producto elegido.',
+        title:'¿Empezar otro pedido?', message:'Se perderá el que tienes a medias.',
         confirmLabel:'Empezar pedido',cancelLabel:'Conservar formulario',tone:'warning',
       })!=='confirm') return;
       draft.resetDraft();
@@ -390,8 +391,8 @@ export default function App() {
     );
     if (preguntar && hasDraftData) {
       const choice = await askForConfirmation({
-        title: `Seguir con el borrador de ${borrador.orderCode}`,
-        message: 'Los datos que haya ahora en Nuevo pedido se sustituirán por los del borrador. El borrador sigue en Pedidos hasta que lo guardes para revisión o lo descartes.',
+        title: `¿Seguir con el borrador de ${borrador.orderCode}?`,
+        message: 'Se perderá lo que tienes ahora en Nuevo pedido.',
         confirmLabel: 'Seguir con el borrador',
         cancelLabel: 'Conservar formulario',
         tone: 'warning'
@@ -407,7 +408,7 @@ export default function App() {
     ruleSettings.restoreParameters();
     chooseProducto('toldos');
     setActiveTab('order');
-    notify(`Borrador de ${borrador.orderCode} abierto: sigue con él y guárdalo para revisión cuando esté listo.`, { tone: 'info', title: 'Borrador' });
+    notify('Cuando esté listo, pulsa «Guardar».', { tone: 'info', title: `Borrador de ${borrador.orderCode} abierto` });
   }
 
   // Un borrador abierto desde Pedidos solo para mirarlo no se queda en Nuevo pedido al irse a otra pestaña: si nadie lo
@@ -444,7 +445,9 @@ export default function App() {
         await abrirBorrador(conBorrador.borrador, { preguntar: conBorrador.borrador.kind !== 'toldos' || formularioConDatos });
         return;
       }
-      const response = await fetch(`/api/orders/${encodeURIComponent(orderCode)}/autofill`);
+      const leerRps = () => fetch(`/api/orders/${encodeURIComponent(orderCode)}/autofill`);
+      // Al venir de CoordinaOT ya se ve «Cargando el pedido…»: no se enseñan dos a la vez.
+      const response = await (cargandoCoordina ? leerRps() : conTarea('Buscando el pedido en RPS', orderCode, leerRps));
       const data = await response.json();
       if (seq !== autofillSeq.current) return;
       if (!response.ok) throw new Error(data.error || 'No se pudieron obtener los datos del pedido.');
@@ -463,8 +466,8 @@ export default function App() {
         if (trailers && trailers.lineas.length > 0) {
           if (resumenRemolques.numero.trim() && normalizarNumeroPedidoRps(resumenRemolques.numero) !== normalizarNumeroPedidoRps(orderCode)) {
             const choice = await askForConfirmation({
-              title: `Abrir ${orderCode} en Remolques`,
-              message: 'Se sustituirá el pedido que tienes abierto en Remolques por el encontrado. El pedido de Toldos conserva sus datos.',
+              title: `¿Abrir ${orderCode} en Remolques?`,
+              message: 'Se perderá el pedido que tienes abierto en Remolques. El de Toldos se queda como está.',
               confirmLabel: 'Abrir pedido', cancelLabel: 'Conservar formulario', tone: 'warning'
             });
             if (choice !== 'confirm' || seq !== autofillSeq.current) return;
@@ -477,7 +480,7 @@ export default function App() {
         if (seq !== autofillSeq.current) return;
         if (puertas && (puertas.puertas.length || puertas.avisos.length)) {
           if (esPedidoMixto(puertas.puertas.map(input => ({ input })))) {
-            notify('RPS devuelve puertas y System Dock en el mismo pedido. No se ha importado: consulta con Oficina Técnica.', { tone: 'warning' });
+            notify('Lleva puertas y System Dock juntos. Escríbelo a mano, cada cosa en su pantalla.', { tone: 'warning', title: 'No se ha traído el pedido' });
             return;
           }
           chooseProducto(productoDeElementos(puertas.puertas.map(input => ({ input }))));
@@ -497,8 +500,8 @@ export default function App() {
       const hasFormData = Boolean(draft.customer || draft.fabric || draft.notes || draft.awnings.length > 0);
       if (hasFormData) {
         const choice = await askForConfirmation({
-          title: `Obtener datos de ${orderCode}`,
-          message: 'Los datos actuales del formulario se sustituirán por lo disponible en RPS. Después podrás editar libremente todos los campos.',
+          title: `¿Traer ${orderCode} de RPS?`,
+          message: 'Se cambia lo que tienes escrito por lo de RPS. Después puedes editarlo todo.',
           confirmLabel: 'Obtener y rellenar',
           cancelLabel: 'Conservar formulario',
           tone: 'warning'
@@ -513,8 +516,8 @@ export default function App() {
       const elements = result.order.awnings.length;
       notify(
         // Lo que falta lo dice cada tarjeta en vivo; aquí no se cuentan pendientes (Iván, 02/10/2026).
-        `${elements} ${elements === 1 ? 'elemento recuperado' : 'elementos recuperados'} de RPS. Lo que falte lo marca cada tarjeta.`,
-        { tone: 'success', title: 'Pedido autocompletado' }
+        'Lo que falte lo marca cada tarjeta.',
+        { tone: 'success', title: `${elements} ${elements === 1 ? 'toldo traído' : 'toldos traídos'} de RPS` }
       );
     } catch (error) {
       if (seq !== autofillSeq.current) return;
@@ -598,8 +601,8 @@ export default function App() {
       for (const trabajo of delante) {
         if (pedido.modo === 'pedido' && mismoPedido(trabajo.numero)) return;
         const respuesta = await askForConfirmation({
-          title: `Abrir el pedido ${pedido.numero}`,
-          message: `Tienes ${trabajo.numero ? `el pedido ${trabajo.numero}` : 'un pedido sin número'} a medias. ¿Qué quieres hacer con él?`,
+          title: `¿Abrir ${pedido.numero}?`,
+          message: `Tienes ${trabajo.numero ? `el pedido ${trabajo.numero}` : 'un pedido sin número'} a medias.`,
           confirmLabel: 'Guardar borrador y abrir',
           alternativeLabel: 'Limpiar y abrir',
           cancelLabel: 'Cancelar',
@@ -684,8 +687,8 @@ export default function App() {
     );
     if (debePreguntarAlCorregir(draft.orderCode, review.orderCode, hasDraftData && draft.hayCambiosSinGuardar())) {
       const choice = await askForConfirmation({
-      title: `Editar ${review.orderCode}`,
-        message: 'Los datos que haya ahora en Nuevo pedido se sustituirán por los de este pedido. Los archivos ya guardados no se modificarán hasta que vuelvas a guardar.',
+      title: `¿Editar ${review.orderCode}?`,
+        message: 'Se perderá lo que tienes ahora en Nuevo pedido.',
         confirmLabel: 'Abrir para editar',
         cancelLabel: 'Conservar formulario',
         tone: 'warning'
@@ -706,8 +709,8 @@ export default function App() {
 
   async function reuseReview(review: ReviewPackage) {
     const choice = await askForConfirmation({
-      title: `Reutilizar ${review.orderCode}`,
-      message: 'Se sustituirá el formulario por los datos históricos, incluidos el número de pedido y las OF, y se recalculará con los parámetros actuales. Cámbialos antes de guardar si vas a crear un pedido nuevo.',
+      title: `¿Reutilizar los datos de ${review.orderCode}?`,
+      message: 'Se perderá lo que tienes en el formulario. Trae también el número y las OF: cámbialos si es un pedido nuevo.',
       confirmLabel: 'Reutilizar datos',
       cancelLabel: 'Conservar formulario',
       tone: 'warning'
@@ -721,7 +724,7 @@ export default function App() {
     setCorrigiendo(null);
     chooseProducto('toldos');
     setActiveTab('order');
-    notify(`Datos de ${review.orderCode} cargados en el formulario.`, { tone: 'success', title: 'Datos reutilizados' });
+    notify('Cambia el número y las OF si es un pedido nuevo.', { tone: 'success', title: `Datos de ${review.orderCode} cargados` });
   }
 
   function currentOrderPayload() {
@@ -750,8 +753,8 @@ export default function App() {
 
   async function discardParameterDraft() {
     const choice = await askForConfirmation({
-      title: 'Descartar cambios de parámetros',
-      message: 'Se perderán los cambios que no has guardado. Los parámetros comunes no cambian.',
+      title: '¿Descartar los cambios?',
+      message: 'Se pierden los parámetros que no has guardado.',
       confirmLabel: 'Descartar',
       cancelLabel: 'Seguir editando',
       tone: 'warning'
@@ -763,7 +766,7 @@ export default function App() {
 
   function notifyParameterSave(result: SaveDraftResult) {
     if (result.status === 'saved') notify('Los parámetros nuevos ya se usan en todos los puestos.', { tone: 'success', title: 'Parámetros guardados' });
-    else if (result.status === 'conflict') notify('Otro puesto guardó cambios antes. Tu borrador sigue aquí: revísalo y vuelve a guardar.', { tone: 'warning', title: 'Parámetros actualizados por otro puesto' });
+    else if (result.status === 'conflict') notify('Lo tuyo sigue aquí. Revísalo y vuelve a guardar.', { tone: 'warning', title: 'Otro puesto ha cambiado los parámetros' });
     else notify(result.message || 'No se pudieron guardar los parámetros.', { tone: 'error' });
   }
 
@@ -794,10 +797,10 @@ export default function App() {
     setWorking('review');
     try {
       const order = { ...currentOrderPayload(), reviewer: draft.reviewer };
-      const response = await fetch(`/api/reviews/${encodeURIComponent(currentOrderCode)}/guardar-registro`, {
+      const response = await conTarea('Guardando el pedido', currentOrderCode, () => fetch(`/api/reviews/${encodeURIComponent(currentOrderCode)}/guardar-registro`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ order, usuario: currentUser, siExiste: !enCorreccion })
-      });
+      }));
       if (response.status === 204) {
         await saveForReview(false, true);
         return;
@@ -806,7 +809,7 @@ export default function App() {
       if (!response.ok) throw new Error(data.error || 'No se pudo guardar el pedido.');
       const review: ReviewPackage = data.review;
       // El formulario se vacía y el pedido se abre en su ficha, con «Editar» (Iván, 26/11/2026).
-      notify(data.nuevaEntrega ? 'Las OF nuevas quedan pendientes de generar.' : 'Se han guardado los cambios del pedido.',
+      notify(data.nuevaEntrega ? `${review.orderCode}. Falta generar las OF nuevas.` : review.orderCode,
         { tone: 'success', title: 'Pedido guardado' });
       await verPedidoGuardado(review.orderCode, 'toldos', vaciarFormularioToldos, review);
     } catch (error) {
@@ -826,8 +829,8 @@ export default function App() {
     }
     if (incomplete.length) {
       const choice = await askForConfirmation({
-        title: 'Hay elementos sin completar',
-        message: 'Puedes guardar el pedido ahora y completar los elementos antes de generar los archivos definitivos.',
+        title: 'Faltan datos en algunos toldos',
+        message: 'Puedes guardarlo así y completarlo antes de pasarlo a producción.',
         confirmLabel: 'Guardar igualmente',
         cancelLabel: 'Seguir completando',
         tone: 'warning',
@@ -836,7 +839,7 @@ export default function App() {
       if (choice !== 'confirm') return;
     }
     if (!draft.orderCode.trim()) {
-      notify('Indica el número de pedido para crear el archivo de revisión.', { tone: 'warning' });
+      notify('Indica el número de pedido para guardar.', { tone: 'warning' });
       return;
     }
     setWorking('review');
@@ -854,11 +857,13 @@ export default function App() {
         draft.loadOrder({ ...data.review.order, corteLona: data.review.corteLona }, { guardado: true });
         setCorrigiendo(data.review.orderCode);
         await corteToldos.refrescar();
-        notify('Pedido guardado y corte regenerado.', { tone: 'success' });
+        notify(`${data.review.orderCode}. Revísalo antes de seguir.`, { tone: 'success', title: 'Corte regenerado' });
         return;
       }
-      const planos = data.planosCorte?.files?.map((f: { savedPath: string }) => f.savedPath) || [];
-      notify(`Guardado en Pedidos: ${data.review.orderCode}${planos.length ? `. Plano del corte: ${planos.join(' · ')}` : ''}${data.planosCorte?.avisos?.length ? `. ${data.planosCorte.avisos.join(' ')}` : ''}`, { tone: 'success', title: 'Pedido guardado' });
+      const planos: string[] = data.planosCorte?.files?.map((f: { filename?: string; savedPath: string }) => f.filename || f.savedPath.split(/[\\/]/).pop()) || [];
+      const avisosPlano: string[] = data.planosCorte?.avisos ?? [];
+      notify(`${data.review.orderCode} está en Pedidos${planos.length ? `, con el plano ${planos.join(' · ')}` : ''}.`,
+        { tone: 'success', title: 'Pedido guardado', ...(avisosPlano.length ? { details: avisosPlano } : {}) });
       await verPedidoGuardado(data.review.orderCode, 'toldos', vaciarFormularioToldos, data.review);
     } catch (error) {
       notify(error instanceof Error ? error.message : 'No se pudo guardar el pedido.', { tone: 'error' });
@@ -902,7 +907,7 @@ export default function App() {
         setAutofill(null);
         ruleSettings.restoreParameters();
       }
-      notify(`Borrador guardado: ${result.borrador.orderCode}.`, { tone: 'success', title: 'Borrador guardado' });
+      notify(result.borrador.orderCode, { tone: 'success', title: 'Borrador guardado' });
       return true;
     } finally {
       setWorking(null);
@@ -916,11 +921,11 @@ export default function App() {
     }
     setWorking('preview');
     try {
-      const response = await fetch('/api/planteamiento', {
+      const response = await conTarea('Preparando la vista previa', currentOrderCode, () => fetch('/api/planteamiento', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ order: currentOrderPayload() })
-      });
+      }));
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
         notify(data.error || 'No se pudo generar la vista previa.', { tone: 'error' });
@@ -948,8 +953,8 @@ export default function App() {
     );
     if (hasData) {
       const choice = await askForConfirmation({
-        title: 'Limpiar el formulario',
-        message: 'Se borrarán todos los datos del pedido actual. Esta acción no elimina los archivos que ya estén guardados.',
+        title: '¿Limpiar el formulario?',
+        message: 'Se borra lo que has escrito. Lo guardado no cambia.',
         confirmLabel: 'Limpiar formulario',
         cancelLabel: 'Volver al pedido',
         tone: 'danger'
@@ -962,7 +967,7 @@ export default function App() {
     setReturnNote(null);
     setCorrigiendo(null);
     setActiveTab('order');
-    notify('El formulario está listo para un pedido nuevo.', { tone: 'success', title: 'Formulario limpio' });
+    notify('Listo para un pedido nuevo.', { tone: 'success', title: 'Formulario limpio' });
   }
 
   const abrirEstado = (modelo = '') => { setModeloEstado(modelo); irAPestana('modelos'); };
@@ -1067,7 +1072,7 @@ export default function App() {
           <div className="order-actions-host" ref={setAccionesPedido} hidden={activeTab !== 'order' || !editorPedidoAbierto}>
           {activeTab === 'order' && producto === 'toldos' && (
             <OrderActions>
-              <button ref={previewButtonRef} className="ghost-button" type="button" disabled={Boolean(working) || calculationState === 'validating' || draft.awnings.length === 0} onClick={openPlanteamientoPreview}>
+              <button ref={previewButtonRef} className="ghost-button" type="button" disabled={Boolean(working) || calculationState === 'validating' || draft.awnings.length === 0} aria-busy={working === 'preview'} onClick={openPlanteamientoPreview}>
                 <Eye aria-hidden="true" />
                 {working === 'preview' ? 'Preparando…' : 'Vista previa'}
               </button>
@@ -1077,12 +1082,12 @@ export default function App() {
                 motivoRegenerar={motivoRegenerar}
                 guardarBorrador={saveDraftToServer} regenerar={() => saveForReview(true)} limpiar={clearForm} />
               <button className="ghost-button" type="button" disabled={Boolean(working) || corteToldos.ocupado || draft.awnings.length === 0 || Boolean(motivoAbrirCorte)}
-                title={motivoAbrirCorte} onClick={() => void corteToldos.abrir()}>
+                title={motivoAbrirCorte} aria-busy={corteToldos.ocupado} onClick={() => void corteToldos.abrir()}>
                 <FolderOpen aria-hidden="true" />{corteToldos.ocupado ? 'Abriendo…' : 'Abrir corte'}
               </button>
               <button className="primary-button" type="button" disabled={Boolean(working) || corteToldos.ocupado || draft.awnings.length === 0
                 || (!enCorreccion && calculationState === 'validating')}
-                onClick={() => void guardarToldos()}>
+                aria-busy={working === 'review'} onClick={() => void guardarToldos()}>
                 <Save aria-hidden="true" />
                 {working === 'review' ? 'Guardando…' : 'Guardar'}
               </button>

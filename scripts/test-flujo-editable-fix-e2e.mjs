@@ -393,14 +393,14 @@ try {
             await abrir();
             await page.getByRole('button', { name: accion === 'bot' ? 'Mandar corte al bot' : 'Generar archivos', exact: true }).click();
             await page.getByRole('alertdialog').getByRole('button', { name: accion === 'bot' ? 'Mandar corte al bot' : 'Sí, generar archivos', exact: true }).click();
-            await page.getByRole('button', { name: 'Usar este corte igualmente', exact: true }).waitFor();
+            await page.getByRole('button', { name: 'Usar el que hay', exact: true }).waitFor();
           };
           await empezar(); await foto(`${accion}-decision-corte-pendiente`);
           await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
           assert.deepEqual(await leerPedido(f), antes); assert.deepEqual(await fs.readFile(antes.corteConfirmado.plano), bytes);
           await empezar();
           const salida = page.waitForResponse(r => r.url().endsWith(detalle + (accion === 'bot' ? f.envio : f.generar)) && r.status() === 200);
-          await page.getByRole('button', { name: 'Usar este corte igualmente', exact: true }).click(); await salida;
+          await page.getByRole('button', { name: 'Usar el que hay', exact: true }).click(); await salida;
           const despues = await leerPedido(f);
           assert.equal(despues.corteNoRegenerado, false); assert.equal(despues.corteConfirmado.aceptadoSinRegenerar.por, 'IVÁN');
           if (accion === 'generar' || f.tipo === 'puertas') assert.equal(despues.status, 'PRODUCED');

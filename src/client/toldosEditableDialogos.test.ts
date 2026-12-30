@@ -31,7 +31,7 @@ describe('diálogos de toldos', () => {
     vi.stubGlobal('fetch', fetch);
     const preguntar = vi.fn<AskForConfirmation>().mockResolvedValue('alternative');
     await guardarToldosEditable({ savedBy: 'IVÁN' }, preguntar, vi.fn());
-    expect(preguntar).toHaveBeenCalledWith(expect.objectContaining({ confirmLabel: 'Sí, regenerar (se pierden los retoques de ZWCAD)', alternativeLabel: 'No, mantener mi corte' }));
+    expect(preguntar).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('se perderán los retoques hechos en ZWCAD'), confirmLabel: 'Sí, regenerar', alternativeLabel: 'No, mantener mi corte' }));
     expect(JSON.parse(fetch.mock.calls[1][1].body)).toMatchObject({ decisionCorte: 'mantener' });
     fetch.mockReset().mockResolvedValue(respuesta(409, { needsRegenerateConfirmation: true }));
     preguntar.mockResolvedValue('cancel');

@@ -442,7 +442,7 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
     const { datos, orderCode } = await deLaPantalla(c);
     const ocupado = ocupados.get(orderCode);
     if (ocupado === "generando") {
-      return { status: 409, cuerpo: { error: "Se están generando los archivos de este pedido: espera a que terminen antes de volver a guardarlo." } };
+      return { status: 409, cuerpo: { error: "Espera a que se generen los archivos antes de volver a guardar." } };
     }
     if (ocupado === "guardando") return { status: 409, cuerpo: { error: MENSAJE_GUARDANDO } };
     ocupados.set(orderCode, "guardando");
@@ -605,7 +605,7 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
       if (!actual.elementos.length) throw new ErrorPedidoRemolques('No hay OF nuevas o cambiadas para esta entrega.', 409);
 
       // Dónde irá: si faltan las carpetas o el número no vale, se dice antes de preguntar a nadie.
-      if (pedido.corteSimulado) throw new ErrorPedidoRemolques('El corte se calculó en simulación: regenera el corte para escribir el plano antes de generar archivos.', 409);
+      if (pedido.corteSimulado) throw new ErrorPedidoRemolques('El corte es de simulación. Vuelve a generarlo para guardar el plano antes de generar los archivos.', 409);
       const { nombre, destinos, raices } = destinosPdfRemolques(pedido.numeroPedido, pedido.summary.orderDate, ajustes, reloj(), pedido.entregaActual ? numeroEntrega(pedido) : undefined);
       // Las carpetas de red se despiertan aquí, para no tener que pasar antes por Configuración.
       await deps.despertarCarpetas?.(raices);
@@ -667,7 +667,7 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
       } catch (error) {
         console.error(`Pedido ${orderCode}: los PDF están archivados (${destinos.join(", ")}) pero no se pudo guardar el estado generado:`, error);
         throw new ErrorPedidoRemolques(
-          "Los PDF ya están en sus carpetas, pero no se pudo apuntar el pedido como generado. Avisa a informática antes de volver a generarlo.",
+          "PDF guardados, pero el pedido sigue sin marcar como generado. Avisa a informática antes de repetir.",
           500,
         );
       }
@@ -704,9 +704,9 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
       const nombres = planos.map((plano) => plano.filename).join(" · ");
       const codigo = (error as NodeJS.ErrnoException).code;
       const motivo = codigo === "EACCES" || codigo === "EPERM"
-        ? `No se pudo sustituir ${nombres}: el servidor no tiene permiso para cambiar el plano que hay (lo hizo otra persona). Bórralo o cámbiale el nombre y vuelve a guardar el plano.`
+        ? `No se pudo sustituir ${nombres}: lo creó otra persona. Bórralo o cámbiale el nombre y guarda otra vez.`
         : codigo === "EBUSY"
-          ? `No se pudo sustituir ${nombres}: está abierto (quizá en AutoCAD). Ciérralo y vuelve a guardar el plano.`
+          ? `${nombres} está abierto. Ciérralo y vuelve a guardar el plano.`
           : "No se pudo escribir el plano del corte en su carpeta.";
       return { files: [], avisos: [...avisos, motivo] };
     }
@@ -720,7 +720,7 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
     if (!deps.corte) throw new ErrorPedidoRemolques("El corte de lona no está disponible en este servidor.", 404);
     const pedido = await obtener(orderCode);
     if (pedido.corteConfirmado) {
-      throw new ErrorPedidoRemolques("Este pedido tiene el corte confirmado: su plano es el DWG revisado y se cambia en ZWCAD, la web no lo vuelve a hacer.", 409);
+      throw new ErrorPedidoRemolques("El corte ya está confirmado. Modifica el DWG revisado en ZWCAD.", 409);
     }
     const datos: DatosHojaPedido = { ...prepararPedidoHoja(elementosPedidoHoja(pedido), pedido.params), revisadoPor: "" };
     const confirmar = (cuerpo as { confirmOverwrite?: unknown } | null)?.confirmOverwrite === true;

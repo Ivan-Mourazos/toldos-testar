@@ -1,3 +1,4 @@
+import { conTarea } from '../tareas';
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { debePreguntarAlCorregir } from '../correccionPedido';
 import { apuntarFormularioGuardado, leerFormularioGuardado } from '../formularioGuardado';
@@ -599,7 +600,7 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
     if(!modeloInicialSolicitado||ultimoModelo.current===modeloInicialSolicitado.id)return;
     ultimoModelo.current=modeloInicialSolicitado.id;
     void (async()=>{
-      if(tieneDatos(pedido)&&await askForConfirmation({title:`Empezar otro pedido de ${nombre}`,message:`Se sustituirá el pedido a medias de ${nombre} por uno nuevo con el modelo elegido.`,confirmLabel:'Empezar pedido',cancelLabel:'Conservar formulario',tone:'warning'})!=='confirm')return;
+      if(tieneDatos(pedido)&&await askForConfirmation({title:`¿Empezar otro pedido de ${nombre}?`,message:'Se perderá el que tienes a medias.',confirmLabel:'Empezar pedido',cancelLabel:'Conservar formulario',tone:'warning'})!=='confirm')return;
       const ficha=modeloInicialSolicitado.cliente?fichaPorId(modeloInicialSolicitado.cliente):undefined;
       setEditandoCodigo(null);
       const { modelo, tipo } = modeloInicialSolicitado;
@@ -617,8 +618,8 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
     const { pedido: guardado, modo } = pedidoGuardadoSolicitado;
     void (async () => {
       if ((modo === 'reutilizar' ? tieneDatos(pedido) : debePreguntarAlCorregir(pedido.orderCode, guardado.orderCode,
-        tieneDatos(pedido) && JSON.stringify(pedido) !== formularioGuardado.current)) && await askForConfirmation({ title: `Abrir ${guardado.orderCode} en ${nombre}`,
-        message: `Se sustituirá lo que hay ahora en ${nombre} por el pedido guardado.`, confirmLabel: 'Abrir pedido', cancelLabel: 'Conservar pantalla', tone: 'warning' }) !== 'confirm') return;
+        tieneDatos(pedido) && JSON.stringify(pedido) !== formularioGuardado.current)) && await askForConfirmation({ title: `¿Abrir ${guardado.orderCode}?`,
+        message: `Se perderá lo que tienes ahora en ${nombre}.`, confirmLabel: 'Abrir pedido', cancelLabel: 'Conservar pantalla', tone: 'warning' }) !== 'confirm') return;
       const cargado = pedidoDesdeGuardado(guardado, modo, hoy());
       const foto = apuntarFormularioGuardado('puertas', modo === 'corregir' ? JSON.stringify(cargado) : null);
       formularioGuardado.current = foto;
@@ -626,8 +627,8 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
       setEditandoCodigo(modo === 'corregir' ? guardado.orderCode : null);
       setPedido(cargado);
       setIndice(0);
-      notify(modo === 'corregir' ? `Pedido ${guardado.orderCode} cargado para editar.` : `Datos de ${guardado.orderCode} cargados.`,
-        { tone: 'info', title: modo === 'corregir' ? 'Modo de edición' : 'Datos reutilizados' });
+      notify(modo === 'corregir' ? 'Cambia lo que necesites y pulsa «Guardar».' : 'Cambia el número y las OF si es un pedido nuevo.',
+        { tone: 'info', title: modo === 'corregir' ? `Editando ${guardado.orderCode}` : `Datos de ${guardado.orderCode} cargados` });
     })();
   }, [pedidoGuardadoSolicitado, pedido, askForConfirmation, notify, producto, nombre]);
 
@@ -637,25 +638,27 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
     setIndice(0);
     const n = rps.puertas.length;
     const lonas = n > 0 && rps.puertas.every(p => p.modelo === 'SYSTEMDOCK' || esCortina(p));
+    // Lo que RPS no aclara va en su lista, una cosa por línea.
+    const extra = rps.avisos.length ? { details: rps.avisos } : {};
     if(n>0&&rps.puertas.every(p=>p.modelo==='ABRIGO')){
-      notify(['Abrigo de Portanova cargado.',...rps.avisos].join(' '),{tone:'info',title:nombre});
+      notify('Revisa las medidas con el pedido.',{tone:'success',title:'Abrigo de Portanova cargado',...extra});
       return;
     }
     if(n>0&&rps.puertas.every(p=>p.modelo==='SACOARENA')) {
-      notify(`${n} ${n===1?'saco traído':'sacos traídos'} de RPS. Revisa las medidas con el pedido.${rps.avisos.length?` ${rps.avisos.join(' ')}`:''}`,{tone:'success',title:nombre});
+      notify('Revisa las medidas con el pedido.',{tone:'success',title:`${n} ${n===1?'saco traído':'sacos traídos'} de RPS`,...extra});
       return;
     }
-    notify(`${n} ${lonas ? (n === 1 ? 'lona traída' : 'lonas traídas') : n === 1 ? 'puerta traída' : 'puertas traídas'} de RPS. Revisa ${lonas ? 'las medidas con el pedido' : 'modelo y medidas con el dibujo del cliente'}.${rps.avisos.length ? ` ${rps.avisos.join(' ')}` : ''}`,
-      { tone: 'success', title: nombre });
-  }, [notify, nombre]);
+    notify(`Revisa ${lonas ? 'las medidas con el pedido' : 'modelo y medidas con el dibujo del cliente'}.`,
+      { tone: 'success', title: `${n} ${lonas ? (n === 1 ? 'lona traída' : 'lonas traídas') : n === 1 ? 'puerta traída' : 'puertas traídas'} de RPS`, ...extra });
+  }, [notify]);
   const ultimoRps = useRef<number | null>(null);
   useEffect(() => {
     if (!pedidoRpsSolicitado || productoDeElementos(pedidoRpsSolicitado.rps.puertas.map(input => ({ input }))) !== producto || ultimoRps.current === pedidoRpsSolicitado.id) return;
     ultimoRps.current = pedidoRpsSolicitado.id;
     const { numero, rps } = pedidoRpsSolicitado;
     void (async () => {
-      if (tieneDatos(pedido) && await askForConfirmation({ title: `Abrir ${numero} en ${nombre}`,
-        message: `Se sustituirá lo que hay ahora en ${nombre} por lo que dice RPS.`, confirmLabel: 'Abrir pedido', cancelLabel: 'Conservar pantalla', tone: 'warning' }) !== 'confirm') return;
+      if (tieneDatos(pedido) && await askForConfirmation({ title: `¿Abrir ${numero}?`,
+        message: `Se perderá lo que tienes ahora en ${nombre}.`, confirmLabel: 'Abrir pedido', cancelLabel: 'Conservar pantalla', tone: 'warning' }) !== 'confirm') return;
       cargarDeRps(rps, numero);
     })();
   }, [pedidoRpsSolicitado, pedido, askForConfirmation, cargarDeRps, producto, nombre]);
@@ -671,7 +674,7 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
       if (borrador) {
         const eleccion = await askForConfirmation({
           title: `${borrador.orderCode} tiene un borrador`,
-          message: 'Puedes seguir con ese borrador o traer los datos de RPS.',
+          message: 'Sigue con él o empieza con los datos de RPS.',
           confirmLabel: 'Abrir borrador',
           alternativeLabel: 'Traer de RPS',
           alternativeTone: 'neutral',
@@ -684,33 +687,33 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
           const suyo = productoDeElementos(borrador.contenido.pedido.elementos);
           if (suyo !== producto) {
             const donde = NOMBRES[suyo];
-            notify(`Ese borrador es de ${donde}. Entra en ${donde}, escribe el número y pulsa «Traer de RPS».`, { tone: 'warning' });
+            notify(`Entra en ${donde}, escribe el número y pulsa «Traer de RPS».`, { tone: 'warning', title: `Ese borrador es de ${donde}` });
             return;
           }
           setEditandoCodigo(null);
           setPedido(borrador.contenido.pedido);
           setIndice(0);
-          notify(`Borrador ${borrador.orderCode} cargado.`, { tone: 'info', title: 'Borrador' });
+          notify(borrador.orderCode, { tone: 'info', title: 'Borrador abierto' });
           return;
         }
       }
-      const respuesta = await fetch(`/api/puertas/rps-pedido?numero=${encodeURIComponent(pedido.orderCode.trim())}`);
+      const respuesta = await conTarea('Buscando el pedido en RPS', pedido.orderCode.trim(), () => fetch(`/api/puertas/rps-pedido?numero=${encodeURIComponent(pedido.orderCode.trim())}`));
       const datos = await respuesta.json().catch(() => ({})) as { error?: string; pedido?: PuertasRps | null };
       if (!respuesta.ok) throw new Error(datos.error || 'No se pudo consultar RPS.');
-      if (!datos.pedido) { notify('No encuentro ese pedido en RPS.', { tone: 'warning' }); return; }
+      if (!datos.pedido) { notify('Comprueba el número.', { tone: 'warning', title: 'Ese pedido no está en RPS' }); return; }
       const { cliente, fecha, puertas } = datos.pedido;
       if (esPedidoMixto(puertas.map(input => ({ input })))) {
-        notify('RPS devuelve puertas y System Dock en el mismo pedido. No se ha importado: consulta con Oficina Técnica.', { tone: 'warning' });
+        notify('Lleva puertas y System Dock juntos. Escríbelo a mano, cada cosa en su pantalla.', { tone: 'warning', title: 'No se ha traído el pedido' });
         return;
       }
       if (puertas.length && productoDeElementos(puertas.map(input => ({ input }))) !== producto) {
-        notify('Este pedido corresponde a otro producto. Ábrelo con «Buscar pedido» en la página principal.', { tone: 'warning' });
+        notify('Ábrelo con «Buscar pedido» en la página principal.', { tone: 'warning', title: 'Este pedido es de otro producto' });
         return;
       }
       const sinPuertas = !pedido.elementos.some(e => e.input.frente || e.input.alto || e.input.of);
       if (puertas.length && sinPuertas) { cargarDeRps(datos.pedido, pedido.orderCode); return; }
       if (puertas.length && pedido.elementos.some(e => !esCortina(e.input) && fichaDePuerta(e.input).id !== fichaPorCodigo(cliente.codigo).id)) {
-        if (await askForConfirmation({title:'Traer el pedido de otro cliente',message:'El cliente de RPS tiene otra ficha de confección. Se sustituirá el formulario por los elementos de ese pedido para aplicar sus reglas.',confirmLabel:'Traer pedido',cancelLabel:'Conservar formulario',tone:'warning'}) === 'confirm') cargarDeRps(datos.pedido,pedido.orderCode);
+        if (await askForConfirmation({title:'El pedido es de otro cliente',message:'Se cambia el formulario por lo de RPS, con las reglas de ese cliente. Se pierde lo que tienes escrito.',confirmLabel:'Traer pedido',cancelLabel:'Conservar formulario',tone:'warning'}) === 'confirm') cargarDeRps(datos.pedido,pedido.orderCode);
         return;
       }
       cabecera({ cliente: cliente.nombre, fecha: fecha || pedido.cabecera.fecha, clienteRps: { codigo: cliente.codigo, nombre: cliente.nombre } });
@@ -770,7 +773,7 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
       setEditandoCodigo(null);
       setPedido(pedidoVacio(producto, pedido.elementos[0]?.input));
       setIndice(0);
-      notify(`Borrador guardado: ${resultado.borrador.orderCode}.`, { tone: 'success', title: 'Borrador guardado' });
+      notify(resultado.borrador.orderCode, { tone: 'success', title: 'Borrador guardado' });
       return true;
     } finally {
       setGuardando(false);
@@ -778,12 +781,12 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
   }
 
   async function limpiar() {
-    if (tieneDatos(pedido) && await askForConfirmation({ title: `Limpiar ${nombre}`, message: 'Se borrarán los elementos y los datos de esta pantalla.',
+    if (tieneDatos(pedido) && await askForConfirmation({ title: '¿Limpiar la pantalla?', message: 'Se borra lo que has escrito. Lo guardado no cambia.',
       confirmLabel: 'Limpiar', cancelLabel: 'Conservar', tone: 'warning' }) !== 'confirm') return;
     setEditandoCodigo(null);
     setPedido(pedidoVacio(producto, pedido.elementos[0]?.input));
     setIndice(0);
-    notify('Formulario listo para un pedido nuevo.', { tone: 'success', title: 'Formulario limpio' });
+    notify('Listo para un pedido nuevo.', { tone: 'success', title: 'Pantalla limpia' });
   }
 
   const faltaCorte = faltaParaAbrir(pedido);
@@ -818,7 +821,7 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
         regenerar={() => guardar(true)}
         limpiar={limpiar}
       />
-      <button type="button" className="ghost-button" disabled={guardando || flujo.ocupado || Boolean(motivoAbrirCorte)}
+      <button aria-busy={flujo.ocupado} type="button" className="ghost-button" disabled={guardando || flujo.ocupado || Boolean(motivoAbrirCorte)}
         title={motivoAbrirCorte} onClick={() => void flujo.abrir()}>
         <FolderOpen aria-hidden="true" />{flujo.ocupado ? 'Abriendo…' : 'Abrir corte'}
       </button>
@@ -858,7 +861,7 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
     {accionesDestino ? createPortal(acciones, accionesDestino) : acciones}
     <section className="puerta-cabecera order-header panel rem-cabecera"><div className="order-header-group order-header-general"><h3>Datos del pedido</h3><div className="order-header-grid">
       <div className="puerta-pedido"><label className="field puerta-campo"><span>Número de pedido</span><input aria-label={`Número de pedido de ${nombre}`} value={pedido.orderCode} placeholder="AR2600000" onChange={e=>setPedido({...pedido,orderCode:e.target.value})}/></label>
-      <button type="button" className="ghost-button" disabled={trayendo || !pedido.orderCode.trim()} onClick={() => void traerDeRps()}>{trayendo ? 'Consultando…' : 'Traer de RPS'}</button>
+      <button aria-busy={trayendo} type="button" className="ghost-button" disabled={trayendo || !pedido.orderCode.trim()} onClick={() => void traerDeRps()}>{trayendo ? 'Consultando…' : 'Traer de RPS'}</button>
       </div><label className="field puerta-campo"><span>Cliente</span><input aria-label={`Cliente de ${nombre}`} value={pedido.cabecera.cliente.replace(/DISTRIBUCIONS INDUSTRIALS SANTA PAU,?\s*S\.?L\.?/g,'Santa Pau').replace(/SANTA PAU/g,'Santa Pau').replace(/FABRICADOS LA SELVA PUERTAS LUZ,?\s*S\.?L\.?/g,'Puertas Luz').replace(/BELTS VIGO,?\s*S\.?L\.?/g,'Belts Vigo').replace(/ARAUJO/g,'Araujo').replace(/PORTANOVA/g,'Portanova')} onChange={e=>cabecera({cliente:e.target.value,clienteRps:undefined})}/></label>
       <div className="field puerta-campo"><label htmlFor={fechaId}>Fecha</label><SelectorFecha id={fechaId} aria-label={`Fecha del pedido de ${nombre}`} value={pedido.cabecera.fecha} onChange={fecha => cabecera({ fecha })} /></div>
     </div></div>

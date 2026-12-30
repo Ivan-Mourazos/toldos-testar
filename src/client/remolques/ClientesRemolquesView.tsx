@@ -115,28 +115,28 @@ export function ClientesRemolquesView({ fichas, guardadas = fichas, pendientes =
   async function guardar(f: FichaCliente, motivo: string) {
     const r = await acciones.onGuardar(f.id, usuario, motivo);
     if (r.status === 'saved') notify(`Los pedidos nuevos ya usan la ficha de ${f.nombre}.`, { tone: 'success', title: 'Ficha guardada' });
-    else if (r.status === 'conflict') notify('Otro puesto guardó esta ficha antes. Tus cambios siguen aquí: mira su historial, revísalos y vuelve a guardar.', { tone: 'warning', title: 'Ficha cambiada por otro puesto' });
+    else if (r.status === 'conflict') notify('Lo tuyo sigue aquí. Mira el historial, revísalo y vuelve a guardar.', { tone: 'warning', title: 'Otro puesto ha cambiado esta ficha' });
     else avisarError(r, 'No se pudo guardar la ficha.');
     return r.status === 'saved';
   }
   async function descartar(f: FichaCliente) {
     const choice = await askForConfirmation({
-      title: 'Descartar cambios de la ficha', message: `Se pierden los cambios sin guardar de la ficha de ${f.nombre || 'este cliente'}.`,
+      title: '¿Descartar los cambios?', message: `Se pierden los cambios sin guardar de la ficha de ${f.nombre || 'este cliente'}.`,
       confirmLabel: 'Descartar', cancelLabel: 'Seguir editando', tone: 'warning',
     });
     if (choice === 'confirm') acciones.onDescartar(f.id);
   }
   async function quitar(f: FichaCliente) {
     const choice = await askForConfirmation({
-      title: 'Quitar la ficha', message: `Se quita la ficha de ${f.nombre || 'este cliente'} para todos los puestos. Sus pedidos ya no la aplicarán. Queda en su historial.`,
+      title: '¿Quitar la ficha?', message: `Los pedidos de ${f.nombre || 'este cliente'} dejarán de usarla en todos los puestos. Queda en el historial.`,
       confirmLabel: 'Quitar ficha', cancelLabel: 'Cancelar', tone: 'warning',
     });
     if (choice !== 'confirm') return;
     const r = await acciones.onQuitar(f.id, usuario);
     if (r.status === 'saved') {
-      notify(`Ficha de ${f.nombre} quitada.`, { tone: 'success', title: 'Ficha quitada' });
+      notify(f.nombre, { tone: 'success', title: 'Ficha quitada' });
       setElegida(null);
-    } else if (r.status === 'conflict') notify('Otro puesto guardó esta ficha antes: revísala antes de quitarla.', { tone: 'warning', title: 'Ficha cambiada por otro puesto' });
+    } else if (r.status === 'conflict') notify('Revísala antes de quitarla.', { tone: 'warning', title: 'Otro puesto ha cambiado esta ficha' });
     else avisarError(r, 'No se pudo quitar la ficha.');
   }
 
@@ -190,7 +190,7 @@ function BarraFicha({ ficha, guardada, pendiente, usuario, guardando, motivo, on
     <div className="clientes-remolques-acciones">
       <TextField label="Motivo (opcional)" value={motivo} placeholder="Por qué cambia, si hace falta" onChange={onMotivo} />
       <button type="button" className="ghost-button" disabled={!pendiente || guardando} onClick={onDescartar}><Undo2 aria-hidden="true" />Descartar cambios</button>
-      <button type="button" className="primary-button" disabled={!pendiente || guardando || !usuario} title={usuario ? `Se guarda como ${usuario}` : 'Elige «Soy» arriba para guardar.'}
+      <button aria-busy={guardando} type="button" className="primary-button" disabled={!pendiente || guardando || !usuario} title={usuario ? `Se guarda como ${usuario}` : 'Elige «Soy» arriba para guardar.'}
         onClick={() => void onGuardar(motivo.trim())}>
         <Save aria-hidden="true" />{guardando ? 'Guardando…' : 'Guardar'}
       </button>

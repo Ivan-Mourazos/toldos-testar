@@ -114,7 +114,7 @@ export function OrderView({
     if (!pickerType) return;
     if (changingIndex >= 0) {
       updateAwning(awnings[changingIndex].id, { model });
-      onNotify?.(`El elemento ${letraToldo(awnings[changingIndex], changingIndex)} ahora es ${controlLabel(model)}: mantiene su OF, unidades, medidas y tela.`, { tone: 'success', title: 'Modelo cambiado' });
+      onNotify?.('Conserva la OF, las unidades, las medidas y la tela.', { tone: 'success', title: `El ${letraToldo(awnings[changingIndex], changingIndex)} ahora es ${controlLabel(model)}` });
     } else {
       addAwning(pickerType, model);
     }

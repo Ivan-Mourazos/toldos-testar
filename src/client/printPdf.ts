@@ -1,3 +1,5 @@
+import { conTarea } from './tareas';
+
 // Imprime un PDF con el diálogo del navegador, donde se elige impresora, páginas, copias, etc.
 // El PDF se carga en un marco oculto y se llama a su print(): el visor de PDF de Chromium imprime
 // el documento tal cual, con sus tamaños de página (A5 de estructura y A4 de telas).
@@ -14,9 +16,11 @@ function clearFrame() {
 }
 
 export async function printPdf(url: string): Promise<void> {
-  const response = await fetch(url, { cache: 'no-store' });
-  if (!response.ok) throw new Error(`No se pudo abrir el PDF (${response.status}).`);
-  const blob = new Blob([await response.arrayBuffer()], { type: 'application/pdf' });
+  const blob = await conTarea('Preparando la impresión', undefined, async () => {
+    const response = await fetch(url, { cache: 'no-store' });
+    if (!response.ok) throw new Error('No se pudo abrir el PDF para imprimir. Vuelve a intentarlo.');
+    return new Blob([await response.arrayBuffer()], { type: 'application/pdf' });
+  });
   clearFrame();
   frameUrl = URL.createObjectURL(blob);
   const current = document.createElement('iframe');

@@ -3,6 +3,21 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pasarAProduccion, prepararPlanoProduccion } from './produccion.js';
 
+it('registra el error de disco y conserva los pasos sin mostrar la ruta', async () => {
+  const fallo = Object.assign(new Error('EACCES /mnt/privado'), { code: 'EACCES' });
+  const registro = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    const respuesta = await pasarAProduccion([
+      { nombre: 'PDF', preparar: async () => ({ status: 200, cuerpo: {} }) },
+      { nombre: 'Plano', preparar: async () => ({ status: 200, ejecutar: async () => { throw fallo; } }) },
+    ]);
+    expect(respuesta.cuerpo.error).toBe('Hecho: PDF · Falta: Plano. Comprueba el acceso a las carpetas.');
+    expect(registro).toHaveBeenCalledWith('Falló el paso de producción', 'Plano', fallo);
+  } finally {
+    registro.mockRestore();
+  }
+});
+
 it('comprueba todos los pasos antes de escribir y manda al bot al final', async () => {
   const llamadas = [];
   const finalizar = vi.fn(() => llamadas.push('cerrar'));

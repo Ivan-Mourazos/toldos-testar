@@ -32,7 +32,7 @@ export async function enviarCorte({ pedido, order, settings, usuario, destino, c
   if (['bot', 'maquina'].includes(destino) && !confirmBot) {
     const anterior = pedido.enviosCorte?.some(e => e.destino === destino && (e.entrega ?? 1) === numeroEntrega(pedido));
     return { status: 409, cuerpo: { needsBotConfirmation: true, error: destino === 'maquina' ? (anterior ? 'Este corte ya se mandó a la máquina. ¿Seguro que quieres mandarlo otra vez?' : 'Se mandarán el DXF y el CMT a la máquina de corte. ¿Seguro?') : anterior
-      ? 'Este corte ya se mandó al bot. La web no puede saber si ya se cortó; se va a mandar otra vez. ¿Seguro?'
+      ? 'Este corte ya se mandó al bot y quizá ya se cortó. ¿Quieres mandarlo otra vez?'
       : 'El corte irá al bot y se cortará. ¿Seguro?' } };
   }
   if (tecnicoDestino != null && !Object.hasOwn(CARPETA_TECNICO, tecnicoDestino)) throw fallo(400, 'Elige un técnico de destino de la tabla de carpetas.');
@@ -42,7 +42,7 @@ export async function enviarCorte({ pedido, order, settings, usuario, destino, c
       if (error.code !== 'ENOENT') throw error;
       return false;
     });
-    if (!existe) throw fallo(409, `No existe la carpeta del bot «${carpeta}». La web no la crea: revisa la carpeta del técnico. No se ha escrito nada.`);
+    if (!existe) throw fallo(409, `Falta la carpeta del bot «${path.basename(carpeta)}» y no se ha escrito nada. Revisa la carpeta del técnico.`);
   }
   const archivos = desdeHistorial ? [await fuenteCorte(pedido, () => preparar())] : await preparar();
   if (!archivos.length) throw fallo(409, 'Este pedido no tiene un corte disponible para enviar.');
@@ -74,7 +74,8 @@ export async function enviarCorte({ pedido, order, settings, usuario, destino, c
     const actualizado = { ...pedido, updatedAt: fecha, enviosCorte: [...(pedido.enviosCorte || []), envio] };
     try { await guardarRegistro(actualizado); }
     catch (error) {
-      throw fallo(500, `El corte ya se ha escrito en «${carpeta}», pero no se pudo registrar el envío. Avisa a informática antes de repetirlo. ${error.message}`);
+      console.error('No se pudo registrar el envío a', carpeta, error);
+      throw fallo(500, `El corte ya se ha escrito en «${path.basename(carpeta)}» sin registrar el envío. Avisa a informática antes de repetirlo.`);
     }
     return { status: 200, cuerpo: { ok: true, ...(destino === 'maquina' ? { mensaje: 'DXF y CMT mandados a la máquina de corte.' } : {}), envio, enviosCorte: actualizado.enviosCorte, ...(avisos.length ? { avisos } : {}) } };
   }
@@ -130,9 +131,9 @@ export async function publicarArchivosCorte({ files, carpeta, confirmOverwrite =
       if (!file.raizMaquina) { await fs.mkdir(dir, { recursive: true }); continue; }
       // Nunca mkdir recursivo desde la máquina: si desaparece el montaje después de preparar, no se recrea su raíz.
       const raiz = path.resolve(file.raizMaquina);
-      if (!(await fs.stat(raiz).then(s => s.isDirectory(), () => false))) throw fallo(409, 'La raíz de la máquina ya no está disponible. No se ha escrito nada.');
+      if (!(await fs.stat(raiz).then(s => s.isDirectory(), () => false))) throw fallo(409, 'La carpeta de la máquina ya no está disponible. No se ha escrito nada.');
       const relativa = path.relative(raiz, dir);
-      if (relativa.startsWith('..') || path.isAbsolute(relativa)) throw fallo(409, 'La carpeta del año sale de la raíz de la máquina. No se ha escrito nada.');
+      if (relativa.startsWith('..') || path.isAbsolute(relativa)) throw fallo(409, 'La carpeta del año está fuera de la carpeta de la máquina. No se ha escrito nada.');
       let actual = raiz;
       for (const parte of relativa.split(path.sep).filter(Boolean)) {
         actual = path.join(actual, parte);
@@ -153,7 +154,8 @@ export async function publicarArchivosCorte({ files, carpeta, confirmOverwrite =
     } catch (error) {
       if (escritos.length) {
         await registrar(escritos, true);
-        throw fallo(500, `Solo una parte del corte ha salido a «${carpeta}» y ha quedado registrada. Avisa a informática antes de repetirlo. Falló ${file.filename}: ${error.message}`);
+        console.error('Envío incompleto a', carpeta, file.filename, error);
+        throw fallo(500, `Solo salió y se registró parte del corte en «${path.basename(carpeta)}»: falló ${file.filename}. Avisa a informática antes de repetirlo.`);
       }
       if (error.code === 'EEXIST') return { status: 409, cuerpo: { needsConfirmation: true, existing: [file.filename], carpeta } };
       throw error;

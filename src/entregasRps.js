@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { entregasPedido, inicioSerie, pasosEntrega, seleccionarEntrega, siguienteNumero, ofsEntrega, numeroEntrega } from './entregas.js';
+import { codigoAnual, entregasPedido, inicioSerie, pasosEntrega, seleccionarEntrega, siguienteNumero, ofsEntrega, numeroEntrega } from './entregas.js';
 
 const resolver = (ruta, codigo) => ruta.replaceAll('{YYYY}', `20${/^AR(\d{2})/i.exec(codigo)?.[1] ?? String(new Date().getFullYear()).slice(-2)}`).replaceAll('{PEDIDO}', codigo);
 const normalizar = codigo => codigo.replaceAll('.', '').replace(/_(\d+)$/, '-$1').toUpperCase();
@@ -29,7 +29,7 @@ export async function catalogoEntregas(pedido, ajustes) {
   for (const ruta of rutas) {
     let nombres;
     try { nombres = await fs.readdir(ruta); }
-    catch (e) { if (e.code === 'ENOENT') continue; throw new Error(`No se puede consultar la carpeta de planteamientos ${ruta}.`, { cause: e }); }
+    catch (e) { if (e.code === 'ENOENT') continue; throw new Error(`No se puede leer la carpeta de planteamientos «${path.basename(ruta)}». Comprueba el acceso.`, { cause: e }); }
     for (const nombre of nombres) {
       const m = /^(.*)-(\d+)\.pdf$/i.exec(nombre);
       if (!m || normalizar(m[1]) !== codigo) continue;
@@ -56,7 +56,9 @@ export async function catalogoEntregas(pedido, ajustes) {
     (pedido.presentacionesPdf?.numero === numeroEnCurso || pedido.production?.files?.some(f => f.type === 'pdf' && f.filename.endsWith('-' + numeroEnCurso + '.pdf')));
   const pasos = pasosEntrega({ ...pedido, siguienteEntrega: pdfEnCurso ? numeroEnCurso : siguiente });
   const recomendado = (pdfEnCurso ? { numero: numeroEnCurso, modo: 'sustituir' } : pedido.destinoEntrega ?? pasos[0]) ?? { numero: pedido.entregaActual ?? siguiente, modo: 'nuevo', ofs: [] };
-  return { existentes, siguiente, recomendado, pasos, ...(pedido.kind === 'toldos-testar-review' ? { entregaCorte: numeroEntrega(pedido) } : {}) };
+  // El PDF se escribe también en la carpeta del año: la pregunta de sustituir tiene que decir los dos nombres.
+  const copiasAnuales = Object.fromEntries(existentes.map(e => [e.numero, `${codigoAnual({ ...pedido, entregaActual: e.numero })}.pdf`]));
+  return { existentes, siguiente, recomendado, pasos, copiasAnuales, ...(pedido.kind === 'toldos-testar-review' ? { entregaCorte: numeroEntrega(pedido) } : {}) };
 }
 
 function modelos(p, pedido) {
@@ -78,13 +80,13 @@ export async function aplicarDestino(pedido, ajustes, entrada) {
   const destino = entrada?.destinoEntrega ?? { numero: catalogo.recomendado.numero, modo: catalogo.recomendado.modo };
   const correccion = catalogo.pasos[0]?.modo === 'sustituir' ? catalogo.pasos[0] : null;
   if (correccion && (destino.modo !== 'sustituir' || destino.numero !== correccion.numero)) return { respuesta: { status: 409, cuerpo: {
-    error: `Corregir OF ya generadas conserva el mismo número: sustituye la entrega ${correccion.numero}. Solo las OF nuevas pueden abrir otra entrega.` } } };
+    error: `Para corregir estas OF, sustituye la entrega ${correccion.numero}. Solo las OF nuevas pueden abrir otra entrega.` } } };
   const existente = catalogo.existentes.find(e => e.numero === destino.numero);
   if (!Number.isInteger(destino.numero) || destino.numero < inicioSerie(pedido) || !['nuevo', 'sustituir'].includes(destino.modo)
     || (destino.modo === 'nuevo' ? destino.numero !== catalogo.siguiente : !existente)) return { respuesta: { status: 409, cuerpo: { error: 'Los planteamientos han cambiado. Vuelve a elegir el destino de esta entrega.' } } };
   if (destino.modo === 'sustituir' && entrada?.confirmarEntrega !== true) return { respuesta: { status: 409, cuerpo: {
     needsEntregaConfirmation: true, entrega: destino.numero, existing: existente.archivos.map(a => a.filename),
-    error: `Se sustituirán los archivos de la entrega ${destino.numero}. Las reservas de sus OF se volverán a subir y RPS sustituirá las suyas.` } } };
+    error: `Se sustituirán los archivos de la entrega ${destino.numero} y las reservas de sus OF en RPS.` } } };
   return { pedido: seleccionarEntrega({ ...pedido, siguienteEntrega: catalogo.siguiente }, destino), catalogo };
 }
 

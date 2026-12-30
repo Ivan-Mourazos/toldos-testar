@@ -143,7 +143,7 @@ describe('faltas de lona', () => {
 
   it('formatea los metros con dos decimales y explica dónde se puede avisar', () => {
     expect(textoAvisoStock([falta])).toEqual([
-      'No llega el stock de LV6002G Lona PVC 680 g gris: stock 18,75 m − reservado por otros pedidos 0,00 m = disponible 18,75 m; necesita 42,30 m, faltan 23,55 m.',
+      'LV6002G Lona PVC 680 g gris: faltan 23,55 m. Necesitas 42,30 m y hay 18,75 m en stock.',
       'Al pasar el pedido en CoordinaOT podrás mandar el correo a Compras y Almacén.',
     ]);
     expect(textoAvisoStock([])).toEqual([]);
@@ -161,7 +161,7 @@ describe('faltas de lona', () => {
   it('el aviso enseña stock menos reservas de otros pedidos', () => {
     expect(textoAvisoStock([{ codigo: 'PLAST880NEGRP204', descripcion: 'PVC negro 204', necesita: 410.2,
       stock: 1257.8, reservado: 860, reservadoPropio: 40, disponible: 397.8, ofs: ['0234125'] }])[0]).toBe(
-      'No llega el stock de PLAST880NEGRP204 PVC negro 204: stock 1.257,80 m − reservado por otros pedidos 860,00 m = disponible 397,80 m; necesita 410,20 m, faltan 12,40 m. Reservado para este pedido: 40,00 m (no se resta).');
+      'PLAST880NEGRP204 PVC negro 204: faltan 12,40 m. Necesitas 410,20 m y hay 397,80 m libres (1.257,80 m en stock y 860,00 m reservados por otros pedidos). Reservado para este pedido: 40,00 m (no se resta).');
   });
 });
 
@@ -258,8 +258,8 @@ describe('una sola bobina por lona', () => {
     const { faltas } = evaluarStockLona([necesidad('ALPHAAZ15P250', 40)], [stock('ALPHAAZ15P250', 36, 24), stock('NS86AZ15P250', 30, 20)], [grupo]);
     expect(faltas).toEqual([{ codigo: 'ALPHAAZ15P250', descripcion: 'PVC 580 AZUL 5015 · 250 AN', necesita: 40,
       stock: 66, reservado: 0, reservadoPropio: 0, disponible: 66, bobinaMayor: 24, ofs: ['0234001'] }]);
-    expect(textoAvisoStock(faltas)[0]).toBe('No llega ninguna bobina de ALPHAAZ15P250 PVC 580 AZUL 5015 · 250 AN: la mayor tiene 24,00 m '
-      + 'y necesita 40,00 m. En total hay 66,00 m, pero no se pueden juntar bobinas ni marcas.');
+    expect(textoAvisoStock(faltas)[0]).toBe('ALPHAAZ15P250 PVC 580 AZUL 5015 · 250 AN: necesitas 40,00 m y la mayor bobina tiene 24,00 m. '
+      + 'Hay 66,00 m en total, pero no puedes juntar bobinas ni marcas.');
   });
 
   it('a CoordinaOT le manda el total como disponible y la bobina mayor aparte', () => {
@@ -317,7 +317,7 @@ describe('varios rollos, con el largo del rollo puesto', () => {
   });
   it('si no llegan, lo explica por rollos y a CoordinaOT no le manda el dato nuevo', () => {
     const { faltas } = evaluarStockLona([necesidad], [stock('A', [28, 28, 28, 28])]);
-    expect(textoAvisoStock(faltas)[0]).toContain('para todos los rollos del corte (30,00 m + 30,00 m + 25,00 m + 15,00 m): la mayor tiene 28,00 m');
+    expect(textoAvisoStock(faltas)[0]).toContain('faltan bobinas para 30,00 m + 30,00 m + 25,00 m + 15,00 m (máxima 28,00 m');
     expect(faltaParaCoordina(faltas[0])).not.toHaveProperty('tramos');
   });
   it('el corte de puertas pasa los metros de cada rollo solo si la lona se reparte', () => {

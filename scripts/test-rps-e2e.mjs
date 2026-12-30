@@ -205,7 +205,7 @@ async function verifyBrowserCase(browserInstance, url) {
 
   await preview.getByRole('button', { name: 'Cerrar vista previa' }).click();
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-  await page.getByText(/Guardado en Pedidos: AR2603332/).waitFor();
+  await page.getByText('Pedido guardado', { exact: true }).first().waitFor();
 
   await page.getByRole('button', { name: /^Pedidos/ }).click();
   const inboxRow = page.locator('.orders-row', { hasText: 'AR2603332' });

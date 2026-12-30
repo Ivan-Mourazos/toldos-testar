@@ -1,9 +1,10 @@
+import { conTarea } from '../tareas';
 import { AccionesCorteMaquina } from '../components/CorteMaquina';
 import { ProduccionPedido } from '../components/ProduccionPedido';
 import { guardarToldosEditable } from '../toldosEditable';
 import type { DestinoEntrega } from '../../entregasTipos';
 import { pedidoEntrega } from '../../entregas.js';
-import { solicitarGeneracion } from '../reintentarGeneracion';
+import { AVISO_REINTENTO, solicitarGeneracion } from '../reintentarGeneracion';
 import React, { useCallback, useEffect, useState } from 'react';
 import { CopyPlus, ExternalLink, Factory, FileSearch, FileText, Scissors } from 'lucide-react';
 import { formOptions } from '../../domain/modelBehavior.js';
@@ -272,8 +273,8 @@ export function PedidoRemolquesDetalle({ orderCode, refreshKey, currentUser, onB
     if (!pedido || !estadoGenerarRemolques(pedido, currentUser, coordina).allowed) return;
     const codigo = pedido.orderCode;
     const inicial = destinoEntrega ? 'confirm' : await onConfirm({
-      title: `Generar archivos de ${codigo}`,
-      message: 'CoordinaOT ya lo ha aprobado. Se guardará la hoja de taller, con quién la revisó y los datos del pedido dentro, en las dos carpetas de remolques.',
+      title: `¿Generar los archivos de ${codigo}?`,
+      message: 'Se guardará la hoja de taller, con el revisor puesto, en estas dos carpetas.',
       details: ficherosPrevistos(pedido),
       confirmLabel: 'Sí, generar archivos',
       cancelLabel: 'Ahora no',
@@ -286,12 +287,12 @@ export function PedidoRemolquesDetalle({ orderCode, refreshKey, currentUser, onB
     let aceptarCorteNoRegenerado: string | undefined;
     try {
       for (;;) {
-        const { respuesta, datos } = await solicitarGeneracion(`/api/remolques/pedidos/${encodeURIComponent(codigo)}/generar`, {
+        const { respuesta, datos } = await conTarea('Generando los archivos', codigo, () => solicitarGeneracion(`/api/remolques/pedidos/${encodeURIComponent(codigo)}/generar`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ destinoEntrega, confirmarEntrega: Boolean(destinoEntrega), confirmOverwrite, aceptarHuellaCorte, aceptarCorteNoRegenerado, savedBy: currentUser }),
         }, async (respuesta) => ({ respuesta, datos: await respuesta.json() as CortePendiente & { needsPrepararEntrega?: boolean; error?: string; cambioCorte?: boolean; huella?: string; needsConfirmation?: boolean; existing?: string[]; unchanged?: boolean; nombre?: string; avisos?: string[] } }),
-        () => onToast('Reintentando…', { tone: 'info' }));
+        () => onToast(AVISO_REINTENTO, { tone: 'info' })));
         if (respuesta.status === 409 && datos.needsPrepararEntrega) {
           const preparado = await guardarToldosEditable({ ...{ elementos: pedido.elementos.map(e => ({ version: e.version, tipo: e.tipo, input: e.input })), params: pedido.params, clienteRps: pedido.clienteRps }, destinoEntrega, confirmarEntrega: true, confirmarEntradaEntrega: true, savedBy: currentUser, confirmOverwrite: true, confirmPlanoOverwrite: true, decisionCorte: 'regenerar' }, onConfirm, async () => {}, '/api/remolques/pedidos');
           if (!preparado) return;
@@ -310,11 +311,11 @@ export function PedidoRemolquesDetalle({ orderCode, refreshKey, currentUser, onB
         }
         if (respuesta.status === 409 && datos.needsConfirmation && !confirmOverwrite) {
           const eleccion = await onConfirm({
-            title: 'Sustituir archivos existentes',
-            message: 'La hoja de taller de este pedido ya está en las carpetas. Comprueba la lista antes de sustituirla.',
+            title: '¿Sustituir la hoja de taller?',
+            message: 'Este pedido ya la tiene en sus carpetas.',
             details: datos.existing,
-            confirmLabel: 'Sustituir archivos',
-            cancelLabel: 'Conservar archivos',
+            confirmLabel: 'Sí, sustituir',
+            cancelLabel: 'Conservar la actual',
             tone: 'danger',
           });
           if (eleccion !== 'confirm') return;
@@ -329,7 +330,7 @@ export function PedidoRemolquesDetalle({ orderCode, refreshKey, currentUser, onB
           onToast('Este pedido ya estaba generado.', { tone: 'info', title: 'Sin cambios' });
           return;
         }
-        onToast(`Guardada la hoja de taller ${datos.nombre ?? ''} en planteamientos y en oficina técnica.`, { tone: 'success', title: 'Archivos generados' });
+        onToast(`${datos.nombre || codigo}, en Planteamientos y en Oficina Tecnica.`, { tone: 'success', title: 'Hoja de taller guardada' });
         return;
       }
     } catch (error) {

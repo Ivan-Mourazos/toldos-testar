@@ -1,6 +1,7 @@
+import { conTarea } from '../tareas';
 import type { DestinoEntrega } from '../../entregasTipos';
 import { codigoEntrega, ofsEntrega } from '../../entregas.js';
-import { solicitarGeneracion } from '../reintentarGeneracion';
+import { AVISO_REINTENTO, solicitarGeneracion } from '../reintentarGeneracion';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useContenidoFluido } from '../hooks/useContenidoFluido';
 import { transicionPedido } from '../transicionPedido';
@@ -183,7 +184,7 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
     queueMicrotask(() => {
       onAbiertoAlCargar?.();
       if (!encontrado) {
-        onToast(`El pedido ${abrirAlCargar} no está guardado en Planteamientos.`, { tone: 'warning', title: 'No encuentro el pedido' });
+        onToast(`${abrirAlCargar} no está guardado aquí. Empiézalo en «Nuevo pedido».`, { tone: 'warning', title: 'No encuentro el pedido' });
         return;
       }
       abrir(encontrado);
@@ -255,7 +256,7 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
       const cuerpo = { order: review.order, corteLona, confirmOverwrite: true, decisionCorte: 'regenerar', savedBy: currentUser };
       const data = await guardarToldosEditable(cuerpo, onConfirm, () => abrirCorteToldos(review.orderCode, cuerpo));
       if (!data) return;
-      onToast(`Corte guardado en ${review.orderCode}.`, { tone: 'success' });
+      onToast(`${review.orderCode}. Revísalo antes de seguir.`, { tone: 'success', title: 'Corte regenerado' });
       onChanged();
     } catch (error) {
       onToast(error instanceof Error ? error.message : 'No se pudo guardar el corte.', { tone: 'error' });
@@ -282,7 +283,7 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
     try {
       const borrador = await leerBorrador(resumen.orderCode);
       if (!borrador) {
-        onToast('Este borrador ya no está: puede que otro puesto lo haya guardado para revisión o descartado.', { tone: 'warning' });
+        onToast('Este borrador ya no está. Lo habrán guardado o descartado desde otro puesto.', { tone: 'warning' });
         onChanged();
         return;
       }
@@ -295,8 +296,8 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
   // «Descartar borrador»: cualquiera puede, preguntando antes.
   async function descartar(resumen: ResumenBorrador) {
     const choice = await onConfirm({
-      title: `Descartar el borrador de ${resumen.orderCode}`,
-      message: `Se borrará el borrador que guardó ${controlLabel(resumen.savedBy)}. No se puede deshacer. Lo que haya en RPS y en Pedidos no cambia.`,
+      title: `¿Descartar el borrador de ${resumen.orderCode}?`,
+      message: `Lo guardó ${controlLabel(resumen.savedBy)}. No se puede deshacer.`,
       confirmLabel: 'Descartar borrador',
       cancelLabel: 'Conservar borrador',
       tone: 'danger'
@@ -304,7 +305,7 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
     if (choice !== 'confirm') return;
     try {
       await descartarBorrador(resumen.orderCode);
-      onToast(`Borrador descartado: ${resumen.orderCode}.`, { tone: 'success', title: 'Borrador descartado' });
+      onToast(resumen.orderCode, { tone: 'success', title: 'Borrador descartado' });
       onChanged();
     } catch (error) {
       onToast(error instanceof Error ? error.message : 'No se pudo descartar el borrador.', { tone: 'error' });
@@ -315,8 +316,8 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
     if (!selectedReview || !generateState(selectedReview, currentUser, detailCoordina).allowed) return;
     const targetCode = selectedReview.orderCode;
     const initialChoice = destinoEntrega ? 'confirm' : await onConfirm({
-      title: `Generar archivos de ${targetCode}`,
-      message: 'CoordinaOT ya lo ha aprobado. Se guardará el PDF de esta entrega en Planteamientos y una reserva por cada OF de la entrega en Subida de material.',
+      title: `¿Generar los archivos de ${targetCode}?`,
+      message: 'Se guardan el PDF en Planteamientos y una reserva de material en RPS por cada OF.',
       details: [`${selectedReview.entregaActual ? codigoEntrega(selectedReview) : `${targetCode}-1`}.pdf`, ...ofsEntrega(selectedReview).map((of: string) => `${of}.xls`)],
       confirmLabel: 'Sí, generar archivos',
       cancelLabel: 'Ahora no',
@@ -331,7 +332,7 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
     let aceptarCorteNoRegenerado: string | undefined;
     try {
       while (true) {
-        const { response, data } = await solicitarGeneracion(`/api/reviews/${encodeURIComponent(targetCode)}/generate-files`, {
+        const { response, data } = await conTarea('Generando los archivos', targetCode, () => solicitarGeneracion(`/api/reviews/${encodeURIComponent(targetCode)}/generate-files`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -343,7 +344,7 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
             savedBy: currentUser
           })
         }, async (response) => ({ response, data: await response.json() }),
-        () => onToast('Reintentando…', { tone: 'info' }));
+        () => onToast(AVISO_REINTENTO, { tone: 'info' })));
 
         if (response.status === 409 && data.needsPrepararEntrega) {
           const preparado = await guardarToldosEditable({ ...{ order: selectedReview.order, corteLona: selectedReview.corteLona }, destinoEntrega, confirmarEntrega: true, confirmarEntradaEntrega: true, savedBy: currentUser, confirmOverwrite: true, confirmPlanoOverwrite: true, decisionCorte: 'regenerar' }, onConfirm, async () => {}, '/api/reviews');
@@ -369,11 +370,11 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
             `${fabric.code} · ${fabric.description}${fabric.ofs?.length ? ` (OF ${fabric.ofs.join(', ')})` : ''}`
           );
           const choice = await onConfirm({
-            title: fabrics.length > 1 ? 'Telas no acrílicas' : 'Tela no acrílica',
-            message: 'Decide si debe incluirse en la reserva de material.',
+            title: fabrics.length > 1 ? '¿Reservar también estas telas?' : '¿Reservar también esta tela?',
+            message: fabrics.length > 1 ? 'No son acrílicas.' : 'No es acrílica.',
             details: fabrics,
-            confirmLabel: 'Incluir en la reserva',
-            cancelLabel: 'No incluir',
+            confirmLabel: 'Sí, reservar',
+            cancelLabel: 'No reservar',
             tone: 'warning'
           });
           if (choice === 'dismiss') return;
@@ -383,11 +384,11 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
 
         if (response.status === 409 && data.needsConfirmation) {
           const choice = await onConfirm({
-            title: 'Sustituir archivos existentes',
-            message: 'Estos archivos ya existen. Comprueba la lista antes de sustituirlos.',
+            title: '¿Sustituir estos archivos?',
+            message: 'Ya están en su carpeta.',
             details: data.existing,
-            confirmLabel: 'Sustituir archivos',
-            cancelLabel: 'Conservar archivos',
+            confirmLabel: 'Sí, sustituir',
+            cancelLabel: 'Conservar los actuales',
             tone: 'danger'
           });
           if (choice !== 'confirm') return;
@@ -406,7 +407,7 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
           return;
         }
         const rpsCount = (data.saved || []).filter((file: { type: string }) => file.type === 'rps').length;
-        onToast(`Guardado ${codigoEntrega(selectedReview)}.pdf${data.conCad ? ' (con las presentaciones del CAD)' : ''} y ${rpsCount} reservas de RPS.`, {
+        onToast(`${codigoEntrega(selectedReview)}.pdf${rpsCount ? ` y ${rpsCount} ${rpsCount === 1 ? 'reserva' : 'reservas'} de RPS` : ''}.`, {
           tone: 'success',
           title: 'Archivos generados'
         });

@@ -74,7 +74,7 @@ describe("dónde va el PDF", () => {
   it("exige las dos carpetas, rutas absolutas y un número de pedido", () => {
     const { carpetas } = preparar();
     expect(() => destinosPdfRemolques("AR2603632", "", { ...carpetas, remolquesOficinaTecnicaDirectory: "" }))
-      .toThrow("Faltan las carpetas de remolques en Configuración (planteamientos y oficina técnica). No se ha guardado el PDF.");
+      .toThrow("No se ha guardado el PDF. Configura las carpetas de planteamientos y oficina técnica de remolques.");
     expect(() => destinosPdfRemolques("AR2603632", "", { remolquesPlanteamientosDirectory: "relativa/a", remolquesOficinaTecnicaDirectory: "relativa/{YYYY}" }))
       .toThrow("Las carpetas de remolques deben ser rutas absolutas del servidor.");
     expect(() => destinosPdfRemolques("", "", carpetas)).toThrow("El número de pedido no es válido para archivar el PDF.");

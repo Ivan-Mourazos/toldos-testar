@@ -24,7 +24,7 @@ export interface AlmacenEscritos {
 }
 
 export const MENSAJE_PLANO_AUSENTE = 'Falta el DWG guardado. Un corte nuevo no recupera los retoques de ZWCAD.';
-export const MENSAJE_CAMBIOS_A_MANO = 'El DWG tiene cambios hechos a mano; si regeneras se pierden';
+export const MENSAJE_CAMBIOS_A_MANO = 'Si regeneras el corte, se perderán los retoques hechos en ZWCAD.';
 
 const claveEscritosBorrador = (orderCode: string) => `${orderCode}-escritos`;
 const rutaNormal = (ruta: string) => path.resolve(ruta).toLowerCase();

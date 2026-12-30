@@ -10,8 +10,8 @@ import { resolveDirectoryTemplate, sanitizeOrderCode, writeFileAtomic } from './
 export function exigirCorteAlDia(order, corteLona) {
   const pendientes = corteLonaPendiente(order, corteLona);
   if (!pendientes.length) return;
-  const detalle = pendientes.map(p => `Toldo ${p.letra}: ${p.motivo === 'viejo' ? 'el corte está viejo; han cambiado las medidas o los ajustes' : 'falta generar el corte'}`).join('. ');
-  const error = new Error(`No se puede continuar sin el corte de lona al día. ${detalle}.`);
+  const detalle = pendientes.map(p => `Toldo ${p.letra}: ${p.motivo === 'viejo' ? 'cambiaron las medidas o los ajustes' : 'falta generar el corte'}`).join(' · ');
+  const error = new Error(`${detalle}. Genera el corte antes de continuar.`);
   error.statusCode = 409;
   throw error;
 }
@@ -75,9 +75,14 @@ export async function prepararArchivosCorte({ order, corteLona, settings, oda, t
       let extension = 'dxf';
       if (oda.disponible) {
         try { contents = await oda.convertir(contents); extension = 'dwg'; }
-        catch (error) { if (!['ENOENT', 'EACCES'].includes(error.cause?.code)) throw error; }
+        catch (error) {
+          if (!['ENOENT', 'EACCES'].includes(error.cause?.code)) {
+            console.error('Falló la conversión del plano', order.orderCode, error);
+            throw new Error('No se pudo generar el DWG del corte. Avisa a informática.');
+          }
+        }
       }
-      if (extension === 'dxf') avisos.push('ODA no disponible: el plano se ha guardado en DXF 2018.');
+      if (extension === 'dxf') avisos.push('Plano guardado en DXF 2018. No se pudo generar el DWG.');
       const filename = `${pedido}${sufijo(plano)} (plano).${extension}`;
       files.push({ type: 'plano-corte-lona', material: plano.codigoTela, filename, savedPath: path.join(directory, filename), contents });
     }

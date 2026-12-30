@@ -49,7 +49,7 @@ it('una corrección solo puede sustituir su número aunque se elija otro destino
   corregido.entregas.push({ numero: 11, ofs: ['0230002'], archivos: [], datos: {} });
   for (const destinoEntrega of [{ numero: 12, modo: 'nuevo' }, { numero: 11, modo: 'sustituir' }]) {
     expect(await aplicarDestino(corregido, {}, { destinoEntrega, confirmarEntrega: true })).toMatchObject({
-      respuesta: { status: 409, cuerpo: { error: expect.stringContaining('mismo número') } },
+      respuesta: { status: 409, cuerpo: { error: 'Para corregir estas OF, sustituye la entrega 10. Solo las OF nuevas pueden abrir otra entrega.' } },
     });
   }
   expect(await aplicarDestino(corregido, {}, { destinoEntrega: { numero: 10, modo: 'sustituir' }, confirmarEntrega: true }))
@@ -61,7 +61,7 @@ it('reconoce en RPS el sufijo de un pedido _2 sin mezclarlo con el pedido base',
   await fs.writeFile(path.join(raiz, 'AR.26.03626-2-1.pdf'), 'histórico del pedido _2');
   const pedido = { orderCode: 'AR2603626_2', kind: 'toldos-testar-review', order: { awnings: [] } };
   const ajustes = { rpsPlanteamientosDirectory: raiz };
-  expect(await catalogoEntregas(pedido, ajustes)).toMatchObject({ siguiente: 2, existentes: [{ numero: 1 }] });
+  expect(await catalogoEntregas(pedido, ajustes)).toMatchObject({ siguiente: 2, existentes: [{ numero: 1 }], copiasAnuales: { 1: `${pedido.orderCode}.pdf` } });
   expect(await catalogoEntregas({ ...pedido, orderCode: 'AR2603626' }, ajustes))
     .toMatchObject({ siguiente: 1, existentes: [] });
 });

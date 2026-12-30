@@ -25,7 +25,7 @@ export function useCortePedidoEditable({ tipo, pedido, cuerpo, falta, aplica = t
       if (!datos) return;
       onChanged?.();
       await flujo.refrescar();
-      notify('Corte guardado con el pedido.', { tone: 'success' });
+      notify(`${codigo}. Revísalo antes de seguir.`, { tone: 'success', title: 'Corte regenerado' });
     } catch (error) { notify(error instanceof Error ? error.message : 'No se pudo guardar el corte.', { tone: 'error' }); }
     finally { setOcupado(false); }
   }

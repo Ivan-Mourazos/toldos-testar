@@ -1,4 +1,5 @@
-import { solicitarGeneracion } from '../reintentarGeneracion';
+import { conTarea } from '../tareas';
+import { AVISO_REINTENTO, solicitarGeneracion } from '../reintentarGeneracion';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye, X } from 'lucide-react';
@@ -74,11 +75,11 @@ export function VistaPreviaPdf({ lineas, params, origen, bloqueo, notify, label 
     peticion.current = cuerpo;
     setPreparando(true);
     try {
-      const { respuesta, blob, error } = await solicitarGeneracion(peticionPdf.url, { ...peticionPdf.init, signal: senal }, async (respuesta) => {
+      const { respuesta, blob, error } = await conTarea('Preparando la vista previa', undefined, () => solicitarGeneracion(peticionPdf.url, { ...peticionPdf.init, signal: senal }, async (respuesta) => {
         if (respuesta.ok) return { respuesta, blob: await respuesta.blob(), error: '' };
         const datos = await respuesta.json().catch(() => ({})) as { error?: string };
         return { respuesta, blob: null, error: datos.error };
-      }, () => notify('Reintentando…', { tone: 'info' }));
+      }, () => notify(AVISO_REINTENTO, { tone: 'info' })));
       if (!respuesta.ok) {
         if (guarda.current.vigente(numero)) notify(error || 'No se pudo preparar la vista previa del PDF.', { tone: 'error' });
         return;

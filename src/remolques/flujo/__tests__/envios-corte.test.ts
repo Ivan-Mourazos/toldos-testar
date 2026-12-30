@@ -84,7 +84,7 @@ it('pasar a producción guarda PDF y plano y manda al bot; solo entonces cierra 
   } });
   const { avisos } = r.cuerpo as { avisos: string[] };
   expect(avisos.slice(0, 2)).toEqual([
-    expect.stringContaining('No llega el stock de NS86GR38P250'), expect.stringContaining('Compras y Almacén'),
+    expect.stringMatching(/^NS86GR38P250.*: faltan /), expect.stringContaining('Compras y Almacén'),
   ]);
   expect(getStock).toHaveBeenCalledBefore(prepararPdf);
   expect(prepararPdf).toHaveBeenCalledBefore(enviarStockLona);

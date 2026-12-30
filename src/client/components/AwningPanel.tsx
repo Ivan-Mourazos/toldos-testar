@@ -87,8 +87,8 @@ export function AwningPanel({ awning, index, calculation, order, onUpdate, onClo
     if (!editingDespiece) return true;
     if (!onConfirm) return false;
     const choice = await onConfirm({
-      title: 'Despiece sin guardar',
-      message: 'Hay cambios del despiece sin guardar. ¿Descartarlos?',
+      title: '¿Descartar los cambios del despiece?',
+      message: 'No los has guardado y se perderán.',
       confirmLabel: 'Descartar',
       cancelLabel: 'Seguir editando',
       tone: 'warning'

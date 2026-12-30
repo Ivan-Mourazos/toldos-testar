@@ -99,7 +99,7 @@ try {
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: 'Más opciones' }).click();
   await page.getByRole('menuitem', { name: 'Guardar borrador', exact: true }).click();
-  await page.getByText(`Borrador guardado: ${T1}.`).waitFor();
+  await page.getByText('Borrador guardado', { exact: true }).first().waitFor();
   assert.equal(await toldos(page).getByLabel('Pedido', { exact: true }).inputValue(), '', 'tras guardar el borrador, el formulario queda limpio');
   const b1 = (await api(`/api/borradores/${T1}`)).datos;
   assert.equal(b1.kind, 'toldos');
@@ -118,7 +118,7 @@ try {
   await capturas(page, '1-remolques-guardar-borrador');
   await page.getByRole('button', { name: 'Más opciones', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Guardar borrador', exact: true }).click();
-  await page.getByText(`Borrador guardado: ${R1.codigo}.`).waitFor();
+  await page.getByText('Borrador guardado', { exact: true }).first().waitFor();
   assert.equal(await page.locator('.rem-pestana').count(), 0, 'tras guardar el borrador, la pantalla queda para un pedido nuevo');
   assert.equal((await api(`/api/borradores/${R1.codigo}`)).datos.kind, 'remolques');
   console.log('OK: borrador de remolques guardado y pantalla limpia');
@@ -164,7 +164,7 @@ try {
   let fila = await desplegar(pj, T2);
   await fila.getByRole('button', { name: 'Descartar borrador' }).click();
   await dialogo(pj).getByRole('button', { name: 'Descartar borrador', exact: true }).click();
-  await pj.getByText(`Borrador descartado: ${T2}.`).waitFor();
+  await pj.getByText('Borrador descartado', { exact: true }).first().waitFor();
   await filaBorrador(pj, T2).waitFor({ state: 'detached' });
   assert.equal((await api(`/api/borradores/${T2}`)).datos, null);
   console.log('OK: «Descartar borrador» con confirmación');
@@ -178,10 +178,10 @@ try {
   await capturas(pj, '3-seguir-con-el-borrador');
   await pj.getByRole('button', { name: 'Más opciones' }).click();
   await pj.getByRole('menuitem', { name: 'Guardar borrador', exact: true }).click();
-  await dialogo(pj).getByText('Este borrador es de Iván, ¿lo sustituyes?').waitFor();
+  await dialogo(pj).getByText('Lo guardó Iván').waitFor();
   await capturas(pj, '4-sustituir-borrador-de-otro');
   await dialogo(pj).getByRole('button', { name: 'Sustituir borrador', exact: true }).click();
-  await pj.getByText(`Borrador guardado: ${T1}.`).waitFor();
+  await pj.getByText('Borrador guardado', { exact: true }).first().waitFor();
   assert.equal((await api(`/api/borradores/${T1}`)).datos.savedBy, 'JAIME');
   console.log('OK: «Seguir con el borrador» y sustituir el de otra persona preguntando');
 
@@ -203,7 +203,7 @@ try {
     return Boolean(boton) && !boton.disabled;
   });
   await page.getByRole('button', { name: 'Guardar' }).click();
-  await page.getByText(`Guardado en Pedidos: ${T1}`).waitFor();
+  await page.getByText('Pedido guardado', { exact: true }).first().waitFor();
   assert.equal((await api(`/api/borradores/${T1}`)).datos, null, 'al pasar a revisión, el borrador de toldos desaparece');
   const yaEnPedidos = await api(`/api/borradores/${T1}`, enviar('PUT', { kind: 'toldos', savedBy: 'IVÁN', contenido: { order: { orderCode: T1, awnings: [] } } }));
   assert.equal(yaEnPedidos.status, 409);
@@ -227,7 +227,7 @@ try {
   assert.equal(await pj.locator('.rem-pestana').count(), 1);
   await capturas(pj, '6-seguir-remolques');
   await pj.getByRole('button', { name: 'Guardar', exact: true }).click();
-  await pj.getByText(`Pedido ${R1.codigo} guardado.`).waitFor();
+  await pj.getByText(`${R1.codigo} está en Pedidos.`).waitFor();
   assert.equal((await api(`/api/borradores/${R1.codigo}`)).datos, null, 'al pasar a revisión, el borrador de remolques desaparece');
   console.log('OK: remolques: «Empezar de cero», «Seguir con el borrador» y pasado a revisión');
 
@@ -241,7 +241,7 @@ try {
   await teclearCaso(page, caso('lona-02'));
   await editor(page).locator('input[data-campo="ordenFabricacion"]').fill(OF_R3);
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-  await page.getByText(`Pedido ${R3.codigo} guardado.`).waitFor();
+  await page.getByText(`${R3.codigo} está en Pedidos.`).waitFor();
   const sigueDeToldos = (await api(`/api/borradores/${R3.codigo}`)).datos;
   assert.equal(sigueDeToldos?.kind, 'toldos', 'guardar remolques para revisión no borra un borrador de toldos del mismo número');
   console.log('OK: el pedido de remolques pasa a revisión y el borrador de toldos del mismo número se conserva');

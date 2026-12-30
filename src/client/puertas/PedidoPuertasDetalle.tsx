@@ -1,3 +1,4 @@
+import { conTarea } from '../tareas';
 import { AccionesCorteMaquina } from '../components/CorteMaquina';
 import { ProduccionPedido } from '../components/ProduccionPedido';
 import { guardarToldosEditable } from '../toldosEditable';
@@ -177,8 +178,8 @@ export function PedidoPuertasDetalle({ orderCode, refreshKey, currentUser, onBac
   async function generar(destinoEntrega?: DestinoEntrega) {
     if (!pedido || !estadoGenerarPuertas(pedido, currentUser, coordina).allowed) return;
     const inicial = destinoEntrega ? 'confirm' : await onConfirm({
-      title: `Generar archivos de ${pedido.orderCode}`,
-      message: 'CoordinaOT ya lo ha aprobado. Se guardará el plano definitivo, con quién lo revisó en el cajetín, en la carpeta de planos.',
+      title: `¿Generar los archivos de ${pedido.orderCode}?`,
+      message: 'Se guardará el plano definitivo en la carpeta de planos, con el revisor en el cajetín.',
       confirmLabel: 'Sí, generar archivos', cancelLabel: 'Ahora no', tone: 'warning',
     });
     if (inicial !== 'confirm') return;
@@ -188,7 +189,7 @@ export function PedidoPuertasDetalle({ orderCode, refreshKey, currentUser, onBac
     let aceptarCorteNoRegenerado: string | undefined;
     try {
       for (;;) {
-        const respuesta = await fetch(`${ruta}/generar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ destinoEntrega, confirmarEntrega: Boolean(destinoEntrega), confirmOverwrite, aceptarHuellaCorte, aceptarCorteNoRegenerado, savedBy: currentUser }) });
+        const respuesta = await conTarea('Generando los archivos', pedido.orderCode, () => fetch(`${ruta}/generar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ destinoEntrega, confirmarEntrega: Boolean(destinoEntrega), confirmOverwrite, aceptarHuellaCorte, aceptarCorteNoRegenerado, savedBy: currentUser }) }));
         const datos = await respuesta.json().catch(() => ({})) as CortePendiente & { needsPrepararEntrega?: boolean; error?: string; cambioCorte?: boolean; huella?: string; needsConfirmation?: boolean; existing?: string[]; unchanged?: boolean; saved?: Array<{ filename: string }>; avisos?: string[] };
         if (respuesta.status === 409 && datos.needsPrepararEntrega) {
           const preparado = await guardarToldosEditable({ ...{ pedido }, destinoEntrega, confirmarEntrega: true, confirmarEntradaEntrega: true, savedBy: currentUser, confirmOverwrite: true, confirmPlanoOverwrite: true, decisionCorte: 'regenerar' }, onConfirm, async () => {}, '/api/puertas/pedidos');
@@ -209,8 +210,8 @@ export function PedidoPuertasDetalle({ orderCode, refreshKey, currentUser, onBac
         if (respuesta.status === 409 && datos.needsConfirmation && !confirmOverwrite) {
           const esPdf = datos.existing?.some(nombre => nombre.toLowerCase().endsWith('.pdf'));
           const eleccion = await onConfirm({
-            title: esPdf ? 'Sustituir el PDF de la entrega' : 'Sustituir el plano de revisión',
-            message: esPdf ? 'Ya existe un PDF de esta entrega. Comprueba si se puede sustituir.' : 'El plano de revisión de este pedido ya está en su carpeta. Se sustituye por el definitivo, con el revisor en el cajetín. Si lo has retocado a mano, se perderán los cambios.',
+            title: esPdf ? '¿Sustituir el PDF?' : '¿Sustituir el plano de revisión?',
+            message: esPdf ? 'Esta entrega ya tiene PDF.' : 'Se cambia por el definitivo, con el revisor en el cajetín. Si está retocado a mano, se pierden los retoques.',
             details: datos.existing, confirmLabel: esPdf ? 'Sustituir PDF' : 'Sustituir plano', cancelLabel: 'Conservar el actual', tone: 'danger',
           });
           if (eleccion !== 'confirm') return;
@@ -224,7 +225,7 @@ export function PedidoPuertasDetalle({ orderCode, refreshKey, currentUser, onBac
           onToast('Este pedido ya estaba generado.', { tone: 'info', title: 'Sin cambios' });
           return;
         }
-        onToast(`Guardado el plano ${datos.saved?.map((f) => f.filename).join(' · ') ?? ''}.${datos.avisos?.length ? ` ${datos.avisos.join(' ')}` : ''}`, { tone: 'success', title: 'Archivos generados' });
+        onToast((datos.saved ?? []).map((f) => f.filename).join(' · ') || pedido.orderCode, { tone: 'success', title: 'Archivos generados', ...(datos.avisos?.length ? { details: datos.avisos } : {}) });
         return;
       }
     } catch (error) {

@@ -114,7 +114,7 @@ try {
   await botonActivo('Guardar');
   await capturas('1-remolques-listo');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-  await page.getByText(`Pedido ${P1.codigo} guardado.`).waitFor();
+  await page.getByText(`${P1.codigo} está en Pedidos.`).waitFor();
   assert.equal(await page.locator('.rem-pestana').count(), 0, 'al guardar, la pantalla queda para un pedido nuevo');
   const guardado = (await api(`/api/remolques/pedidos/${P1.codigo}`)).datos;
   assert.equal(guardado.status, 'PENDING_REVIEW');
@@ -161,7 +161,7 @@ try {
   // ── 4. Generar archivos ──
   await page.getByRole('button', { name: 'Generar archivos', exact: true }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Sí, generar archivos' }).click();
-  await page.getByText(new RegExp(`Guardada la hoja de taller ${P1.codigo}-10\\.pdf`)).waitFor({ timeout: 90_000 });
+  await page.getByText('Hoja de taller guardada', { exact: true }).waitFor({ timeout: 90_000 });
   const plan = fs.readFileSync(pdfPlan);
   assert.ok(plan.equals(fs.readFileSync(pdfOficina)), 'las dos copias son el mismo PDF');
   const dentro = await leerDatosPedido(plan);
@@ -228,7 +228,7 @@ try {
   assert.equal(await editor(page).locator('input[data-campo="ordenFabricacion"]').inputValue(), OF.c);
   await capturas('5-corregir');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-  await page.getByText(`Pedido ${P2.codigo} guardado.`).waitFor();
+  await page.getByText(`${P2.codigo} está en Pedidos.`).waitFor();
   assert.equal((await api(`/api/remolques/pedidos/${P2.codigo}`)).datos.params.demasiaAlto, propios.demasiaAlto, '«Editar» guarda con los parámetros con que se guardó');
   console.log('OK: «Editar» abre el pedido con sus datos y sus parámetros, y se vuelve a guardar');
 } finally {

@@ -72,7 +72,7 @@ async function aceptarPreguntas(hasta) {
     if (await hasta()) return;
     const d = page.getByRole('alertdialog');
     if (await d.isVisible()) {
-      const boton = d.getByRole('button').filter({ hasText: /Sí, mandar al bot|Sustituir archivos|Sí, sustituir archivos|Incluir en la reserva|Aceptar los cambios/ }).first();
+      const boton = d.getByRole('button').filter({ hasText: /Sí, mandar al bot|Sí, sustituir|Sí, reservarlas|Aceptar los cambios/ }).first();
       if (await boton.count()) { console.log('PREGUNTA', await d.innerText()); await boton.click(); }
       else throw new Error('Pregunta inesperada: ' + await d.innerText());
     }

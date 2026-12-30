@@ -85,7 +85,7 @@ async function existeFichero(fichero: string): Promise<boolean> {
     return (await stat(fichero)).isFile();
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
-    throw new ErrorPedidoRemolques(`No se puede leer la carpeta ${path.dirname(fichero)}: comprueba que está disponible.`, 503);
+    throw new ErrorPedidoRemolques(`No se puede leer la carpeta «${path.basename(path.dirname(fichero))}». Comprueba el acceso.`, 503);
   }
 }
 
@@ -93,9 +93,9 @@ async function existeFichero(fichero: string): Promise<boolean> {
 function motivoPlano(error: unknown, nombre: string): string {
   const codigo = (error as NodeJS.ErrnoException).code;
   if (codigo === "EACCES" || codigo === "EPERM") {
-    return `No se pudo sustituir ${nombre}: el servidor no tiene permiso para cambiar el plano que hay (lo hizo otra persona). Bórralo o cámbiale el nombre y vuelve a guardar el plano.`;
+    return `No se pudo sustituir ${nombre}: lo creó otra persona. Bórralo o cámbiale el nombre y guarda otra vez.`;
   }
-  if (codigo === "EBUSY") return `No se pudo sustituir ${nombre}: está abierto (quizá en AutoCAD). Ciérralo y vuelve a guardar el plano.`;
+  if (codigo === "EBUSY") return `${nombre} está abierto. Ciérralo y vuelve a guardar el plano.`;
   return "No se pudo escribir el plano en su carpeta.";
 }
 
@@ -199,12 +199,12 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
     // Con errores en las comprobaciones no sale el corte: se corrigen antes de mandarlo a revisar.
     const errores = producto.calcular(enviado).avisos.filter((aviso) => aviso.nivel === "error");
     if (errores.length) {
-      throw new ErrorPedidoRemolques(`Antes de guardar, resuelve las comprobaciones: ${errores.slice(0, 3).map((aviso) => aviso.texto).join(" · ")}${errores.length > 3 ? ` (y ${errores.length - 3} más)` : ""}.`);
+      throw new ErrorPedidoRemolques(`Antes de guardar, corrige lo siguiente: ${errores.slice(0, 3).map((aviso) => aviso.texto).join(" · ")}${errores.length > 3 ? ` (y ${errores.length - 3} más)` : ""}.`);
     }
     const cabecera = validarCabecera((c.pedido as { cabecera?: unknown }).cabecera ?? {}, ahora().slice(0, 10));
     const ocupado = ocupados.get(orderCode);
     if (ocupado === "generando") {
-      return { status: 409, cuerpo: { error: "Se están generando los archivos de este pedido: espera a que terminen antes de volver a guardarlo." } };
+      return { status: 409, cuerpo: { error: "Espera a que se generen los archivos antes de volver a guardar." } };
     }
     if (ocupado === "guardando") return { status: 409, cuerpo: { error: MENSAJE_OCUPADO } };
     ocupados.set(orderCode, "guardando");
@@ -327,7 +327,7 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
     const cabecera = validarCabecera((c.pedido as { cabecera?: unknown }).cabecera ?? {}, ahora().slice(0, 10));
     const ocupado = ocupados.get(orderCode);
     if (ocupado === "generando") {
-      return { status: 409, cuerpo: { error: "Se están generando los archivos de este pedido: espera a que terminen antes de volver a guardarlo." } };
+      return { status: 409, cuerpo: { error: "Espera a que se generen los archivos antes de volver a guardar." } };
     }
     if (ocupado === "guardando") return { status: 409, cuerpo: { error: MENSAJE_OCUPADO } };
     ocupados.set(orderCode, "guardando");
@@ -529,7 +529,7 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
     exigirOfs(enviado);
     const errores = producto.calcular(enviado).avisos.filter((aviso) => aviso.nivel === "error");
     if (errores.length) {
-      throw new ErrorPedidoRemolques(`Antes de abrir el corte, resuelve las comprobaciones: ${errores.slice(0, 3).map((aviso) => aviso.texto).join(" · ")}${errores.length > 3 ? ` (y ${errores.length - 3} más)` : ""}.`);
+      throw new ErrorPedidoRemolques(`Antes de abrir el corte, corrige lo siguiente: ${errores.slice(0, 3).map((aviso) => aviso.texto).join(" · ")}${errores.length > 3 ? ` (y ${errores.length - 3} más)` : ""}.`);
     }
     if (!deps.plano) throw new ErrorPedidoRemolques(`El plano ${producto.textos.deProducto} no está disponible en este servidor.`, 404);
     if (ocupados.has(orderCode)) return { status: 409, cuerpo: { error: MENSAJE_OCUPADO } };
@@ -577,7 +577,7 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
     if (!deps.plano) throw new ErrorPedidoRemolques(`El plano ${producto.textos.deProducto} no está disponible en este servidor.`, 404);
     const pedido = await obtener(orderCode);
     if (pedido.corteConfirmado) {
-      throw new ErrorPedidoRemolques("Este pedido tiene el corte confirmado: su plano es el DWG revisado y se cambia en ZWCAD, la web no lo vuelve a hacer.", 409);
+      throw new ErrorPedidoRemolques("El corte ya está confirmado. Modifica el DWG revisado en ZWCAD.", 409);
     }
     const confirmar = (cuerpo as { confirmOverwrite?: unknown } | null)?.confirmOverwrite === true;
     const plano = await escribirPlano(pedido, pedido.status === "PRODUCED" ? pedido.reviewedBy : "", confirmar);
@@ -618,7 +618,7 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
       const actual = pedidoEntrega(pedido);
       if (!actual.elementos.length) throw new ErrorPedidoRemolques('No hay OF nuevas o cambiadas para esta entrega.', 409);
       exigirOfs(actual);
-      if (pedido.corteSimulado) throw new ErrorPedidoRemolques('El corte se calculó en simulación: regenera el corte para escribir el plano antes de generar archivos.', 409);
+      if (pedido.corteSimulado) throw new ErrorPedidoRemolques('El corte es de simulación. Vuelve a generarlo para guardar el plano antes de generar los archivos.', 409);
       const aprobacion = elementosAprobacion(actual);
       const estado = aprobacionToldos(await deps.coordina.statusOf(uniqueOfs(aprobacion), { fresh: true }));
       const bloqueo = generationBlock(aprobacion, estado, producto.nombres(pedido));
@@ -645,7 +645,7 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
         : await escribirPlano(pedido, revisor, confirmar);
       if (plano?.existentes?.length) {
         return { status: 409, cuerpo: { needsConfirmation: true, existing: plano.existentes,
-          error: "El plano de revisión de este pedido ya está en su carpeta: se sustituye por el definitivo, con el revisor." } };
+          error: "El plano definitivo con el nombre del revisor sustituirá al de revisión." } };
       }
       if (!plano?.files.length) {
         throw new ErrorPedidoRemolques(plano?.avisos.at(-1) ?? "No se pudo escribir el plano: no se ha generado nada.", 500);
@@ -668,7 +668,7 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
         await deps.almacen.guardar(generado);
       } catch (error) {
         console.error(`Pedido ${orderCode}: el plano está escrito pero no se pudo guardar el estado generado:`, error);
-        throw new ErrorPedidoRemolques("El plano ya está en su carpeta, pero no se pudo apuntar el pedido como generado. Avisa a informática antes de volver a generarlo.", 500);
+        throw new ErrorPedidoRemolques("Plano guardado, pero el pedido sigue sin marcar como generado. Avisa a informática antes de repetir.", 500);
       }
       return { status: 200, cuerpo: { ok: true, review: resumenBandeja(generado), saved: generado.production?.files, avisos: plano.avisos } };
     } finally {
@@ -775,7 +775,7 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
         return { status: 200, cuerpo: { ...(respuesta.cuerpo as object), presentaciones: hecho.presentaciones, ...(avisos.length ? { avisos } : {}) } };
       } catch (error) {
         registrar(`Pedido ${orderCode}: el corte salió al bot, pero no se pudo guardar el PDF de las presentaciones: ${(error as Error).stack ?? (error as Error).message}`);
-        return { status: 200, cuerpo: { ...(respuesta.cuerpo as object), avisos: [...((respuesta.cuerpo as { avisos?: string[] }).avisos ?? []), `El corte ya está en el bot, pero no se pudo guardar el PDF de las presentaciones: ${(error as Error).message}`] } };
+        return { status: 200, cuerpo: { ...(respuesta.cuerpo as object), avisos: [...((respuesta.cuerpo as { avisos?: string[] }).avisos ?? []), `El corte ya está en el bot. Revisa la carpeta de planteamientos: falta guardar el PDF de las presentaciones.`] } };
       }
     } finally {
       if (!bloqueado) ocupados.delete(orderCode);
@@ -824,7 +824,7 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
       if (!deps.tecnicos.includes(usuario)) throw new ErrorPedidoRemolques("Elige quién eres en «Soy» antes de rehacer el PDF.");
       if (!deps.presentacionesPdf) throw new ErrorPedidoRemolques("Este servidor no puede hacer el PDF de las presentaciones.", 404);
       const pedido = await obtener(orderCode);
-      if (!pedido.corteConfirmado) throw new ErrorPedidoRemolques("El PDF sale del DWG del corte y este pedido no tiene el corte del DWG confirmado.", 409);
+      if (!pedido.corteConfirmado) throw new ErrorPedidoRemolques("Confirma el corte del DWG antes de generar el PDF.", 409);
       const destino = await destinoPresentaciones(pedido, c.pdfModo);
       if ("respuesta" in destino) return destino.respuesta;
       const hecho = await guardarPdf(pedido, (await corteDelDwg(pedido)).plano, destino);
@@ -841,7 +841,7 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
   async function destinoPresentaciones(pedido: P, modo: unknown): Promise<{ ruta: string; numero: number } | { respuesta: Respuesta }> {
     const carpeta = (await deps.ajustes()).remolquesPlanteamientosDirectory?.trim();
     if (!carpeta) {
-      throw new ErrorPedidoRemolques("Falta la carpeta de planteamientos de remolques en Configuración: allí va el PDF de las presentaciones (AR…-10.pdf). No se ha mandado nada.", 409);
+      throw new ErrorPedidoRemolques("No se ha mandado nada. Configura la carpeta de planteamientos de remolques para guardar el PDF de las presentaciones.", 409);
     }
     const base = carpeta.replaceAll("{YYYY}", String(anioDelPlanteamiento(pedido.numeroPedido, pedido.summary.orderDate)));
     if (pedido.entregaActual) {
@@ -863,7 +863,7 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
     if (modo === "siguiente") return { ruta: ruta(siguiente), numero: siguiente };
     if (modo === "sustituir") return { ruta: ruta(10), numero: 10 };
     return { respuesta: { status: 409, cuerpo: { pdfExiste: true, existente: path.basename(ruta(10)), siguiente: path.basename(ruta(siguiente)),
-      error: `Ya hay ${path.basename(ruta(10))} de este pedido. Si es de otra parte del pedido, las presentaciones irán en ${path.basename(ruta(siguiente))}; si es lo mismo, se sustituye.` } } };
+      error: `Ya existe ${path.basename(ruta(10))}. Si es la misma parte, se sustituirá y, si es otra, se guardará en ${path.basename(ruta(siguiente))}.` } } };
   }
 
 
@@ -903,7 +903,7 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
     const existentes = [];
     for (const fichero of destinos) if (await existeFichero(fichero.savedPath)) existentes.push(fichero.filename);
     if (existentes.length && entrada.confirmOverwrite !== true) return { status: 409, cuerpo: { needsConfirmation: true, motivo: 'pdf', existing: existentes,
-      error: 'Ya hay PDF de esta entrega. Comprueba las copias de planteamientos y de la carpeta del año antes de sustituirlas.' } };
+      error: 'Ya hay PDF de esta entrega. Revisa las copias de planteamientos y del año antes de sustituirlas.' } };
     let plano: string;
     if (pedido.corteConfirmado) plano = (await corteDelDwg(pedido)).plano;
     else {

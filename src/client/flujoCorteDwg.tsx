@@ -1,3 +1,4 @@
+import { conTarea } from './tareas';
 import { controlLabel } from './components/controlLabels';
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, FolderOpen, RefreshCw } from 'lucide-react';
@@ -198,7 +199,7 @@ export function BotonesFlujoCorte({ flujo, ocupado = false, regenerar }: { flujo
   return <>
     {!flujo.editable && <span className="flujo-corte-paso" role="status" title={textoPaso(paso)}>{textoPaso(paso)}</span>}
     <button type="button" className="ghost-button" disabled={flujo.ocupado || ocupado || paso.paso === 'incompleto'}
-      title={paso.paso === 'incompleto' ? paso.motivo : 'Deja el plano en la carpeta de borradores y lo abre en ZWCAD'} onClick={() => void flujo.abrir()}>
+      title={paso.paso === 'incompleto' ? paso.motivo : 'Deja el plano en la carpeta de borradores y lo abre en ZWCAD'} aria-busy={flujo.ocupado} onClick={() => void flujo.abrir()}>
       <FolderOpen aria-hidden="true" />{flujo.ocupado ? 'Un momento…' : 'Abrir corte'}
     </button>
     {flujo.editable && regenerar && <button type="button" className="ghost-button boton-3d" disabled={ocupado || flujo.ocupado || Boolean(flujo.falta) || !flujo.usuario}
@@ -220,17 +221,19 @@ export function BotonAbrirCorteRevisado({ ruta, notify }: { ruta: string; notify
   async function abrir() {
     setOcupado(true);
     try {
-      const respuesta = await fetch(ruta, { cache: 'no-store' });
-      const datos = await respuesta.json().catch(() => ({})) as { error?: string; ficheros?: Array<{ filename: string; url: string }> };
+      const { respuesta, datos } = await conTarea('Abriendo el corte en ZWCAD', undefined, async () => {
+        const r = await fetch(ruta, { cache: 'no-store' });
+        return { respuesta: r, datos: await r.json().catch(() => ({})) as { error?: string; ficheros?: Array<{ filename: string; url: string }> } };
+      });
       if (!respuesta.ok || !datos.ficheros?.length) throw new Error(datos.error || 'No se pudo abrir el corte.');
       // Con varios planos (toldos de varias telas), uno detrás de otro: ZWCAD los abre todos.
       datos.ficheros.forEach((f, i) => setTimeout(() => window.location.assign(f.url), i * 1500));
-      notify(`Abriendo ${datos.ficheros.map(f => f.filename).join(' · ')} en ZWCAD.`, { tone: 'success', title: 'Abrir corte' });
+      notify(datos.ficheros.map(f => f.filename).join(' · '), { tone: 'success', title: 'Abriendo el corte en ZWCAD' });
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'No se pudo abrir el corte.', { tone: 'error', title: 'Abrir corte' });
+      notify(error instanceof Error ? error.message : 'No se pudo abrir el corte.', { tone: 'error', title: 'No se ha abierto el corte' });
     } finally { setOcupado(false); }
   }
-  return <button type="button" className="ghost-button boton-3d" disabled={ocupado} title="Abre en ZWCAD el DWG del corte revisado" onClick={() => void abrir()}>
+  return <button type="button" className="ghost-button boton-3d" disabled={ocupado} aria-busy={ocupado} title="Abre en ZWCAD el DWG del corte revisado" onClick={() => void abrir()}>
     <FolderOpen aria-hidden="true" />{ocupado ? 'Un momento…' : 'Abrir corte'}
   </button>;
 }

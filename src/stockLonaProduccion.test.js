@@ -18,7 +18,7 @@ it('consulta stock fresco y manda la entrega, los metros y las OF de cada lona a
   const { stock, coordina, comprobar } = preparar();
   expect(await comprobar()).toEqual({
     consultado, faltas: [falta], avisos: [
-      'No llega el stock de LAC900GR38P300 Lona gris: stock 18,75 m − reservado por otros pedidos 0,00 m = disponible 18,75 m; necesita 42,30 m, faltan 23,55 m.',
+      'LAC900GR38P300 Lona gris: faltan 23,55 m. Necesitas 42,30 m y hay 18,75 m en stock.',
       'Al pasar el pedido en CoordinaOT podrás mandar el correo a Compras y Almacén.',
     ],
   });
@@ -111,11 +111,14 @@ it('conserva la falta si falla el aviso a CoordinaOT', async () => {
   expect(resultado.avisos.at(-1)).toBe('No se pudo avisar a CoordinaOT del stock de lona.');
 });
 
-it('dice el motivo cuando CoordinaOT rechaza el aviso', async () => {
+it('registra el rechazo de CoordinaOT sin mostrar el error técnico', async () => {
   const { coordina, comprobar } = preparar();
+  const registro = vi.spyOn(console, 'warn').mockImplementation(() => {});
   coordina.enviarStockLona.mockResolvedValueOnce({ ok: false, motivo: 'CoordinaOT respondió 400: Stock de lona no válido' });
   const resultado = await comprobar();
-  expect(resultado.avisos.at(-1)).toBe('No se pudo avisar a CoordinaOT del stock de lona (CoordinaOT respondió 400: Stock de lona no válido).');
+  expect(resultado.avisos.at(-1)).toBe('No se pudo avisar a CoordinaOT del stock de lona.');
+  expect(registro).toHaveBeenCalledWith(expect.stringContaining('CoordinaOT respondió 400: Stock de lona no válido'), expect.any(String));
+  registro.mockRestore();
 });
 
 it('sin lonas que comprobar no consulta ni avisa', async () => {

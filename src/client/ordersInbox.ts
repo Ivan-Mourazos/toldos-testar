@@ -234,6 +234,18 @@ export function collapseAwnings<T extends { letter: string }>(items: T[], keyOf:
   return groups;
 }
 
+/**
+ * Ancho de las columnas Cliente y Elementos según lo que hay en la lista (Iván, 30/12/2026: «se podría adaptar el
+ * espacio del cliente según el largo necesario para los elementos»): el cliente mide lo que su nombre más largo y
+ * los elementos lo que la fila que más lleva. Es el mismo para todas las filas, para que las columnas no bailen.
+ * Se calcula por letras, sin medir la pantalla; el CSS decide qué cede cuando no cabe todo.
+ */
+export function anchosBandeja(filas: { cliente: string; fichas: { label: string; aviso: boolean }[] }[]) {
+  const cliente = Math.max(0, ...filas.map(f => f.cliente.length * 6.7));
+  const elementos = Math.max(0, ...filas.map(f => f.fichas.reduce((suma, ficha) => suma + 41 + ficha.label.length * 7.5 + (ficha.aviso ? 17 : 0), 0)));
+  return { cliente: Math.round(Math.min(420, Math.max(150, cliente))), elementos: Math.round(Math.max(200, elementos)) };
+}
+
 // Nota de devolución de CoordinaOT por toldo. CoordinaOT la guarda por OF, y varios toldos pueden
 // compartir OF (AR2604890: 18 cortinas en la 0232762). Iván, 21/10/2026: salía en todos y no debe;
 // va una vez, en el primer toldo de la OF, con las letras de los que la comparten.

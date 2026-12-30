@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { prioridadDe, recortarPorMeses, groupByMonth, generadosDeHoy, borradoresVisibles, claveBandeja, collapseAwnings, detalleEnColumnas, notasDevolucion, fechaBorrador, groupByDay, inboxSections, limitModels, mergePendingReviews, pendingGroups, pendingYears, productoDe } from './ordersInbox';
+import { anchosBandeja, prioridadDe, recortarPorMeses, groupByMonth, generadosDeHoy, borradoresVisibles, claveBandeja, collapseAwnings, detalleEnColumnas, notasDevolucion, fechaBorrador, groupByDay, inboxSections, limitModels, mergePendingReviews, pendingGroups, pendingYears, productoDe } from './ordersInbox';
 import type { ResumenBorrador } from '../borradores/tipos.ts';
 import type { CoordinaStatus, PedidoBandeja, ReviewSummary } from './types';
 
@@ -353,5 +353,20 @@ describe('detalleEnColumnas', () => {
   it('hasta 3 elementos, una fila por OF; con más, en columnas', () => {
     expect([0, 1, 3].map(detalleEnColumnas)).toEqual([false, false, false]);
     expect([4, 11].map(detalleEnColumnas)).toEqual([true, true]);
+  });
+});
+
+describe('ancho de Cliente y Elementos según la lista', () => {
+  const ficha = (label: string, aviso = false) => ({ label, aviso });
+  it('el cliente mide lo que su nombre más largo, con un mínimo y un tope', () => {
+    expect(anchosBandeja([{ cliente: 'IRIS', fichas: [] }]).cliente).toBe(150);
+    expect(anchosBandeja([{ cliente: 'IRIS', fichas: [] }, { cliente: 'PAZ DISMAC, S.L. - CENTRO RESIDENCIAL', fichas: [] }]).cliente).toBe(248);
+    expect(anchosBandeja([{ cliente: 'X'.repeat(90), fichas: [] }]).cliente).toBe(420);
+  });
+  it('los elementos, lo que la fila que más lleva; el aviso ocupa su icono', () => {
+    expect(anchosBandeja([]).elementos).toBe(200);
+    const seis = 'ABCDEF'.split('').map(l => ficha(l));
+    expect(anchosBandeja([{ cliente: '', fichas: seis }, { cliente: '', fichas: [ficha('A')] }]).elementos).toBe(291);
+    expect(anchosBandeja([{ cliente: '', fichas: seis.map(f => ({ ...f, aviso: true })) }]).elementos).toBe(393);
   });
 });

@@ -51,7 +51,7 @@ export function ParametersSaveBar({ dirty, saving, technicians, onDiscard, onSav
             <TextField label="Motivo" value={reason} placeholder="Por ejemplo: margen de caída confirmado por OT" onChange={setReason} />
             <div className="parameters-save-actions">
               <button className="ghost-button" type="button" disabled={saving} onClick={() => setOpen(false)}>Cancelar</button>
-              <button className="primary-button" type="button" disabled={saving || !updatedBy || !reason.trim()} onClick={() => void save()}>
+              <button className="primary-button" type="button" disabled={saving || !updatedBy || !reason.trim()} aria-busy={saving} onClick={() => void save()}>
                 <Save aria-hidden="true" />{saving ? 'Guardando…' : 'Guardar para todos'}
               </button>
             </div>

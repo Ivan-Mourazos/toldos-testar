@@ -308,7 +308,7 @@ if (!hayRps) {
       await editor(page).locator('input[data-campo="largo"]').blur();
       await obtener(page).click();
       await dialogo(page).waitFor();
-      assert.equal(await dialogo(page).getByRole('button', { name: 'Sustituir por las líneas de RPS', exact: true }).count(), 1, 'ofrece sustituir');
+      assert.equal(await dialogo(page).getByRole('button', { name: 'Sustituir todo por RPS', exact: true }).count(), 1, 'ofrece sustituir');
       assert.equal(await dialogo(page).getByRole('button', { name: 'Añadir solo las que faltan', exact: true }).count(), 0, 'sin líneas que falten no ofrece añadir');
       await dialogo(page).getByRole('button', { name: 'Cancelar', exact: true }).click();
       await dialogo(page).waitFor({ state: 'hidden' });
@@ -336,7 +336,7 @@ if (!hayRps) {
       // «Sustituir» deja los datos de RPS.
       await obtener(page).click();
       await dialogo(page).waitFor();
-      await dialogo(page).getByRole('button', { name: 'Sustituir por las líneas de RPS', exact: true }).click();
+      await dialogo(page).getByRole('button', { name: 'Sustituir todo por RPS', exact: true }).click();
       await dialogo(page).waitFor({ state: 'hidden' });
       await tresPestanas(page, 'sustituir deja las 3 de RPS');
       await pestanas(page).nth(0).click();
@@ -432,7 +432,7 @@ if (!hayRps) {
         await dialogo(page).waitFor({ state: 'hidden' });
         await obtener(page).click();
         await dialogo(page).waitFor();
-        for (const nombre of ['Cancelar', 'Sustituir por las líneas de RPS', 'Añadir solo las que faltan']) {
+        for (const nombre of ['Cancelar', 'Sustituir todo por RPS', 'Añadir solo las que faltan']) {
           assert.equal(await dialogo(page).getByRole('button', { name: nombre, exact: true }).count(), 1, `${tema}: el diálogo ofrece «${nombre}»`);
         }
         await page.waitForTimeout(300);

@@ -134,8 +134,8 @@ export function avisoEntradaEntrega(p, existente, entrada) {
   if (!entregasPedido(existente).length || entrada?.confirmarEntradaEntrega === true) return null;
   const anteriores = entregasPedido(existente).map(e => `entrega ${e.numero} (OF ${e.ofs.join(', ')})`).join('; ');
   const pasos = pasosEntrega(p);
-  const mensaje = pasos.map(e => e.modo === 'nuevo' ? `Las OF nuevas irán en la entrega ${e.numero}.` : `Las OF coincidentes se tratarán como corrección de la entrega ${e.numero}.`).join(' ');
-  return { needsEntradaEntregaConfirmation: true, error: `Este pedido ya tiene la ${anteriores}. ${mensaje} Se guardará en el mismo pedido.` };
+  const mensaje = pasos.map(e => e.modo === 'nuevo' ? `OF nuevas en la entrega ${e.numero}` : `OF repetidas como corrección de la entrega ${e.numero}`).join(' · ');
+  return { needsEntradaEntregaConfirmation: true, error: `El pedido ya tiene la ${anteriores}. Se guardará en el mismo pedido: ${mensaje}.` };
 }
 
 /** Una OF es indivisible: si cambia un elemento, salen todos los de esa OF. */

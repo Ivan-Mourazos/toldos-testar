@@ -51,7 +51,7 @@ export function GuardarEnFicha({ abierta, usuario, numeroPedido, ocupado, onGuar
         <p className="rem-ficha-quien">Lo guarda {usuario} con el motivo «{marcadas.size > 0 ? 'Desde el pedido' : 'Código añadido desde el pedido'} {numeroPedido.trim()}».</p>
         <div className="parameters-save-actions">
           <button className="ghost-button" type="button" disabled={ocupado} onClick={onCerrar}>Cancelar</button>
-          <button className="primary-button" type="button" disabled={!puedeGuardar} onClick={() => onGuardar([...marcadas])}>
+          <button aria-busy={ocupado} className="primary-button" type="button" disabled={!puedeGuardar} onClick={() => onGuardar([...marcadas])}>
             <Save aria-hidden="true" />{ocupado ? 'Guardando…' : abierta.ficha ? 'Guardar en la ficha' : 'Crear la ficha'}
           </button>
         </div>
