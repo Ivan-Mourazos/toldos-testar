@@ -877,7 +877,9 @@ export function cortarLonasAltas(elementos, x0 = 0, letras = null, extras = [], 
     tapasAparte.push(tapa);
   });
   // La tira entera (y la tapa que no cabe): en un hueco que no alargue el corte o, si no cabe, aparte a la derecha
-  // para cortar de restos, con sus medidas (como el trozo separado de toldos).
+  // para cortar de restos, con sus medidas (como el trozo separado de toldos). Las tiras de varios remolques, apiladas
+  // sin hueco en un solo resto (Iván, 30/12/2026, AR2606153), mientras quepan a lo ancho del rollo.
+  const apiladas = [], tapasSueltas = [];
   let xAparte = pack.largo + 1500;
   for (const t of [...tirasEnteras, ...tapasAparte]) {
     let sitio = null;
@@ -887,16 +889,36 @@ export function cortarLonasAltas(elementos, x0 = 0, letras = null, extras = [], 
       if (l && !sitio) sitio = { x: l.x, y: l.y, w, h, giro };
     }
     if (sitio) { libres = partir(libres, sitio); puestas.push([t, sitio]); continue; }
-    const giro = t.w > rollo ? 0 : -90, w = giro ? t.h : t.w, h = giro ? t.w : t.h;
-    puestas.push([t, { x: xAparte, y: 0, w, h, giro }]);
-    out.apartes.push({ x: x0 + xAparte, y: 0, w, h, nombre: t.deRestos, ...(tapasAparte.includes(t) ? { tapa: true } : {}) });
+    if (tirasEnteras.includes(t)) {
+      const pila = apiladas.find((r) => r.h + t.h <= rollo + 0.01);
+      if (pila) { pila.tiras.push(t); pila.h += t.h; } else apiladas.push({ tiras: [t], h: t.h });
+    } else tapasSueltas.push(t);
+  }
+  const aparte = (w, h, nombre, tapa) => {
+    out.apartes.push({ x: x0 + xAparte, y: 0, w, h, nombre, ...(tapa ? { tapa: true } : {}) });
     out.textos.push(
       { capa: 'texto', x: x0 + xAparte + w / 2, y: Math.max(h, 600) + 500, h: 150, valor: 'CORTAR DE RESTOS', centrado: true },
       { capa: 'texto', x: x0 + xAparte + w / 2, y: Math.max(h, 600) + 300, h: 100, valor: 'SI NO HAY RESTO, CORTAR DEL ROLLO', centrado: true },
-      { capa: 'texto', x: x0 + xAparte + w / 2, y: Math.max(h, 600) + 120, h: 80, valor: t.deRestos, centrado: true },
+      { capa: 'texto', x: x0 + xAparte + w / 2, y: Math.max(h, 600) + 120, h: 80, valor: nombre, centrado: true },
     );
-    out.avisos.push(`${t.deRestos}: no cabe sin alargar el corte; va aparte para cortar de restos.`);
+    out.avisos.push(`${nombre}: no cabe sin alargar el corte; va aparte para cortar de restos.`);
     xAparte += w + 1500;
+  };
+  for (const { tiras, h } of apiladas) {
+    // La más larga abajo. Los nombres grandes, repartidos a lo largo: en el centro se pisarían unos a otros.
+    tiras.sort((a, b) => b.w - a.w);
+    let y = 0;
+    tiras.forEach((t, k) => {
+      puestas.push([t, { x: xAparte, y, w: t.w, h: t.h, giro: 0, nombreEn: (k + 1) / (tiras.length + 1) }]);
+      y += t.h;
+    });
+    aparte(tiras[0].w, h, tiras.length === 1 ? tiras[0].deRestos
+      : `TIRAS ENTERAS ${tiras.map((t) => t.etiqueta).join(' + ')} ${tiras[0].w / 10} × ${r1(h / 10)} CM`);
+  }
+  for (const t of tapasSueltas) {
+    const giro = t.w > rollo ? 0 : -90, w = giro ? t.h : t.w, h = giro ? t.w : t.h;
+    puestas.push([t, { x: xAparte, y: 0, w, h, giro }]);
+    aparte(w, h, t.deRestos, true);
   }
   for (const [p, sitio] of [...piezas.map((p, k) => [p, pack.sitios[k]]), ...puestas]) {
     // Reserva la envolvente completa, también de los juegos de ganado y de las piezas encajadas en rebajes.
@@ -907,7 +929,7 @@ export function cortarLonasAltas(elementos, x0 = 0, letras = null, extras = [], 
     out.textos.push(...pc.numeros, ...pc.textos);
     // En grande en el centro: el rótulo de la pieza (si hay varios remolques) y, en el contorno, la OF.
     const grandes = [p.etiqueta, p.subtitulo, p.contornoDe].filter(Boolean);
-    grandes.forEach((v, n) => out.textos.push({ capa: 'texto', x: x0 + sitio.x + pc.ancho / 2, y: sitio.y + pc.alto / 2 + 90 * (grandes.length - 1) - 180 * n, h: 100, valor: v, centrado: true }));
+    grandes.forEach((v, n) => out.textos.push({ capa: 'texto', x: x0 + sitio.x + pc.ancho * (sitio.nombreEn ?? 0.5), y: sitio.y + pc.alto / 2 + 90 * (grandes.length - 1) - 180 * n, h: 100, valor: v, centrado: true }));
     // Un aviso para el taller debajo (los refuerzos de un baquetón), ajustado al ancho de la pieza.
     if (p.textoCentro) out.textos.push({ capa: 'texto', x: x0 + sitio.x + pc.ancho / 2, y: sitio.y + pc.alto / 2 - 300, h: Math.min(100, (pc.ancho - 200) / 20), valor: p.textoCentro, centrado: true });
   }

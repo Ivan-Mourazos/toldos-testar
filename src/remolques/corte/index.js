@@ -148,7 +148,7 @@ export function generarCorteRemolques(pedido, { ofStockSacos, largoMinimoRefuerz
     // más opciones: no se empata lo que cabe entero (Iván, 23/10/2026, AR2605192).
     const entera = conTira.conTira ? cortarLonasAltas(lonas, 0, conLetras, extras, marcarLonas, 'entera', rollo) : null;
     const dentro = conTira.conTira ? cortarLonasAltas(lonas, 0, conLetras, extras, marcarLonas, 'dentro', rollo) : null;
-    const cabeEntera = (c) => c && !c.avisos.some((a) => /Alguna pieza no cabe/.test(a)) && !c.apartes.some((a) => /^TIRA ENTERA/.test(a.nombre))
+    const cabeEntera = (c) => c && !c.avisos.some((a) => /Alguna pieza no cabe/.test(a)) && !c.apartes.some((a) => /^TIRAS? ENTERAS?/.test(a.nombre))
       && c.largo <= conTira.largo + 0.01;
     const sinOpciones = [entera, dentro].filter(cabeEntera).sort((a, b) => a.largo - b.largo)[0];
     const opciones = !conTira.conTira ? [[conTira, null]]

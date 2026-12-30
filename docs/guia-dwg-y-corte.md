@@ -144,7 +144,8 @@ Además:
 - En puertas, los paños bajos van a restos solo si, **apilados todos juntos**, no llegan a medio ancho de rollo.
 - En puertas, si no gasta más rollo, a restos va lo que menos lona ocupe.
 - Las piezas de restos van aparte en el mismo DXF, con «CORTAR DE RESTOS». Las E.T. se apilan sin hueco.
-- Remolques tiene sus propias opciones: tira empatada en dos o tira entera.
+- Remolques tiene sus propias opciones: tira empatada en dos o tira entera. Las tiras enteras de varios remolques que van
+  aparte salen **apiladas en un solo resto**, no una por remolque (Iván, 30/12/2026, AR2606153).
 
 ## Dibujo y presentaciones
 
