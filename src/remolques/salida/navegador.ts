@@ -5,6 +5,9 @@ import { chromium, type Browser } from "playwright-core";
 // mensajes que se entienden. Cada PDF usa un contexto nuevo: sin caché ni estado de otro.
 // Nada puede dejar la cola parada: abrir y cerrar también tienen límite, y un Chromium que se
 // cuelga se descarta (se cierra o se mata) para que la siguiente hoja abra otro.
+// La página preparada (30/12/2026): sin tarjeta gráfica, montar el 3D costaba en el servidor unos 8 s de cada hoja. En los
+// ratos libres se deja una página limpia con todo montado, esperando. Vale para una sola hoja; después se prepara otra.
+// Si no está o falla, la hoja se hace como siempre.
 
 /** WebGL por software (SwiftShader): el servidor .90 no tiene GPU. Los mismos que usan las e2e. */
 export const ARGUMENTOS_CHROMIUM = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
@@ -24,6 +27,10 @@ export interface PaginaHojaPdf {
   ir(url: string, tiempoMs: number): Promise<void>;
   /** Espera a `window.hojaLista` o a `window.hojaError`; devuelve el error o null. */
   esperarHoja(tiempoMs: number): Promise<string | null>;
+  /** En la página que espera: hasta que puede recibir su pedido (el 3D lo sigue montando ella sola); devuelve el error o null. */
+  esperarPreparada(tiempoMs: number): Promise<string | null>;
+  /** En la página ya preparada: que pinte la hoja con ese identificador. */
+  pintar(id: string): Promise<void>;
   pdf(): Promise<Buffer>;
   cerrar(): Promise<void>;
 }
@@ -49,6 +56,8 @@ export interface TrabajoPdf {
 export interface ServicioPdf {
   /** Con un identificador ya guardado o con un trabajo que lo guarda al salir de la cola. */
   generar(trabajo: string | TrabajoPdf): Promise<Buffer>;
+  /** Abre Chromium y deja una página preparada (si el servicio tiene `urlEspera`). Nunca falla: solo lo apunta. */
+  calentar(): Promise<void>;
   cerrar(): Promise<void>;
 }
 
@@ -160,6 +169,15 @@ export async function lanzarChromium(): Promise<NavegadorPdf> {
             );
             return pagina.evaluate(() => window.hojaError ?? null);
           },
+          async esperarPreparada(tiempoMs) {
+            await pagina.waitForFunction(
+              () => typeof window.pintarHoja === "function" || typeof window.hojaError === "string",
+              undefined,
+              { timeout: tiempoMs },
+            );
+            return pagina.evaluate(() => window.hojaError ?? null);
+          },
+          pintar: (id) => pagina.evaluate((hoja) => window.pintarHoja!(hoja), id),
           pdf: () => pagina.pdf({ format: "A4", landscape: true, printBackground: true, preferCSSPageSize: true }),
           cerrar: () => contexto.close(),
         };
@@ -173,6 +191,7 @@ export async function lanzarChromium(): Promise<NavegadorPdf> {
 
 export function crearServicioPdf({
   urlHoja,
+  urlEspera,
   lanzar = lanzarChromium,
   tiempoMaximoMs = TIEMPO_MAXIMO_MS,
   tiempoCierreMs = TIEMPO_CIERRE_MS,
@@ -180,6 +199,8 @@ export function crearServicioPdf({
   registrar = (mensaje: string) => console.error(mensaje),
 }: {
   urlHoja: (id: string) => string;
+  /** La página que se prepara de antemano para las hojas de `urlHoja`; sin ella no se prepara ninguna. */
+  urlEspera?: () => string;
   lanzar?: () => Promise<NavegadorPdf>;
   tiempoMaximoMs?: number;
   tiempoCierreMs?: number;
@@ -191,6 +212,7 @@ export function crearServicioPdf({
   let cola: Promise<unknown> = Promise.resolve();
   let pendientes = 0;
   let cerrado = false;
+  let preparada: { nav: NavegadorPdf; pagina: Promise<PaginaHojaPdf | null> } | null = null;
 
   /** El detalle técnico se queda en el registro. */
   function fallo(prefijo: string, error: unknown): ErrorSalidaPdf {
@@ -210,6 +232,7 @@ export function crearServicioPdf({
   /** Deja de usar ese Chromium (sin esperar a que se cierre): la siguiente hoja abre otro. */
   function descartar(nav: NavegadorPdf, motivo: string) {
     if (navegador === nav) navegador = null;
+    if (preparada?.nav === nav) preparada = null;
     registrar(`Se descarta el Chromium de la hoja de taller (${motivo}); la siguiente hoja abrirá otro.`);
     void cerrarNavegador(nav);
   }
@@ -237,8 +260,96 @@ export function crearServicioPdf({
   // de conLimite, con su mensaje; si aun así salta uno de Playwright, se dice lo mismo.
   const tiempoPlaywrightMs = tiempoMaximoMs + 1_000;
 
-  async function imprimir(pagina: PaginaHojaPdf, url: string): Promise<Buffer> {
-    await pagina.ir(url, tiempoPlaywrightMs);
+  const cerrarSinEsperar = (pagina: PaginaHojaPdf) => void pagina.cerrar().catch(() => {});
+
+  async function prepararPagina(nav: NavegadorPdf, url: string): Promise<PaginaHojaPdf | null> {
+    let pagina: PaginaHojaPdf | null = null;
+    try {
+      pagina = await conLimite(nav.abrirPagina(new URL(url).origin), tiempoCierreMs, "Chromium no abrió la página a tiempo.", cerrarSinEsperar);
+      const abierta = pagina;
+      const error = await conLimite(abierta.ir(url, tiempoPlaywrightMs).then(() => abierta.esperarPreparada(tiempoPlaywrightMs)),
+        tiempoMaximoMs, "La página tardó demasiado en prepararse.");
+      if (error ?? abierta.errores[0]) throw new Error(error ?? abierta.errores.join(" · "));
+      return abierta;
+    } catch (error) {
+      if (!cerrado) registrar(`No se pudo dejar preparada la página de la hoja de taller: ${primeraLinea(error)}`);
+      if (pagina) cerrarSinEsperar(pagina);
+      return null;
+    }
+  }
+
+  /** Va por la cola solo para abrir Chromium; la página se prepara aparte y no hace esperar a las demás hojas. */
+  function calentar(): Promise<void> {
+    const hecho = cola.then(async () => {
+      if (!urlEspera || cerrado || pendientes > 0 || (preparada && preparada.nav === navegador && preparada.nav.conectado())) return;
+      const nav = await abrirNavegador();
+      const nueva = { nav, pagina: prepararPagina(nav, urlEspera()) };
+      preparada = nueva;
+      // Si no ha salido, que la próxima vez se intente con otra.
+      void nueva.pagina.then((pagina) => { if (!pagina && preparada === nueva) preparada = null; });
+    }).catch(() => undefined); // abrirNavegador ya lo ha apuntado.
+    cola = hecho;
+    return hecho;
+  }
+
+  /** La página preparada para esta hoja, si la hay. Si aún se está abriendo se espera: es lo mismo que habría que hacer. */
+  async function tomarPreparada(nav: NavegadorPdf, trabajo: TrabajoPdf): Promise<PaginaHojaPdf | null> {
+    if (trabajo.url || preparada?.nav !== nav) return null;
+    const pagina = await preparada.pagina;
+    if (cerrado) throw new ErrorSalidaPdf(MENSAJE_CERRADO);
+    // Quien la pidió se ha ido mientras tanto: se queda para otro.
+    comprobarQueEspera(trabajo);
+    preparada = null;
+    return pagina;
+  }
+
+  function comprobarQueEspera(trabajo: TrabajoPdf) {
+    if (!trabajo.sigueEsperando || trabajo.sigueEsperando()) return;
+    registrar("Se salta una hoja de taller: quien la pidió ya no espera.");
+    throw new ErrorSalidaPdf("Quien pidió la hoja de taller ya no espera: no se hace el PDF.");
+  }
+
+  /** La hoja con la página preparada, o null si no ha podido ser y hay que hacerla como siempre. */
+  async function hacerConPreparada(nav: NavegadorPdf, pagina: PaginaHojaPdf, trabajo: TrabajoPdf): Promise<Buffer | null> {
+    let colgada = false;
+    try {
+      const id = trabajo.preparar();
+      return await conLimite(pagina.pintar(id).then(() => imprimir(pagina)), tiempoMaximoMs, mensajeTiempo);
+    } catch (error) {
+      if (cerrado) throw new ErrorSalidaPdf(MENSAJE_CERRADO);
+      if (seColgo(error)) {
+        // Ya ha esperado el máximo: no se le hace esperar otra vez entera.
+        colgada = true;
+        throw new ErrorTiempo(mensajeTiempo);
+      }
+      registrar(`La página preparada no ha servido (${primeraLinea(error)}); la hoja se hace con una nueva.`);
+      return null;
+    } finally {
+      await terminar(nav, pagina, colgada);
+    }
+  }
+
+  const seColgo = (error: unknown) => error instanceof ErrorTiempo || (error instanceof Error && error.name === "TimeoutError");
+
+  /** Cierra la página; si se ha colgado o no se deja cerrar, se descarta ese Chromium. */
+  async function terminar(nav: NavegadorPdf, pagina: PaginaHojaPdf, colgada: boolean): Promise<void> {
+    if (colgada) {
+      // No se espera: cerrar Chromium entero cierra también la página.
+      cerrarSinEsperar(pagina);
+      descartar(nav, "la hoja se quedó colgada");
+      return;
+    }
+    const cerrada = await conLimite(pagina.cerrar(), tiempoCierreMs, "Chromium no cerró la página a tiempo.").then(
+      () => true,
+      (error: unknown) => {
+        registrar(texto(error));
+        return false;
+      },
+    );
+    if (!cerrada) descartar(nav, "no cerró la página");
+  }
+
+  async function imprimir(pagina: PaginaHojaPdf): Promise<Buffer> {
     const error = await pagina.esperarHoja(tiempoPlaywrightMs);
     if (error) {
       registrar(`Falló la hoja de taller: ${error}`);
@@ -255,23 +366,24 @@ export function crearServicioPdf({
 
   async function hacer(trabajo: TrabajoPdf): Promise<Buffer> {
     if (cerrado) throw new ErrorSalidaPdf(MENSAJE_CERRADO);
-    if (trabajo.sigueEsperando && !trabajo.sigueEsperando()) {
-      registrar("Se salta una hoja de taller: quien la pidió ya no espera.");
-      throw new ErrorSalidaPdf("Quien pidió la hoja de taller ya no espera: no se hace el PDF.");
-    }
+    comprobarQueEspera(trabajo);
     const nav = await abrirNavegador();
+    const lista = await tomarPreparada(nav, trabajo);
+    const pdf = lista && await hacerConPreparada(nav, lista, trabajo);
+    if (pdf) return pdf;
+    comprobarQueEspera(trabajo);
     const url = (trabajo.url ?? urlHoja)(trabajo.preparar());
     let pagina: PaginaHojaPdf;
     try {
       pagina = await conLimite(nav.abrirPagina(new URL(url).origin), tiempoCierreMs, "Chromium no abrió la página a tiempo.",
-        (tarde) => void tarde.cerrar().catch(() => {}));
+        cerrarSinEsperar);
     } catch (error) {
       descartar(nav, "no abrió la página");
       throw fallo("No se pudo abrir la hoja de taller", error);
     }
     let colgada = false;
     try {
-      return await conLimite(imprimir(pagina, url), tiempoMaximoMs, mensajeTiempo);
+      return await conLimite(pagina.ir(url, tiempoPlaywrightMs).then(() => imprimir(pagina)), tiempoMaximoMs, mensajeTiempo);
     } catch (error) {
       if (error instanceof ErrorTiempo) colgada = true;
       if (error instanceof Error && error.name === "TimeoutError") {
@@ -286,20 +398,7 @@ export function crearServicioPdf({
       }
       throw error instanceof ErrorSalidaPdf ? error : fallo("No se pudo hacer el PDF", error);
     } finally {
-      if (colgada) {
-        // No se espera: cerrar Chromium entero cierra también la página.
-        void pagina.cerrar().catch(() => {});
-        descartar(nav, "la hoja se quedó colgada");
-      } else {
-        const cerrada = await conLimite(pagina.cerrar(), tiempoCierreMs, "Chromium no cerró la página a tiempo.").then(
-          () => true,
-          (error: unknown) => {
-            registrar(texto(error));
-            return false;
-          },
-        );
-        if (!cerrada) descartar(nav, "no cerró la página");
-      }
+      await terminar(nav, pagina, colgada);
     }
   }
 
@@ -311,10 +410,12 @@ export function crearServicioPdf({
       pendientes += 1;
       const hecho = cola.then(() => hacer(trabajo)).finally(() => {
         pendientes -= 1;
+        if (pendientes === 0) void calentar();
       });
       cola = hecho.catch(() => undefined);
       return hecho;
     },
+    calentar,
     async cerrar() {
       cerrado = true;
       const actual = navegador;

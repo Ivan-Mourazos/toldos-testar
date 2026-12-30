@@ -233,7 +233,8 @@ const generationLocks = new Set();
 // Hoja de taller de remolques (fase 4): los datos de cada PDF esperan aquí, en memoria y un
 // minuto como mucho, a que la página interna los pida una sola vez; Chromium la imprime.
 const fichasHojaRemolques = crearAlmacenFichas({ duracionMs: 60_000 });
-const servicioPdfRemolques = crearServicioPdf({ urlHoja: urlHojaRemolques });
+const servicioPdfRemolques = crearServicioPdf({ urlHoja: urlHojaRemolques,
+  ...(config.hojaPreparada ? { urlEspera: () => `${origenInterno()}/hoja-remolques.html?espera=1` } : {}) });
 // Flujo del DWG, fase 4: las presentaciones del DWG revisado en PDF, con el mismo Chromium. La página se guarda un minuto y se
 // pide una sola vez.
 const fichasPresentaciones = crearAlmacenFichas({ duracionMs: 60_000 });
@@ -2221,7 +2222,25 @@ const server = app.listen(config.port, config.host, () => {
   process.send?.('ready');
   // Las fichas de cliente de remolques se crean al arrancar si aún no existen (fase 3).
   remolquesClientesStore.get().catch((error) => console.warn('No se pudieron preparar las fichas de cliente de remolques:', error.message));
+  if (isProduction) void prepararArranque();
 });
+
+/** Lo que tarda la primera vez, antes de que lo pida nadie: leer las listas de Pedidos y montar la hoja de remolques. */
+async function prepararArranque() {
+  const anio = new Date().getFullYear();
+  // De una en una: la web ya está atendiendo. Un fallo aquí no es de nadie: al pedir la lista saldrá con su mensaje.
+  for (const leer of [
+    () => workflowStore.listReviews(anio), () => workflowStore.listReviews(anio - 1),
+    () => pedidosRemolques.listar(anio), () => pedidosPuertas.listar(anio), () => piscinas?.pedidos.listar(anio),
+  ]) {
+    try {
+      await leer();
+    } catch (error) {
+      console.warn('No se pudo leer una lista de Pedidos al arrancar:', error.message);
+    }
+  }
+  await servicioPdfRemolques.calentar();
+}
 
 server.on('error', (error) => {
   if (error.code === 'EADDRINUSE') {
@@ -2316,10 +2335,14 @@ function sanitizeOf(value) {
 
 /** Dirección de una página interna (hoja de remolques o de telas) para el Chromium del propio servidor. */
 function urlPaginaInterna(pagina, id) {
+  return `${origenInterno()}/${pagina}?id=${encodeURIComponent(id)}`;
+}
+
+function origenInterno() {
   const { port } = server.address();
   const comodin = ['', '0.0.0.0', '::'].includes(config.host);
   const host = comodin ? '127.0.0.1' : config.host.includes(':') ? `[${config.host}]` : config.host;
-  return `http://${host}:${port}/${pagina}?id=${encodeURIComponent(id)}`;
+  return `http://${host}:${port}`;
 }
 
 function urlHojaRemolques(id) {

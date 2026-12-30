@@ -8,6 +8,7 @@ function nunca<T>(): Promise<T> { return new Promise<T>(() => {}); }
 
 function paginaFalsa(registro: string[], opciones: {
   error?: string; errores?: string[]; colgada?: boolean; pdf?: Buffer; espera?: Promise<void>; sinCerrar?: boolean; falloIr?: Error;
+  preparar?: Promise<string | null>; falloPintar?: Error;
 } = {}): PaginaHojaPdf {
   return {
     errores: opciones.errores ?? [],
@@ -18,6 +19,11 @@ function paginaFalsa(registro: string[], opciones: {
     },
     esperarHoja: () => (opciones.colgada ? nunca<string | null>()
       : (opciones.espera ?? Promise.resolve()).then(() => opciones.error ?? null)),
+    esperarPreparada: () => opciones.preparar ?? Promise.resolve(null),
+    async pintar(id) {
+      registro.push(`pintar ${id}`);
+      if (opciones.falloPintar) throw opciones.falloPintar;
+    },
     async pdf() { registro.push("pdf"); return opciones.pdf ?? PDF; },
     cerrar() {
       registro.push("cerrar");
@@ -289,6 +295,126 @@ describe("la cola nunca se queda parada", () => {
     await servicio.cerrar();
     await expect(servicio.generar("b")).rejects.toMatchObject({ statusCode: 503, message: expect.stringMatching(/cerrando/) });
     expect(estado.lanzados).toBe(1);
+  });
+});
+
+describe("la página preparada", () => {
+  const callado = () => {};
+  const URL_ESPERA = "http://127.0.0.1:4310/hoja-remolques.html?espera=1";
+  const urlEspera = () => URL_ESPERA;
+  const unRato = () => new Promise((resolver) => setTimeout(resolver, 5));
+
+  it("se deja lista en los ratos libres, sirve para una hoja y después se prepara otra", async () => {
+    const registro: string[] = [];
+    const { estado, lanzar } = navegadorFalso(() => paginaFalsa(registro));
+    const servicio = crearServicioPdf({ urlHoja, urlEspera, lanzar });
+    await servicio.calentar();
+    await servicio.calentar();
+    await unRato();
+    expect(registro).toEqual([`ir ${URL_ESPERA}`]);
+    expect(await servicio.generar("a")).toEqual(PDF);
+    await unRato();
+    expect(registro.slice(1)).toEqual(["pintar a", "pdf", "cerrar", `ir ${URL_ESPERA}`]);
+    expect(await servicio.generar("b")).toEqual(PDF);
+    expect(registro).not.toContain(`ir ${urlHoja("a")}`);
+    expect(registro).not.toContain(`ir ${urlHoja("b")}`);
+    expect(estado.lanzados).toBe(1);
+  });
+
+  it("con otras hojas en la cola no se entretiene en preparar: solo al vaciarse", async () => {
+    const registro: string[] = [];
+    const { lanzar } = navegadorFalso(() => paginaFalsa(registro));
+    const servicio = crearServicioPdf({ urlHoja, urlEspera, lanzar });
+    await Promise.all([servicio.generar("a"), servicio.generar("b")]);
+    await unRato();
+    expect(registro).toEqual([`ir ${urlHoja("a")}`, "pdf", "cerrar", `ir ${urlHoja("b")}`, "pdf", "cerrar", `ir ${URL_ESPERA}`]);
+  });
+
+  it("las hojas de telas y las presentaciones no la gastan ni la esperan", async () => {
+    const registro: string[] = [];
+    let abiertas = 0;
+    const { lanzar } = navegadorFalso(() => paginaFalsa(registro, abiertas++ === 0 ? { preparar: nunca() } : {}));
+    const servicio = crearServicioPdf({ urlHoja, urlEspera, lanzar });
+    await servicio.calentar();
+    await servicio.generar({ preparar: () => "t", url: (id) => `http://127.0.0.1:4310/hoja-telas.html?id=${id}` });
+    expect(registro).toEqual([`ir ${URL_ESPERA}`, "ir http://127.0.0.1:4310/hoja-telas.html?id=t", "pdf", "cerrar"]);
+  });
+
+  it("si aún se está preparando, la hoja la espera y no monta otra", async () => {
+    const registro: string[] = [];
+    let soltar!: (error: null) => void;
+    const { lanzar } = navegadorFalso(() => paginaFalsa(registro, { preparar: new Promise((resolver) => { soltar = resolver; }) }));
+    const servicio = crearServicioPdf({ urlHoja, urlEspera, lanzar });
+    await servicio.calentar();
+    const a = servicio.generar("a");
+    await unRato();
+    expect(registro).toEqual([`ir ${URL_ESPERA}`]);
+    soltar(null);
+    await expect(a).resolves.toEqual(PDF);
+    expect(registro.slice(0, 3)).toEqual([`ir ${URL_ESPERA}`, "pintar a", "pdf"]);
+  });
+
+  it("si quien la pidió se va mientras se prepara, queda para el siguiente", async () => {
+    const registro: string[] = [];
+    let soltar!: (error: null) => void, sigue = true;
+    const { lanzar } = navegadorFalso(() => paginaFalsa(registro, { preparar: new Promise((resolver) => { soltar = resolver; }) }));
+    const servicio = crearServicioPdf({ urlHoja, urlEspera, lanzar, registrar: callado });
+    await servicio.calentar();
+    const a = servicio.generar({ preparar: () => "a", sigueEsperando: () => sigue });
+    const b = servicio.generar("b");
+    await unRato();
+    sigue = false;
+    soltar(null);
+    await expect(a).rejects.toBeInstanceOf(ErrorSalidaPdf);
+    await expect(b).resolves.toEqual(PDF);
+    expect(registro.slice(0, 3)).toEqual([`ir ${URL_ESPERA}`, "pintar b", "pdf"]);
+  });
+
+  it.each([
+    ["no se pudo preparar", { preparar: Promise.resolve("sin WebGL") }, []],
+    ["dio errores mientras esperaba", { errores: ["contexto perdido"] }, []],
+    ["falla al usarla", { falloPintar: new Error("page.evaluate: Target crashed") }, ["pintar a"]],
+  ] as const)("si %s, la hoja se hace como siempre", async (_caso, opciones, antes) => {
+    const registro: string[] = [];
+    let abiertas = 0;
+    const { lanzar } = navegadorFalso(() => paginaFalsa(registro, abiertas++ === 0 ? { ...opciones, errores: [...("errores" in opciones ? opciones.errores : [])] } : {}));
+    const avisos: string[] = [];
+    const servicio = crearServicioPdf({ urlHoja, urlEspera, lanzar, registrar: (m) => avisos.push(m) });
+    await servicio.calentar();
+    await expect(servicio.generar("a")).resolves.toEqual(PDF);
+    expect(registro.filter((r) => r !== "cerrar").slice(0, 3 + antes.length)).toEqual([`ir ${URL_ESPERA}`, ...antes, `ir ${urlHoja("a")}`, "pdf"]);
+    expect(avisos).toHaveLength(1);
+  });
+
+  it("si se cuelga con la hoja, se corta con el mismo mensaje y ese Chromium se descarta", async () => {
+    let abiertas = 0;
+    const { estado, lanzar } = navegadorFalso(() => paginaFalsa([], { colgada: abiertas++ === 0 }));
+    const servicio = crearServicioPdf({ urlHoja, urlEspera, lanzar, tiempoMaximoMs: 20, registrar: callado });
+    await servicio.calentar();
+    await expect(servicio.generar("a")).rejects.toThrow(/tardó más de 0,02 s/);
+    await expect(servicio.generar("b")).resolves.toEqual(PDF);
+    expect(estado.lanzados).toBe(2);
+  });
+
+  it("si Chromium se cae mientras espera, la siguiente hoja abre otro", async () => {
+    const registro: string[] = [];
+    const { estado, lanzar } = navegadorFalso(() => paginaFalsa(registro));
+    const servicio = crearServicioPdf({ urlHoja, urlEspera, lanzar, registrar: callado });
+    await servicio.calentar();
+    estado.conectado = false;
+    await expect(servicio.generar("a")).resolves.toEqual(PDF);
+    expect(estado.lanzados).toBe(2);
+    expect(registro).toContain(`ir ${urlHoja("a")}`);
+  });
+
+  it("sin Chromium, calentar no falla; al cerrar el servidor no se prepara nada", async () => {
+    const roto = crearServicioPdf({ urlHoja, urlEspera, registrar: callado, lanzar: async () => { throw new Error("sin memoria"); } });
+    await expect(roto.calentar()).resolves.toBeUndefined();
+    const { estado, lanzar } = navegadorFalso(() => paginaFalsa([]));
+    const servicio = crearServicioPdf({ urlHoja, urlEspera, lanzar });
+    await servicio.cerrar();
+    await servicio.calentar();
+    expect(estado.lanzados).toBe(0);
   });
 });
 

@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/geist';
 import './hoja.css';
 import type { DatosHojaPedido } from '../../remolques/hoja/tipos.ts';
-import { crearCapturador } from '../remolques/render/captura';
+import { crearCapturador, type Capturador } from '../remolques/render/captura';
 import { cargarDatosHoja } from './cargarHoja';
 import { HojaPedido } from './HojaPedido';
 import { prepararHoja, type HojaPreparada } from './prepararHoja';
@@ -28,8 +28,7 @@ raiz = createRoot(document.getElementById('hoja')!, {
 window.addEventListener('error', (evento) => fallar(`Error en la hoja: ${evento.message}`));
 window.addEventListener('unhandledrejection', (evento) => fallar(`Error en la hoja: ${texto(evento.reason)}`));
 
-function pintar(datos: DatosHojaPedido) {
-  const capturador = crearCapturador();
+function pintar(datos: DatosHojaPedido, capturador = crearCapturador()) {
   let hojas: HojaPreparada[];
   try {
     hojas = prepararHoja(datos, capturador);
@@ -50,6 +49,24 @@ function cargar(): Promise<DatosHojaPedido> {
   return cargarDatosHoja(window.location.search);
 }
 
-cargar()
-  .then(pintar)
-  .catch((error: unknown) => fallar(`No se pudo preparar la hoja: ${texto(error)}`));
+const noSePudo = (error: unknown) => fallar(`No se pudo preparar la hoja: ${texto(error)}`);
+
+/**
+ * Con `?espera=1` la página espera su pedido, y mientras tanto monta el 3D y las letras. El servidor se lo da con
+ * `pintarHoja` cuando lo tenga, aunque aún no haya terminado de prepararse.
+ */
+async function esperarPedido() {
+  let capturador: Capturador | null = null;
+  let esperando = true;
+  const montado = () => (capturador ??= crearCapturador());
+  window.pintarHoja = (id) => {
+    esperando = false;
+    cargarDatosHoja(`?id=${encodeURIComponent(id)}`).then((datos) => pintar(datos, montado())).catch(noSePudo);
+  };
+  await Promise.all([400, 500, 600, 700].map((peso) => document.fonts.load(`${peso} 12pt "Geist Variable"`)));
+  const { calentar } = await import('./calentar');
+  await calentar(montado, () => esperando);
+}
+
+if (new URLSearchParams(window.location.search).has('espera')) esperarPedido().catch(noSePudo);
+else cargar().then((datos) => pintar(datos)).catch(noSePudo);

@@ -81,6 +81,9 @@ export const config = {
   // Página de estructura de cada toldo en HTML, impresa junto a la de telas.
   // ESTRUCTURA_HTML=0 vuelve a la de pdfkit. Por defecto, activa.
   estructuraHtml: process.env.ESTRUCTURA_HTML !== '0',
+  // Una página de la hoja de remolques con el 3D ya montado, esperando al siguiente PDF. Solo en producción: en
+  // desarrollo Vite recarga las páginas. HOJA_PREPARADA=0 la quita (gasta memoria de Chromium mientras espera).
+  hojaPreparada: isProduction && process.env.HOJA_PREPARADA !== '0',
   db: {
     server: process.env.DB_SERVER || '192.168.0.124',
     port: numberFromEnv('DB_PORT', 1433),

@@ -268,6 +268,10 @@ borre los navegadores de otros proyectos del servidor (n8n, CoordinaOT). El paso
 rápido si ya está. `deploy:check` comprueba que está instalado y arranca, y `deploy:smoke` hace una hoja
 de verdad. Chromium vive fuera del proceso de Node: el límite de memoria de PM2 no lo cuenta.
 
+En los ratos libres deja abierta una página con el 3D ya montado, para que la siguiente hoja no espere a montarlo. Se
+prepara al arrancar la web y después de cada PDF, y mientras espera ocupa memoria de Chromium. Si al servidor le
+faltara, `HOJA_PREPARADA=0` en el `.env` y `pnpm pm2:reload` la quitan: las hojas salen igual, solo que más despacio.
+
 Tras el primer arranque, revisar las tres rutas en `Configuración`. La generación
 de archivos solo debe activarse cuando sus permisos estén comprobados.
 
