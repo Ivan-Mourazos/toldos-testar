@@ -26,6 +26,7 @@ export const MODELOS_CON_ESTADO: ModeloConEstado[] = [
   { id: 'remolques:ganado', producto: 'Remolques', nombre: 'Remolque de ganado' },
   { id: 'piscinas:lona-piscina', producto: 'Piscinas', nombre: 'Lona Piscina' },
   { id: 'estandar:combursa', producto: 'Estándar', nombre: 'Combursa' },
+  { id: 'estandar:bolsas', producto: 'Estándar', nombre: 'Bolsas de elevación', enEstudio: true },
   { id: 'estandar:systemdock', producto: 'Estándar', nombre: 'System Dock' },
   { id: 'estudio:carpas', producto: 'En estudio', nombre: 'Carpas', enEstudio: true }
 ];

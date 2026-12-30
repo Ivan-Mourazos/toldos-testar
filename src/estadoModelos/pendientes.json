@@ -397,5 +397,26 @@
     "tipo": "duda",
     "pregunta": "Herrajes. En RPS también se gastan arandelas, cinta de 25, hebillas, goma elástica, velcro y anillas y pletinas de puente abatible. ¿Para qué es cada cosa y cuántas lleva una carpa normal? Si no lo sabes de memoria, con que nos digas qué lleva una carpa como la de Piloño nos vale.",
     "mientras": "Si no dices otra cosa: Reservar ollaos, arandelas, velcro y ganchos; el resto, a mano."
+  },
+  {
+    "id": "Q-BOL07",
+    "modelo": "estandar:bolsas",
+    "tipo": "duda",
+    "pregunta": "BR2 50×35×50: ¿las marcas de un lado van a 16 y 23 cm del borde, como en la de 45 de alto, o a 21 y 28, como en los pedidos AR2201443 y AR2603802?",
+    "mientras": "Las pone a 16 y 23."
+  },
+  {
+    "id": "Q-BOL08",
+    "modelo": "estandar:bolsas",
+    "tipo": "duda",
+    "pregunta": "¿Cuánto mide la cinta larga de las BR2 50×30×45, 55×35×45 y 65×35×55? No hemos encontrado ni fichero ni plano.",
+    "mientras": "Salen con «medida sin confirmar»."
+  },
+  {
+    "id": "Q-BOL09",
+    "modelo": "estandar:bolsas",
+    "tipo": "duda",
+    "pregunta": "BR4 65×32,5×65: ¿la cinta corta mide 330 cm, como en el pedido AR2501492, o 340, como tocaría por las demás medidas?",
+    "mientras": "Pone 330 y avisa."
   }
 ]

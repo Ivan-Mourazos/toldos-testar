@@ -14,11 +14,13 @@ export type ModeloInicio =
   | { producto: 'puertas'; modelo: Exclude<ModeloPuerta, 'SYSTEMDOCK'>; cliente: string; tipo?: string }
   | { producto: 'remolques'; modelo: 'lona' | 'baqueton' | 'ganado' }
   | { producto: 'piscinas'; modelo: 'lona-piscina' };
-export type OpcionModelo = { nombre: string; valor?: ModeloInicio; accion?: 'combursa' | 'systemdock'; proximamente?: boolean };
+export type OpcionModelo = { nombre: string; valor?: ModeloInicio; accion?: 'combursa' | 'systemdock' | 'bolsas'; proximamente?: boolean };
 export type GrupoModelos = { nombre: string; modelos: OpcionModelo[] };
 
 // Añadir un pedido estándar consiste en añadir su entrada a esta lista.
 const estandar: OpcionModelo[] = [
+  // Se ve ya para poder contestar sus dudas desde aquí (Iván, 30/12/2026); se abre cuando tenga pantalla.
+  {nombre:'Bolsas de elevación',accion:'bolsas',proximamente:true},
   {nombre:'Combursa',accion:'combursa'},
   {nombre:'Embudos',valor:{producto:'toldos',modelo:'EMBUDO',workType:'FABRIC_ONLY'}},
   {nombre:'System Dock',accion:'systemdock'},

@@ -49,6 +49,7 @@ Estados de la revisión: pendiente / en curso / con dudas / verificado para un a
 
 | Producto | Estado y evidencia | Siguiente paso |
 | --- | --- | --- |
+| Bolsas de elevación (BR2, BR4, CAC, BN) | [Expediente](./bolsas.md), 30/12/2026. Biblioteca de 178 bolsas y corte del pedido en el rollo, contrastado con cuatro pedidos fabricados. | Planteamiento y plano; después, pantalla |
 | Faldones laterales y frontales de toldo de fachada | [Expediente](./faldones-frontales.md), [censo](./faldones-frontales-censo.md), [revisión técnica](./faldones-frontales-revision-tecnica.md) y [matriz de confección/intermedios](./faldones-frontales-confeccion.md), actualizados el 30/10/2026. Censo de 219 líneas principales y 13 adicionales; 80 vínculos cotejados. Ampliación de 56 líneas / 53 pedidos: 59 libros, 38 bloques por OF, 23 escaneos completos y matriz de 12 casos. Se conservan exclusiones, versiones y medidas condicionadas. Escenarios fuera; intermedios separados | Aprobar reglas generales por remate/material y acreditar equivalencias/consumos de componentes; resolver Q-FF01/Q-FF02/Q-FF03/Q-FF04 y los tres montajes Q-FF05. Las reservas guardadas en libros no acreditan consumo del servidor. Sin implementación |
 
 ## Lotes propuestos, de menor a mayor alcance

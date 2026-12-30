@@ -823,3 +823,16 @@ Solo afectan a la pestaña «Realista» y a la simulación del enrolle; ni el al
   consumos ni en las ventas de estos tres clientes.
   Donde la hoja no lo dice, la pestaña «Realista» deja escribirlo («40» o «30x10»): cambia el dibujo y el
   enrolle y avisa si no cabe en la E.T. Se guarda en el pedido (`tuboEt`) y no toca el corte.
+
+## Bolsas de elevación · 30/12/2026
+
+Medidas, evidencia y dudas ya cerradas, en el [expediente](./bolsas.md#dudas). Ninguna frena los pedidos AR2606156 ni AR2606170.
+
+- **Q-BOL07.** BR2 50×35×50: ¿las marcas de un lado van a 16 y 23 cm del borde, como en su hermana de 45 de alto, o a 21 y 28,
+  como en la oficina y en AR2201443 y AR2603802? De momento, a 16 y 23.
+- **Q-BOL08.** ¿Cuánto mide la cinta larga de las BR2 50×30×45, 55×35×45 y 65×35×55? No hay fichero, plano ni ficha: salen con
+  «medida sin confirmar».
+- **Q-BOL09.** BR4 65×32,5×65: ¿la cinta corta es de 330, como en la plantilla y en AR2501492, o de 340, como pide la serie?
+  De momento, 330 con aviso.
+
+Las cinco bolsas afectadas esperan en `PENDIENTES DE CONFIRMAR`; al contestar, se regeneran y se pasan a la máquina.
