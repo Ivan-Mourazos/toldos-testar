@@ -1,4 +1,5 @@
 import type { PedidoBandeja } from './types';
+import type { ResumenBorrador } from '../borradores/tipos.ts';
 import { productoDe } from './ordersInbox';
 
 // Buscador de la cabecera (Iván, 11/11/2026: «la gente lo busca en vez de bajar»; «que busque
@@ -19,7 +20,7 @@ const PRODUCTO = { toldos: 'Toldo', remolques: 'Remolque', puertas: 'Puerta', co
 
 type Indice = { codigo: string; numero: string; anioNumero: string; cliente: string; ofs: string[]; palabras: string[] };
 
-function indice(p: PedidoBandeja): Indice {
+function indice(p: PedidoBandeja | ResumenBorrador): Indice {
   const codigo = normaliza(p.orderCode);
   const partes = /^([A-Z]{2})(\d{2})(\d+)$/.exec(codigo);
   const typed = 'numeroPedido' in p ? String((p as { numeroPedido?: string }).numeroPedido ?? '') : '';
@@ -28,7 +29,7 @@ function indice(p: PedidoBandeja): Indice {
     numero: partes?.[3] ?? codigo,
     anioNumero: partes ? partes[2] + partes[3] : codigo,
     cliente: normaliza(p.summary.customer || ''),
-    ofs: (p.summary.ofs || []).map(normaliza),
+    ofs: ('ofs' in p.summary ? p.summary.ofs || [] : []).map(normaliza),
     palabras: [p.summary.customer || '', typed, ...(p.summary.models || []), PRODUCTO[productoDe(p)]].flatMap(palabrasDe),
   };
 }
@@ -63,18 +64,23 @@ function donde(p: PedidoBandeja) {
   return Number.isNaN(d.getTime()) ? 'Generado' : `Generado el ${dos(d.getDate())}/${dos(d.getMonth() + 1)}/${String(d.getFullYear()).slice(2)}`;
 }
 
-export type ResultadoBusqueda = { pedido: PedidoBandeja; puntos: number; donde: string; producto: string };
+type Encontrado = { tipo: 'pedido'; pedido: PedidoBandeja } | { tipo: 'borrador'; pedido: ResumenBorrador };
+export type ResultadoBusqueda = Encontrado & { puntos: number; donde: string; producto: string };
 
-export function buscarPedidos(consulta: string, pedidos: readonly PedidoBandeja[]): ResultadoBusqueda[] {
+export function buscarPedidos(consulta: string, pedidos: readonly PedidoBandeja[], borradores: readonly ResumenBorrador[] = []): ResultadoBusqueda[] {
   const q = normaliza(consulta);
   if (q.length < MIN_LETRAS) return [];
   const separado = codigoSeparado(consulta);
   // Las palabras sueltas cortas («de») no filtran: «cambio de tela» busca «cambio» y «tela».
   const busca = palabrasDe(consulta).filter((w) => w.length >= MIN_LETRAS && !['DE', 'DEL', 'LA', 'EL', 'LOS', 'LAS', 'Y'].includes(w));
-  return pedidos
-    .map((pedido) => ({ pedido, puntos: puntua(indice(pedido), q, separado, busca) }))
-    .filter((r): r is { pedido: PedidoBandeja; puntos: number } => r.puntos !== null)
+  const candidatos: Encontrado[] = [
+    ...pedidos.map((pedido) => ({ tipo: 'pedido' as const, pedido })),
+    ...borradores.map((pedido) => ({ tipo: 'borrador' as const, pedido })),
+  ];
+  return candidatos
+    .map((r) => ({ ...r, puntos: puntua(indice(r.pedido), q, separado, busca) }))
+    .filter((r): r is Encontrado & { puntos: number } => r.puntos !== null)
     .sort((a, b) => b.puntos - a.puntos || (b.pedido.updatedAt || '').localeCompare(a.pedido.updatedAt || ''))
     .slice(0, TOPE_RESULTADOS)
-    .map(({ pedido, puntos }) => ({ pedido, puntos, donde: donde(pedido), producto: PRODUCTO[productoDe(pedido)] }));
+    .map((r) => ({ ...r, donde: r.tipo === 'borrador' ? 'Borrador · en Pedidos' : donde(r.pedido), producto: PRODUCTO[productoDe(r.pedido)] }));
 }

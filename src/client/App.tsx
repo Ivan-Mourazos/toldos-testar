@@ -61,9 +61,9 @@ import { EstadoBotContexto, SemaforoBot, useEstadoBot } from './components/Semaf
 import { BuscadorCabecera } from './components/BuscadorCabecera';
 import { personaDe, tintaSobre } from './personas';
 import { usePendingReviews } from './hooks/usePendingReviews';
-import { buscarBorradorAlObtener, contenidoBorradorToldos, guardarBorradorPreguntando } from './borradores';
+import { buscarBorradorAlObtener, contenidoBorradorToldos, guardarBorradorPreguntando, listarBorradores, seguirBorradorDeLista } from './borradores';
 import type { PedidoRemolques } from '../remolques/flujo/tipos.ts';
-import type { Borrador, BorradorRemolques } from '../borradores/tipos.ts';
+import type { Borrador, BorradorRemolques, ResumenBorrador } from '../borradores/tipos.ts';
 import type { ModoCarga } from './remolques/guardarPedido';
 import type { PedidoPuertasGuardado } from '../puertas/flujo/tipos.ts';
 import type { PedidoPiscinasGuardado } from '../piscinas/flujo/tipos.ts';
@@ -233,6 +233,7 @@ export default function App() {
   const pendingReviews = usePendingReviews(reviewRefresh, notify, catalog || catalogoFallido ? piscinasActivas : null);
   const estadoDelBot = useEstadoBot();
   const pendingCount = pendingReviews.reviews.length;
+  const [borradoresBuscador, setBorradoresBuscador] = useState<ResumenBorrador[]>([]);
 
   const { calculation, calculationState, calculationError, recalcular } = useCalculation({
     activeTab,
@@ -1117,7 +1118,12 @@ export default function App() {
           </div>
         </nav>
         <div className="cabecera-derecha">
-          <BuscadorCabecera pedidos={pendingReviews.todos} cargando={pendingReviews.loading} onElegir={(pedido) => {
+          <BuscadorCabecera pedidos={pendingReviews.todos} borradores={borradoresBuscador} cargando={pendingReviews.loading}
+            // Si fallan, el buscador sigue con los pedidos: el aviso ya lo da Pedidos al abrir su lista.
+            onEntrar={() => { listarBorradores().then((d) => setBorradoresBuscador(d.borradores), () => undefined); }}
+            onElegirBorrador={(borrador) => void seguirBorradorDeLista({ numero: borrador.orderCode, notify,
+              alFaltar: () => setReviewRefresh((n) => n + 1), abrir: (entero) => abrirBorrador(entero) })}
+            onElegir={(pedido) => {
             // El mismo camino que un pedido que manda CoordinaOT: Pedidos lo abre en cuanto lo tiene.
             irAPestana('reviews');
             setRevisarAlCargar(pedido.orderCode.replace(/[.\s-]/g, '').toUpperCase());

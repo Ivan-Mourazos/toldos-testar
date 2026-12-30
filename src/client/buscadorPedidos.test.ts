@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buscarPedidos, normaliza } from './buscadorPedidos';
 import type { PedidoBandeja } from './types';
+import type { ResumenBorrador } from '../borradores/tipos.ts';
 
 const pedido = (orderCode: string, extra: { customer?: string; models?: string[]; ofs?: string[]; status?: string; updatedAt?: string; kind?: string; numeroPedido?: string } = {}) => ({
   orderCode,
@@ -60,6 +61,20 @@ describe('buscador de la cabecera', () => {
     expect(codigos('5')).toEqual([]);
     const muchos = Array.from({ length: 30 }, (_, i) => pedido(`AR26${String(10000 + i).padStart(5, '0')}`, { customer: 'Portanova' }));
     expect(buscarPedidos('portanova', muchos)).toHaveLength(10);
+  });
+
+  it('encuentra los borradores por número, cliente o modelo, y dice que lo son', () => {
+    const borradores: ResumenBorrador[] = [{
+      schemaVersion: 1, kind: 'remolques', orderCode: 'AR2605480', numeroPedido: 'AR.26.05480', savedBy: 'JAIME',
+      createdAt: '2026-11-10T09:00:00', updatedAt: '2026-11-10T09:00:00',
+      summary: { customer: 'Talleres Pérez', orderDate: '2026-11-10', elementos: 1, models: ['Recto'] },
+    }];
+    const [r] = buscarPedidos('5480', lista, borradores);
+    expect(r).toMatchObject({ tipo: 'borrador', donde: 'Borrador · en Pedidos', producto: 'Remolque' });
+    expect(r.pedido.orderCode).toBe('AR2605480');
+    expect(buscarPedidos('perez', lista, borradores).map((x) => `${x.tipo}:${x.pedido.orderCode}`).sort())
+      .toEqual(['borrador:AR2605480', 'pedido:AR2504286']);
+    expect(buscarPedidos('5480', lista)).toEqual([]);
   });
 
   it('dice dónde está: pendiente o generado y cuándo', () => {

@@ -1,5 +1,5 @@
 // Prueba e2e de los borradores en el servidor (diseño 01/10/2026): guardar borrador de toldos y de
-// remolques; verlos en «Borradores» como otro técnico (etiquetas, filtro, «Míos»); que no
+// remolques; verlos en «Borradores» como otro técnico (etiquetas, filtro, buscador, «Míos»); que no
 // cuentan en «Pedidos N»; descartar uno; «Seguir con el borrador» y sustituir el de otra persona; el
 // aviso al obtener un pedido con borrador («Abrir borrador» y «Empezar de cero»); pasarlo a revisión,
 // en toldos y en remolques, y que desaparece; y la carpeta en Configuración (paso 08).
@@ -148,6 +148,11 @@ try {
   await sinFila(filaBorrador(pj, T1), '«Remolques» deja fuera los borradores de toldos');
   await filtro.getByRole('button', { name: 'Todos', exact: true }).click();
   await filaBorrador(pj, T1).waitFor();
+  await pj.getByLabel('Buscar pedidos').fill('99603');
+  const resultados = pj.getByRole('listbox', { name: 'Resultados' }).getByRole('option');
+  await resultados.filter({ hasText: T2 }).filter({ hasText: 'Borrador · en Pedidos' }).waitFor();
+  assert.equal(await resultados.count(), 1, 'el buscador de la cabecera encuentra ese borrador y ningún otro');
+  await pj.getByLabel('Buscar pedidos').fill('');
   const alcance = pj.getByRole('group', { name: 'Qué pedidos pendientes' });
   await alcance.getByRole('button', { name: /^Míos/ }).click();
   await filaBorrador(pj, T2).waitFor();
@@ -155,7 +160,7 @@ try {
   await alcance.getByRole('button', { name: /^Todo el equipo/ }).click();
   await desplegar(pj, T1);
   await capturas(pj, '2-pedidos-borradores');
-  console.log('OK: «Borradores» con etiquetas, filtro y «Míos»');
+  console.log('OK: «Borradores» con etiquetas, filtro, buscador y «Míos»');
 
   // ── 5. Descartar ──
   let fila = await desplegar(pj, T2);
@@ -166,9 +171,9 @@ try {
   assert.equal((await api(`/api/borradores/${T2}`)).datos, null);
   console.log('OK: «Descartar borrador» con confirmación');
 
-  // ── 6. Jaime sigue con el borrador de Iván y lo sustituye ──
-  fila = await desplegar(pj, T1);
-  await fila.getByRole('button', { name: 'Seguir con el borrador' }).click();
+  // ── 6. Jaime sigue con el borrador de Iván, desde el buscador de la cabecera, y lo sustituye ──
+  await pj.getByLabel('Buscar pedidos').fill(T1);
+  await resultados.filter({ hasText: T1 }).click();
   await toldos(pj).getByLabel('OF', { exact: true }).waitFor();
   assert.equal(await toldos(pj).getByLabel('Pedido', { exact: true }).inputValue(), T1);
   assert.equal(await toldos(pj).getByLabel('OF', { exact: true }).inputValue(), '0230194');

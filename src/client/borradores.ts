@@ -3,7 +3,7 @@ import type {
   Borrador, ContenidoRemolques, ContenidoToldos, ResumenBorrador,
 } from '../borradores/tipos.ts';
 import { normalizarNumeroPedido } from '../remolques/pedidos/numero-pedido.ts';
-import type { AskForConfirmation, ConfirmOptions } from './components/NotificationCenter';
+import type { AskForConfirmation, ConfirmOptions, Notify } from './components/NotificationCenter';
 import { controlLabel } from './components/controlLabels';
 import type { DraftState } from './types';
 
@@ -42,6 +42,23 @@ export async function leerBorrador(numero: string, pedir: Pedir = porDefecto): P
   const datos: unknown = await respuesta.json().catch(() => null);
   if (!respuesta.ok) throw new Error(errorDe((datos ?? {}) as Record<string, unknown>, 'No se pudo leer el borrador.'));
   return (datos as Borrador | null) ?? null;
+}
+
+/** «Seguir con el borrador», desde Pedidos o desde el buscador: las listas no traen el contenido, se lee aquí. */
+export async function seguirBorradorDeLista({ numero, notify, alFaltar, abrir, pedir = porDefecto }: {
+  numero: string; notify: Notify; alFaltar: () => void; abrir: (borrador: Borrador) => void | Promise<void>; pedir?: Pedir;
+}): Promise<void> {
+  try {
+    const borrador = await leerBorrador(numero, pedir);
+    if (!borrador) {
+      notify('Este borrador ya no está. Lo habrán guardado o descartado desde otro puesto.', { tone: 'warning' });
+      alFaltar();
+      return;
+    }
+    await abrir(borrador);
+  } catch (error) {
+    notify(error instanceof Error ? error.message : 'No se pudo abrir el borrador.', { tone: 'error' });
+  }
 }
 
 export async function descartarBorrador(numero: string, pedir: Pedir = porDefecto): Promise<void> {

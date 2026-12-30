@@ -27,7 +27,7 @@ import { PedidoRemolquesDetalle } from '../remolques/PedidoRemolquesDetalle';
 import { BuscadorRemolques } from '../remolques/BuscadorRemolques';
 import { estadoBuscadorInicial, type EstadoBuscador } from '../remolques/busquedaRemolques';
 import type { Borrador, ResumenBorrador } from '../../borradores/tipos.ts';
-import { descartarBorrador, leerBorrador } from '../borradores';
+import { descartarBorrador, seguirBorradorDeLista } from '../borradores';
 import { useBorradores } from '../hooks/useBorradores';
 import { controlLabel } from '../components/controlLabels';
 
@@ -279,19 +279,8 @@ export function ReviewsView({ modo = 'pedidos', todos = [], onIrHistorial, refre
   }
 
   // «Seguir con el borrador»: se lee entero (la lista no trae el contenido) y lo abre App.
-  async function seguirBorrador(resumen: ResumenBorrador) {
-    try {
-      const borrador = await leerBorrador(resumen.orderCode);
-      if (!borrador) {
-        onToast('Este borrador ya no está. Lo habrán guardado o descartado desde otro puesto.', { tone: 'warning' });
-        onChanged();
-        return;
-      }
-      await onSeguirBorrador(borrador);
-    } catch (error) {
-      onToast(error instanceof Error ? error.message : 'No se pudo abrir el borrador.', { tone: 'error' });
-    }
-  }
+  const seguirBorrador = (resumen: ResumenBorrador) =>
+    seguirBorradorDeLista({ numero: resumen.orderCode, notify: onToast, alFaltar: onChanged, abrir: onSeguirBorrador });
 
   // «Descartar borrador»: cualquiera puede, preguntando antes.
   async function descartar(resumen: ResumenBorrador) {

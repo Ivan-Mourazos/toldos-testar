@@ -31,7 +31,7 @@ export const filtrosProducto = [
   { key: 'piscinas', label: 'Piscinas' },
 ] as const;
 
-export function productoDe(review: Pick<PedidoBandeja, 'kind'> & { summary?: { models?: string[] } }): Producto {
+export function productoDe(review: { kind?: string } & { summary?: { models?: string[] } }): Producto {
   if (review.kind === 'puertas') return productoDeModelos(review.summary?.models ?? []);
   if (review.kind === 'piscinas') return 'piscinas';
   return review.kind === 'remolques' ? review.kind : 'toldos';

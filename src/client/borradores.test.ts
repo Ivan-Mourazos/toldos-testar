@@ -3,7 +3,7 @@ import type { Borrador } from '../borradores/tipos.ts';
 import type { ConfirmOptions, DialogResult } from './components/NotificationCenter';
 import {
   buscarBorradorAlObtener, contenidoBorradorToldos, descartarBorrador, guardarBorradorPreguntando, leerBorrador, listarBorradores,
-  preguntaAlObtener, type Pedir,
+  preguntaAlObtener, seguirBorradorDeLista, type Pedir,
 } from './borradores';
 import { defaultDraft } from './hooks/useDraft';
 
@@ -114,6 +114,28 @@ describe('«Obtener datos del pedido» con borrador', () => {
     expect(await buscarBorradorAlObtener('AR2604286', 'toldos', async () => 'alternative', pedir)).toEqual({ accion: 'seguir' });
     expect(await buscarBorradorAlObtener('AR2604286', 'toldos', async () => 'cancel', pedir)).toEqual({ accion: 'cancelar' });
     expect(await buscarBorradorAlObtener('AR2604286', 'toldos', async () => 'dismiss', pedir)).toEqual({ accion: 'cancelar' });
+  });
+});
+
+describe('seguirBorradorDeLista', () => {
+  const llamar = async (pedir: Pedir) => {
+    const espias = { notify: vi.fn(), alFaltar: vi.fn(), abrir: vi.fn() };
+    await seguirBorradorDeLista({ numero: 'AR2604286', pedir, ...espias });
+    return espias;
+  };
+
+  it('lo lee entero y lo abre', async () => {
+    const { abrir, notify } = await llamar(async () => respuesta(200, borrador));
+    expect(abrir).toHaveBeenCalledWith(borrador);
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it('si ya no está, lo dice y refresca la lista; un fallo da su mensaje', async () => {
+    const falta = await llamar(async () => respuesta(200, null));
+    expect(falta.alFaltar).toHaveBeenCalledTimes(1);
+    expect(falta.abrir).not.toHaveBeenCalled();
+    const caida = await llamar(async () => respuesta(500, { error: 'Carpeta caída' }));
+    expect(caida.notify).toHaveBeenCalledWith('Carpeta caída', { tone: 'error' });
   });
 });
 
