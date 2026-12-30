@@ -27,16 +27,39 @@ export async function openApp(viewport = { width: 1600, height: 1000 }, { user =
   return { browser, page, errors };
 }
 
+// La portada de Nuevo pedido, desde donde se esté: otra pestaña, un pedido abierto o la propia portada.
+export async function irAPortada(page) {
+  const portada = page.locator('.order-entry');
+  if (await portada.isVisible()) return;
+  const volver = page.getByRole('button', { name: 'Buscar otro pedido', exact: true });
+  if (!(await volver.isVisible())) await page.getByRole('button', { name: 'Nuevo pedido', exact: true }).click();
+  await portada.or(volver).first().waitFor();
+  if (await volver.isVisible()) await volver.click();
+  await portada.waitFor();
+}
+
+// Empezar un pedido en blanco: la categoría («Toldos», «Remolques»…) y dentro el modelo, que ya
+// queda añadido como primer elemento.
+export async function empezarPedido(page, categoria, modelo) {
+  await irAPortada(page);
+  const panel = page.getByRole('region', { name: `Modelos de ${categoria}`, exact: true });
+  if (!(await panel.isVisible())) await page.locator('.inicio-tarjetas').getByRole('button', { name: categoria, exact: true }).click();
+  await panel.getByRole('button', { name: modelo, exact: true }).click();
+  await page.locator('.order-entry').waitFor({ state: 'detached' });
+}
+
 export async function addAwning(page, modelName) {
-  if (await page.locator('.order-entry').isVisible()) await page.getByRole('button', { name: 'Toldos', exact: true }).click();
+  if (await page.locator('.order-entry').isVisible()) {
+    await empezarPedido(page, 'Toldos', modelName);
+    return;
+  }
   await page.getByRole('button', { name: /Añadir toldo/ }).click();
   await page.getByRole('button', { name: new RegExp(`^${modelName}`) }).first().click();
 }
 
 // Buscar empieza en la entrada sencilla; el editor se abre con el tipo que traiga RPS.
 export async function buscarPedido(page, numero) {
-  const volver = page.getByRole('button', { name: 'Buscar otro pedido', exact: true });
-  if (await volver.isVisible()) await volver.click();
+  await irAPortada(page);
   await page.getByRole('textbox', { name: 'Buscar pedido', exact: true }).fill(numero);
   await page.getByRole('button', { name: 'Buscar', exact: true }).click();
 }

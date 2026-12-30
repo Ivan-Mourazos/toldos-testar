@@ -277,7 +277,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
   );
   const {
     numeroPedido, cliente: clientePedido, fecha, lineas, versionActiva,
-    validacionIntentada, camposTocados, rps, cargandoPedido,
+    validacionIntentada, camposTocados, rps, cargandoPedido, escribiendoNumero,
   } = estado;
   const {
     materiales, origenMateriales, gomas, origenGomas, params: paramsComunes, estadoParams, materialesRef, setMateriales,
@@ -370,7 +370,8 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
   }, [almacen]);
 
   useEffect(() => {
-    if (recuperados.current === clavePedido) return;
+    // A medio escribir, «AR.26.9977» no es otro pedido: ni se leen sus borradores ni se escriben los suyos.
+    if (escribiendoNumero || recuperados.current === clavePedido) return;
     recuperados.current = clavePedido;
     // Con el campo del número vacío no hay nada que recuperar, pero sí que reiniciar el
     // rastro: si no volviera a '', vaciar el campo y reescribir el mismo número saltaría la
@@ -394,7 +395,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     // Se estaba corrigiendo un pedido guardado: vuelve con sus parámetros, no con los comunes.
     const paramsRecuperados = guardado.lineas.length > 0 ? guardado.paramsGuardados ?? null : null;
     setParamsGuardados((actuales) => paramsRecuperados ?? actuales);
-  }, [almacen, clavePedido, numeroPedido, seguimiento, versionActiva]);
+  }, [almacen, clavePedido, escribiendoNumero, numeroPedido, seguimiento, versionActiva]);
 
   // Sin guardado en base de datos no hay registros del pedido que esperar: al cambiar de
   // pedido el reductor pone `cargandoPedido`, y lo único que espera son los borradores, que
@@ -413,7 +414,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     if (pendiente && normalizarNumeroPedidoRps(pendiente.numeroPedido) !== clavePedido) {
       volcar();
     }
-    if (!clavePedido || pedidoRecuperado !== clavePedido) return;
+    if (!clavePedido || escribiendoNumero || pedidoRecuperado !== clavePedido) return;
     // `lineas` cambia de identidad en cada tecla: serializarlo entero en cada pulsación
     // bloquea el hilo principal. Una pausa basta, porque lo que importa es que el trabajo
     // esté escrito antes de cerrar la pestaña, no en el mismo instante.
@@ -433,7 +434,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
       }
     }, PAUSA_GUARDADO_MS);
     return () => window.clearTimeout(temporizador);
-  }, [almacen, avisar, clavePedido, lineas, numeroPedido, paramsGuardados, pedidoRecuperado, seguimiento, versionActiva, volcar]);
+  }, [almacen, avisar, clavePedido, escribiendoNumero, lineas, numeroPedido, paramsGuardados, pedidoRecuperado, seguimiento, versionActiva, volcar]);
 
   // Cambiar de pestaña de la web o de producto desmonta la pantalla y con ella el
   // temporizador: sin esto, lo tecleado en los últimos 600 ms se perdería.
@@ -758,6 +759,11 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
   }, []);
 
   const cambiarNumeroPedido = (valor: string) => {
+    // Empezado sin número (desde la portada): escribirlo no es cambiar de pedido.
+    if (lineas.length > 0 && (escribiendoNumero || !clavePedido)) {
+      despachar({ tipo: 'NUMERO_ESCRITO', valor });
+      return;
+    }
     // Otro número es otro pedido: la consulta que siguiera en curso ya no le sirve, ni los
     // parámetros del pedido que se estaba corrigiendo.
     if (normalizarNumeroPedidoRps(valor) !== clavePedido) {
@@ -766,6 +772,11 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
       setParamsGuardados(null);
     }
     despachar({ tipo: 'PEDIDO_CAMBIADO', valor });
+  };
+  /** Al salir del campo, el número ya es el del pedido: se guarda con él, junto a lo que tuviera a medias. */
+  const terminarNumeroPedido = () => {
+    if (!escribiendoNumero) return;
+    despachar({ tipo: 'NUMERO_TERMINADO', borradores: clavePedido ? leerBorradores(almacen, numeroPedido).lineas : [] });
   };
   const cambiarClientePedido = (valor: string) => despachar({ tipo: 'CLIENTE_CAMBIADO', valor });
   const cambiarFechaPedido = (valor: string) => despachar({ tipo: 'FECHA_CAMBIADA', valor });
@@ -1138,6 +1149,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     estadoRpsVisible,
     // manejadores
     cambiarNumeroPedido,
+    terminarNumeroPedido,
     cambiarClientePedido,
     cambiarFechaPedido,
     cambiarInput,

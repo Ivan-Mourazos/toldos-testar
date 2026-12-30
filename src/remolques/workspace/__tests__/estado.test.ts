@@ -81,6 +81,43 @@ describe("PEDIDO_CAMBIADO", () => {
   });
 });
 
+// Desde la portada se elige «Remolque» y el elemento ya está puesto cuando se escribe el número.
+describe("escribir el número de un pedido empezado sin él", () => {
+  const empezadoSinNumero = () => reducirWorkspace(estadoInicial(), { tipo: "LINEA_ANADIDA", linea: linea("1") });
+  const teclear = (estado: EstadoWorkspace, ...valores: string[]) =>
+    valores.reduce((e, valor) => reducirWorkspace(e, { tipo: "NUMERO_ESCRITO", valor }), estado);
+
+  it("los elementos siguen ahí tecla a tecla, con el número puesto", () => {
+    const estado = teclear(empezadoSinNumero(), "A", "AR", "AR.26.99777", "AR.26.9977", "AR.26.99778");
+    expect(estado.lineas).toHaveLength(1);
+    expect(estado.versionActiva).toBe("1");
+    expect(estado.lineas[0].input.cabecera.numeroPedido).toBe("AR.26.99778");
+    expect(estado.escribiendoNumero).toBe(true);
+  });
+
+  it("al terminar, el pedido queda con ese número y otro número ya es otro pedido", () => {
+    const terminado = reducirWorkspace(teclear(empezadoSinNumero(), "AR2699778"), { tipo: "NUMERO_TERMINADO", borradores: [] });
+    expect(terminado.escribiendoNumero).toBe(false);
+    expect(terminado.lineas).toHaveLength(1);
+    expect(reducirWorkspace(terminado, { tipo: "PEDIDO_CAMBIADO", valor: "AR2600001" }).lineas).toEqual([]);
+  });
+
+  it("si ese número ya tenía elementos a medias, se conservan los dos", () => {
+    const guardada = linea("1");
+    const terminado = reducirWorkspace(teclear(empezadoSinNumero(), "AR2699778"), { tipo: "NUMERO_TERMINADO", borradores: [guardada] });
+    expect(terminado.lineas.map((l) => l.version)).toEqual(["1", "10"]);
+    expect(terminado.lineas[0]).toBe(guardada);
+    expect(terminado.lineas[1].input.cabecera.version).toBe("10");
+    expect(terminado.versionActiva).toBe("10");
+  });
+
+  it("abrir otro pedido a mitad de escribirlo no arrastra los elementos", () => {
+    const abierto = reducirWorkspace(teclear(empezadoSinNumero(), "AR26"), { tipo: "PEDIDO_CAMBIADO", valor: "AR2600001" });
+    expect(abierto.lineas).toEqual([]);
+    expect(abierto.escribiendoNumero).toBe(false);
+  });
+});
+
 describe("BORRADORES_RECUPERADOS y REGISTROS_CARGADOS", () => {
   it("los borradores recuperados abren la primera línea", () => {
     const estado = reducirWorkspace(conPedido(), {

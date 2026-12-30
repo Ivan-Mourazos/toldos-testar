@@ -202,6 +202,7 @@ export function RemolquesView({ controlRef, usuario, notify, askForConfirmation,
           fecha={fecha}
           cargando={cargandoPedido}
           onNumeroPedidoChange={ws.cambiarNumeroPedido}
+          onNumeroPedidoTerminado={ws.terminarNumeroPedido}
           onClienteChange={ws.cambiarClientePedido}
           onFechaChange={ws.cambiarFechaPedido}
           estadoRps={ws.estadoRpsVisible}

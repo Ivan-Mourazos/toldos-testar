@@ -71,6 +71,14 @@ export async function elegir(page, ed, campo, textoOpcion) {
   await menu.locator('[role=option]').nth(i).click();
 }
 export const num = async (ed, campo, v) => { if (v) await ed.locator(`input[data-campo="${campo}"]`).fill(String(v)); };
+// El contorno lo calcula la web: para poner el del caso hay que pulsar «Escribir a mano».
+async function contornoAMano(ed, campo, etiqueta, v) {
+  if (!v) return;
+  if (!(await ed.locator(`input[data-campo="${campo}"]`).isVisible())) {
+    await ed.getByRole('button', { name: `Escribir a mano · ${etiqueta}`, exact: true }).click();
+  }
+  await num(ed, campo, v);
+}
 export const siNo = (ed, nombre, v) =>
   ed.getByRole('group', { name: nombre, exact: true }).getByRole('button', { name: v ? 'Sí' : 'No', exact: true }).click();
 export const filaOllaos = (page, ed, nombre) =>
@@ -96,10 +104,11 @@ export async function teclearCaso(page, c) {
       await siNo(ed, 'Con radios', true);
       for (const k of radios) await num(ed, k, i[k]);
     }
-    await num(ed, 'contorno', i.contorno);
+    await contornoAMano(ed, 'contorno', 'Contorno', i.contorno);
     if (detrasDistinto(i)) {
       await siNo(ed, 'Detrás distinto', true);
-      for (const k of ['anchoAtras', 'altoAtras', 'contornoAtras']) await num(ed, k, i[k]);
+      for (const k of ['anchoAtras', 'altoAtras']) await num(ed, k, i[k]);
+      await contornoAMano(ed, 'contornoAtras', 'Contorno detrás', i.contornoAtras);
     }
     await siNo(ed, 'Ventana', i.ventana);
     if (i.ventana) { await num(ed, 'ventanaAncho', i.ventanaAncho); await num(ed, 'ventanaAlto', i.ventanaAlto); }
@@ -116,6 +125,8 @@ export async function teclearCaso(page, c) {
   }
   await ed.locator('textarea[data-campo="material"]').fill(i.material);
   await page.keyboard.press('Escape');
+  // La goma es obligatoria desde el 17/12/2026 y los casos son de antes: van sin ella.
+  await elegir(page, ed, 'goma', 'Sin goma');
   if (i.modoOllaos === 'REPARTIDOS') {
     await elegir(page, ed, 'modoOllaos', 'Repartidos automáticamente');
     await num(ed, 'pasoOllaos', i.pasoOllaos);

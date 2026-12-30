@@ -5,7 +5,7 @@ import type { PlanteamientoRecord, TipoPlanteamiento } from "../store/types.ts";
 import type { PedidoRps } from "../rps/types.ts";
 import type { EstadoConsultaRps } from "./selectores.ts";
 import {
-  fusionarLineas, lineasDesdeRegistros, type LineaPedido,
+  fusionarLineas, lineasDesdeRegistros, siguienteVersion, type LineaPedido,
 } from "./lineas.ts";
 import { lineasTrasImportar, type ModoImportacionRps } from "./importar-rps.ts";
 import { normalizarNumeroPedidoRps } from "../rps/numero-pedido.ts";
@@ -28,6 +28,8 @@ export interface EstadoWorkspace {
   /** Versión de la línea abierta; null si no hay ninguna. */
   versionActiva: string | null;
   cargandoPedido: boolean;
+  /** Se está poniendo el número a un pedido empezado sin él: hasta salir del campo no es otro pedido. */
+  escribiendoNumero: boolean;
 
   // Edición de la línea abierta
   validacionIntentada: boolean;
@@ -49,6 +51,8 @@ export interface EntradaInicial {
 
 export type AccionWorkspace =
   | { tipo: "PEDIDO_CAMBIADO"; valor: string }
+  | { tipo: "NUMERO_ESCRITO"; valor: string }
+  | { tipo: "NUMERO_TERMINADO"; borradores: LineaPedido[] }
   | { tipo: "CLIENTE_CAMBIADO"; valor: string }
   | { tipo: "BORRADORES_RECUPERADOS"; lineas: LineaPedido[] }
   | { tipo: "REGISTROS_CARGADOS"; registros: PlanteamientoRecord[] }
@@ -76,6 +80,12 @@ const SIN_VALIDAR = { validacionIntentada: false, camposTocados: [] as string[] 
 const conNumeroPedido = (linea: LineaPedido, numeroPedido: string): LineaPedido => ({
   ...linea,
   input: { ...linea.input, cabecera: { ...linea.input.cabecera, numeroPedido } },
+});
+
+const conVersion = (linea: LineaPedido, version: string): LineaPedido => ({
+  ...linea,
+  version,
+  input: { ...linea.input, cabecera: { ...linea.input.cabecera, version } },
 });
 
 const conCliente = (linea: LineaPedido, cliente: string): LineaPedido => ({
@@ -106,6 +116,7 @@ export function estadoInicial(inicial?: EntradaInicial): EstadoWorkspace {
     lineas,
     versionActiva: lineas[0]?.version ?? null,
     cargandoPedido: Boolean(inicial?.input.cabecera.numeroPedido),
+    escribiendoNumero: false,
     validacionIntentada: false,
     camposTocados: [],
     rps: {
@@ -140,8 +151,32 @@ export function reducirWorkspace(
         lineas: [],
         versionActiva: null,
         cargandoPedido: Boolean(normalizarNumeroPedidoRps(accion.valor)),
+        escribiendoNumero: false,
         ...SIN_VALIDAR,
       };
+    }
+
+    // Un pedido empezado desde la portada ya tiene elementos cuando se le pone el número: van con él
+    // tecla a tecla, en vez de vaciarse como al pasar de un pedido a otro.
+    case "NUMERO_ESCRITO":
+      return {
+        ...estado,
+        numeroPedido: accion.valor,
+        escribiendoNumero: true,
+        lineas: estado.lineas.map((linea) => conNumeroPedido(linea, accion.valor)),
+      };
+
+    // Si ese número ya tenía elementos a medias en el navegador, los de ahora van detrás, sin pisarlos.
+    case "NUMERO_TERMINADO": {
+      const lineas = [...accion.borradores];
+      let versionActiva = estado.versionActiva;
+      for (const linea of estado.lineas) {
+        const repetida = lineas.some((otra) => otra.version === linea.version);
+        const version = repetida ? siguienteVersion([...accion.borradores, ...estado.lineas, ...lineas]) : linea.version;
+        if (repetida && estado.versionActiva === linea.version) versionActiva = version;
+        lineas.push(repetida ? conVersion(linea, version) : linea);
+      }
+      return { ...estado, escribiendoNumero: false, lineas, versionActiva };
     }
 
     case "CLIENTE_CAMBIADO":

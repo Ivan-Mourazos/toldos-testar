@@ -14,6 +14,8 @@ type Props = {
   fecha: string;
   cargando: boolean;
   onNumeroPedidoChange: (valor: string) => void;
+  /** Al salir del campo «Pedido». */
+  onNumeroPedidoTerminado?: () => void;
   onClienteChange: (valor: string) => void;
   onFechaChange: (valor: string) => void;
   estadoRps: EstadoConsultaRps;
@@ -52,6 +54,7 @@ export function CabeceraPedido(props: Props) {
               value={props.numeroPedido}
               placeholder="AR26xxxxx"
               onChange={(evento) => props.onNumeroPedidoChange(evento.target.value)}
+              onBlur={props.onNumeroPedidoTerminado}
             />
           </label>}
         cliente={props.cliente} fecha={props.fecha} onClienteChange={props.onClienteChange} onFechaChange={props.onFechaChange}

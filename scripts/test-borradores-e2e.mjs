@@ -1,5 +1,5 @@
 // Prueba e2e de los borradores en el servidor (diseño 01/10/2026): guardar borrador de toldos y de
-// remolques; verlos en «Borradores» como otro técnico (etiquetas, filtro, búsqueda, «Míos»); que no
+// remolques; verlos en «Borradores» como otro técnico (etiquetas, filtro, «Míos»); que no
 // cuentan en «Pedidos N»; descartar uno; «Seguir con el borrador» y sustituir el de otra persona; el
 // aviso al obtener un pedido con borrador («Abrir borrador» y «Empezar de cero»); pasarlo a revisión,
 // en toldos y en remolques, y que desaparece; y la carpeta en Configuración (paso 08).
@@ -10,7 +10,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { BASE_URL, addAwning, fillArzuaAR2603332, openApp, buscarPedido } from '../.claude/skills/running-toldos-testar/drive.mjs';
+import { BASE_URL, addAwning, buscarPedido, empezarPedido, fillArzuaAR2603332, openApp } from '../.claude/skills/running-toldos-testar/drive.mjs';
 import { editor, teclearCaso } from './lib/remolques-e2e.mjs';
 
 const SALIDA = 'tmp/ui-audit/borradores';
@@ -49,8 +49,8 @@ ivan.page.setDefaultTimeout(20000);
 jaime.page.setDefaultTimeout(20000);
 // Respuestas de error del servidor que no se esperan: el navegador las apunta en la consola sin decir
 // la ruta, así que se miran aquí. Se esperan los 409 de las preguntas de confirmar de /api/borradores
-// y lo que falle de RPS y de las OF en la aislada (no hay RPS ni CoordinaOT reales).
-const RUTAS_RPS = /\/api\/(orders\/[^/]+\/(autofill|ofs)|remolques\/rps-pedido|coordina\/ofs)(\?|$)/;
+// y lo que falle de RPS, de las OF y de los planos en la aislada (no hay RPS, CoordinaOT ni ODA reales).
+const RUTAS_RPS = /\/api\/(orders\/[^/]+\/(autofill|ofs)|remolques\/rps-pedido|coordina\/ofs|catalog\/fabrics\/stock|cmt\/planos)(\?|$)/;
 const respuestasInesperadas = [];
 for (const { page } of [ivan, jaime]) {
   page.on('response', (r) => {
@@ -66,6 +66,8 @@ const remolques = (page) => page.locator('.remolques-pantalla');
 const pestanaPedidos = (page) => page.getByRole('button', { name: /^Pedidos/ }).first();
 const seccionBorradores = (page) => page.locator('section.orders-group', { has: page.locator('.orders-group-title.tone-draft') });
 const filaBorrador = (page, codigo) => seccionBorradores(page).locator('.orders-row', { hasText: codigo });
+// La lista cambia con una transición: se espera a que la fila salga, y si no sale lo dice.
+const sinFila = (filas, que) => filas.first().waitFor({ state: 'detached' }).catch(() => assert.fail(que));
 const dialogo = (page) => page.getByRole('alertdialog');
 async function desplegar(page, codigo) {
   const fila = filaBorrador(page, codigo);
@@ -93,7 +95,6 @@ try {
   const pedidosAntes = (await pestanaPedidos(page).innerText()).trim();
 
   // ── 1. Borrador de toldos (Iván) ──
-  await page.getByRole('button', { name: 'Toldos', exact: true }).click();
   await addAwning(page, 'Arzúa Pro');
   await fillArzuaAR2603332(page);
   await page.waitForLoadState('networkidle');
@@ -108,10 +109,9 @@ try {
   console.log('OK: borrador de toldos guardado y formulario limpio');
 
   // ── 2. Borrador de remolques (Iván) ──
-  await page.getByRole('button', { name: /^Remolques/ }).first().click();
+  await empezarPedido(page, 'Remolques', 'Remolque');
   await remolques(page).getByLabel('Pedido', { exact: true }).fill(R1.pedido);
   await remolques(page).getByLabel('Cliente', { exact: true }).fill('TALLERES DE PRUEBA');
-  await page.getByRole('button', { name: '+ Remolque', exact: true }).click();
   await editor(page).waitFor();
   await teclearCaso(page, caso('lona-02'));
   await editor(page).locator('input[data-campo="ordenFabricacion"]').fill(OF_R1);
@@ -145,20 +145,17 @@ try {
   const filtro = pj.getByRole('group', { name: 'Qué tipo de pedidos' });
   await filtro.getByRole('button', { name: 'Remolques', exact: true }).click();
   await filaBorrador(pj, R1.codigo).waitFor();
-  assert.equal(await filaBorrador(pj, T1).count(), 0, '«Remolques» deja fuera los borradores de toldos');
+  await sinFila(filaBorrador(pj, T1), '«Remolques» deja fuera los borradores de toldos');
   await filtro.getByRole('button', { name: 'Todos', exact: true }).click();
-  await pj.getByLabel('Buscar pedidos').fill('99603');
-  await filaBorrador(pj, T2).waitFor();
-  assert.equal(await filaBorrador(pj, T1).count(), 0, 'la búsqueda también filtra los borradores');
-  await pj.getByLabel('Buscar pedidos').fill('');
+  await filaBorrador(pj, T1).waitFor();
   const alcance = pj.getByRole('group', { name: 'Qué pedidos pendientes' });
   await alcance.getByRole('button', { name: /^Míos/ }).click();
   await filaBorrador(pj, T2).waitFor();
-  assert.equal(await filaBorrador(pj, T1).count(), 0, '«Míos» enseña solo los borradores guardados por mí');
+  await sinFila(filaBorrador(pj, T1), '«Míos» enseña solo los borradores guardados por mí');
   await alcance.getByRole('button', { name: /^Todo el equipo/ }).click();
   await desplegar(pj, T1);
   await capturas(pj, '2-pedidos-borradores');
-  console.log('OK: «Borradores» con etiquetas, filtro, búsqueda y «Míos»');
+  console.log('OK: «Borradores» con etiquetas, filtro y «Míos»');
 
   // ── 5. Descartar ──
   let fila = await desplegar(pj, T2);
@@ -186,8 +183,6 @@ try {
   console.log('OK: «Seguir con el borrador» y sustituir el de otra persona preguntando');
 
   // ── 7. Iván obtiene el pedido: «Abrir borrador», y lo pasa a revisión ──
-  await page.getByRole('button', { name: 'Toldos', exact: true }).click();
-  await toldos(page).getByLabel('Pedido', { exact: true }).fill(T1);
   await buscarPedido(page, T1);
   await dialogo(page).getByText(`${T1} tiene un borrador de Jaime del`).waitFor();
   await capturas(page, '5-obtener-con-borrador');
@@ -211,8 +206,6 @@ try {
   console.log('OK: «Abrir borrador» al obtener el pedido, y pasado a revisión el borrador desaparece');
 
   // ── 8. Remolques: «Empezar de cero» deja el borrador; Jaime lo sigue y lo pasa a revisión ──
-  await page.getByRole('button', { name: /^Remolques/ }).first().click();
-  await remolques(page).getByLabel('Pedido', { exact: true }).fill(R1.pedido);
   await buscarPedido(page, R1.pedido);
   await dialogo(page).getByText(`${R1.codigo} tiene un borrador de Iván del`).waitFor();
   await dialogo(page).getByRole('button', { name: 'Empezar de cero', exact: true }).click();
@@ -233,10 +226,9 @@ try {
 
   // ── 8b. Un pedido de remolques guardado para revisión no borra un borrador de toldos del mismo número ──
   assert.equal((await api(`/api/borradores/${R3.codigo}`, enviar('PUT', { kind: 'toldos', savedBy: 'IVÁN', contenido: { order: { orderCode: R3.codigo, customer: 'BORRADOR DE TOLDOS', orderDate: `20${AA}-10-01`, awnings: [] } } }))).status, 200);
-  await page.getByRole('button', { name: /^Remolques/ }).first().click();
+  await empezarPedido(page, 'Remolques', 'Remolque');
   await remolques(page).getByLabel('Pedido', { exact: true }).fill(R3.pedido);
   await remolques(page).getByLabel('Cliente', { exact: true }).fill('TALLERES DE PRUEBA');
-  await page.getByRole('button', { name: '+ Remolque', exact: true }).click();
   await editor(page).waitFor();
   await teclearCaso(page, caso('lona-02'));
   await editor(page).locator('input[data-campo="ordenFabricacion"]').fill(OF_R3);

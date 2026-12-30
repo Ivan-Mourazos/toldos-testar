@@ -1,6 +1,6 @@
 // Prueba e2e de la fase 5 de remolques: guardar para revisión en Remolques, Pedidos con toldos y
-// remolques (etiqueta, filtro, grupos de CoordinaOT), «Generar archivos» con los dos PDF iguales,
-// sus datos dentro y «REVISADO POR», lo que no se puede hacer, «Reutilizar datos» y «Editar».
+// remolques (etiqueta, filtro, grupos de CoordinaOT), «Generar PDF» con los dos PDF iguales,
+// sus datos dentro y «REVISADO POR» («Pasar a producción» entero va en test-produccion-e2e), lo que no se puede hacer, «Reutilizar datos» y «Editar».
 // Va en una aislada con su propia carpeta de prueba, porque activa la generación de archivos (solo
 // dentro de tmp/) y no debe tocar la configuración de la de 4310:
 //   ISOLATED_DIR="$PWD/tmp/remolques-5" PORT=4311 FAKE_COORDINA_PORT=4321 bash .claude/skills/running-toldos-testar/start-isolated.sh
@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { BASE_URL, openApp } from '../.claude/skills/running-toldos-testar/drive.mjs';
+import { BASE_URL, empezarPedido, openApp } from '../.claude/skills/running-toldos-testar/drive.mjs';
 import { leerDatosPedido } from '../src/remolques/flujo/adjunto.ts';
 import { editor, teclearCaso } from './lib/remolques-e2e.mjs';
 
@@ -43,29 +43,47 @@ const elemento = (id, version, pedido, of) => {
 // Las carpetas de esta aislada tienen que estar dentro de tmp/ del repositorio: aquí se activa la generación.
 const { settings: ajustes } = (await api('/api/workflow/settings')).datos;
 const TMP = path.resolve('tmp');
-for (const clave of ['remolquesRevisionDirectory', 'remolquesPlanteamientosDirectory', 'remolquesOficinaTecnicaDirectory']) {
-  const ruta = path.resolve(String(ajustes[clave] || '').replace('{YYYY}', ANIO));
-  assert.ok(ajustes[clave] && ruta.startsWith(`${TMP}${path.sep}`), `${clave} tiene que estar dentro de tmp/: «${ajustes[clave]}»`);
+for (const [clave, valor] of Object.entries(ajustes)) {
+  if (!clave.endsWith('Directory')) continue;
+  const obligatoria = ['remolquesRevisionDirectory', 'remolquesPlanteamientosDirectory', 'remolquesOficinaTecnicaDirectory'].includes(clave);
+  assert.ok(valor || !obligatoria, `falta ${clave}`);
+  assert.ok(!valor || path.resolve(valor).startsWith(`${TMP}${path.sep}`), `${clave} tiene que estar dentro de tmp/: «${valor}»`);
 }
 const ponerGeneracion = (activa) => api('/api/workflow/settings', { ...json({ ...ajustes, productionEnabled: activa }), method: 'PUT' });
 const oficinaDelAnio = ajustes.remolquesOficinaTecnicaDirectory.replace('{YYYY}', ANIO);
 const pdfPlan = path.join(ajustes.remolquesPlanteamientosDirectory, `${P1.codigo}-10.pdf`);
 const pdfOficina = path.join(oficinaDelAnio, `${P1.codigo}.pdf`);
 
-// Empezar de cero: los pedidos y los PDF de una vuelta anterior, la generación apagada.
-for (const p of [P1, P2, P3]) {
-  fs.rmSync(path.join(ajustes.remolquesRevisionDirectory, `${p.codigo}.json`), { force: true });
-  fs.rmSync(path.join(ajustes.remolquesPlanteamientosDirectory, `${p.codigo}-10.pdf`), { force: true });
-  fs.rmSync(path.join(oficinaDelAnio, `${p.codigo}.pdf`), { force: true });
+// Empezar de cero: los pedidos, los PDF y los planos de una vuelta anterior.
+const raiz = path.dirname(path.resolve(ajustes.remolquesRevisionDirectory));
+assert.ok(raiz.startsWith(`${TMP}${path.sep}`), `la carpeta de prueba tiene que estar dentro de tmp/: «${raiz}»`);
+for (const f of fs.readdirSync(raiz, { recursive: true, withFileTypes: true })) {
+  if (f.isFile() && [P1, P2, P3].some((p) => f.name.startsWith(p.codigo))) fs.rmSync(path.join(f.parentPath, f.name));
 }
-await ponerGeneracion(false);
+await ponerGeneracion(false); // openApp solo abre una web que no escribe
 await fetch(`${FAKE}/__reset`, json());
 await fijarCoordina({ [OF.a]: { estado: 'en_revision' }, [OF.b]: { estado: 'en_revision' } });
 
 const { browser, page, errors } = await openApp({ width: 1600, height: 1000 }, { launchArgs: CON_WEBGL });
 page.setDefaultTimeout(20000);
-const irAPedidos = () => page.getByRole('button', { name: /^Pedidos/ }).first().click();
+// El navegador apunta los fallos de red sin decir la ruta: se miran aquí. En la aislada no hay RPS, así
+// que solo se acepta que falle el stock de las lonas.
+const respuestasInesperadas = [];
+page.on('response', (r) => {
+  const { pathname } = new URL(r.url());
+  if (r.status() >= 400 && r.status() !== 409 && pathname !== '/api/catalog/fabrics/stock') {
+    respuestasInesperadas.push(`${r.status()} ${r.request().method()} ${pathname}`);
+  }
+});
+// «Pedidos» con un pedido abierto deja su ficha: a la lista se vuelve con su botón.
+async function irAPedidos() {
+  await page.getByRole('button', { name: /^Pedidos/ }).first().click();
+  const volver = page.locator('.reviews-back-button');
+  if (await volver.isVisible()) await volver.click();
+}
 const fila = (codigo) => page.locator('.orders-row', { hasText: codigo });
+// La lista cambia con una transición: se espera a que la fila salga, y si no sale lo dice.
+const sinFila = (filas, que) => filas.first().waitFor({ state: 'detached' }).catch(() => assert.fail(que));
 const grupoDe = (codigo) => page.locator('.orders-group', { has: fila(codigo) });
 async function abrir(codigo) {
   await fila(codigo).first().waitFor();
@@ -101,12 +119,15 @@ async function capturas(nombre) {
 }
 
 try {
+  // Encendida antes de guardar: con ella apagada el corte queda como simulación y no deja generar.
+  assert.equal((await ponerGeneracion(true)).status, 200);
+  await page.reload();
   // ── 1. Guardar para revisión desde Remolques ──
-  await page.getByRole('button', { name: /^Remolques/ }).click();
+  await empezarPedido(page, 'Remolques', 'Remolque');
   await page.getByLabel('Pedido', { exact: true }).fill(P1.pedido);
   await page.getByLabel('Cliente', { exact: true }).fill('TALLERES DE PRUEBA');
-  for (const [id, boton, of] of [['lona-02', '+ Remolque', OF.a], ['baqueton-01', '+ Baquetón', OF.b]]) {
-    await page.getByRole('button', { name: boton, exact: true }).click();
+  for (const [id, boton, of] of [['lona-02', null, OF.a], ['baqueton-01', '+ Baquetón', OF.b]]) {
+    if (boton) await page.getByRole('button', { name: boton, exact: true }).click(); // el primero lo pone la portada
     await editor(page).waitFor();
     await teclearCaso(page, caso(id));
     await editor(page).locator('input[data-campo="ordenFabricacion"]').fill(of);
@@ -115,7 +136,8 @@ try {
   await capturas('1-remolques-listo');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await page.getByText(`${P1.codigo} está en Pedidos.`).waitFor();
-  assert.equal(await page.locator('.rem-pestana').count(), 0, 'al guardar, la pantalla queda para un pedido nuevo');
+  await page.getByRole('button', { name: 'Editar', exact: true }).waitFor();
+  assert.equal(await page.locator('.rem-pestana:visible').count(), 2, 'al guardar, el pedido se abre en su ficha');
   const guardado = (await api(`/api/remolques/pedidos/${P1.codigo}`)).datos;
   assert.equal(guardado.status, 'PENDING_REVIEW');
   assert.equal(guardado.summary.technician, 'IVÁN');
@@ -129,18 +151,18 @@ try {
   assert.match(await grupoDe(P1.codigo).locator('.orders-group-title').innerText(), /Por revisar/);
   const filtro = page.getByRole('group', { name: 'Qué tipo de pedidos' });
   await filtro.getByRole('button', { name: 'Toldos', exact: true }).click();
-  assert.equal(await fila(P1.codigo).count(), 0, '«Toldos» deja fuera los remolques');
+  await sinFila(fila(P1.codigo), '«Toldos» deja fuera los remolques');
   await filtro.getByRole('button', { name: 'Remolques', exact: true }).click();
   await fila(P1.codigo).waitFor();
-  assert.equal(await page.locator('.orders-kind-tag.is-toldos').count(), 0, '«Remolques» deja solo remolques');
+  await sinFila(page.locator('.orders-kind-tag.is-toldos'), '«Remolques» deja solo remolques');
   await filtro.getByRole('button', { name: 'Todos', exact: true }).click();
   await page.getByLabel('Buscar pedidos').fill('arquillado');
-  await fila(P1.codigo).waitFor();
+  await page.getByRole('listbox', { name: 'Resultados' }).getByRole('option', { name: new RegExp(P1.codigo) }).waitFor();
   await page.getByLabel('Buscar pedidos').fill('');
   await capturas('2-pedidos-por-revisar');
   await abrir(P1.codigo);
   await page.getByText(`Sin aprobar en CoordinaOT: A (${OF.a}) en revisión, B (${OF.b}) en revisión.`).first().waitFor();
-  assert.equal(await page.getByRole('button', { name: 'Generar archivos', exact: true }).isDisabled(), true);
+  assert.equal(await page.getByRole('button', { name: 'Pasar a producción', exact: true }).isDisabled(), true);
   console.log('OK: en Pedidos con «Remolque», el filtro, la búsqueda por perfil y «Por revisar»');
 
   // ── 3. CoordinaOT aprueba (revisor «jaime») ──
@@ -151,17 +173,20 @@ try {
     await fila(P1.codigo).waitFor();
     assert.match(await grupoDe(P1.codigo).locator('.orders-group-title').innerText(), /Aprobados · falta generar/);
   }, 'aprobado en CoordinaOT');
-  await ponerGeneracion(true);
   await abrir(P1.codigo);
-  await botonActivo('Generar archivos');
+  await botonActivo('Pasar a producción');
   await page.getByText('Aprobado por Jaime').first().waitFor();
   await capturas('3-detalle-aprobado');
-  console.log('OK: aprobado → «Aprobados · falta generar» y «Generar archivos» encendido para el autor');
+  console.log('OK: aprobado → «Aprobados · falta generar» y «Pasar a producción» encendido');
 
-  // ── 4. Generar archivos ──
-  await page.getByRole('button', { name: 'Generar archivos', exact: true }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Sí, generar archivos' }).click();
-  await page.getByText('Hoja de taller guardada', { exact: true }).waitFor({ timeout: 90_000 });
+  // ── 4. Generar el PDF, y el pedido generado ──
+  await page.getByRole('button', { name: 'Hacer por separado', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Generar PDF', exact: true }).click();
+  await page.getByRole('dialog', { name: `Generar PDF · ${P1.codigo}`, exact: true }).getByRole('button', { name: 'Generar PDF', exact: true }).click();
+  await page.getByText('PDF guardado', { exact: true }).waitFor({ timeout: 90_000 });
+  assert.equal((await api(`/api/remolques/pedidos/${P1.codigo}`)).datos.status, 'PENDING_REVIEW', 'el PDF solo no cierra el pedido');
+  const cerrado = await api(`/api/remolques/pedidos/${P1.codigo}/generar`, json({ savedBy: 'IVÁN', confirmarEntrega: true, confirmOverwrite: true }));
+  assert.equal(cerrado.status, 200, JSON.stringify(cerrado.datos));
   const plan = fs.readFileSync(pdfPlan);
   assert.ok(plan.equals(fs.readFileSync(pdfOficina)), 'las dos copias son el mismo PDF');
   const dentro = await leerDatosPedido(plan);
@@ -177,22 +202,30 @@ try {
     assert.match(texto, /JAIME/, `hoja ${n}: con el revisor de CoordinaOT`);
   }
   fs.copyFileSync(pdfPlan, `${SALIDA}/${P1.codigo}-10.pdf`);
-  await fila(P1.codigo).waitFor();
-  assert.equal(await grupoDe(P1.codigo).locator('.orders-day-title').count(), 1, 'el pedido está en «Generados»');
+  await page.reload();
+  await irAPedidos();
+  await page.getByRole('region', { name: /^Generados hoy/ }).locator('.orders-row', { hasText: P1.codigo }).waitFor();
   await capturas('4-generados');
-  console.log('OK: generado, dos PDF iguales con los datos dentro y «REVISADO POR» JAIME, y en «Generados»');
+  console.log('OK: generado, dos PDF iguales con los datos dentro y «REVISADO POR» JAIME, y en «Generados hoy»');
 
   // ── 5. Lo que no se puede: regenerar, guardar encima, sustituir sin preguntar ──
   assert.equal((await api(`/api/remolques/pedidos/${P1.codigo}/generar`, json({}))).datos?.unchanged, true, 'un generado no se vuelve a generar');
   const encima = await api('/api/remolques/pedidos', json({ elementos: [elemento('lona-02', '10', P1.pedido, OF.a)], savedBy: 'IVÁN', confirmOverwrite: true }));
-  assert.deepEqual([encima.status, encima.datos.error], [409, 'Este pedido ya está generado. Cambia el número de pedido para guardarlo como uno nuevo.']);
+  assert.equal(encima.status, 409, 'guardar sobre un generado pregunta antes');
+  assert.match(encima.datos.error, /^El pedido ya tiene la entrega 10 /);
+  assert.equal((await api(`/api/remolques/pedidos/${P1.codigo}`)).datos.status, 'PRODUCED', 'sin confirmar, el generado no se toca');
   assert.equal((await api('/api/remolques/pedidos', json({ elementos: [elemento('lona-03', '10', P3.pedido, OF.d)], savedBy: 'IVÁN' }))).status, 200);
   await fijarCoordina({ [OF.d]: { estado: 'aprobada', revisor: 'angel' } });
   const yaHay = path.join(ajustes.remolquesPlanteamientosDirectory, `${P3.codigo}-10.pdf`);
   fs.writeFileSync(yaHay, '%PDF-1.4 viejo');
-  const pregunta = await api(`/api/remolques/pedidos/${P3.codigo}/generar`, json({}));
-  assert.deepEqual([pregunta.status, pregunta.datos.needsConfirmation, pregunta.datos.existing], [409, true, [`${P3.codigo}-10.pdf`]]);
-  const sustituido = await api(`/api/remolques/pedidos/${P3.codigo}/generar`, json({ confirmOverwrite: true }));
+  // Un PDF que no hizo la web no se pisa: propone la entrega siguiente, y sustituir se elige y se confirma.
+  const sinElegir = await api(`/api/remolques/pedidos/${P3.codigo}/generar`, json({}));
+  assert.deepEqual([sinElegir.status, sinElegir.datos.needsPrepararEntrega], [409, true]);
+  const destinoEntrega = { numero: 10, modo: 'sustituir' };
+  const pregunta = await api(`/api/remolques/pedidos/${P3.codigo}/generar`, json({ destinoEntrega }));
+  assert.deepEqual([pregunta.status, pregunta.datos.needsEntregaConfirmation, pregunta.datos.existing], [409, true, [`${P3.codigo}-10.pdf`]]);
+  assert.equal(fs.readFileSync(yaHay, 'utf8'), '%PDF-1.4 viejo', 'sin confirmar no se toca el que había');
+  const sustituido = await api(`/api/remolques/pedidos/${P3.codigo}/generar`, json({ destinoEntrega, confirmarEntrega: true, confirmOverwrite: true }));
   assert.equal(sustituido.status, 200, JSON.stringify(sustituido.datos));
   assert.equal((await leerDatosPedido(fs.readFileSync(yaHay))).reviewedBy, 'ÁNGEL');
   // Un pedido es de toldos o de remolques: toldos no guarda con el número de uno de remolques.
@@ -203,7 +236,8 @@ try {
 
   // ── 6. Reutilizar datos ──
   await abrir(P1.codigo);
-  await page.getByRole('button', { name: 'Reutilizar datos', exact: true }).click();
+  await page.getByRole('button', { name: 'Hacer por separado', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Reutilizar datos', exact: true }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Reutilizar datos', exact: true }).click();
   await editor(page).waitFor();
   assert.equal(await page.getByLabel('Pedido', { exact: true }).inputValue(), P1.pedido);
@@ -237,5 +271,6 @@ try {
   await browser.close();
 }
 // Los 409 son las preguntas de confirmar («Actualizar pedido»): el navegador los apunta como error de red.
-assert.deepEqual(errors.filter((e) => !/status of 409/.test(e)), [], 'sin errores de consola');
+assert.deepEqual(respuestasInesperadas, [], 'sin respuestas de error inesperadas del servidor');
+assert.deepEqual(errors.filter((e) => !/^Failed to load resource/.test(e)), [], 'sin errores de consola');
 console.log('Remolques fase 5: OK');
