@@ -31,8 +31,9 @@ import {
   AVISO_VELCRO_PUERTA, cierrePuertaLateral, DOBLEZ_SOLAPA_PUERTA, medidasSolapasPuerta,
   SOLAPAS_PUERTA_VELCRO, textoVelcroPuerta,
 } from '../calc/puerta-lateral.ts';
+import { ROLLO_NORMAL_MM, rolloMm } from '../rollo.ts';
 
-const ROLLO = 2500, R_OLLAO = 2.5;
+const R_OLLAO = 2.5;
 // Lo que una cabeza puede bajar más que el remolque con la oreja hasta abajo; con más, recorte (mm).
 const MAX_OREJA_HASTA_ABAJO = 200;
 // La rosa de terminado de las cabezas va 1 cm por dentro del corte de arriba (plano.js); la ventana, 5 cm por debajo.
@@ -56,12 +57,12 @@ export function marcaOrejaPuentes(params, recogida) {
 const HOLGURA_TRAPECIO = 10;
 
 export function soportada(el) {
-  const i = el.input, r = el.result;
+  const i = el.input, r = el.result, rollo = rolloMm(i.material);
   if (i.puertaLateral && !r.puertaLateral) return 'completa el lado y las medidas de la puerta lateral';
   if (aguasLongitudinales(i)) {
     if (!r.contornoSoldado) return 'faltan medidas del contorno con soldaduras';
     if (/PUENTES/.test(`${i.recogeDelante} ${i.recogeAtras}`)) return 'recogida con puentes en contorno soldado';
-    if ([r.contornoSoldado.techo, r.contornoSoldado.lateral].some(p => p.ancho * 10 > ROLLO && p.alto * 10 > ROLLO)) return 'alguna pieza del contorno soldado no cabe en el rollo';
+    if ([r.contornoSoldado.techo, r.contornoSoldado.lateral].some(p => p.ancho * 10 > rollo && p.alto * 10 > rollo)) return 'alguna pieza del contorno soldado no cabe en el rollo';
     return null;
   }
   if (!['TIPO 01', 'TIPO 02', 'TIPO 03', 'TIPO 04', 'TIPO 05'].includes(i.tipoPerfil)) return `perfil ${i.tipoPerfil || 'sin elegir'}`;
@@ -76,8 +77,8 @@ export function soportada(el) {
   const c = r.panoContorno;
   // El contorno en trapecio que no cabe en el rollo se empata como el rectangular (trapecioConEmpate).
   // El rebaje tiene que caber en la tira: si no, caería en el empate.
-  if (PUENTES_CON_CORTE.test(i.recogeAtras ?? '') && Math.max(c.alto, c.altoAtras ?? 0) * 10 > ROLLO && c.ancho * 10 > ROLLO
-    && c.ancho * 10 - ROLLO + EMPATE <= rebajePuentes(el) + EMPATE) return 'el rebaje de los puentes cae en el empate';
+  if (PUENTES_CON_CORTE.test(i.recogeAtras ?? '') && Math.max(c.alto, c.altoAtras ?? 0) * 10 > rollo && c.ancho * 10 > rollo
+    && c.ancho * 10 - rollo + EMPATE <= rebajePuentes(el) + EMPATE) return 'el rebaje de los puentes cae en el empate';
   return null;
 }
 
@@ -474,7 +475,7 @@ function contorno(el, marcasHombro, rebajeLado = 0, marcasAtras = marcasHombro, 
 export const DOBLEZ_BASTILLA = 100;
 
 // Contorno que no cabe en el rollo por ningún lado (AR2605079): la pieza grande lleva el rollo entero a lo
-// ancho (2500 del largo, desde delante) y el resto del largo sale en una tira con 2 cm de empate, siempre
+// ancho (sus 2500 del largo, o 3000 en uno de 300, desde delante) y el resto del largo sale en una tira con 2 cm de empate, siempre
 // arriba, en la parte de atrás del remolque (Iván, 20/10/2026). Como la tira es tan larga como el contorno,
 // se empata también en el otro sentido: dos tiras de (contorno + 2 cm) / 2 («esa tira hacerla empatada en
 // el otro sentido y meterlo ya en el corte»).
@@ -483,12 +484,12 @@ const EMPATE = 20;
 // dos medias tiras entre sí. Las tres piezas van en el mismo sentido (x a lo ancho del contorno, v; y a lo largo
 // de la lona, u, hacia atrás): para soldarlas basta con moverlas. Antes las tiras iban en espejo y, para soldarlas
 // sin darles la vuelta, su b1 caía donde la grande tiene el b2 (Iván, AR2605192, 22/10/2026).
-export function contornoConEmpate(c, n = 1, pre = '') {
-  if (enTrapecio(c)) return trapecioConEmpate(c, n, pre, false);
+export function contornoConEmpate(c, n = 1, pre = '', rollo = ROLLO_NORMAL_MM) {
+  if (enTrapecio(c)) return trapecioConEmpate(c, n, pre, false, rollo);
   const A = c.w, B = c.h; // u: a lo largo de la lona, delante en 0 y atrás en A; v: a lo ancho del contorno
-  const s = A - ROLLO + EMPATE, mitad = (B + EMPATE) / 2, desde = A - s; // la tira va de u = desde a u = A
-  const grande = pieza(B, ROLLO); // x = v (contorno), y = u (de 0 a 2500, desde delante)
-  seg(grande, 0, 0, B, 0); seg(grande, B, 0, B, ROLLO); seg(grande, B, ROLLO, 0, ROLLO); seg(grande, 0, ROLLO, 0, 0);
+  const s = A - rollo + EMPATE, mitad = (B + EMPATE) / 2, desde = A - s; // la tira va de u = desde a u = A
+  const grande = pieza(B, rollo); // x = v (contorno), y = u (de 0 al ancho del rollo, desde delante)
+  seg(grande, 0, 0, B, 0); seg(grande, B, 0, B, rollo); seg(grande, B, rollo, 0, rollo); seg(grande, 0, rollo, 0, 0);
   // Cada media tira: x = v (desde 0 la primera y desde (B − 2 cm) / 2 la segunda), y = u − desde.
   const tiras = [pieza(mitad, s), pieza(mitad, s)];
   const dv = [0, (B - EMPATE) / 2];
@@ -501,23 +502,23 @@ export function contornoConEmpate(c, n = 1, pre = '') {
     seg(b, mitad, 0, mitad, s); seg(b, mitad, s, mitad - lado, s); seg(b, mitad - lado, s, mitad - lado, y); seg(b, mitad - lado, y, 0, y); seg(b, 0, y, 0, 0);
   } else for (const t of tiras) { seg(t, mitad, 0, mitad, s); seg(t, mitad, s, 0, s); seg(t, 0, s, 0, 0); }
   for (const [u, v] of c.ollaos) {
-    if (u <= ROLLO - 10) grande.ollaos.push([v, u]);
+    if (u <= rollo - 10) grande.ollaos.push([v, u]);
     else if (v < B / 2) tiras[0].ollaos.push([v, u - desde]);
     else tiras[1].ollaos.push([v - dv[1], u - desde]);
   }
   // Las marcas de atrás caen en las tiras; la del centro coincide con su unión y no hace falta.
   for (const [u1, v1, u2, v2] of c.rot) {
-    if (u1 <= ROLLO) marca(grande, v1, u1, v2, u2);
+    if (u1 <= rollo) marca(grande, v1, u1, v2, u2);
     else if (v1 < B / 2) marca(tiras[0], v1, u1 - desde, v2, u2 - desde);
     else if (v1 > B / 2) marca(tiras[1], v1 - dv[1], u1 - desde, v2 - dv[1], u2 - desde);
   }
-  repartirMarcasPuerta(c, grande, tiras[c.puerta?.ladoEmpate], desde, dv[c.puerta?.ladoEmpate]);
-  // La grande se une a las tiras por arriba (y = 2500) y ellas a la grande por abajo (y = 0, que es u = desde);
+  repartirMarcasPuerta(c, grande, tiras[c.puerta?.ladoEmpate], desde, rollo, dv[c.puerta?.ladoEmpate]);
+  // La grande se une a las tiras por arriba (y = ancho del rollo) y ellas a la grande por abajo (y = 0, que es u = desde);
   // las tiras, entre sí por su lado corto. Cada número, el mismo en las dos piezas: a 1 cm del borde (en medio de
   // los 2 cm de empate) y a 1 cm de la punta (Iván, 22/10/2026: «no a 4 cm, ponlas a 1 cm»).
   const m = EMPATE / 2, punta = 10;
   const u = (k) => `${pre}${n + k}`;
-  numero(grande, punta, ROLLO - m, u(0)); numero(grande, B - punta, ROLLO - m, u(1));
+  numero(grande, punta, rollo - m, u(0)); numero(grande, B - punta, rollo - m, u(1));
   numero(tiras[0], punta, m, u(0)); numero(tiras[0], mitad - m, s / 2, u(2), 90);
   numero(tiras[1], mitad - punta, m, u(1)); numero(tiras[1], m, s / 2, u(2), 90);
   return { grande, tiras };
@@ -526,28 +527,28 @@ export function contornoConEmpate(c, n = 1, pre = '') {
 // La otra opción del contorno que no cabe (Iván, 22/10/2026: «un corte con la tira puesta en el corte y otro con la
 // tira entera»): la tira de una pieza, tan larga como el contorno, unida a la grande por un solo empate con el mismo
 // número en las dos puntas. Las dos piezas en el mismo sentido que en contornoConEmpate.
-export function contornoConTiraEntera(c, n = 1, pre = '') {
-  if (enTrapecio(c)) return trapecioConEmpate(c, n, pre, true);
+export function contornoConTiraEntera(c, n = 1, pre = '', rollo = ROLLO_NORMAL_MM) {
+  if (enTrapecio(c)) return trapecioConEmpate(c, n, pre, true, rollo);
   const A = c.w, B = c.h;
-  const s = A - ROLLO + EMPATE, desde = A - s;
-  const grande = pieza(B, ROLLO);
-  seg(grande, 0, 0, B, 0); seg(grande, B, 0, B, ROLLO); seg(grande, B, ROLLO, 0, ROLLO); seg(grande, 0, ROLLO, 0, 0);
+  const s = A - rollo + EMPATE, desde = A - s;
+  const grande = pieza(B, rollo);
+  seg(grande, 0, 0, B, 0); seg(grande, B, 0, B, rollo); seg(grande, B, rollo, 0, rollo); seg(grande, 0, rollo, 0, 0);
   const tira = pieza(B, s); // x = v, y = u − desde
   const { reb = 0, rebajeLado: lado = 0 } = c.geo ?? {};
   seg(tira, 0, 0, B, 0); seg(tira, B, 0, B, s); seg(tira, 0, s, 0, 0);
   if (reb) { const y = s - reb; seg(tira, B, s, B - lado, s); seg(tira, B - lado, s, B - lado, y); seg(tira, B - lado, y, lado, y); seg(tira, lado, y, lado, s); seg(tira, lado, s, 0, s); }
   else seg(tira, B, s, 0, s);
   for (const [u, v] of c.ollaos) {
-    if (u <= ROLLO - 10) grande.ollaos.push([v, u]);
+    if (u <= rollo - 10) grande.ollaos.push([v, u]);
     else tira.ollaos.push([v, u - desde]);
   }
   for (const [u1, v1, u2, v2] of c.rot) {
-    if (u1 <= ROLLO) marca(grande, v1, u1, v2, u2);
+    if (u1 <= rollo) marca(grande, v1, u1, v2, u2);
     else marca(tira, v1, u1 - desde, v2, u2 - desde);
   }
-  repartirMarcasPuerta(c, grande, tira, desde);
+  repartirMarcasPuerta(c, grande, tira, desde, rollo);
   const m = EMPATE / 2, punta = 10, union = `${pre}${n}`;
-  numero(grande, punta, ROLLO - m, union); numero(grande, B - punta, ROLLO - m, union);
+  numero(grande, punta, rollo - m, union); numero(grande, B - punta, rollo - m, union);
   numero(tira, punta, m, union); numero(tira, B - punta, m, union);
   return { grande, tira };
 }
@@ -570,14 +571,14 @@ function recortarSeg([x1, y1, x2, y2], u0, u1, v0, v1) {
   return [x1 + t0 * dx, y1 + t0 * dy, x1 + t1 * dx, y1 + t1 * dy];
 }
 
-// El paño grande conserva las marcas hasta su borde de 2.500 mm. En la
+// El paño grande conserva las marcas hasta su borde, el ancho del rollo. En la
 // tira se continúa a partir de ese borde, por fuera de los 20 mm de unión.
-function repartirMarcasPuerta(c, grande, tira, desde, dv = 0) {
+function repartirMarcasPuerta(c, grande, tira, desde, rollo, dv = 0) {
   for (const l of c.puerta?.marcas ?? []) {
-    const a = recortarSeg(l, 0, ROLLO, -Infinity, Infinity);
+    const a = recortarSeg(l, 0, rollo, -Infinity, Infinity);
     if (a) marca(grande, a[1], a[0], a[3], a[2]);
-    if (Math.max(l[0], l[2]) <= ROLLO) continue;
-    const b = recortarSeg(l, ROLLO, c.w, -Infinity, Infinity);
+    if (Math.max(l[0], l[2]) <= rollo) continue;
+    const b = recortarSeg(l, rollo, c.w, -Infinity, Infinity);
     if (b) marca(tira, b[1] - dv, b[0] - desde, b[3] - dv, b[2] - desde);
   }
 }
@@ -593,18 +594,18 @@ function trozoContorno(c, u0, u1, v0, v1, cierres) {
   return p;
 }
 
-function trapecioConEmpate(c, n, pre, entera) {
-  const g = c.geo, A = c.w, H = c.h, s = A - ROLLO + EMPATE, desde = A - s, fin = A - (g.reb ?? 0);
-  const m = EMPATE / 2, punta = 10, uu = ROLLO - m, u = (k) => `${pre}${n + k}`;
-  const grande = trozoContorno(c, 0, ROLLO, 0, H, [[ROLLO, g.yb(ROLLO), ROLLO, g.yt(ROLLO)]]);
+function trapecioConEmpate(c, n, pre, entera, rollo) {
+  const g = c.geo, A = c.w, H = c.h, s = A - rollo + EMPATE, desde = A - s, fin = A - (g.reb ?? 0);
+  const m = EMPATE / 2, punta = 10, uu = rollo - m, u = (k) => `${pre}${n + k}`;
+  const grande = trozoContorno(c, 0, rollo, 0, H, [[rollo, g.yb(rollo), rollo, g.yt(rollo)]]);
   numero(grande, g.yb(uu) + punta, uu, u(0)); numero(grande, g.yt(uu) - punta, uu, u(entera ? 0 : 1));
   if (entera) {
     const tira = trozoContorno(c, desde, A, 0, H, [[desde, g.yb(desde), desde, g.yt(desde)]]);
-    for (const [pu, pv] of c.ollaos) (pu <= ROLLO - 10 ? grande : tira).ollaos.push(pu <= ROLLO - 10 ? [pv, pu] : [pv, pu - desde]);
+    for (const [pu, pv] of c.ollaos) (pu <= rollo - 10 ? grande : tira).ollaos.push(pu <= rollo - 10 ? [pv, pu] : [pv, pu - desde]);
     for (const [u1, v1, u2, v2] of c.rot) {
-      if (u1 <= ROLLO) marca(grande, v1, u1, v2, u2); else marca(tira, v1, u1 - desde, v2, u2 - desde);
+      if (u1 <= rollo) marca(grande, v1, u1, v2, u2); else marca(tira, v1, u1 - desde, v2, u2 - desde);
     }
-    repartirMarcasPuerta(c, grande, tira, desde);
+    repartirMarcasPuerta(c, grande, tira, desde, rollo);
     numero(tira, g.yb(uu) + punta, uu - desde, u(0)); numero(tira, g.yt(uu) - punta, uu - desde, u(0));
     return { grande, tira };
   }
@@ -615,16 +616,16 @@ function trapecioConEmpate(c, n, pre, entera) {
     trozoContorno(c, desde, A, dv, H, [[desde, dv, desde, g.yt(desde)], [desde, dv, fin, dv]]),
   ];
   for (const [pu, pv] of c.ollaos) {
-    if (pu <= ROLLO - 10) grande.ollaos.push([pv, pu]);
+    if (pu <= rollo - 10) grande.ollaos.push([pv, pu]);
     else if (pv < H / 2) tiras[0].ollaos.push([pv, pu - desde]);
     else tiras[1].ollaos.push([pv - dv, pu - desde]);
   }
   for (const [u1, v1, u2, v2] of c.rot) {
-    if (u1 <= ROLLO) marca(grande, v1, u1, v2, u2);
+    if (u1 <= rollo) marca(grande, v1, u1, v2, u2);
     else if (v1 < H / 2) marca(tiras[0], v1, u1 - desde, v2, u2 - desde);
     else if (v1 > H / 2) marca(tiras[1], v1 - dv, u1 - desde, v2 - dv, u2 - desde);
   }
-  repartirMarcasPuerta(c, grande, tiras[c.puerta?.ladoEmpate], desde, c.puerta?.ladoEmpate ? dv : 0);
+  repartirMarcasPuerta(c, grande, tiras[c.puerta?.ladoEmpate], desde, rollo, c.puerta?.ladoEmpate ? dv : 0);
   numero(tiras[0], g.yb(uu) + punta, uu - desde, u(0)); numero(tiras[0], mitad - m, s / 2, u(2), 90);
   numero(tiras[1], g.yt(uu) - punta - dv, uu - desde, u(1)); numero(tiras[1], m, s / 2, u(2), 90);
   return { grande, tiras };
@@ -674,18 +675,18 @@ function partir(libres, r) {
 }
 
 // `giros[k]`: 0 o -90 para obligar esa orientación a la pieza k (si cabe), o null para elegir la mejor.
-function maxrects(piezas, orden, giros = []) {
-  let libres = [{ x: 0, y: 0, w: 1e9, h: ROLLO }];
+function maxrects(piezas, orden, giros, rollo) {
+  let libres = [{ x: 0, y: 0, w: 1e9, h: rollo }];
   const sitios = new Array(piezas.length);
   for (const k of orden) {
     const p = piezas[k];
     let mejor = null;
-    const cabe = (g) => (g ? p.w : p.h) <= ROLLO + 0.01;
+    const cabe = (g) => (g ? p.w : p.h) <= rollo + 0.01;
     const permitidos = p.girosPermitidos ?? [0, -90];
     const opciones = giros[k] != null && permitidos.includes(giros[k]) && cabe(giros[k]) ? [giros[k]] : permitidos;
     for (const giro of opciones) {
       const w = giro ? p.h : p.w, h = giro ? p.w : p.h;
-      if (h > ROLLO + 0.01) continue;
+      if (h > rollo + 0.01) continue;
       for (const l of libres) {
         if (w > l.w + 0.01 || h > l.h + 0.01) continue;
         const derecha = l.x + w;
@@ -699,7 +700,7 @@ function maxrects(piezas, orden, giros = []) {
   return { sitios, largo: Math.max(...sitios.map((s) => s.x + s.w)), libres };
 }
 
-export function colocarTodo(piezas, intentos = 400, probarRebajes = true) {
+export function colocarTodo(piezas, intentos = 400, probarRebajes = true, rollo = ROLLO_NORMAL_MM) {
   const idx = piezas.map((_, k) => k);
   const area = (k) => piezas[k].w * piezas[k].h;
   const mayor = (k) => Math.max(piezas[k].w, piezas[k].h), menor = (k) => Math.min(piezas[k].w, piezas[k].h);
@@ -716,29 +717,29 @@ export function colocarTodo(piezas, intentos = 400, probarRebajes = true) {
   }
   let mejor = null;
   for (const [o, giros] of intentosAProbar) {
-    const r = maxrects(piezas, o, giros);
+    const r = maxrects(piezas, o, giros, rollo);
     if (r && (!mejor || r.largo < mejor.largo - 0.01)) mejor = r;
   }
   if (!mejor) return null;
   // Encima, el colocador «Tetris» de puertas y toldos (Iván, 23/10/2026: «el tetris hay que aplicarlo a todo»): parte
   // de la mejor colocación por huecos y solo la cambia si gasta menos largo o deja menos ancho ocupado.
   const busqueda = piezas.map((p, k) => ({ id: String(k), formas: (p.girosPermitidos ?? [0, -90]).map(giro => ({ w: giro ? p.h : p.w, h: giro ? p.w : p.h, girada: giro !== 0 }))
-    .filter((f) => f.h <= ROLLO + 0.01) }));
+    .filter((f) => f.h <= rollo + 0.01) }));
   const inicial = mejor.sitios.map((s, k) => ({ id: String(k), x: s.x, y: s.y, w: s.w, h: s.h, girada: s.giro !== 0 }));
   const sitios = new Array(piezas.length);
-  for (const r of buscarColocacion(busqueda, ROLLO, inicial, { restantes: PRESUPUESTO_TETRIS })) {
+  for (const r of buscarColocacion(busqueda, rollo, inicial, { restantes: PRESUPUESTO_TETRIS })) {
     sitios[Number(r.id)] = { x: r.x, y: r.y, w: r.w, h: r.h, giro: r.girada ? -90 : 0, derecha: r.x + r.w };
   }
-  const libres = sitios.reduce((l, s) => partir(l, s), [{ x: 0, y: 0, w: 1e9, h: ROLLO }]);
+  const libres = sitios.reduce((l, s) => partir(l, s), [{ x: 0, y: 0, w: 1e9, h: rollo }]);
   const rectangular = { sitios, largo: Math.max(...sitios.map((s) => s.x + s.w)), libres };
-  return probarRebajes ? colocarEnRebajes(piezas, rectangular, intentos) : rectangular;
+  return probarRebajes ? colocarEnRebajes(piezas, rectangular, intentos, rollo) : rectangular;
 }
 
 // El Tetris común coloca rectángulos. Para aprovechar el hueco de los puentes se le ofrece también
 // el conjunto contorno + pieza encajada como una envolvente; después se recuperan sus dos posiciones.
 // El fondo comparte la misma línea de corte y junto a las pestañas quedan al menos 10 mm, como en
 // el contorno en trapecio. Solo se acepta un ahorro estricto: a igual largo se conserva el corte anterior.
-function colocarEnRebajes(piezas, inicial, intentos) {
+function colocarEnRebajes(piezas, inicial, intentos, rollo) {
   let mejor = inicial;
   for (let c = 0; c < piezas.length; c++) {
     const contorno = piezas[c], g = contorno.geo;
@@ -759,7 +760,7 @@ function colocarEnRebajes(piezas, inicial, intentos) {
         const grupo = { w: Math.max(contorno.w, x + w), h: contorno.h, girosPermitidos: rotable ? [0, -90] : [0] };
         if (Math.min(grupo.w, rotable ? grupo.h : Infinity) >= mejor.largo - 0.01) continue;
         const indices = piezas.map((_, i) => i).filter(i => i !== c && i !== k);
-        const prueba = colocarTodo([grupo, ...indices.map(i => piezas[i])], intentos, false);
+        const prueba = colocarTodo([grupo, ...indices.map(i => piezas[i])], intentos, false, rollo);
         if (!prueba || prueba.largo >= mejor.largo - 0.01) continue;
         const origen = prueba.sitios[0], sitios = new Array(piezas.length);
         if (origen.giro) {
@@ -788,7 +789,8 @@ function colocarEnRebajes(piezas, inicial, intentos) {
 // en el rollo, la tira de atrás «empatada» en dos (la opción 1), «entera» (la opción 2, en un hueco o aparte; Iván,
 // 22/10/2026) o «dentro» (entera y colocada con las demás piezas, para ver si cabe sin alargar el corte). Devuelve
 // también si algún contorno lleva tira (`conTira`) y las piezas que van aparte para cortar de restos (`apartes`).
-export function cortarLonasAltas(elementos, x0 = 0, letras = null, extras = [], marcar = true, tira = 'empatada') {
+export function cortarLonasAltas(elementos, x0 = 0, letras = null, extras = [], marcar = true, tira = 'empatada',
+  rollo = rolloMm(elementos[0]?.input.material)) {
   const out = { lineas: [], rot: [], ollaos: [], arcos: [], textos: [], avisos: [], conTira: false, altoTira: 0, apartes: [], ocupadas: [] };
   const piezas = [], tapas = [], tirasEnteras = [];
   let union = 1; // número de la siguiente unión de empate (sin letras)
@@ -806,10 +808,10 @@ export function cortarLonasAltas(elementos, x0 = 0, letras = null, extras = [], 
       const soldado = longitudinal ? piezasContornoSoldado(el, L ? 1 : union, L.toLowerCase()) : null;
       if (soldado && !L) union += 2;
       const c = soldado ? structuredClone(soldado.techo) : contorno(el, marcasHombro, rebajeLado, marcasAtras, hebillas, ganchos);
-      const conEmpate = c.h > ROLLO && c.w > ROLLO;
-      if (conEmpate) { out.conTira = true; out.altoTira = Math.max(out.altoTira, c.w - ROLLO + EMPATE); }
-      const entera = conEmpate && tira !== 'empatada' ? contornoConTiraEntera(c, L ? 1 : union, L.toLowerCase()) : null;
-      const emp = conEmpate && !entera ? contornoConEmpate(c, L ? 1 : union, L.toLowerCase()) : null;
+      const conEmpate = c.h > rollo && c.w > rollo;
+      if (conEmpate) { out.conTira = true; out.altoTira = Math.max(out.altoTira, c.w - rollo + EMPATE); }
+      const entera = conEmpate && tira !== 'empatada' ? contornoConTiraEntera(c, L ? 1 : union, L.toLowerCase(), rollo) : null;
+      const emp = conEmpate && !entera ? contornoConEmpate(c, L ? 1 : union, L.toLowerCase(), rollo) : null;
       if (emp && !L) union += 3;
       if (entera && !L) union += 1;
       const grande = rotular(entera ? entera.grande : emp ? emp.grande : c, L && `${L}1`, undefined, marcar);
@@ -822,7 +824,7 @@ export function cortarLonasAltas(elementos, x0 = 0, letras = null, extras = [], 
         // B4-2, no B4 y B5, que liaban en el taller (Iván, 22/10/2026).
         const enEmpate = [emp.tiras[0].w / 2, 5];
         piezas.push(rotular(emp.tiras[0], L && `${L}4-1`, enEmpate, marcar), rotular(emp.tiras[1], L && `${L}4-2`, enEmpate, marcar));
-        out.avisos.push(`${el.of}: el contorno no cabe en el rollo: empate de 2 cm a lo largo y tira de ${(c.w - ROLLO + EMPATE) / 10} cm empatada en dos.`);
+        out.avisos.push(`${el.of}: el contorno no cabe en el rollo: empate de 2 cm a lo largo y tira de ${(c.w - rollo + EMPATE) / 10} cm empatada en dos.`);
       }
       if (entera) {
         const t = rotular(entera.tira, L && `${L}4`, [entera.tira.w / 2, 5], marcar);
@@ -852,11 +854,11 @@ export function cortarLonasAltas(elementos, x0 = 0, letras = null, extras = [], 
     }
   }
   piezas.push(...extras);
-  let pack = colocarTodo(piezas);
+  let pack = colocarTodo(piezas, undefined, undefined, rollo);
   if (!pack) { out.avisos.push('Alguna pieza no cabe en el rollo: hacer esta lona a mano.'); return { ...out, largo: x0 }; }
   // Las tapas, colocadas con las demás piezas si así no se alarga el corte: el Tetris las encaja mejor que los
   // huecos que sobran después (AR2605132, Iván 23/10/2026).
-  const conTapas = tapas.length ? colocarTodo([...piezas, ...tapas]) : null;
+  const conTapas = tapas.length ? colocarTodo([...piezas, ...tapas], undefined, undefined, rollo) : null;
   const sitiosTapas = conTapas && conTapas.largo <= pack.largo + 0.01 ? conTapas.sitios.slice(piezas.length) : null;
   if (sitiosTapas) pack = { ...conTapas, sitios: conTapas.sitios.slice(0, piezas.length) };
   // Tapas: solo en huecos que no alarguen el corte; si no, se cortan de restos (AR2605023).
@@ -881,11 +883,11 @@ export function cortarLonasAltas(elementos, x0 = 0, letras = null, extras = [], 
     let sitio = null;
     for (const giro of [0, -90]) {
       const w = giro ? t.h : t.w, h = giro ? t.w : t.h;
-      const l = h <= ROLLO && libres.find((q) => w <= q.w + 0.01 && h <= q.h + 0.01 && q.x + w <= pack.largo + 0.01);
+      const l = h <= rollo && libres.find((q) => w <= q.w + 0.01 && h <= q.h + 0.01 && q.x + w <= pack.largo + 0.01);
       if (l && !sitio) sitio = { x: l.x, y: l.y, w, h, giro };
     }
     if (sitio) { libres = partir(libres, sitio); puestas.push([t, sitio]); continue; }
-    const giro = t.w > ROLLO ? 0 : -90, w = giro ? t.h : t.w, h = giro ? t.w : t.h;
+    const giro = t.w > rollo ? 0 : -90, w = giro ? t.h : t.w, h = giro ? t.w : t.h;
     puestas.push([t, { x: xAparte, y: 0, w, h, giro }]);
     out.apartes.push({ x: x0 + xAparte, y: 0, w, h, nombre: t.deRestos, ...(tapasAparte.includes(t) ? { tapa: true } : {}) });
     out.textos.push(
@@ -1058,4 +1060,4 @@ function piezasContornoSoldado(el, n = 1, pre = '') {
   return { techo, laterales };
 }
 
-export { ROLLO, R_OLLAO };
+export { R_OLLAO };

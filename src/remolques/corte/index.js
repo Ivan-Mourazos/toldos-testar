@@ -5,6 +5,7 @@
 import { escribirDxf2004 } from '../../domain/corteLona/dxfCorte.js';
 import { estirarAlBorde } from '../../domain/corteLona/estirarAlBorde.js';
 import { rayaAbajoDeResto } from '../../domain/corteLona/rayaRestos.js';
+import { anchoArial } from '../../domain/corteLona/texto.js';
 import { unirRectas } from '../../domain/corteLona/unirRectas.js';
 import { ofElemento, OF_PROVISIONAL } from './of.js';
 import { cabeEnRollo, cortarBaquetones, piezasBaqueton } from './baqueton.js';
@@ -13,8 +14,8 @@ import { cortarLonasAltas, notasPuertaCorte, soportada, R_OLLAO } from './lonaAl
 import { escribirPlanoRemolques } from './plano.js';
 import { sacosDeStock } from './sacos.js';
 import { refuerzosDeStock } from './refuerzos.js';
+import { ROLLO_NORMAL_MM, rolloMm } from '../rollo.ts';
 
-const ROLLO = 2500;
 // Una tira de más de 30 cm de alto no se empata al medio (Iván, 29/10/2026, AR2605291): solo la tira entera.
 const TIRA_MAX_EMPATADA = 300;
 
@@ -30,12 +31,12 @@ export function resumirMaterial(material) {
 }
 
 // Une los cortes que se solapan en la misma recta (el borde del contorno y la base de las cabezas) y quita
-// los que van por el orillo (y = 0 o y = 2500): la sierra no pasa dos veces ni corta el orillo.
+// los que van por el orillo (y = 0 o y = ancho del rollo): la sierra no pasa dos veces ni corta el orillo.
 // `enteras`: tramos [desde, hasta] en x de piezas que se cortan de restos con todos sus bordes (la tapa de la ventana
 // aparte; Iván, 29/10/2026: «la ventana déjala con la raya de abajo»).
 // `apartes`: tramos de todas las piezas que van aparte para cortar de restos. Su raya de abajo va suelta, medio
 // centímetro dentro de cada lado, para poder borrarla en la máquina sin llevarse otras (Iván, 17/12/2026).
-function fusionar(segs, enteras = [], apartes = enteras) {
+function fusionar(segs, rollo, enteras = [], apartes = enteras) {
   const r = (v) => Math.round(v * 10) / 10;
   const rectos = [], resto = [];
   const dentro = (tramos) => (a, b) => tramos.find(([d, h]) => Math.min(a, b) >= d - 0.05 && Math.max(a, b) <= h + 0.05);
@@ -46,7 +47,7 @@ function fusionar(segs, enteras = [], apartes = enteras) {
     if (Math.abs(y1 - y2) < 0.05) {
       const aparte = Math.abs(y1) < 0.05 && deAparte(x1, x2);
       if (aparte) { const t = abajo.get(aparte) ?? []; abajo.set(aparte, [...t, Math.min(x1, x2), Math.max(x1, x2)]); continue; }
-      if ((Math.abs(y1) < 0.05 || Math.abs(y1 - ROLLO) < 0.05) && !deResto(x1, x2)) continue;
+      if ((Math.abs(y1) < 0.05 || Math.abs(y1 - rollo) < 0.05) && !deResto(x1, x2)) continue;
       rectos.push(['h', y1, x1, x2]);
     } else if (Math.abs(x1 - x2) < 0.05) {
       rectos.push(['v', x1, y1, y2]);
@@ -71,12 +72,12 @@ function apilar(cortes) {
   const juntas = { lineas: [], textos: [], circulos: [], arcos: [] };
   let dy = 0;
   // El primero arriba (Iván, 29/10/2026: «sale la opción B arriba y la A debajo»): se apilan desde el último.
-  for (const c of [...cortes].reverse()) {
+  for (const { anchoRollo, entidades: c } of [...cortes].reverse()) {
     juntas.lineas.push(...c.lineas.map((l) => ({ ...l, y1: l.y1 + dy, y2: l.y2 + dy })));
     juntas.textos.push(...c.textos.map((t) => ({ ...t, y: t.y + dy })));
     juntas.circulos.push(...c.circulos.map((x) => ({ ...x, y: x.y + dy })));
     juntas.arcos.push(...c.arcos.map((a) => ({ ...a, y: a.y + dy })));
-    const arriba = Math.max(ROLLO, ...c.lineas.flatMap((l) => [l.y1, l.y2]), ...c.textos.map((t) => t.y + t.h));
+    const arriba = Math.max(anchoRollo, ...c.lineas.flatMap((l) => [l.y1, l.y2]), ...c.textos.map((t) => t.y + t.h));
     dy += arriba + SEPARACION_CORTES;
   }
   return juntas;
@@ -122,6 +123,7 @@ export function generarCorteRemolques(pedido, { ofStockSacos, largoMinimoRefuerz
   // «es mejor incluirlo en el formulario en vez de deducirlo»; un «sin refuerzos» en las observaciones los ponía).
   const llevaRefuerzos = (e) => e.input.refuerzosEsquinas ?? /PAMILAKAN/.test(cliente);
   for (const [material, els] of porLona) {
+    const rollo = rolloMm(material);
     const lonas = els.filter((e) => e.tipo !== 'baqueton' && e.tipo !== 'ganado'), baqs = els.filter((e) => e.tipo === 'baqueton');
     const ganados = els.filter((e) => e.tipo === 'ganado');
     const fuera = [...lonas.map((e) => [e, soportada(e)]), ...ganados.map((e) => [e, soportadaGanado(e)])].filter(([, motivo]) => motivo);
@@ -139,13 +141,13 @@ export function generarCorteRemolques(pedido, { ofStockSacos, largoMinimoRefuerz
     const extras = [...ganados.flatMap(piezasGanado), ...juntos.flatMap((e) => piezasBaqueton(e, params, letras.get(e) ?? [], llevaRefuerzos(e), marcarBaquetones))];
     const cb = aparte.length ? cortarBaquetones(codigo, aparte, params, llevaRefuerzos, letras, marcarBaquetones) : { lineas: [], marcas: [], textos: [], avisos: [], largo: 0, ocupadas: [] };
     const sinLonas = { lineas: [], rot: [], ollaos: [], arcos: [], textos: [], avisos: [], largo: 0, conTira: false, apartes: [], ocupadas: [] };
-    const conTira = lonas.length || ganados.length ? cortarLonasAltas(lonas, 0, conLetras, extras, marcarLonas) : sinLonas;
+    const conTira = lonas.length || ganados.length ? cortarLonasAltas(lonas, 0, conLetras, extras, marcarLonas, undefined, rollo) : sinLonas;
     // Con un contorno que no cabe en el rollo, dos opciones en el mismo DXF, y el técnico de la máquina elige (Iván,
     // 22/10/2026: «un corte con la tira puesta en el corte y otro con la tira entera»).
     // Pero si la tira entera entra en el corte sin alargarlo más que el de la tira empatada, se corta así y no hay
     // más opciones: no se empata lo que cabe entero (Iván, 23/10/2026, AR2605192).
-    const entera = conTira.conTira ? cortarLonasAltas(lonas, 0, conLetras, extras, marcarLonas, 'entera') : null;
-    const dentro = conTira.conTira ? cortarLonasAltas(lonas, 0, conLetras, extras, marcarLonas, 'dentro') : null;
+    const entera = conTira.conTira ? cortarLonasAltas(lonas, 0, conLetras, extras, marcarLonas, 'entera', rollo) : null;
+    const dentro = conTira.conTira ? cortarLonasAltas(lonas, 0, conLetras, extras, marcarLonas, 'dentro', rollo) : null;
     const cabeEntera = (c) => c && !c.avisos.some((a) => /Alguna pieza no cabe/.test(a)) && !c.apartes.some((a) => /^TIRA ENTERA/.test(a.nombre))
       && c.largo <= conTira.largo + 0.01;
     const sinOpciones = [entera, dentro].filter(cabeEntera).sort((a, b) => a.largo - b.largo)[0];
@@ -159,13 +161,13 @@ export function generarCorteRemolques(pedido, { ofStockSacos, largoMinimoRefuerz
       const dx = la.largo;
       const ocupadas = [...la.ocupadas, ...cb.ocupadas.map(p => ({ ...p, x: p.x + dx }))];
       // Los bloques de plantilla que entraron enteros conservan sus huecos interiores.
-      const stock = sacosDeStock(ocupadas, ROLLO, lonas.length || baqs.length ? ofStockSacos : undefined, la.largo + cb.largo);
+      const stock = sacosDeStock(ocupadas, rollo, lonas.length || baqs.length ? ofStockSacos : undefined, la.largo + cb.largo);
       // Primero sacos; las tiras usan únicamente lo que queda, siempre a lo largo del rollo. El ganado
       // conserva íntegro su stock histórico, también en pedidos que comparten lona con otras piezas.
       const refStock = ofStockSacos && !ganados.length
-        ? refuerzosDeStock([...ocupadas, ...stock.sacos], la.largo + cb.largo, ROLLO, largoMinimoRefuerzoMm)
+        ? refuerzosDeStock([...ocupadas, ...stock.sacos], la.largo + cb.largo, rollo, largoMinimoRefuerzoMm)
         : { tiras: [], lineas: [], textos: [] };
-      const lineas = fusionar([...la.lineas, ...cb.lineas.map((l) => [l.x1 + dx, l.y1, l.x2 + dx, l.y2]), ...stock.lineas, ...refStock.lineas],
+      const lineas = fusionar([...la.lineas, ...cb.lineas.map((l) => [l.x1 + dx, l.y1, l.x2 + dx, l.y2]), ...stock.lineas, ...refStock.lineas], rollo,
         la.apartes.filter((a) => a.tapa).map((a) => [a.x, a.x + a.w]), la.apartes.map((a) => [a.x, a.x + a.w]));
       const textos = [...la.textos, ...cb.textos.map((t) => ({ ...t, x: t.x + dx })), ...stock.textos, ...refStock.textos];
       const largo = la.largo + cb.largo;
@@ -175,6 +177,9 @@ export function generarCorteRemolques(pedido, { ofStockSacos, largoMinimoRefuerz
       const arriba = Math.max(...lineas.flatMap((l) => [l.y1, l.y2]));
       textos.push({ capa: 'texto', x: 0, y: arriba + 300, h: 100, valor: corto });
       textos.push({ capa: 'texto', x: 0, y: arriba + 120, h: 100, valor: 'DERECHO' });
+      // El rollo que no es el de siempre se dice, para poner ese en la máquina (Iván, 30/12/2026, AR2606153). En su propio
+      // texto: el stock del plano busca la lona por lo que pone el otro (stockLonaTextos.js).
+      if (rollo !== ROLLO_NORMAL_MM) textos.push({ capa: 'texto', x: anchoArial('DERECHO', 100) + 150, y: arriba + 120, h: 100, valor: `ROLLO DE ${rollo / 10}` });
       if (opcion) textos.push({ capa: 'texto', x: 0, y: arriba + 500, h: 120, valor: opcion });
       lonas.flatMap(notasPuertaCorte).forEach((valor, k) =>
         textos.push({ capa: 'texto', x: 0, y: arriba + 680 + 100 * k, h: 70, valor }));
@@ -185,9 +190,9 @@ export function generarCorteRemolques(pedido, { ofStockSacos, largoMinimoRefuerz
         arcos: la.arcos.map((a) => ({ capa: 'DISCO1', ...a })),
       };
       // A menos de 1 cm del borde del rollo la máquina corta mal: la pieza se estira hasta el borde (Iván, 02/12/2026).
-      estirarAlBorde(entidades, ROLLO);
+      estirarAlBorde(entidades, rollo);
       cortes.push({
-        nombre, material, materialCorto: corto, largo, refuerzos, ...(opcion ? { opcion } : {}),
+        nombre, material, materialCorto: corto, anchoRollo: rollo, largo, refuerzos, ...(opcion ? { opcion } : {}),
         elementos: els.map((e) => ({ of: e.of, descripcion: descripcion(e), cantidad: e.input.cantidad || 1 })),
         // Para apuntar en la hoja de taller de cada elemento los ML del corte de su lona (Iván, 16/11/2026).
         versiones: els.map((e) => e.version),
@@ -208,9 +213,9 @@ export function generarCorteRemolques(pedido, { ofStockSacos, largoMinimoRefuerz
     dxf: escribirPlanoRemolques({
       pedido, lonas: cortadas.lonas, baquetones: cortadas.baquetones, ganados: cortadas.ganados, params, refuerzos: llevaRefuerzos,
       letras: letras.size ? letras : null,
-      cortes: cortes.map((c) => ({ entidades: c.entidades, material: c.materialCorto, largo: c.largo, opcion: c.opcion, apartes: c.apartes })),
+      cortes: cortes.map((c) => ({ entidades: c.entidades, material: c.materialCorto, anchoRollo: c.anchoRollo, largo: c.largo, opcion: c.opcion, apartes: c.apartes })),
     }),
     codificacion: 'utf8',
   };
-  return { cortes, aMano, archivo: { nombre, dxf: escribirDxf2004(apilar(cortes.map((c) => c.entidades))), plano } };
+  return { cortes, aMano, archivo: { nombre, dxf: escribirDxf2004(apilar(cortes)), plano } };
 }

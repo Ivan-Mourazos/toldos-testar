@@ -116,6 +116,8 @@ Por este orden:
 - **Si todo cabe entero, no se empata nada ni se dan opciones.**
 - El corte no sigue el orden A, B, C: manda la lona. El orden alfabético es para el dibujo.
 - Lo que comparte lona se corta junto.
+- **El ancho del rollo lo dice la lona elegida** («… · 300 AN»). En remolques, sin ancho en el nombre es 250
+  (`src/remolques/rollo.ts`); si no es de 250, el corte lo rotula («ROLLO DE 300») (Iván, 30/12/2026, AR2606153).
 - **La lona que sale del rollo no lleva cuchilla en el orillo** (y = 0 o y = ancho del rollo). Lo que puede salir de un
   resto (sacos, cristales y piezas apartadas) sí la lleva, pero **suelta, a 5 mm de cada lado** (`rayaRestos.js`): así el
   operario puede borrarla sin llevarse las de al lado. En los faldones de acrílico el contorno va en ROTULADOR.

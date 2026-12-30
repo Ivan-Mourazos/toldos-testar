@@ -2,14 +2,16 @@
 // - Pieza en cruz: paño único menos las esquinas; delante a la izquierda, detrás a la derecha. Alto de la
 //   esquina: el hecho va centrado a lo ancho y la esquina se queda 1 cm antes. El hecho empieza a 1 cm de la
 //   esquina de delante.
-// - Girada si el largo cabe en el rollo (250). Varias unidades una al lado de otra, compartiendo el corte.
-// - Si ni el largo ni el ancho caben: empate horizontal de 2 cm partiendo el largo (250 desde delante y el
+// - Girada si el largo cabe en el rollo (250, o lo que diga la lona: rollo.ts). Varias unidades una al lado de otra, compartiendo el corte.
+// - Si ni el largo ni el ancho caben: empate horizontal de 2 cm partiendo el largo (el rollo entero desde delante y el
 //   resto detrás: el empate, siempre en la parte de atrás).
 // - Ollaos: círculo de ROTULADOR r 2,5 a 40 mm del borde, en las posiciones que guardó el técnico
 //   (laterales de atrás a delante; delante y detrás de izquierda a derecha).
 // - Refuerzos de esquina (la casilla del baquetón; sin marcar, PAMILAKAN): ver medidasRefuerzo.
 
-const ROLLO = 2500, BORDE_OLLAO = 40, EMPATE = 20;
+import { rolloMm } from '../rollo.ts';
+
+const BORDE_OLLAO = 40, EMPATE = 20;
 const r1 = (v) => Math.round(v * 10) / 10;
 // Todas las posiciones: los pedidos guardados antes del 30/10/2026 traen como mucho 12 por lado en «REPARTIDOS»; con n y paso se completan.
 const completas = (eje, guardadas) => (eje && eje.n > guardadas.length ? Array.from({ length: eje.n }, (_, i) => r1(guardadas[0] + eje.dist * i)) : guardadas);
@@ -68,7 +70,7 @@ export function medidasRefuerzo(pz) {
 }
 
 /** true si el baquetón cabe en el rollo sin empate (por el largo o por el ancho). */
-export const cabeEnRollo = (el, params) => { const pz = piezaBaqueton(el, params); return pz.L <= ROLLO || pz.A <= ROLLO; };
+export const cabeEnRollo = (el, params) => { const pz = piezaBaqueton(el, params); const rollo = rolloMm(el.input.material); return pz.L <= rollo || pz.A <= rollo; };
 
 /**
  * Las unidades de un baquetón que cabe en el rollo, como piezas para colocarlas por huecos junto a las de
@@ -110,13 +112,14 @@ export function piezasBaqueton(el, params, letras = [], refuerzos = false, marca
 export function cortarBaquetones(pedido, elementos, params, refuerzos, letras = new Map(), marcar = true) {
   const segs = [], marcas = [], textos = [], avisos = [];
   const ocupadas = [];
+  const rollo = rolloMm(elementos[0]?.input.material);
   const giro = (pt, girada, dx) => (girada ? [dx + pt[1], pt[0]] : [dx + pt[0], pt[1]]);
   let x = 0;
   const sueltos = [];
   for (const el of elementos) {
     const pz = piezaBaqueton(el, params);
     const conRefuerzos = typeof refuerzos === 'function' ? refuerzos(el) : refuerzos;
-    const cabe = (v) => v <= ROLLO;
+    const cabe = (v) => v <= rollo;
     for (let u = 0; u < (el.input.cantidad || 1); u++) {
       const L = letras.get(el)?.[u] ?? '';
       if (cabe(pz.L) || cabe(pz.A)) {
@@ -134,7 +137,7 @@ export function cortarBaquetones(pedido, elementos, params, refuerzos, letras = 
           } else {
             // Sueltos: en fila encima del borde de arriba de la pieza (sin las esquinas), si caben; si no, aparte.
             const [desde, hasta, arriba] = girada ? [x + pz.eb, x + pz.A - pz.eb, pz.L] : [x + pz.eI, x + pz.L - pz.eR, pz.A];
-            if (arriba + lado <= ROLLO && 4 * lado <= hasta - desde) {
+            if (arriba + lado <= rollo && 4 * lado <= hasta - desde) {
               ocupadas.push({ x: desde, y: arriba, ancho: 4 * lado, hueco: lado });
               for (let k = 0; k < 4; k++) segs.push(...refuerzoSuelto(desde + k * lado, arriba, lado, brazo, k % 2 === 1));
             } else sueltos.push({ lado, brazo });
@@ -148,10 +151,10 @@ export function cortarBaquetones(pedido, elementos, params, refuerzos, letras = 
         if (conRefuerzos) textos.push({ capa: 'texto', x: x + ancho / 2, y: alto / 2 - 300, h: Math.min(100, (ancho - 200) / 20), valor: 'REFUERZOS EN ESQUINAS, SIN MARCAR', centrado: true });
         x += ancho;
       } else {
-        // Empate horizontal: el ancho va a lo largo del rollo y el largo se parte en 250 + resto (+ 2 cm).
-        const resto = pz.L - ROLLO + EMPATE;
-        avisos.push(`${el.of}: lleva empate horizontal (paño de ${pz.L / 10} cm en 250 + ${resto / 10} cm). Revisarlo con cuidado.`);
-        for (const [tramo, alto] of [['delante', ROLLO], ['detrás', resto]]) {
+        // Empate horizontal: el ancho va a lo largo del rollo y el largo se parte en el rollo + resto (+ 2 cm).
+        const resto = pz.L - rollo + EMPATE;
+        avisos.push(`${el.of}: lleva empate horizontal (paño de ${pz.L / 10} cm en ${rollo / 10} + ${resto / 10} cm). Revisarlo con cuidado.`);
+        for (const [tramo, alto] of [['delante', rollo], ['detrás', resto]]) {
           ocupadas.push({ x, y: 0, ancho: pz.A, hueco: alto });
           // y = 0 es la unión (orillo); la punta queda arriba. Detrás: la esquina de detrás arriba.
           const arriba = tramo === 'detrás' ? pz.eR : pz.eI;
@@ -179,11 +182,11 @@ export function cortarBaquetones(pedido, elementos, params, refuerzos, letras = 
     for (let k = 0; k < 4; k++) segs.push(...refuerzoSuelto(x + k * lado, 0, lado, brazo, k % 2 === 1));
     x += 4 * lado;
   }
-  // Sin cortes repetidos ni por el orillo (y = 0 o y = 2500 a lo largo del rollo).
+  // Sin cortes repetidos ni por el orillo (y = 0 o y = su ancho, a lo largo del rollo).
   const vistos = new Set(), lineas = [];
   for (const [[x1, y1], [x2, y2]] of segs) {
     if (Math.abs(x1 - x2) < 0.01 && Math.abs(y1 - y2) < 0.01) continue;
-    if (Math.abs(y1 - y2) < 0.01 && (Math.abs(y1) < 0.01 || Math.abs(y1 - ROLLO) < 0.01)) continue;
+    if (Math.abs(y1 - y2) < 0.01 && (Math.abs(y1) < 0.01 || Math.abs(y1 - rollo) < 0.01)) continue;
     const k = [[r1(x1), r1(y1)], [r1(x2), r1(y2)]].sort((a, b) => a[0] - b[0] || a[1] - b[1]).flat().join(',');
     if (vistos.has(k)) continue;
     vistos.add(k);

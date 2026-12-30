@@ -4,6 +4,7 @@ import type { AskForConfirmation, Notify } from '../components/NotificationCente
 import '../coordina/corte-lona.css';
 import { CabeceraDocumento } from '../components/DocumentosPedido';
 import { CortesDelPlano, type CorteDelPlanoCliente } from '../components/CortesDelPlano';
+import { ROLLO_NORMAL_MM } from '../../remolques/rollo';
 
 // El corte de lona de un pedido de remolques (20/10/2026), como saldrá al generar: por lona, el rollo
 // con las piezas, los ollaos y las marcas, los metros de rollo y lo que hay que revisar. Lo que todavía
@@ -24,6 +25,8 @@ export type VistaCorteRemolques = {
     nombre: string;
     material: string;
     largo: number;
+    /** Ancho del rollo, en mm; sin él, el de siempre (250). */
+    anchoRollo?: number;
     refuerzos: boolean;
     /** Con un contorno que no cabe en el rollo, cada una de las dos opciones (tira empatada o entera). */
     opcion?: string;
@@ -61,7 +64,6 @@ export async function escribirPlanoCorte(ruta: string, existentes: string[], pre
   return datos.planoCorte ?? null;
 }
 
-const ROLLO = 2500;
 const metros = (mm: number) => (mm / 1000).toLocaleString('es-ES', { maximumFractionDigits: 2 });
 
 export function CorteRemolques({ ruta, version, generado = false, notify, onConfirm, acciones, onVista }: { ruta: string; version: string; generado?: boolean; notify: Notify; onConfirm: AskForConfirmation; acciones?: React.ReactNode; onVista?: (vista: VistaCorteRemolques) => void }) {
@@ -155,12 +157,12 @@ export function CorteRemolquesVista({ datos, avisosAlFondo = false }: { datos: V
       )}
       {datos.cortes.map((corte, i) => (
         <article className="corte-material" key={`${corte.nombre}-${i}`}>
-          <header><h3>{corte.material}</h3><span>{`Rollo de 250 cm · ${corte.nombre}.dxf`}</span></header>
+          <header><h3>{corte.material}</h3><span>{`Rollo de ${(corte.anchoRollo ?? ROLLO_NORMAL_MM) / 10} cm · ${corte.nombre}.dxf`}</span></header>
           {corte.opcion && <p className="corte-aviso">{corte.opcion.replace(' · ELEGIR SOLO UNA', '')} · las dos van en el mismo DXF y el técnico de la máquina elige una.</p>}
           {!avisosAlFondo && corte.avisos.length > 0 && <ul className="corte-avisos">{corte.avisos.map((aviso, i) => <li key={i}>{aviso}</li>)}</ul>}
           <section className="corte-opcion">
             <header><strong>{corte.refuerzos ? 'Con refuerzos en las esquinas' : 'Corte'}</strong><span><b>{metros(corte.largo)} m</b> de rollo</span></header>
-            <DibujoCorteRemolques entidades={corte.entidades} largo={corte.largo} material={corte.material} />
+            <DibujoCorteRemolques entidades={corte.entidades} largo={corte.largo} anchoRollo={corte.anchoRollo} material={corte.material} />
             <small className="corte-leyenda"><span>DISCO1 · corte</span><span>ROTULADOR · ollaos y marcas</span></small>
             <p>{corte.elementos.map((e) => `OF ${e.of || '—'} · ${e.descripcion}${e.cantidad > 1 ? ` × ${e.cantidad}` : ''}`).join(' · ')}</p>
           </section>
@@ -177,9 +179,9 @@ export function CorteRemolquesVista({ datos, avisosAlFondo = false }: { datos: V
 }
 
 // El rollo visto desde arriba, en mm: y hacia arriba como en el DXF (en el SVG se le da la vuelta).
-export function DibujoCorteRemolques({ entidades, largo, material }: { entidades: EntidadesCorte; largo: number; material: string }) {
+export function DibujoCorteRemolques({ entidades, largo, anchoRollo = ROLLO_NORMAL_MM, material }: { entidades: EntidadesCorte; largo: number; anchoRollo?: number; material: string }) {
   const { lineas, textos, circulos, arcos } = entidades;
-  let maxX = largo, maxY = ROLLO, minX = 0, minY = 0;
+  let maxX = largo, maxY = anchoRollo, minX = 0, minY = 0;
   for (const l of lineas) { maxX = Math.max(maxX, l.x1, l.x2); maxY = Math.max(maxY, l.y1, l.y2); minX = Math.min(minX, l.x1, l.x2); minY = Math.min(minY, l.y1, l.y2); }
   for (const t of textos) { maxY = Math.max(maxY, t.y + t.h); maxX = Math.max(maxX, t.x); minY = Math.min(minY, t.y - t.h); }
   const margen = 120;
@@ -189,7 +191,7 @@ export function DibujoCorteRemolques({ entidades, largo, material }: { entidades
   return (
     <svg className="corte-dibujo is-remolques" role="img" aria-label={`Vista del corte ${material}`}
       viewBox={`${minX - margen} ${-maxY - margen} ${maxX - minX + margen * 2} ${maxY - minY + margen * 2}`}>
-      <rect x="0" y={-ROLLO} width={largo} height={ROLLO} className="corte-rollo" />
+      <rect x="0" y={-anchoRollo} width={largo} height={anchoRollo} className="corte-rollo" />
       {lineas.map((l, i) => <line key={i} x1={l.x1} y1={-l.y1} x2={l.x2} y2={-l.y2} data-capa={l.capa} className={l.capa === 'ROTULADOR' ? 'corte-marca' : 'corte-linea'} vectorEffect="non-scaling-stroke" />)}
       {arcos.map((a, i) => {
         const [x0, y0] = punto(a, a.desde), [x1, y1] = punto(a, a.hasta);

@@ -4,6 +4,7 @@ import type { CabeceraInput, LonaInput } from "../calc/lona.ts";
 import { sinPosiciones, type RepartoLados } from "../calc/ollaos.ts";
 import type { CalcParams } from "../calc/params.ts";
 import { nombreRecogida, notaRecogida } from "../etiquetas.ts";
+import { rolloMm } from "../rollo.ts";
 import type { TipoPlanteamiento } from "../store/types.ts";
 import { datosHoja, type DatosHoja } from "./datos-hoja.ts";
 import { lineasObservaciones } from "./observaciones.ts";
@@ -145,20 +146,21 @@ export function nivelVistas(pagina: Pick<PaginaHojaDatos, "ganchos" | "ollaos">,
 // en trapecio con su holgura de 1 cm a cada lado), y el baquetón igual (baqueton.js, cabeEnRollo). El contorno
 // soldado de las aguas a lo largo no se empata (lo que no cabe se corta a mano).
 export const LINEA_SOLDADURA = "NECESITA SOLDADURA";
-const ROLLO_CM = 250, HOLGURA_TRAPECIO_CM = 1;
+const HOLGURA_TRAPECIO_CM = 1;
 
 /** true si algún paño del elemento no cabe en el rollo y el corte lo empata. */
 export function llevaEmpate(elemento: ElementoHoja): boolean {
+  const rolloCm = rolloMm(elemento.input.material) / 10;
   if (elemento.tipo === "baqueton") {
     const p = elemento.result.panoUnico;
-    return p.largo > ROLLO_CM && p.ancho > ROLLO_CM;
+    return p.largo > rolloCm && p.ancho > rolloCm;
   }
   if (elemento.tipo !== "lona" || elemento.result.contornoSoldado) return false;
   const c = elemento.result.panoContorno;
   if (!c) return false;
   const atras = c.altoAtras ?? c.alto;
   const alto = Math.max(c.alto, atras) + (atras !== c.alto ? 2 * HOLGURA_TRAPECIO_CM : 0);
-  return c.ancho > ROLLO_CM && alto > ROLLO_CM;
+  return c.ancho > rolloCm && alto > rolloCm;
 }
 
 /** Las observaciones con «NECESITA SOLDADURA» al final si lleva empate (una vez, aunque ya la escribieran). */

@@ -16,6 +16,7 @@ import {
   AVISO_VELCRO_PUERTA, cierrePuertaLateral, DOBLEZ_SOLAPA_PUERTA, medidasSolapasPuerta,
   SOLAPAS_PUERTA_VELCRO, textoVelcroPuerta,
 } from '../calc/puerta-lateral.ts';
+import { ROLLO_NORMAL_MM, rolloMm } from '../rollo.ts';
 
 const ORIGEN_M = 100;   // como en toldos: lejos del origen del CAD
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -376,7 +377,7 @@ function confeccionLona(L, el, X, Y, letras = ['']) {
     if (!vertical) anotar(c, x1, x2, dX - 8, dX + 8);
     T.g.cotas.push({ ...q, x1, y1, x2, y2, giro: vertical ? 0 : 90, d: vertical ? dY : dX, ...(q.posicionTexto ? { posicionTexto: punto(c, ...q.posicionTexto) } : {}) });
   }
-  if (el.input.bastillaEnfundar && !P.c.ganchosCs?.length) bastillaEnfundarPlano(T, xC, A, B, xsCon);
+  if (el.input.bastillaEnfundar && !P.c.ganchosCs?.length) bastillaEnfundarPlano(T, xC, A, B, xsCon, rolloMm(el.input.material) / 10);
   // La letra de cada pieza (A1, A2 · B2…), donde no pise cotas, notas ni rayas; más pequeña solo si no cabe.
   for (const t of T.g.textos.filter((t) => t.h >= 14)) Object.assign(t, colocarLetra(T.g, t));
   // La unión de cada cabeza con el contorno. La bastilla de enfundar no va aquí, sino en el contorno, que es quien la
@@ -417,9 +418,9 @@ function confeccionLona(L, el, X, Y, letras = ['']) {
 // La bastilla de enfundar de cada punta del contorno: por dentro, junto a la raya de su doblez y con una flecha a la
 // bastilla (con ganchos corazón ya va dentro, con el nombre de la punta). Si detrás cae sobre el empate o su nota, por
 // fuera y pegada al contorno, pasadas sus cotas.
-function bastillaEnfundarPlano(L, xC, A, B, xsCon) {
+function bastillaEnfundarPlano(L, xC, A, B, xsCon, rollo) {
   const nota = 'B.ENF. (5)', y = B / 2, yFlecha = y - anchoArial(nota, H_CONF) / 2 - 5;
-  const sobreEmpate = A > 250 && B > 250 && A < 272;
+  const sobreEmpate = A > rollo && B > rollo && A < rollo + 22;
   const borde = Math.max(xC + A, ...xsCon.filter((x) => x < xC + A + HUECO_UNION));
   for (const [x, punta] of [[xC + 17, xC + 5], [sobreEmpate ? borde + 7 : xC + A - 17, xC + A - 5]]) {
     L.texto(nota, x, y, H_CONF, 90);
@@ -483,6 +484,7 @@ function confeccionLonaEnFila(L, el, X, Y, letras = [''], separacion = [60, 80])
   // Ht: el trasero puede ser más corto (trasera a la línea por arriba, AR2605158).
   // B: lo que ocupa el contorno a lo ancho (en trapecio, lo de detrás más la holgura de cada lado).
   const W = del.ancho, H = del.alto, Wt = tra.ancho, Ht = tra.alto, A = con.ancho, B = P.c.geo.H / 10, o = P.oreja / 10;
+  const rollo = rolloMm(i.material) / 10, empatado = A > rollo && B > rollo;
   const enPlano = (x0, y0) => (u, v) => [x0 + u / 10, y0 + v / 10];
   const xDel = X, xTra = X + W + separacion[0], xCon = xTra + Wt + separacion[1];
   const altoNota = u => especial ? Math.min(H_CONF, (Math.min(u, A * 10 - u) / 5 - 4) / anchoArial(rotulo, 1)) : H_CONF;
@@ -657,7 +659,6 @@ function confeccionLonaEnFila(L, el, X, Y, letras = [''], separacion = [60, 80])
     }
     // Las puntas y el derecho, en el centro; las puntas, apartadas de la línea del empate de la tira, que va por el medio.
     L.texto('DERECHO', xCon + B / 2, Y + A / 2 - 17, 8);
-    const empatado = A * 10 > 2500 && B * 10 > 2500;
     for (const [u, lado, signo] of [[0, 'DELANTE', 1], [A * 10, 'ATRÁS', -1]]) {
       const rotulo = conBastilla ? `${lado} · B.ENF. (5)` : lado, junto = empatado && u > 0;
       const h = junto ? H_CONF - 1 : H_CONF;
@@ -710,11 +711,11 @@ function confeccionLonaEnFila(L, el, X, Y, letras = [''], separacion = [60, 80])
   L.cota('vent-pre-noimpr', xCon, Y, xCon, Y + A, A, -26 - TEXTO_BORDE - conPuertaAqui);
   // Contorno que no cabe en el rollo: dónde va el empate (2 cm) y, si la tira puede ir empatada en dos, su centro,
   // en trazos. Con la tira entera en el corte no hay empate en medio (AR2606092).
-  if (A * 10 > 2500 && B * 10 > 2500) {
-    const yE = Y + 248, yE2 = Y + 250, xM = xCon + B / 2;
+  if (empatado) {
+    const yE = Y + rollo - 2, yE2 = Y + rollo, xM = xCon + B / 2;
     for (const yy of [yE, yE2]) L.g.polilineas.push({ capa: 'ejes', puntos: [[xb((yy - Y) * 10), yy], [xt((yy - Y) * 10), yy]], cerrada: false });
     if (!el.tiraEntera) L.g.polilineas.push({ capa: 'ejes', puntos: [[xM - 1, yE], [xM - 1, Y + A]], cerrada: false }, { capa: 'ejes', puntos: [[xM + 1, yE], [xM + 1, Y + A]], cerrada: false });
-    L.texto(`EMPATE 2 CM · TIRA DE ${coma(A - 250 + 2)} ${el.tiraEntera ? 'ENTERA' : 'EN DOS O ENTERA'} (${R(4)})`,
+    L.texto(`EMPATE 2 CM · TIRA DE ${coma(A - rollo + 2)} ${el.tiraEntera ? 'ENTERA' : 'EN DOS O ENTERA'} (${R(4)})`,
       xCon + (!escaleraDentro ? B / 2 : puertaDerecha ? (B - hondoEscalera) / 2 : (B + hondoEscalera) / 2), yE - 7, 6, 0, 'cotas');
   }
   // Laterales: línea base arriba (atrás, donde empieza la lona hecha), escalera hacia dentro del paño.
@@ -722,7 +723,7 @@ function confeccionLonaEnFila(L, el, X, Y, letras = [''], separacion = [60, 80])
   // pasadas sus cotas y la nota de la bastilla, para que no se mezclen con el dibujo.
   if (escaleraDentro) {
     escaleraV(L, Y + uA / 10, puertaDerecha ? xt(uA) - marca : xb(uA) + marca, P.ollaos.laterales, puertaDerecha ? -1 : 1, undefined,
-      A * 10 > 2500 && B * 10 > 2500 ? [Y + 248, Y + 250] : []);
+      empatado ? [Y + rollo - 2, Y + rollo] : []);
   } else {
     escaleraV(L, Y + uA / 10, puertaDerecha ? xt(uA) - marca : xb(uA) + marca, P.ollaos.laterales, puertaDerecha ? 1 : -1,
       puertaDerecha ? xt(uA) + 18 : xb(uA) - 52);
@@ -927,9 +928,10 @@ function confeccionBaqueton(L, el, params, X, Y, letras, refuerzos) {
   L.cota('cotas', x0 - b, y0, x0 - b, y1, r.remolqueHecho.ancho, izquierda);
   L.cota('cotas', x0 - b, y1, x0 - b, y1 + b, b, izquierda, 6);
   // Baquetón que no cabe en el rollo: empate de 2 cm, el paño entero desde delante (como en el corte).
-  if (pz.L > 2500 && pz.A > 2500) {
-    for (const xx of [X + 248, X + 250]) L.g.polilineas.push({ capa: 'ejes', puntos: [[xx, Y], [xx, Y + H]], cerrada: false });
-    L.texto('EMPATE 2 CM', X + 249, Y + H + 8, 6, 0, 'cotas');
+  if (pz.L > rolloMm(el.input.material) && pz.A > rolloMm(el.input.material)) {
+    const rollo = rolloMm(el.input.material) / 10;
+    for (const xx of [X + rollo - 2, X + rollo]) L.g.polilineas.push({ capa: 'ejes', puntos: [[xx, Y], [xx, Y + H]], cerrada: false });
+    L.texto('EMPATE 2 CM', X + rollo - 1, Y + H + 8, 6, 0, 'cotas');
   }
   const abajo = 40 + PASO_ESCALERA * Math.max(lat.length - 1, 0) + 10;
   return { ancho: W + 40 + (atr.join() !== del.join() ? PASO_ESCALERA * atr.length : 0) + 30 + PASO_ESCALERA * del.length + 12, alto: H, abajo };
@@ -1020,9 +1022,12 @@ export function escribirPlanoRemolques({ pedido, lonas, baquetones = [], ganados
   // bot (el primero arriba; Iván, 29/10/2026), cada uno con su material y sus cotas.
   const C = { lineas: [], polilineas: [], textos: [], arcos: [], circulos: [], cotas: [] };
   const cm = (v) => v / 10, FILA = 400;
-  cortes.forEach(({ entidades: corte, largo: largoRollo, apartes = [], material }, k) => {
+  let yc = -900 + FILA, ycAbajo = -900;
+  cortes.forEach(({ entidades: corte, largo: largoRollo, anchoRollo = ROLLO_NORMAL_MM, apartes = [], material }, k) => {
     const desde = ganados.length ? capturar(C) : null;
-    const yc = -900 - k * FILA;
+    // Un rollo más ancho que el de siempre necesita más sitio entre filas.
+    yc -= FILA + (k ? cm(Math.max(0, anchoRollo - ROLLO_NORMAL_MM)) : 0);
+    ycAbajo = yc;
     for (const l of corte.lineas) C.lineas.push({ capa: l.capa, x1: cm(l.x1), y1: yc + cm(l.y1), x2: cm(l.x2), y2: yc + cm(l.y2) });
     for (const t of corte.textos) C.textos.push({ ...t, valor: String(t.valor), x: cm(t.x), y: yc + cm(t.y), h: cm(t.h), centrado: Boolean(t.centrado) });
     for (const c of corte.circulos) C.circulos.push({ capa: c.capa, x: cm(c.x), y: yc + cm(c.y), r: 0.25 });
@@ -1043,7 +1048,6 @@ export function escribirPlanoRemolques({ pedido, lonas, baquetones = [], ganados
     }
     if (desde) gruposCorte.push({ desde, hasta: capturar(C), corte: true, nombre: `CORTE ${k + 1} · ${material}` });
   });
-  const ycAbajo = -900 - (cortes.length - 1) * FILA;
   // La zona del corte cuenta también lo que ocupan los textos (el material de arriba no va centrado).
   const anchoTexto = (t) => String(t.valor).length * t.h * 0.62;
   const pts = [...C.lineas.flatMap((l) => [[l.x1, l.y1], [l.x2, l.y2]]),
@@ -1086,15 +1090,16 @@ export function escribirPlanoRemolques({ pedido, lonas, baquetones = [], ganados
   const s = pedido.summary ?? {};
   const fecha = (s.orderDate ?? '').split('-').reverse().map((x, k) => (k === 2 ? x.slice(2) : x)).join('/');
   const metros = (mm) => `${(mm / 1000).toLocaleString('es-ES', { maximumFractionDigits: 2 })} M`;
+  const rollos = `ROLLO DE ${[...new Set(cortes.map((c) => (c.anchoRollo ?? ROLLO_NORMAL_MM) / 10))].join(' Y ')}`;
   const material = [...new Set(cortes.map((c) => c.material))].join(' / ');
   const cabecera = {
     pedido: pedido.orderCode, of: [...new Set([...ganados, ...lonas, ...baquetones].map((e) => e.of))].join(' / '), cliente: s.customer ?? '', tecnico: s.technician ?? '', revisor: s.reviewer ?? '',
     fecha, pagina: '1/1', material, subtitulo: 'MEDIDAS EN CM · LONA REMOLQUE',
     tituloCorte: cortes.length === 1
-      ? `CORTE · ${material} · ROLLO DE 250 · ${metros(cortes[0].largo)}`
+      ? `CORTE · ${material} · ${rollos} · ${metros(cortes[0].largo)}`
       : cortes.some((c) => c.opcion) && new Set(cortes.map((c) => c.material)).size === 1
-        ? `CORTE · ${material} · ROLLO DE 250 · DOS OPCIONES: ${cortes.map((c) => metros(c.largo)).join(' / ')}`
-        : `CORTE · ${cortes.length} ${cortes.some((c) => c.opcion) ? 'CORTES' : 'LONAS'} · ROLLO DE 250 · ${cortes.map((c) => metros(c.largo)).join(' + ')}`,
+        ? `CORTE · ${material} · ${rollos} · DOS OPCIONES: ${cortes.map((c) => metros(c.largo)).join(' / ')}`
+        : `CORTE · ${cortes.length} ${cortes.some((c) => c.opcion) ? 'CORTES' : 'LONAS'} · ${rollos} · ${cortes.map((c) => metros(c.largo)).join(' + ')}`,
   };
   if (ganados.length) {
     const grupos = [...gruposGanado, ...gruposCorte].map(g => {

@@ -9,6 +9,7 @@ import { ollaosSegunGanchos, sinReves, type LadosAlReves } from "./ganchos.ts";
 import type { OllaosAdaptados } from "../clientes/adaptar-ollaos.ts";
 import { desarrolloContornoSoldado, type DesarrolloContornoSoldado } from "../geometry/aguas-soldadas.ts";
 import { calcularPuertaLateral, type PuertaLateral, type PuertaLateralInput } from "./puerta-lateral.ts";
+import { rolloMm } from "../rollo.ts";
 
 // El paño trasero usa la columna DELANTE de la recogida, igual que el Excel
 // (G11 y RPS D7). Confirmado por Iván el 2026-07-17: es el comportamiento
@@ -340,7 +341,8 @@ export function calcLona(input: LonaInput, params: CalcParams): LonaResult {
             delante: ollaos.ancho.posiciones,
           };
 
-  const largoIndividual = (p: Pano) => Math.min(...[p.alto <= 250 ? p.ancho : Infinity, p.ancho <= 250 ? p.alto : Infinity]);
+  const rolloCm = rolloMm(input.material) / 10;
+  const largoIndividual = (p: Pano) => Math.min(...[p.alto <= rolloCm ? p.ancho : Infinity, p.ancho <= rolloCm ? p.alto : Infinity]);
   const metrosSoldado = contornoSoldado ? input.cantidad * [panoDelantero, panoTrasero, contornoSoldado.techo, contornoSoldado.lateral, contornoSoldado.lateral]
     .reduce((s, p) => s + largoIndividual(p), 0) / 100 : 0;
   const metrosTela = contornoSoldado ? Number.isFinite(metrosSoldado) ? excelRound(metrosSoldado, 2) : 0 : panoContorno
