@@ -10,14 +10,15 @@ import { cajaDudosa, cajaTextos } from './cajaDudosa.ts';
 import { descomponer, hornear, transformarPieza } from './hornear.ts';
 import { cotasDelPlano, cotasParaVista, textoLimpio, tramosDelCorte, type CotaVista, type TramoCorte } from './lonasCorte.ts';
 import { buscarMarcos, cajaDe, clasificar, esBorde, marcosWeb, toleranciaDe, unirMarcos } from './marco.ts';
+import { buscarRayasCapa0, type DecisionCapa0, type RayasCapa0 } from './rayasCapa0.ts';
 import { escribirDxfLimpio } from './salida.ts';
 import { aplicarSolapes, buscarSolapes, longitud, quitarRepetidos, type GrupoSolape } from './solapes.ts';
 import type { Caja, Herramienta, Pieza } from './tipos.ts';
 import { decidirEscala } from './unidades.ts';
 
-export interface DecisionesPreparacion { marco?: number; cruces?: 'incluir' | 'excluir'; capas?: Record<string, Herramienta>; solapes?: Record<string, string> }
+export interface DecisionesPreparacion { marco?: number; cruces?: 'incluir' | 'excluir'; capas?: Record<string, Herramienta>; solapes?: Record<string, string>; rayasCapa0?: Record<string, DecisionCapa0> }
 export interface OpcionesPreparacion { origen: 'dwg' | 'dxf'; tabla: Record<string, Herramienta>; decisiones?: DecisionesPreparacion; rutaFuente?: string; sinTextos?: boolean; soloAnalisis?: boolean }
-export interface Pendientes { marcos?: Caja[]; cruces?: number; capas?: CapaDesconocida[]; solapes?: GrupoSolape[] }
+export interface Pendientes { marcos?: Caja[]; cruces?: number; capas?: CapaDesconocida[]; solapes?: GrupoSolape[]; rayasCapa0?: RayasCapa0[] }
 export interface ResultadoPreparacion {
   listo: boolean; dxf: string | null; escala: number | null; medidasMm: { ancho: number; alto: number } | null;
   planoWeb?: boolean;
@@ -201,14 +202,17 @@ export function preparar(dxfTexto: string, o: OpcionesPreparacion): ResultadoPre
 
     resultado.cotas = cotasParaVista(dimensiones, k,
       marco && { x0: marco.x0 - tol, y0: marco.y0 - tol, x1: marco.x1 + tol, y1: marco.y1 + tol });
-    const capa0 = errores.filter(({ capa }) => capa === '0').length + h.piezas.filter(p => p.capa === '0'
-      && !marcos.some(m => esBorde(p, m, toleranciaDe(m)))).length;
-    if (capa0) avisos.push({ motivo: `Hay ${capa0} elementos en la capa 0 que no son el marco: no se cortan` });
+    const enCapa0 = h.piezas.filter(p => p.capa === '0' && !marcos.some(m => esBorde(p, m, toleranciaDe(m))));
+    const avisarCapa0 = (cortadas = 0) => {
+      const n = errores.filter(({ capa }) => capa === '0').length + enCapa0.length - cortadas;
+      if (n) avisos.push({ motivo: `Hay ${n} elementos en la capa 0 que no son el marco: no se cortan` });
+    };
 
     if (marcos.length > 1 && !marco) {
       pendientes.marcos = marcos.map(m => escalarCaja(m, k));
       resultado.vista = conColor(h.piezas.filter(p => !noCorta(p.capa)
         && marcos.some(m => clasificar(p, m, toleranciaDe(m)) !== 'fuera')).map(p => escalarPieza(p, k)));
+      avisarCapa0();
       return resultado;
     }
 
@@ -233,7 +237,18 @@ export function preparar(dxfTexto: string, o: OpcionesPreparacion): ResultadoPre
     const asignadasValidas = asignadas.piezas.filter(p => p.id.startsWith('e'));
     resultado.vista = conColor(asignadasValidas);
     resultado.medidasMm = medidasDe(asignadasValidas);
-    if (pendientes.cruces || pendientes.capas) return resultado;
+    if (pendientes.cruces || pendientes.capas) {
+      avisarCapa0();
+      return resultado;
+    }
+    const rayasCapa0 = buscarRayasCapa0(enCapa0.filter(p => !marco || clasificar(p, marco, tol) === 'dentro').map(p => escalarPieza(p, k)), asignadasValidas);
+    const cerrar = rayasCapa0.filter(g => dec.rayasCapa0?.[g.clave] === 'cortar').flatMap(g => g.piezas);
+    avisarCapa0(cerrar.length);
+    if (rayasCapa0.some(g => !dec.rayasCapa0?.[g.clave])) {
+      pendientes.rayasCapa0 = rayasCapa0.map(({ clave, mm, rayas }) => ({ clave, mm, rayas }));
+      return resultado;
+    }
+    asignadasValidas.push(...cerrar);
     for (const { duda } of dudasIncluidas) dudas.push(duda);
     if (dudas.length) return resultado;
     if (!asignadasValidas.length) return vacio();

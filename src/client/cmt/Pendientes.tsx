@@ -11,18 +11,20 @@ export const ETIQUETAS: Record<Herramienta, string> = {
   taladro: 'Taladro', texto: 'Texto', NO_CORTAR: 'No cortar (solo en el plano)',
 };
 
-export const hayPendientes = (p: DatosPendientes) => Boolean(p.marcos?.length || p.cruces || p.capas?.length || p.solapes?.length);
+export const hayPendientes = (p: DatosPendientes) => Boolean(p.marcos?.length || p.cruces || p.capas?.length || p.rayasCapa0?.length || p.solapes?.length);
 export function completas(p: DatosPendientes, d: DecisionesPreparacion): boolean {
   return (!p.marcos?.length || (d.marco !== undefined && Boolean(p.marcos[d.marco])))
     && (!p.cruces || d.cruces === 'incluir' || d.cruces === 'excluir')
     && (p.capas ?? []).every(({ capa }) => HERRAMIENTAS.includes(d.capas?.[capa] as Herramienta))
+    && (p.rayasCapa0 ?? []).every(({ clave }) => Boolean(d.rayasCapa0?.[clave]))
     && (p.solapes ?? []).every(({ clave, capas }) => capas.some(c => c === d.solapes?.[clave]));
 }
 
 export function aplicarDecision(valor: DecisionesPreparacion, cambio: Partial<DecisionesPreparacion>): DecisionesPreparacion {
   const nuevo = { ...valor, ...cambio };
   if ('marco' in cambio) delete nuevo.cruces;
-  if ('marco' in cambio || 'cruces' in cambio || 'capas' in cambio) delete nuevo.solapes;
+  if ('marco' in cambio || 'cruces' in cambio || 'capas' in cambio) delete nuevo.rayasCapa0;
+  if (['marco', 'cruces', 'capas', 'rayasCapa0'].some(c => c in cambio)) delete nuevo.solapes;
   return nuevo;
 }
 
@@ -53,6 +55,7 @@ interface Props {
 }
 
 const CRUCES = { incluir: 'Incluirlos', excluir: 'Dejarlos fuera' } as const;
+const CAPA0 = { cortar: 'Cortar', orillo: 'Es el orillo' } as const;
 const quedaCapa = (capa: string) => `Se queda ${capa}`;
 
 /** Lo que hay que decidir antes de generar, con los mismos controles que el resto de la web (Iván, 24/11/2026). */
@@ -97,6 +100,14 @@ export function Pendientes({ pendientes, valor, onCambio, onAplicar, ocupado }: 
           onClick={() => { if (confirmacion) onCambio(confirmacion); }}>Confirmar capas</button>
         <small>{confirmadas ? 'Capas confirmadas. Se recordarán al generar.' : 'Se recordará para la próxima vez.'}</small>
       </div>
+    </fieldset>}
+    {!!pendientes.rayasCapa0?.length && <fieldset disabled={ocupado}>
+      <legend>¿Cortar o es el orillo?</legend>
+      <p className="cmt-ayuda">Estas rayas cierran un paño, pero están en la capa 0 y no se cortarían. Son las gruesas en naranja de la vista previa.</p>
+      {pendientes.rayasCapa0.map(({ clave, mm: largo, rayas }, i, todas) => <SegmentedField key={clave}
+        label={`${todas.length > 1 ? `${i + 1} · ` : ''}${rayas.length > 1 ? `${mm(rayas.length)} rayas seguidas, ${mm(largo)} mm` : `Raya de ${mm(largo)} mm`}`}
+        value={valor.rayasCapa0?.[clave] ? CAPA0[valor.rayasCapa0[clave]] : ''} options={Object.values(CAPA0)}
+        onChange={opcion => onCambio(aplicarDecision(valor, { rayasCapa0: { ...valor.rayasCapa0, [clave]: opcion === CAPA0.cortar ? 'cortar' : 'orillo' } }))} />)}
     </fieldset>}
     {pendientes.solapes?.map(({ clave, capas, mm: largo }) => <fieldset key={clave} disabled={ocupado}>
       <SegmentedField label={`${capas.join(' y ')} se pisan en ${mm(largo)} mm`}

@@ -3,6 +3,7 @@ import { barridoArco, cajaPieza } from '../../cmt/preparacion/marco.ts';
 import type { ResultadoPreparacion } from '../../cmt/preparacion/index.ts';
 import type { Caja } from '../../cmt/preparacion/tipos.ts';
 import type { CotaVista } from '../../cmt/preparacion/lonasCorte.ts';
+import type { RayasCapa0 } from '../../cmt/preparacion/rayasCapa0.ts';
 import type { GrupoSolape } from '../../cmt/preparacion/solapes.ts';
 import { caracteresCad } from '../../cmt/caracteres-cad.ts';
 import { legible } from '../../cmt/colorAci.ts';
@@ -252,9 +253,11 @@ interface Props {
   marcos?: Caja[];
   marco?: number;
   zonas?: GrupoSolape[];
+  /** Rayas de la capa 0 que cierran un paño y están por decidir. */
+  rayas?: RayasCapa0[];
 }
 
-export function VistaPreparacion({ vista, cotas = [], marcos = [], marco, zonas = [] }: Props) {
+export function VistaPreparacion({ vista, cotas = [], marcos = [], marco, zonas = [], rayas = [] }: Props) {
   // Los textos cuentan con su altura y su largo, no solo con el punto de inserción: si no, con poco
   // margen se salen del recuadro y se cortan (Iván, 27/11/2026).
   const cajas = [...vista.map(p => (p.tipo === 'texto' && cajaTexto(p)) || cajaPieza(p)), ...marcos];
@@ -272,6 +275,7 @@ export function VistaPreparacion({ vista, cotas = [], marcos = [], marco, zonas 
   }
   if (vista.some(p => p.cruza)) capas.set('cruce', { nombre: 'Cruza el marco' });
   if (zonas.length) capas.set('solape', { nombre: 'Solape' });
+  if (rayas.length) capas.set('falta', { nombre: 'No se cortaría' });
   if (cotas.length) capas.set('cota', { nombre: 'Cota' });
   return <figure className="cmt-vista-corte">
     <figcaption>Vista previa del corte</figcaption>
@@ -282,6 +286,13 @@ export function VistaPreparacion({ vista, cotas = [], marcos = [], marco, zonas 
       {cotas.map((x, i) => cota(x, colocadas[i], i))}
       {zonas.flatMap(({ clave, zonas: cajas }) => cajas.map((m, i) =>
         <rect key={`${clave}-${i}`} {...rectangulo(m, margen * 0.035)} className="cmt-zona" />))}
+      {rayas.map(({ clave, rayas: tramos }, i) => {
+        const [{ a, b }] = tramos;
+        return <g key={clave}>
+          {tramos.map((t, j) => <line key={j} className="cmt-falta" x1={t.a.x} y1={-t.a.y} x2={t.b.x} y2={-t.b.y} vectorEffect="non-scaling-stroke" />)}
+          {rayas.length > 1 && <text className="cmt-falta-numero" x={(a.x + b.x) / 2} y={-(a.y + b.y) / 2 - margen * 0.5} fontSize={margen * 1.6} textAnchor="middle">{i + 1}</text>}
+        </g>;
+      })}
     </svg>
     {!!capas.size && <ul aria-label="Colores de la vista previa">
       {[...capas].map(([nombreClase, { nombre, color }]) => <li key={nombreClase}><i className={clase(`cmt-${nombreClase}`, color)} style={pintura(color)} aria-hidden="true" />{nombre}</li>)}

@@ -45,9 +45,15 @@ describe('preparación DWG/DXF', () => {
     expect(await respuesta.json()).toMatchObject({ capas, pendientes: { cruces: 1 } });
     expect(preparar).toHaveBeenLastCalledWith('DXF de ODA', expect.objectContaining({ tabla, decisiones }));
   });
+  it('pasa al conversor lo decidido sobre las rayas de la capa 0', async () => {
+    const decisiones = { rayasCapa0: { '-5561179,-1334348,-5557371,-1334348': 'cortar', '0,1,2,3': 'orillo' } };
+    expect((await prepararPost({ ...archivo, decisiones })).status).toBe(200);
+    expect(preparar).toHaveBeenLastCalledWith('DXF de ODA', expect.objectContaining({ decisiones }));
+  });
   it.each([
     { nombre: 'corte.txt' }, { decisiones: null }, { decisiones: [] },
     { decisiones: { cruces: 'sí' } }, { archivoBase64: '!!!!' },
+    { decisiones: { rayasCapa0: { '0,1,2,3': 'quizá' } } }, { decisiones: { rayasCapa0: { otra: 'cortar' } } }, { decisiones: { rayasCapa0: [] } },
   ])('rechaza entradas inválidas: %j', async datos => {
     expect((await prepararPost({ ...archivo, ...datos })).status).toBe(400);
     expect(oda.convertir).not.toHaveBeenCalled();

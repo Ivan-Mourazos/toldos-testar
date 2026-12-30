@@ -56,10 +56,12 @@ export function resumirObjetos(objetos) {
 
 function decisionesValidas(decisiones) {
   if (!esObjeto(decisiones)) return false;
-  const { marco, cruces, capas, solapes } = decisiones;
+  const { marco, cruces, capas, solapes, rayasCapa0 } = decisiones;
   return (marco === undefined || (Number.isSafeInteger(marco) && marco >= 0))
     && (cruces === undefined || cruces === 'incluir' || cruces === 'excluir')
     && (capas === undefined || (esObjeto(capas) && Object.entries(capas).every(([c, h]) => c.trim() && c.length <= 255 && HERRAMIENTAS.includes(h))))
+    && (rayasCapa0 === undefined || (esObjeto(rayasCapa0) && Object.entries(rayasCapa0).every(([clave, d]) =>
+      clave.length <= 100 && /^-?\d+(,-?\d+){3}$/.test(clave) && (d === 'cortar' || d === 'orillo'))))
     && (solapes === undefined || (esObjeto(solapes) && Object.entries(solapes).every(([clave, gana]) => {
       const [a, b, ...resto] = clave.split('|');
       return a && b && a !== b && resto.length === 0 && (gana === a || gana === b);

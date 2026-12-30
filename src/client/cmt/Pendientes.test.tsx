@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { Pendientes, aplicarDecision, borradorInicial, completas, confirmarCapas } from './Pendientes';
+import { Pendientes, aplicarDecision, borradorInicial, completas, confirmarCapas, hayPendientes } from './Pendientes';
 import { VistaPreparacion, textoVista } from './VistaPreparacion';
 import type { Pendientes as DatosPendientes } from '../../cmt/preparacion/index.ts';
 
@@ -43,6 +43,43 @@ describe('decisiones del corte', () => {
     expect(html).toMatch(/aria-pressed="true">Dejarlos fuera</);
     expect(html).toMatch(/aria-pressed="true">Se queda CUTTER</);
     expect(html).toContain('3 elementos cruzan el borde del marco');
+  });
+});
+
+describe('rayas de la capa 0 que cierran un paño (AR2606014 y AR2606015, 30/12/2026)', () => {
+  const raya = (y: number) => ({ a: { x: 0, y }, b: { x: 5680, y } });
+  const una: DatosPendientes = { rayasCapa0: [{ clave: '0,1,2,3', mm: 5680, rayas: [raya(2122)] }] };
+  const dos: DatosPendientes = { rayasCapa0: [...una.rayasCapa0!, { clave: '4,5,6,7', mm: 22720, rayas: [raya(2072), raya(2072), raya(2072), raya(2072)] }] };
+  const pintar = (p: DatosPendientes, valor = {}) => renderToStaticMarkup(<Pendientes pendientes={p} valor={valor} onCambio={() => {}} onAplicar={() => {}} />);
+
+  it('hay que contestar todas para poder seguir', () => {
+    expect(hayPendientes(una)).toBe(true);
+    expect(completas(dos, { rayasCapa0: { '0,1,2,3': 'cortar' } })).toBe(false);
+    expect(completas(dos, { rayasCapa0: { '0,1,2,3': 'cortar', '4,5,6,7': 'orillo' } })).toBe(true);
+  });
+  it('cambiar de marco, cruces o capas las vuelve a preguntar; contestarlas reinicia los solapes', () => {
+    const valor = { rayasCapa0: { a: 'cortar' as const }, solapes: { 'CUTTER|DISCO1': 'CUTTER' } };
+    for (const cambio of [{ marco: 1 }, { cruces: 'incluir' as const }, { capas: {} }]) expect(aplicarDecision(valor, cambio)).toEqual(cambio);
+    expect(aplicarDecision(valor, { rayasCapa0: { a: 'orillo' } })).toEqual({ rayasCapa0: { a: 'orillo' } });
+  });
+  it('pregunta si se cortan o son el orillo y solo las numera si hay varias', () => {
+    const html = pintar(una);
+    expect(html).toContain('¿Cortar o es el orillo?');
+    expect(html).toContain('Raya de 5680 mm');
+    expect(html).not.toContain('1 · ');
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Aplicar decisiones/);
+    const varias = pintar(dos, { rayasCapa0: { '4,5,6,7': 'cortar' } });
+    expect(varias).toContain('1 · Raya de 5680 mm');
+    expect(varias).toContain('2 · 4 rayas seguidas, 22.720 mm');
+    expect(varias).toMatch(/aria-pressed="true">Cortar</);
+  });
+  it('salen marcadas en la vista previa, con su número si hay varias', () => {
+    const vista = [{ tipo: 'linea' as const, capa: 'DISCO1', id: 'a', a: { x: 0, y: 0 }, b: { x: 0, y: 2122 } }];
+    const html = renderToStaticMarkup(<VistaPreparacion vista={vista} rayas={dos.rayasCapa0} />);
+    expect(html.match(/<line class="cmt-falta"/g)).toHaveLength(5);
+    expect(html.match(/<text class="cmt-falta-numero"/g)).toHaveLength(2);
+    expect(html).toContain('No se cortaría');
+    expect(renderToStaticMarkup(<VistaPreparacion vista={vista} rayas={una.rayasCapa0} />)).not.toContain('cmt-falta-numero');
   });
 });
 

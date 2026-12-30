@@ -168,6 +168,9 @@ Convierte un plano hecho a mano en DXF limpio y CMT. El código está en `src/cm
 - Solo importa lo que hay dentro. Lo de fuera no debe bloquear, pero si no se sabe situar un objeto, se dice: **nunca se da
   por «fuera» sin estar seguro**.
 - No se genera ni se manda nada con decisiones pendientes.
+- Una raya de la capa 0 que va **de un corte a otro** cierra un paño: la web para y pregunta «¿Cortar o es el orillo?»
+  (`rayasCapa0.ts`). En el AR2606014 y el AR2606015 eran el corte de arriba de seis paños y la máquina no los cortó
+  (Iván, 30/12/2026).
 - Lo que está en el DWG pero no se corta va en una capa «No cortar» o fuera del marco. No se borra: el DWG es el registro.
 - Los avisos normales salen como «Pasos dados» (`src/cmtPasosDados.js`), para que no parezcan fallos.
 - Los textos conservan el giro **exacto** del plano. Al probar un cambio, compáralos uno a uno: ya salieron torcidos por leer

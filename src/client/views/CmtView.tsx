@@ -264,7 +264,7 @@ function Ficha({ fila, listos, descargando, onProcesar, onCambio, onStock, onGua
     </div>}
     {r?.revisarVista && <p className="cmt-notas" role="status">{r.revisarVista}</p>}
     {r ? <div className={`cmt-revision${decidir ? ' cmt-revision-decisiones' : ''}`}>
-      <VistaPreparacion vista={r.vista} marcos={r.pendientes.marcos} marco={fila.decisiones.marco} zonas={r.pendientes.solapes} />
+      <VistaPreparacion vista={r.vista} marcos={r.pendientes.marcos} marco={fila.decisiones.marco} zonas={r.pendientes.solapes} rayas={r.pendientes.rayasCapa0} />
       {decidir && <Pendientes key={fila.revision} pendientes={r.pendientes} valor={fila.decisiones}
         ocupado={Boolean(fila.ocupado)} onCambio={decisiones => onCambio({ decisiones })} onAplicar={() => onProcesar()} />}
     </div> : fila.ocupado && <p className="cmt-cargando" role="status">{fila.ocupado}</p>}
