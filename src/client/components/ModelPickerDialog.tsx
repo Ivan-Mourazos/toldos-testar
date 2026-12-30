@@ -1,9 +1,10 @@
 import React, { useEffect } from 'react';
-import { AlertTriangle, CheckCircle2, Layers3, Scissors, X } from 'lucide-react';
+import { Layers3, Scissors, X } from 'lucide-react';
 import type { Awning } from '../types';
 import { controlLabel, legacyModelName } from './controlLabels';
 import { groupModelsByFamily } from '../../domain/catalog.js';
-import { modelReadiness, modelReadinessText } from '../../domain/modelReadiness.js';
+import { idToldo } from '../../estadoModelos/modelos.ts';
+import { MarcaPendiente } from '../estadoModelos/MarcaPendiente';
 
 type Props = {
   workType: Awning['workType'];
@@ -16,14 +17,12 @@ type Props = {
 };
 
 // Iván, 25/09/2026: familias en columnas y filas compactas, para que la lista entre
-// entera a 1280×720, con una marca de completo o de pendiente que se explica al pasar
-// el ratón (o al llegar con el teclado).
+// entera a 1280×720. Solo lleva marca lo que tiene algo pendiente (30/12/2026), y se abre en
+// otra pestaña para no perder el pedido a medias.
 export function ModelPickerDialog({ workType, models, onSelect, onClose, cambio }: Props) {
   models = models.filter(model => model !== 'EMBUDO');
   const fabricOnly = workType === 'FABRIC_ONLY';
   const families = groupModelsByFamily(models);
-  const anyPending = models.some((model) => !modelReadiness(model).ready);
-  const anyReady = models.some((model) => modelReadiness(model).ready);
 
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -60,22 +59,16 @@ export function ModelPickerDialog({ workType, models, onSelect, onClose, cambio 
               {family && <h3 className="model-picker-family-title">{controlLabel(family)}</h3>}
               <ul className="model-picker-list">
                 {group.map((model: string) => {
-                  const { ready } = modelReadiness(model);
-                  const help = modelReadinessText(model);
-                  const helpId = `model-picker-help-${model.replace(/\W+/g, '-')}`;
                   const actual = cambio?.actual === model;
                   return (
-                    <li key={model}>
-                      <button type="button" className={actual ? 'model-picker-option is-current' : 'model-picker-option'} disabled={actual} aria-current={actual || undefined} onClick={() => onSelect(model)} aria-describedby={helpId}>
+                    <li key={model} className="model-picker-celda">
+                      <button type="button" className={actual ? 'model-picker-option is-current' : 'model-picker-option'} disabled={actual} aria-current={actual || undefined} onClick={() => onSelect(model)}>
                         <span className="model-picker-name">
                           <strong>{controlLabel(model)}</strong>
                           {actual ? <small>Ahora</small> : legacyModelName(model) && <small>{legacyModelName(model)}</small>}
                         </span>
-                        <span className={ready ? 'model-picker-status is-ready' : 'model-picker-status is-pending'}>
-                          {ready ? <CheckCircle2 aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
-                          <span className="model-picker-tip" id={helpId} aria-hidden="true">{help}</span>
-                        </span>
                       </button>
+                      <MarcaPendiente modelo={idToldo(model)} nombre={controlLabel(model)} otraPestana />
                     </li>
                   );
                 })}
@@ -83,11 +76,6 @@ export function ModelPickerDialog({ workType, models, onSelect, onClose, cambio 
             </section>
           ))}
         </div>
-
-        <footer className="model-picker-legend">
-          {anyReady && <span><CheckCircle2 aria-hidden="true" className="is-ready" />Completo</span>}
-          {anyPending && <span><AlertTriangle aria-hidden="true" className="is-pending" />Falta confirmar algo con el taller · pasa el ratón por el aviso</span>}
-        </footer>
       </section>
     </div>
   );

@@ -82,6 +82,9 @@ import { normalizeModelName } from './domain/modelNames.js';
 import { createRuleParametersStore } from './ruleParametersStore.js';
 import { createRemolquesParametersStore } from './remolquesParametersStore.js';
 import { createRemolquesClientesStore } from './remolquesClientesStore.js';
+import pendientesBase from './estadoModelos/pendientes.json' with { type: 'json' };
+import { registrarRutasEstadoModelos } from './estadoModelosRutas.js';
+import { createEstadoModelosStore } from './estadoModelosStore.js';
 import { paramsConFichas } from './remolques/clientes/params-efectivos.ts';
 import { errorPorRecogidasEnUso, normalizarNombre as normalizarNombreFicha } from './remolques/clientes/reglas.ts';
 import { fichasSemilla } from './remolques/clientes/semilla.ts';
@@ -1028,6 +1031,12 @@ app.get('/api/remolques/parametros/history', async (req, res, next) => {
     res.set('Cache-Control', 'no-store').json({ entries: await remolquesParametersStore.history(limit) });
   } catch (error) { next(error); }
 });
+
+registrarRutasEstadoModelos(app, createEstadoModelosStore({
+  file: config.estadoModelosFile,
+  technicians: formOptions.tecnicos,
+  base: pendientesBase
+}));
 
 // Fichas de cliente de remolques (fase 3): cada ficha con su versión y su historial (Iván,
 // 01/10/2026), y «desde un pedido» para el botón de Remolques (una ficha, sin versión).

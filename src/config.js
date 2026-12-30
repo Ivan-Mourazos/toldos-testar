@@ -59,6 +59,7 @@ export const config = {
   // y remolques, un JSON por pedido. No es la compartida: va junto a la configuración.
   draftsDirectory: process.env.DRAFTS_DIRECTORY || '',
   workflowSettingsFile,
+  estadoModelosFile: process.env.ESTADO_MODELOS_FILE || path.join(path.dirname(workflowSettingsFile), 'estado-modelos.json'),
   // Parámetros comunes a todos los puestos: junto a la configuración del flujo,
   // que en producción vive en /var/lib/toldos-testar.
   ruleParametersFile,

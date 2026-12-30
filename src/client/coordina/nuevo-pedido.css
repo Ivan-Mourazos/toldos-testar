@@ -671,8 +671,7 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
   border-radius: var(--radio-control);
   color: var(--accent-text);
 }
-.model-picker-family-title,
-.model-picker-legend { border-color: var(--border); }
+.model-picker-family-title { border-color: var(--border); }
 /* Filas del selector = la ficha `chip-3d` (Drawer.tsx 812). */
 .model-picker-option {
   background:
@@ -712,10 +711,6 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
     0 2px 0 -1px rgba(0, 0, 0, 0.5),
     0 6px 14px -8px rgba(0, 0, 0, 0.7);
 }
-.model-picker-status.is-ready,
-.model-picker-legend .is-ready { color: var(--correcto-texto); }
-.model-picker-status.is-pending,
-.model-picker-legend .is-pending { color: var(--aviso-texto); }
 /* Cambiar el modelo de una tarjeta (Iván, 02/10/2026): pestañas Toldo / Trabajo de tela en la
    cabecera, una línea que explica qué se conserva y el modelo de ahora apagado. */
 .model-picker-header:has(.model-picker-kind) { grid-template-columns: 38px minmax(0, 1fr) auto 32px; }
@@ -751,35 +746,6 @@ input[type="radio"] { accent-color: var(--color-brand-400); }
 .awning-column-header button.awning-model-change svg { color: var(--text-muted); flex: none; height: 0.875rem; width: 0.875rem; }
 .awning-column-header button.awning-model-change:hover { background: var(--surface-2); }
 .awning-column-header button.awning-model-change:hover svg { color: var(--accent-text); }
-/* El globo de ayuda es la `pista` de CoordinaOT (globals.css 617-642). Se coloca encima de
-   su tarjeta y con su mismo ancho (Iván, 30/09/2026): colgado del icono y abierto 250 px
-   hacia la izquierda, en la primera columna se salía del diálogo, que lo cortaba por el
-   borde y dejaba el texto pegado. */
-.model-picker-option { position: relative; }
-.model-picker-status { position: static; }
-/* En la primera tarjeta de cada columna, hacia abajo: encima tapaba el título del diálogo y
-   el borde de arriba lo cortaba. */
-.model-picker-list > li:first-child .model-picker-tip { bottom: auto; top: calc(100% + 6px); }
-/* La tarjeta con el ratón o el foco va por delante de sus vecinas: si no, su globo queda
-   debajo de las tarjetas que se pintan después. */
-.model-picker-option:hover,
-.model-picker-option:focus-visible { z-index: 30; }
-.model-picker-tip {
-  bottom: calc(100% + 6px);
-  left: 0;
-  padding: 0.5rem 0.625rem;
-  right: 0;
-  width: auto;
-  z-index: 20;
-  background: rgba(24, 26, 31, 0.96);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: var(--radio-control);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.06) inset,
-    0 8px 20px -6px rgba(0, 0, 0, 0.45),
-    0 2px 6px -2px rgba(0, 0, 0, 0.35);
-  color: #f3f4f6;
-}
 
 /* ── Vista previa del PDF ──
    La ventana es el panel opaco de CoordinaOT (`ventana-3d`, globals.css 840-860) sobre

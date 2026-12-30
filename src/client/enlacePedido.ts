@@ -95,3 +95,9 @@ export async function destinoDeEnlace(
   }
   return 'plantear';
 }
+
+/** `?herramienta=cmt` abre «Planos a corte» y `?herramienta=modelos`, «Estado de los modelos». */
+export function herramientaDeEnlace(busqueda: string): 'cmt' | 'modelos' | null {
+  const herramienta = new URLSearchParams(busqueda).get('herramienta');
+  return herramienta === 'cmt' || herramienta === 'modelos' ? herramienta : null;
+}

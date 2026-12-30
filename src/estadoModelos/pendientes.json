@@ -1,0 +1,401 @@
+[
+  {
+    "id": "Q-I12",
+    "modelo": "toldos:IRIS",
+    "tipo": "duda",
+    "pregunta": "Cuando las diagonales salen más cortas de lo que dan los lados, ¿el ancho del toldo sale de las diagonales o del frente medido? En un toldo del AR2605907 el hueco mide 146,8 y con las diagonales sale de 142,1.",
+    "mientras": "Usa las diagonales y dice que el hueco no cuadra."
+  },
+  {
+    "id": "Q-I09",
+    "modelo": "toldos:IRIS",
+    "tipo": "duda",
+    "pregunta": "¿Qué adaptación lleva el motor solar RS100 en el tubo de 70 del Iris?",
+    "mientras": "Reserva la misma que con el motor Sunilus."
+  },
+  {
+    "id": "Q-CI03",
+    "modelo": "toldos:CAMBIO IRIS",
+    "tipo": "duda",
+    "pregunta": "Con «Ventana hasta arriba», ¿lo que se enrolla es cristal, o es mejor que sea PVC y el cristal solo lo que se ve?",
+    "mientras": "Se enrolla cristal."
+  },
+  {
+    "id": "Q-ANT01",
+    "modelo": "toldos:ANTICA",
+    "tipo": "duda",
+    "pregunta": "¿Los brazos se cortan a la medida de la salida, o hay que sumar o restar algo (por el plegado, la soldadura u otra pieza)?",
+    "mientras": "Corta cada brazo a la salida justa, sin sumar ni restar."
+  },
+  {
+    "id": "Q-ANT04",
+    "modelo": "toldos:ANTICA",
+    "tipo": "duda",
+    "pregunta": "¿Qué escuadra lleva cada brazo según el montaje (frontal, techo o lateral)? Medida del ángulo (40×40 o 45×45), largo, taladros y posición. ¿Lleva algún separador?",
+    "mientras": "La pone en el despiece, una por brazo, pero sin referencia ni medida, y no la reserva."
+  },
+  {
+    "id": "Q-ANT06",
+    "modelo": "toldos:ANTICA",
+    "tipo": "duda",
+    "pregunta": "¿Qué lleva el kit (tornillos, tuercas, arandelas…), cuántas piezas de cada y de qué medida? ¿Cambia según la máquina o dónde va colocada?",
+    "mientras": "Pone «kit de tornillos de máquina» en el despiece, sin referencia, y no lo reserva."
+  },
+  {
+    "id": "Q-ANT07",
+    "modelo": "toldos:ANTICA",
+    "tipo": "duda",
+    "pregunta": "¿Qué tapones lleva (del tubo, del perfil, tapas de tuerca M8 o M10), cuántos y de qué color? ¿Alguno viene ya con otra pieza?",
+    "mientras": "Pone «kit de tapones» en el despiece, sin referencia, y no lo reserva."
+  },
+  {
+    "id": "Q-ANT08",
+    "modelo": "toldos:ANTICA",
+    "tipo": "duda",
+    "pregunta": "¿Qué taco es, cuántos se ponen y en qué máquinas? ¿Va aparte o viene dentro de otro kit (tornillos, soporte o máquina)?",
+    "mientras": "Lo pone en el despiece sin referencia y no lo reserva."
+  },
+  {
+    "id": "Q-ANT09",
+    "modelo": "toldos:ANTICA",
+    "tipo": "duda",
+    "pregunta": "¿Qué tornillería lleva la unión del brazo con la escuadra y la del brazo con la carga (tornillos, ejes, tuercas, arandelas, casquillos, tapones)? ¿Cambia con tres o cuatro brazos?",
+    "mientras": "No la reserva."
+  },
+  {
+    "id": "Q-ANT10",
+    "modelo": "toldos:ANTICA",
+    "tipo": "duda",
+    "pregunta": "¿Qué anclajes lleva cada soporte según la pared y la colocación? ¿Cuáles pone el taller y cuáles el instalador o el cliente?",
+    "mientras": "Usa la tabla de anclajes común a todos los modelos; si no se dice la pared, no pone ninguno."
+  },
+  {
+    "id": "Q-ANT11",
+    "modelo": "toldos:ANTICA",
+    "tipo": "duda",
+    "pregunta": "¿Cuándo va el tubo P701 (Ø70), cuándo el P801 (Ø78) y cuándo otro? ¿Depende del frente, la salida, los brazos o de si va a motor?",
+    "mientras": "P801 a partir de 4 m de frente; P701 por debajo."
+  },
+  {
+    "id": "Q-ANT13",
+    "modelo": "toldos:ANTICA",
+    "tipo": "duda",
+    "pregunta": "¿Qué tubo exacto se usa (diámetro y grosor) y cómo se corta? Si lleva bolas decorativas, ¿cuántas, cómo se sujetan y cuánto cambia el corte?",
+    "mientras": "El tubo redondo sale en el despiece sin referencia y no se reserva; las bolas tampoco."
+  },
+  {
+    "id": "Q-ANT14",
+    "modelo": "toldos:ANTICA",
+    "tipo": "duda",
+    "pregunta": "¿Qué máquina se monta hoy y cuándo otra? ¿De qué largos y colores son las manivelas? Cuando un pedido lleva dos toldos, ¿se entrega una manivela para los dos?",
+    "mientras": "Máquina MB-11 y una manivela por toldo, del largo según la altura y del color que se elija. En 10 OF de dos toldos se gastó una sola manivela."
+  },
+  {
+    "id": "Q-ANT15",
+    "modelo": "toldos:ANTICA",
+    "tipo": "duda",
+    "pregunta": "¿Con tres o cuatro brazos hace falta el motor 35/17, o basta el 15/17? ¿Depende del frente, la salida o la tela?",
+    "mientras": "Motor 15/17 con dos brazos y 35/17 con tres o cuatro. En los cinco Antica a motor de 2024-2026 se montó el 15/17, también en uno de 4,85 m."
+  },
+  {
+    "id": "Q-ANT19",
+    "modelo": "toldos:ANTICA",
+    "tipo": "duda",
+    "pregunta": "¿Cuánto se da de costura entre paños, de margen, de bastillas, de entrada de tubo y a la bamba aparte? ¿Cambia entre tela acrílica y técnica o PVC, o si se confecciona en horizontal o en vertical?",
+    "mientras": "Costura 2,5, margen 6,5 y bamba aparte + 5, para todas las telas."
+  },
+  {
+    "id": "Q-ANT21",
+    "modelo": "toldos:ANTICA",
+    "tipo": "duda",
+    "pregunta": "¿Se reserva el acero por lo que suman los cortes o por barras enteras? ¿Cuánto se pierde en cada corte y qué se hace con los retales?",
+    "mientras": "Reserva lo que suman los cortes, sin pérdida de sierra (por ejemplo, 4,8 m de pletina son 0,8 barras de 6 m)."
+  },
+  {
+    "id": "Q-ANT22",
+    "modelo": "toldos:ANTICA",
+    "tipo": "duda",
+    "pregunta": "¿Qué largos hay en stock de cada tubo y perfil (5, 6 o 7 m), y se aprovecha una barra para varios toldos? Con cortes de acero de más de 6 m, ¿se pide material especial o se empalma, y con qué piezas?",
+    "mientras": "Tubo de enrolle de 6 o 7 m, uno por toldo. Con cortes de acero de más de 6 m, avisa de que el taller decida cómo."
+  },
+  {
+    "id": "Q-ANT23",
+    "modelo": "toldos:ANTICA",
+    "tipo": "duda",
+    "pregunta": "¿Qué piezas se cincan o se lacan fuera, cuáles no, y cómo se cuenta (por pieza o por lote)? ¿Hay que reservarlo desde la web?",
+    "mientras": "No reserva el cincado ni el lacado."
+  },
+  {
+    "id": "Q-ANT24",
+    "modelo": "toldos:ANTICA",
+    "tipo": "duda",
+    "pregunta": "¿Qué complementos se hacen en el Antica (tejadillo, faldón lateral, bamba luminosa, LED, automatismos, bolas, separadores…) y qué piezas, cortes y referencias lleva cada uno?",
+    "mientras": "Solo tiene sensores; los demás complementos no tienen despiece."
+  },
+  {
+    "id": "Q-ANT26",
+    "modelo": "toldos:ANTICA",
+    "tipo": "duda",
+    "pregunta": "¿Hasta qué frente y qué salida se hace con dos, tres y cuatro brazos, en cada montaje? ¿Cuándo hace falta un apoyo más u otro material?",
+    "mientras": "Pasa a tres brazos por encima de 4 m de frente. La ficha TGM dice 5,75 × 1,60 con dos brazos y 8 × 1,60 con tres."
+  },
+  {
+    "id": "Q-PL04",
+    "modelo": "puertas:puertasluz",
+    "tipo": "duda",
+    "pregunta": "En la enrollable transparente, ¿la franja de lona blanca de cada lado va siempre de 60 mm, y de 150 solo si lo pide el pedido?",
+    "mientras": "Pone 60, con un botón para 150."
+  },
+  {
+    "id": "Q-ALV01",
+    "modelo": "puertas:alvarellos",
+    "tipo": "duda",
+    "pregunta": "¿Los 120 cm entre tubos son un tope o una preferencia de Alvarellos?",
+    "mientras": "Avisa cuando un tramo pasa de 120."
+  },
+  {
+    "id": "Q-ALV03",
+    "modelo": "puertas:alvarellos",
+    "tipo": "duda",
+    "pregunta": "¿De qué ancho se corta la E.T. sándwich cuando los tubos no son Ø90 arriba y Ø50 abajo?",
+    "mientras": "Usa las medidas de Ø90 y Ø50, y avisa."
+  },
+  {
+    "id": "Q-ENR-P06",
+    "modelo": "puertas:tgm",
+    "tipo": "duda",
+    "pregunta": "¿La E.T. para tubo de Ø50 se corta siempre de 17 cm?",
+    "mientras": "Pone 14,5, la de Ø42; el ancho se cambia a mano."
+  },
+  {
+    "id": "Q-ENR-P01",
+    "modelo": "puertas:tgm",
+    "tipo": "duda",
+    "pregunta": "¿Cuánto mide de diámetro un rollo de verdad ya enrollado, con sus tubos dentro? Hace falta para comprobar el cálculo del enrolle.",
+    "mientras": "Cuenta de 1,2 a 1,8 mm por vuelta y avisa si dos tubos se montan."
+  },
+  {
+    "id": "Q-CR07",
+    "modelo": "cortinas:CORTINARIEL",
+    "tipo": "duda",
+    "pregunta": "¿Qué empate y qué ancho útil admite cada bobina?",
+    "mientras": "Se elige la bobina a mano."
+  },
+  {
+    "id": "Q-CR07-SR",
+    "modelo": "cortinas:CORTINASINRIEL",
+    "tipo": "duda",
+    "pregunta": "¿Qué empate y qué ancho útil admite cada bobina?",
+    "mientras": "Se elige la bobina a mano."
+  },
+  {
+    "id": "Q-CR06",
+    "modelo": "cortinas:CORTINARIEL",
+    "tipo": "duda",
+    "pregunta": "¿Cuándo se pide riel nuevo, cuándo se aprovecha el del cliente y cuándo van solo las ruedas?",
+    "mientras": "Lo decide quien hace el pedido."
+  },
+  {
+    "id": "F-GAN-MFI",
+    "modelo": "remolques:ganado",
+    "tipo": "falta",
+    "pregunta": "Puerta MFI con puentes: rebajes del cuerpo y sitio de los ollaos.",
+    "mientras": "Pide esas medidas; si faltan, el corte se hace a mano."
+  },
+  {
+    "id": "Q-GANR08",
+    "modelo": "remolques:ganado",
+    "tipo": "duda",
+    "pregunta": "¿A qué medida van el velcro contrario y las hebillas en cada pieza?",
+    "mientras": "Se escriben a mano en cada pieza y salen en el plano."
+  },
+  {
+    "id": "Q-PIS01",
+    "modelo": "piscinas:lona-piscina",
+    "tipo": "duda",
+    "pregunta": "¿Cuándo se aprovecha un paño estrecho en otro corte o en un retal?",
+    "mientras": "Lo cuenta como lona del rollo."
+  },
+  {
+    "id": "Q-PIS02",
+    "modelo": "piscinas:lona-piscina",
+    "tipo": "duda",
+    "pregunta": "¿Se añaden siempre 15 cm a cada cinta con piquete?",
+    "mientras": "Los añade siempre."
+  },
+  {
+    "id": "Q-PIS03",
+    "modelo": "piscinas:lona-piscina",
+    "tipo": "duda",
+    "pregunta": "¿Cómo se apuntan en RPS la rejilla, la goma y la tira cuando salen de stock o de retales? ¿Qué artículo es el gancho San Cristóbal?",
+    "mientras": "No distingue lo que sale de stock. El gancho y las gomas que no son de 8 mm salen sin código."
+  },
+  {
+    "id": "F-PIS-CURVAS",
+    "modelo": "piscinas:lona-piscina",
+    "tipo": "falta",
+    "pregunta": "Piscinas con curvas, escalera romana y formas especiales.",
+    "mientras": "Se hacen a mano."
+  },
+  {
+    "id": "Q-ACD01",
+    "modelo": "estandar:combursa",
+    "tipo": "duda",
+    "pregunta": "Si el dibujo de confección nuevo no coincide con el del lote, ¿cuál vale?",
+    "mientras": "Usa el del lote."
+  },
+  {
+    "id": "F-ASC-MANO",
+    "modelo": "estandar:combursa",
+    "tipo": "falta",
+    "pregunta": "Referencias sin plantilla o sin vista de confección.",
+    "mientras": "El lote las marca y se preparan a mano."
+  },
+  {
+    "id": "Q-CARPA01",
+    "modelo": "estudio:carpas",
+    "tipo": "duda",
+    "pregunta": "Qué usas del Excel. Nos dijo Iván que del Excel solo usas la parte de la estructura (corte de tubos, piezas y ganchos) y que la lona la dibujas a mano. ¿Hay algo de esa parte que corrijas siempre a mano porque el Excel no lo hace bien? En la carpa de 4 aguas, por ejemplo, la lista de piezas de unión sale con las cantidades corridas una fila.",
+    "mientras": "Todavía no está en la web."
+  },
+  {
+    "id": "Q-CARPA02",
+    "modelo": "estudio:carpas",
+    "tipo": "duda",
+    "pregunta": "Cómo reservas el material. Si las reservas del Excel no se usan, ¿cómo se reserva hoy una carpa en RPS: lo metes tú a mano, lo hace el taller al gastarlo o no se reserva? ¿Qué debería reservar la web: estructura, lona, cristal, riel, ruedas, ganchos, ollaos, herrajes…?",
+    "mientras": "Si no dices otra cosa: Todo lo que se gasta."
+  },
+  {
+    "id": "Q-CARPA03",
+    "modelo": "estudio:carpas",
+    "tipo": "duda",
+    "pregunta": "De qué plano partes para la lona. ¿Partes siempre de las plantillas CARPA2AGUAS(PLANTILLA) y CARPA4AGUAS(PLANTILLA), o de la última carpa parecida que hayas hecho? ¿Cuál de las dos plantillas de cada tipo es la buena?",
+    "mientras": "Todavía no está en la web."
+  },
+  {
+    "id": "Q-CARPA04",
+    "modelo": "estudio:carpas",
+    "tipo": "duda",
+    "pregunta": "Corte. ¿Las lonas de carpa se cortan hoy en la máquina con DXF o se cortan a mano?",
+    "mientras": "Si no dices otra cosa: La web sacará el DXF de corte como en toldos y puertas."
+  },
+  {
+    "id": "Q-CARPA05",
+    "modelo": "estudio:carpas",
+    "tipo": "duda",
+    "pregunta": "Qué carpas entran. Hay planos de 2 aguas, 4 aguas, cuadrada, jaima, hexagonal, plegable, cenador y una de 10 m de ancho. ¿Empezamos solo con las de 2 y 4 aguas de tubo de 50, o necesitas alguna otra desde el principio?",
+    "mientras": "Si no dices otra cosa: Solo 2 y 4 aguas."
+  },
+  {
+    "id": "Q-CARPA06",
+    "modelo": "estudio:carpas",
+    "tipo": "duda",
+    "pregunta": "Cada cuánto va un pórtico. Tu Excel pone un pórtico como mucho cada 4 m, en las dos. El Excel antiguo de 4 aguas decía: ancho máximo 4 m, cercha en medio a partir de 3 m de fondo, como mucho 3 m entre cerchas y, por encima de 12 m de fondo, preguntar a compras. Una de 6 × 12 llevó 4 pórticos (cada 4 m) y una de 4,5 × 12 llevó 5 (cada 3 m). ¿Qué separación máxima uso en 2 aguas y cuál en 4 aguas?",
+    "mientras": "Si no dices otra cosa: 4 m en 2 aguas, 3 m en 4 aguas."
+  },
+  {
+    "id": "Q-CARPA07",
+    "modelo": "estudio:carpas",
+    "tipo": "duda",
+    "pregunta": "4 aguas de más de 4 m de ancho. El catálogo del fabricante llega a 4 m, pero hiciste la de Casa Guerra de 4,5 × 5. ¿La web debe dejarla hacer con un aviso o no debe pasar de 4 m?",
+    "mientras": "Si no dices otra cosa: Dejar, con aviso."
+  },
+  {
+    "id": "Q-CARPA08",
+    "modelo": "estudio:carpas",
+    "tipo": "duda",
+    "pregunta": "Barras de tubo de 50. El Excel suma los metros de tubo y los divide entre 6, pero de una barra de 6 m solo sale una hipotenusa de 3,32 m. ¿Cuento las barras colocando los trozos en barras de 6 m? ¿Aprovecháis los recortes para otra carpa?",
+    "mientras": "Si no dices otra cosa: Contar barras reales."
+  },
+  {
+    "id": "Q-CARPA09",
+    "modelo": "estudio:carpas",
+    "tipo": "duda",
+    "pregunta": "Piezas de unión en 2 aguas. En la carpa de Piloño (2 aguas, 6 × 12) se gastaron 2 piezas R5010 y 1 R5013, que el Excel solo pone en 4 aguas, y 17 manguitos R5007 en vez de 16. ¿Una de 2 aguas lleva normalmente R5010 o R5013? ¿Por qué un manguito de más?",
+    "mientras": "Si no dices otra cosa: No los pongo; manguitos como el Excel."
+  },
+  {
+    "id": "Q-CARPA10",
+    "modelo": "estudio:carpas",
+    "tipo": "duda",
+    "pregunta": "Reforzada abajo o en cabezas. En los planos son tubos de 50 entre los pies, abajo. ¿Cuándo se pone? Si la carpa lleva cierres, ¿cambia la altura del cierre o cómo se ata abajo?",
+    "mientras": "Si no dices otra cosa: Solo si se pide; el cierre no cambia."
+  },
+  {
+    "id": "Q-CARPA11",
+    "modelo": "estudio:carpas",
+    "tipo": "duda",
+    "pregunta": "Lona y rollo por defecto. El Excel propone lona negra GAMMA2 de 250. En Piloño se usó LAC650 blanca de 300 y en Casa Guerra PVC verde de 300. ¿Qué lona ofrezco por defecto? ¿Se puede elegir cualquiera?",
+    "mientras": "Si no dices otra cosa: LAC650 blanca de 300; cualquiera a elegir."
+  },
+  {
+    "id": "Q-CARPA12",
+    "modelo": "estudio:carpas",
+    "tipo": "duda",
+    "pregunta": "Techo de 2 aguas. En tus planos, el techo son un cuerpo y dos «pinches» triangulares en las cabezas. El ancho terminado sale unos 3 cm menos que en el Excel (748 frente a 751 en una de 6 m). El enfundado de las cabezas pone unas veces 1,5 cm y otras 3 cm, y el largo terminado va de fondo + 2 a fondo + 4. ¿Qué regla dejo fija?",
+    "mientras": "Si no dices otra cosa: Ancho = 2 × hipotenusa + 2,1 + 3 + 2 × bambalina; largo = fondo + 3; enfundado de 1,5; bastilla B.N(3); empates de 2 cm."
+  },
+  {
+    "id": "Q-CARPA13",
+    "modelo": "estudio:carpas",
+    "tipo": "duda",
+    "pregunta": "Techo de 4 aguas que no cabe en el rollo. El techo son 2 trapecios y 2 triángulos. En las de 4 m bajaste la bastilla a 2 cm y a veces la bambalina a 20 cm para que el trapecio entre en 250; en la de 4,5 m usaste rollo de 300. Cuando no cabe, ¿qué hago: rollo de 300, empatar el trapecio o bajar bastilla y bambalina?",
+    "mientras": "Si no dices otra cosa: Rollo de 300 si la lona existe en 300; si no, empatar."
+  },
+  {
+    "id": "Q-CARPA14",
+    "modelo": "estudio:carpas",
+    "tipo": "duda",
+    "pregunta": "Bambalina. El Excel pone siempre 25 cm. ¿Puede pedirse otra medida o sin bambalina? ¿Lleva onda?",
+    "mientras": "Si no dices otra cosa: 25 cm recta, modificable."
+  },
+  {
+    "id": "Q-CARPA15",
+    "modelo": "estudio:carpas",
+    "tipo": "duda",
+    "pregunta": "Altura de los cierres. En 2 aguas el cierre frontal te sale 4 cm más bajo que el lateral; en todos los planos de 4 aguas van iguales (215 o 220 para 2,30 de alto). ¿Cómo va cada uno? Para 2,30 de alto, ¿215 o 220?",
+    "mientras": "Si no dices otra cosa: 2 aguas como tu Excel; 4 aguas iguales, alto − 10."
+  },
+  {
+    "id": "Q-CARPA16",
+    "modelo": "estudio:carpas",
+    "tipo": "duda",
+    "pregunta": "Ventanas. En tus planos la ventana deja 30 cm de lona a cada lado, unos 22 cm arriba y 70 cm abajo, y en cierres anchos pones dos (el frontal de 485 con dos de 167,5). El cristal gastado es el de 140 de ancho. ¿Es esa la regla? ¿A partir de qué ancho pones dos ventanas? ¿Puede pedirse un cierre sin ventana?",
+    "mientras": "Si no dices otra cosa: 30 cm de marco; dos ventanas a partir de 400 cm; ventana opcional en cada cierre."
+  },
+  {
+    "id": "Q-CARPA17",
+    "modelo": "estudio:carpas",
+    "tipo": "duda",
+    "pregunta": "Cierres partidos o enteros. En 2 aguas cada lateral va partido en un cierre por módulo entre pórticos. ¿Siempre? ¿Alguna vez se hace un lateral entero o con puerta?",
+    "mientras": "Si no dices otra cosa: Uno por módulo."
+  },
+  {
+    "id": "Q-CARPA18",
+    "modelo": "estudio:carpas",
+    "tipo": "duda",
+    "pregunta": "Tubo de los cierres. El Excel pide tubo de 25, que está de baja en RPS desde 2022. En su hoja pone «diámetro 20», en los planos aparecen 20 y 22, y en Casa Guerra se gastó de 20. ¿Qué tubo va hoy en los cierres?",
+    "mientras": "Si no dices otra cosa: Tubo de 20."
+  },
+  {
+    "id": "Q-CARPA19",
+    "modelo": "estudio:carpas",
+    "tipo": "duda",
+    "pregunta": "Riel y ruedas. El riel a veces se pide por lados aunque no haya cierres. En Piloño se gastaron 60 ruedas y 16 topes, y en los planos pone «ruedas Saheco: primeras en la E.T., resto a 65 cm». ¿Se elige el riel lado por lado? ¿Ruedas una cada 65 cm y 2 topes por cierre?",
+    "mientras": "Si no dices otra cosa: Sí a las dos cosas."
+  },
+  {
+    "id": "Q-CARPA20",
+    "modelo": "estudio:carpas",
+    "tipo": "duda",
+    "pregunta": "Ganchos y ollaos. El Excel pone ganchos solo en los cierres (como mucho cada 48 cm, el primero a 12,5 del extremo). En RPS salen unos 2,4 ganchos por metro de perímetro, también en carpas sin cierres. ¿Dónde van los ganchos cuando no hay cierres? ¿Un ollao por gancho?",
+    "mientras": "Si no dices otra cosa: Ganchos cada 48 cm por todo el perímetro; un ollao por gancho."
+  },
+  {
+    "id": "Q-CARPA21",
+    "modelo": "estudio:carpas",
+    "tipo": "duda",
+    "pregunta": "Herrajes. En RPS también se gastan arandelas, cinta de 25, hebillas, goma elástica, velcro y anillas y pletinas de puente abatible. ¿Para qué es cada cosa y cuántas lleva una carpa normal? Si no lo sabes de memoria, con que nos digas qué lleva una carpa como la de Piloño nos vale.",
+    "mientras": "Si no dices otra cosa: Reservar ollaos, arandelas, velcro y ganchos; el resto, a mano."
+  }
+]

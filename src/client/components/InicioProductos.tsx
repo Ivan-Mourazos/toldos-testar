@@ -1,11 +1,14 @@
-import React, { lazy, Suspense, useRef, useState } from 'react';
+import React, { lazy, Suspense, useContext, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ArrowLeft, Blinds, Caravan, DoorOpen, Search, Store, Boxes, Waves } from 'lucide-react';
 import { SelectorProducto, type Producto, type ResumenPedido } from '../remolques/SelectorProducto';
-import { modelosInicio, type CategoriaConModelos, type ModeloInicio } from '../modelosInicio';
+import { modelosInicio, type CategoriaConModelos, type ModeloInicio, type OpcionModelo } from '../modelosInicio';
 import '../coordina/modelos-inicio.css';
 import { fichaPorId } from '../../puertas/clientes.ts';
 import { clientesInicioPuertas } from './clientesInicioPuertas';
+import { idPuertas, idToldo } from '../../estadoModelos/modelos.ts';
+import { MarcaPendiente } from '../estadoModelos/MarcaPendiente';
+import { EstadoModelosContexto } from '../estadoModelos/useEstadoModelos';
 
 const LoteSabado = lazy(() => import('../combursa/LoteSabado'));
 
@@ -15,11 +18,19 @@ const MINIMO_PARA_BUSCAR = 9;
 const columnasPara = (n: number) => n > 8 ? 5 : n > 6 ? 4 : n > 4 || n === 3 ? 3 : 2;
 const iconos = { toldos:Store, puertas:DoorOpen, cortinas:Blinds, remolques:Caravan, piscinas:Waves, estandar:Boxes };
 
+/** Con qué nombre está el modelo en «Estado de los modelos». En Puertas la marca va en el cliente, no en cada tipo. */
+export function idEstado({ accion, valor }: OpcionModelo): string | undefined {
+  if (accion) return `estandar:${accion}`;
+  if (!valor || valor.producto === 'puertas') return undefined;
+  return valor.producto === 'toldos' ? idToldo(valor.modelo) : `${valor.producto}:${valor.modelo}`;
+}
+
 /** La tarjeta y el panel representan la misma categoría; la transición conserva esa relación. */
 export function InicioProductos({ producto, onChange, onModelo, pedidos, puertas, piscinas = false, disabled, disponibles, embudos = false }: {
   producto: Producto; onChange:(producto:Producto)=>void; onModelo:(modelo:ModeloInicio)=>void;
   pedidos:Partial<Record<Producto,ResumenPedido>>; puertas:boolean; piscinas?:boolean; disabled:boolean; disponibles:string[]; embudos?:boolean;
 }) {
+  const { abrir: abrirEstado } = useContext(EstadoModelosContexto);
   const [combursaAbierta,setCombursaAbierta] = useState(false);
   const [categoria,setCategoria] = useState<CategoriaConModelos|null>(null);
   const [anterior,setAnterior] = useState<CategoriaConModelos|null>(null);
@@ -77,18 +88,19 @@ export function InicioProductos({ producto, onChange, onModelo, pedidos, puertas
         const pedido=tipo==='toldos'&&!embudos?undefined:pedidos[tipo];
         return pedido && (pedido.numero.trim()||pedido.elementos) ? <button key={tipo} className="ghost-button cat-seguir" type="button" data-cambio-fluido onClick={()=>onChange(tipo)}>Seguir con {tipo==='systemdock'?'System Dock':'Embudos'} · {pedido.numero||'el pedido a medias'} · {pedido.elementos} {pedido.elementos===1?'elemento':'elementos'}</button> : null;
       })}
-      {eligiendoCliente?<section aria-label="Clientes de Puertas"><div className="cat-rejilla">{clientesInicioPuertas(busqueda).map(f=><button type="button" className="cat-modelo" key={f.id} aria-label={f.nombre} disabled={disabled} onClick={()=>elegirCliente(f.id)}>
+      {eligiendoCliente?<section aria-label="Clientes de Puertas"><div className="cat-rejilla">{clientesInicioPuertas(busqueda).map(f=><div className="cat-celda" key={f.id}><button type="button" className="cat-modelo" aria-label={f.nombre} disabled={disabled} onClick={()=>elegirCliente(f.id)}>
         {f.nombre}{!f.habilitado&&<small>Reglas pendientes</small>}
-      </button>)}</div></section>:<>
+      </button><MarcaPendiente modelo={idPuertas(f.id)} nombre={f.nombre}/></div>)}</div></section>:<>
       {ficha&&!ficha.habilitado&&<p className="cat-vacio" role="status">{ficha.aviso}</p>}
       {grupos.length?grupos.map(grupo=><section key={grupo.nombre} aria-label={grupo.nombre}>
         {varios&&<h3 className="cat-sec">{grupo.nombre}</h3>}
-        <div className="cat-rejilla">{grupo.modelos.map(modelo=><button type="button" className="cat-modelo" data-cambio-fluido key={modelo.nombre} disabled={modelo.proximamente||(!modelo.valor&&!modelo.accion)||disabled||(modelo.accion==='systemdock'&&!puertas)}
+        <div className="cat-rejilla">{grupo.modelos.map(modelo=><div className="cat-celda" key={modelo.nombre}><button type="button" className="cat-modelo" data-cambio-fluido disabled={modelo.proximamente||(!modelo.valor&&!modelo.accion)||disabled||(modelo.accion==='systemdock'&&!puertas)}
           title={modelo.accion==='systemdock'&&!puertas?'System Dock está en pausa':modelo.proximamente?'Todavía no está disponible':undefined} onClick={()=>{if(modelo.accion==='combursa')setCombursaAbierta(true);else if(modelo.accion==='systemdock')onChange('systemdock');else if(modelo.valor)onModelo(modelo.valor);}}>
           {modelo.nombre}{modelo.proximamente&&<small>Próximamente</small>}
-        </button>)}</div>
+        </button><MarcaPendiente modelo={idEstado(modelo)} nombre={modelo.nombre}/></div>)}</div>
       </section>):<p className="cat-vacio" role="status">No hay modelos con ese nombre.</p>}
       </>}
+      <footer className="cat-pie"><button type="button" className="enlace-estado" onClick={()=>abrirEstado()}>Estado de los modelos</button></footer>
     </section>:<SelectorProducto inicio transicion={anterior} puertas={puertas} piscinas={piscinas} disabled={disabled} producto={producto} pedidos={pedidos} onChange={onChange} onCategoria={cambiar}/>}
     {combursaAbierta && <Suspense fallback={<p role="status">Abriendo el lote…</p>}><LoteSabado onCerrar={()=>setCombursaAbierta(false)}/></Suspense>}
   </div>;

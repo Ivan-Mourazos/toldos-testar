@@ -30,6 +30,8 @@ import { PdfPreviewViewer } from './components/PdfPreviewViewer';
 import { controlLabel } from './components/controlLabels';
 import { OrderView } from './views/OrderView';
 import { CmtView } from './views/CmtView';
+import { EstadoModelosView } from './estadoModelos/EstadoModelosView';
+import { EstadoModelosContexto, useEstadoModelos } from './estadoModelos/useEstadoModelos';
 import { CorteLona, toldosConCorte } from './components/CorteLona';
 import { CadPaginas } from './components/CadPaginas';
 import { pedidoValido, useFlujoCorteDwg } from './flujoCorteDwg';
@@ -49,7 +51,7 @@ import { SettingsView } from './views/SettingsView';
 import { NotificationCenter, useNotifications } from './components/NotificationCenter';
 import { todayIso } from './constants';
 import { readCurrentUser, saveCurrentUser } from './currentUser';
-import { MENSAJE_PEDIDO_RECIBIDO, destinoDeEnlace, origenDeCoordina, pedidoDeEnlace, pedidoDeMensaje, revisionDeEnlace, sinPedidoEnEnlace, type PedidoDeCoordina } from './enlacePedido';
+import { MENSAJE_PEDIDO_RECIBIDO, destinoDeEnlace, origenDeCoordina, pedidoDeEnlace, pedidoDeMensaje, revisionDeEnlace, sinPedidoEnEnlace, type PedidoDeCoordina, herramientaDeEnlace } from './enlacePedido';
 import { WhoAreYouDialog } from './components/WhoAreYouDialog';
 import { EstadoBotContexto, SemaforoBot, useEstadoBot } from './components/SemaforoBot';
 import { BuscadorCabecera } from './components/BuscadorCabecera';
@@ -101,7 +103,10 @@ export default function App() {
   const [revisarAlCargar, setRevisarAlCargar] = useState<string | { orderCode: string; producto?: string; datos?: unknown } | null>(() => revisionDeEnlace(window.location.search));
   // El pedido de CoordinaOT que se está cargando, para el aviso «Cargando…» (Iván, 10/11/2026: parecía trabado).
   const [cargandoCoordina, setCargandoCoordina] = useState<string | null>(() => revisionDeEnlace(window.location.search));
-  const [activeTab, setActiveTab] = useState<ActiveTab>(() => (revisarAlCargar ? 'reviews' : new URLSearchParams(window.location.search).get('herramienta') === 'cmt' ? 'cmt' : 'order'));
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() => (revisarAlCargar ? 'reviews' : herramientaDeEnlace(window.location.search) ?? 'order'));
+  // Estado de los modelos: se lee al ver el selector o la página; desde la marca de un modelo se abre en ese.
+  const estadoModelos = useEstadoModelos(activeTab === 'order' || activeTab === 'modelos');
+  const [modeloEstado, setModeloEstado] = useState(() => new URLSearchParams(window.location.search).get('modelo') ?? '');
   // Toldos o Remolques en Nuevo pedido (diseño 30/09/2026, fase 2a). Remolques se monta la primera
   // vez que se elige y se queda montado (oculto) para no perder el pedido a medias al cambiar
   // de producto o de pestaña; los toldos ya viven en `draft`, que es de esta pantalla.
@@ -960,6 +965,9 @@ export default function App() {
     notify('El formulario está listo para un pedido nuevo.', { tone: 'success', title: 'Formulario limpio' });
   }
 
+  const abrirEstado = (modelo = '') => { setModeloEstado(modelo); irAPestana('modelos'); };
+  const contextoEstado = { estado: estadoModelos.estado, abrir: abrirEstado };
+
   const contenidoFluido = useContenidoFluido(`${activeTab}/${producto}/${editorPedidoAbierto}`);
   const viewTitle = activeTab === 'order'
     ? 'Nuevo pedido'
@@ -969,7 +977,7 @@ export default function App() {
         ? 'Pedidos'
         : activeTab === 'historial'
           ? 'Historial'
-          : activeTab === 'cmt' ? 'Planos a corte' : 'Configuración de carpetas';
+          : activeTab === 'cmt' ? 'Planos a corte' : activeTab === 'modelos' ? 'Estado de los modelos' : 'Configuración de carpetas';
 
   // El flujo del corte de lona con el DWG, en «Más opciones».
   const [faltaCorteLona, setFaltaCorteLona] = useState<string | null>('Genera el corte de lona');
@@ -991,6 +999,7 @@ export default function App() {
   return (
     <CorteMaquinaContexto.Provider value={{ settings: workflowSettings, usuario: currentUser, preguntar: askForConfirmation, notify }}>
     <EstadoBotContexto.Provider value={workflowSettings?.corteDirectoEnabled ? null : estadoDelBot}>
+    <EstadoModelosContexto.Provider value={contextoEstado}>
     <main className={`app-shell${activeTab === 'order' ? ' is-new-order' : ''}`}>
       <CargandoPedido numero={cargandoCoordina} />
       <header className="cabecera glass-header">
@@ -1312,6 +1321,7 @@ export default function App() {
             />
           )}
           <div hidden={activeTab !== 'cmt'}><CmtView /></div>
+          {activeTab === 'modelos' && <EstadoModelosView key={modeloEstado} datos={estadoModelos} usuario={currentUser} modeloInicial={modeloEstado || undefined} />}
           {activeTab === 'settings' && (
             workflowSettings && workflowReadiness
               ? <SettingsView
@@ -1369,6 +1379,7 @@ export default function App() {
         <WhoAreYouDialog onAbrirCmt={!currentUser ? () => { setChoosingUser(false); irAPestana('cmt'); } : undefined} current={currentUser} onChoose={chooseUser} onCancel={currentUser ? () => setChoosingUser(false) : undefined} />
       )}
     </main>
+    </EstadoModelosContexto.Provider>
     </EstadoBotContexto.Provider>
     </CorteMaquinaContexto.Provider>
   );

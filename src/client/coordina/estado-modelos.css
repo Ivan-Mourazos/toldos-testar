@@ -1,0 +1,106 @@
+/* «Estado de los modelos» (Iván, 30/12/2026): la marca del selector con su recuadro y la página. */
+
+/* ── Marca en el selector ── */
+.cat-celda, .model-picker-celda { display: grid; min-width: 0; position: relative; }
+/* La marca es otro botón, puesto encima del pie del modelo: pulsar el resto sigue abriendo el pedido. */
+.cat-celda:has(.marca-pendiente) > .cat-modelo { padding-bottom: 25px; }
+.model-picker-celda:has(.marca-pendiente) > .model-picker-option { padding-bottom: 26px; }
+.marca-pendiente { bottom: 5px; left: 9px; position: absolute; z-index: 1; }
+.marca-pendiente-boton {
+  background: transparent;
+  border: 0;
+  border-radius: var(--radio-dentro);
+  color: var(--aviso-texto);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 16px;
+  min-height: 0;
+  padding: 0 3px;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.marca-pendiente-boton:hover { text-decoration-style: solid; }
+.marca-pendiente-boton:focus-visible { outline: 2px solid var(--hero-anillo, var(--focus-ring)); outline-offset: 1px; }
+
+.marca-pendiente-recuadro {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radio-panel);
+  box-shadow: var(--hero-sombra-flota, 0 12px 32px -12px rgba(0, 0, 0, 0.35));
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.45;
+  margin: 0;
+  padding: 10px 12px;
+  text-align: left;
+  text-wrap: pretty;
+}
+/* Si no cabe, se desplaza la lista: dónde contestarlas se ve siempre. */
+.marca-pendiente-recuadro:popover-open { display: flex; flex-direction: column; }
+.marca-pendiente-recuadro ol { display: grid; gap: 8px; margin: 0; min-height: 0; overflow-y: auto; padding: 0 0 0 18px; }
+.marca-pendiente-recuadro li::marker, .estado-cosa::marker { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.marca-pendiente-recuadro li > span { display: block; }
+.marca-pendiente-recuadro small { color: var(--text-muted); display: block; font-size: 11.5px; margin: 0; }
+.marca-pendiente-recuadro p { color: var(--text-muted); margin: 8px 0 0; }
+.marca-pendiente-recuadro .marca-pendiente-donde { border-top: 1px solid var(--border); color: var(--text); font-weight: 500; padding-top: 8px; }
+
+.cat-pie { margin-top: 14px; }
+.enlace-estado { background: transparent; border: 0; color: var(--text-muted); cursor: pointer; font: inherit; font-size: 12.5px; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+.enlace-estado:hover { color: var(--text); }
+.enlace-estado:focus-visible { border-radius: var(--radio-dentro); outline: 2px solid var(--hero-anillo, var(--focus-ring)); outline-offset: 2px; }
+
+/* ── Página ── */
+.estado-modelos { max-width: 980px; width: 100%; }
+.estado-modelos-intro { color: var(--text-muted); margin: 0 0 14px; max-inline-size: 80ch; }
+.estado-modelos-barra { align-items: center; display: flex; gap: 12px; justify-content: space-between; }
+.estado-modelos-aviso { color: var(--aviso-texto); margin: 0 0 14px; max-inline-size: 80ch; }
+.estado-modelos-lista { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radio-panel); list-style: none; margin: 0; padding: 0; }
+.estado-modelos-lista > li + li { border-top: 1px solid var(--border); }
+.estado-modelo {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radio-panel);
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  font-size: 13px;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 12px;
+  scroll-margin-top: 104px;
+  text-align: left;
+  width: 100%;
+}
+.estado-modelo:hover { background: var(--hero-relleno-encima, var(--surface-2)); }
+.estado-modelo:focus-visible { outline: 2px solid var(--hero-anillo, var(--focus-ring)); outline-offset: -2px; }
+.estado-modelo strong { font-weight: 600; }
+.estado-modelo > span { color: var(--text-muted); margin-left: auto; }
+.estado-modelo svg { color: var(--text-muted); flex: none; transition: transform 0.12s ease; }
+.estado-modelo[aria-expanded="true"] svg { transform: rotate(90deg); }
+.estado-modelo-panel { padding: 8px 16px 16px 36px; }
+.estado-modelo-panel ul { list-style: none; margin: 0; padding: 0; }
+.estado-modelo-panel ol { margin: 0; padding: 0 0 0 22px; }
+.estado-cosa { border-bottom: 1px solid var(--border); margin-bottom: 12px; padding-bottom: 12px; }
+.estado-cosa > *, .estado-formulario { max-inline-size: 80ch; }
+.estado-cosa-pregunta { color: var(--text); font-weight: 500; margin: 0 0 3px; text-wrap: pretty; }
+.estado-cosa-dato { color: var(--text-muted); font-size: 12.5px; margin: 0; }
+.estado-cosa-nota { font-size: 12.5px; margin: 6px 0 0; }
+.estado-respuesta { background: var(--zone); border-radius: var(--radio-control); margin: 8px 0 0; padding: 8px 12px; }
+.estado-respuesta p { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.estado-respuesta footer { color: var(--text-muted); font-size: 12px; margin-top: 3px; }
+.estado-acciones { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+.estado-acciones .enlace-estado { padding: 6px; }
+.estado-cosa > .estado-acciones:not(:empty) { margin-top: 8px; }
+.estado-formulario { display: grid; gap: 10px; margin-top: 10px; }
+.estado-formulario textarea { resize: vertical; width: 100%; }
+.estado-fallo { color: var(--aviso-texto); margin: 8px 0 0; }
+.estado-cerradas { margin-top: 14px; }
+.estado-cerradas summary { color: var(--text-muted); cursor: pointer; font-size: 12.5px; }
+.estado-cerradas ul { margin-top: 10px; }
+@media (prefers-reduced-motion: reduce) { .estado-modelo svg { transition: none; } }

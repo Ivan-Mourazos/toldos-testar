@@ -863,4 +863,4 @@ export type ReviewPackage = ReviewSummary & {
   reservasAparte?: Record<string, { usuario: string; fecha: string }>;
 };
 
-export type ActiveTab = 'order' | 'parameters' | 'reviews' | 'historial' | 'settings' | 'cmt';
+export type ActiveTab = 'order' | 'parameters' | 'reviews' | 'historial' | 'settings' | 'cmt' | 'modelos';
