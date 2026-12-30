@@ -7,6 +7,7 @@ import { chromium } from 'playwright';
 import { nuevaPuerta } from '../src/puertas/calcular.ts';
 import { crearAlmacenPedidos, crearAlmacenPedidosRemolques } from '../src/remolques/flujo/almacen.ts';
 import { carpetaCorte } from '../src/corteLonaArchivos.js';
+import { cerrarAvisos, contestar, pasarAProduccion, quitarEntregas } from './ayudas-salida.mjs';
 
 // Siempre contra una instancia aislada propia. Las comprobaciones con escritura se limitan a sus carpetas en tmp/.
 const base = process.env.TOLDOS_ISOLATED_URL || 'http://127.0.0.1:4314';
@@ -66,6 +67,7 @@ try {
       ? crearAlmacenPedidos({ carpeta: async () => path.join(settings.remolquesRevisionDirectory, 'puertas'), tipo, nombre: tipo, sinCarpeta: 'Sin carpeta' })
       : crearAlmacenPedidosRemolques({ carpeta: async () => settings.remolquesRevisionDirectory });
     // Permite repetir la prueba sin tocar pedidos ajenos ni depender de restos de una ejecución anterior.
+    await quitarEntregas(dir, codigo);
     const anterior = await almacen.obtener(codigo);
     if (anterior) await almacen.guardar({ ...anterior, status: 'PENDING_REVIEW' });
     await request('/api/workflow/settings', { ...settings, productionEnabled: true }, 'PUT');
@@ -74,7 +76,7 @@ try {
     const original = await fetch(base + detalle).then(r => r.json());
     assert.ok(original.corteConfirmado?.huella);
     const planoOriginal = await fs.readFile(original.corteConfirmado.plano);
-    const seed = async () => { await fs.writeFile(original.corteConfirmado.plano, planoOriginal); await almacen.guardar(structuredClone(original)); };
+    const seed = async () => { await quitarEntregas(dir, codigo); await fs.writeFile(original.corteConfirmado.plano, planoOriginal); await almacen.guardar(structuredClone(original)); };
     const changed = structuredClone(cuerpo); entrada.cambiar(changed);
     r = await request(ruta, { ...changed, savedBy: 'IVÁN' });
     assert.equal(r.data.needsRegenerateConfirmation, true, JSON.stringify(r));
@@ -118,62 +120,71 @@ try {
       const page = await context.newPage(); page.setDefaultTimeout(20000);
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       const shot = async name => {
-        const cerrar = page.getByRole('button', { name: 'Cerrar notificación', exact: true });
-        if (!await page.getByRole('alertdialog').isVisible()) while (await cerrar.count()) await cerrar.first().click();
+        if (!await page.getByRole('alertdialog').isVisible()) await cerrarAvisos(page);
         await page.waitForTimeout(300);
         await page.screenshot({ path: path.join(shots, `${tipo}-${theme}-${viewport.width}x${viewport.height}-${name}.png`), animations: 'disabled' });
       };
       const abrir = async () => {
         await page.getByRole('button', { name: /^Pedidos/ }).first().click();
         await page.locator('.orders-row', { hasText: codigo }).getByRole('button', { name: codigo, exact: true }).click();
-        await page.getByRole('button', { name: 'Corregir', exact: true }).waitFor();
-        await page.getByRole('button', { name: 'Generar archivos', exact: true }).waitFor();
+        await page.getByRole('button', { name: 'Editar', exact: true }).waitFor();
+        await page.getByRole('button', { name: 'Pasar a producción', exact: true }).waitFor();
       };
       await page.goto(base); await abrir();
       assert.equal(await page.getByRole('button', { name: /Confirmar corte|Guardar corte/, exact: true }).count(), 0);
       await shot('acciones');
-      await page.getByRole('button', { name: 'Corregir', exact: true }).click();
+      await page.getByRole('button', { name: 'Editar', exact: true }).click();
       await page.getByRole('button', { name: 'Editar pedido', exact: true }).waitFor();
       await shot('aprobado');
       await page.getByRole('button', { name: 'Editar pedido', exact: true }).click();
-      const campo = tipo === 'puertas' ? page.getByRole('textbox', { name: 'Frente (cm)', exact: true }) : page.locator('input[data-campo="largo"]').first();
-      await campo.waitFor(); await campo.fill(tipo === 'puertas' ? String(f.frente + 1) : String(remolque.elementos[0].input.largo + 1)); await campo.press('Tab');
-      await page.getByRole('button', { name: 'Guardar para revisión', exact: true }).click();
-      await page.getByRole('button', { name: 'No, mantener mi corte', exact: true }).waitFor();
-      await shot('regenerar-al-guardar');
-      const antesCancelar = await hashes(); await page.getByRole('button', { name: 'Cancelar', exact: true }).click(); assert.equal(await hashes(), antesCancelar);
-      await page.getByRole('button', { name: 'Guardar para revisión', exact: true }).click();
-      await page.getByRole('button', { name: 'No, mantener mi corte', exact: true }).click();
+      const campo = tipo === 'puertas' ? page.getByRole('textbox', { name: 'Frente (mm)', exact: true }) : page.locator('input[data-campo="largo"]').first();
+      await campo.waitFor(); await campo.fill(tipo === 'puertas' ? String((f.frente + 1) * 10) : String(remolque.elementos[0].input.largo + 1)); await campo.press('Tab');
+      await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+      // «Guardar» no pregunta ni toca el plano: marca que el corte es el de antes y se decide al pasar a producción.
       await page.getByText('Pedido guardado', { exact: true }).first().waitFor();
-      await page.getByRole('button', { name: /^Pedidos/ }).first().click();
+      await page.getByRole('button', { name: '← Pedidos', exact: true }).click();
+      assert.deepEqual(await fs.readFile(original.corteConfirmado.plano), planoOriginal);
       await page.locator('.orders-row', { hasText: codigo }).getByText('El corte no está regenerado con los últimos datos').waitFor(); await shot('marca-lista');
       await abrir(); await shot('marca-pedido');
       // Aceptar el corte mantenido al generar limpia la marca. Cancelar la pregunta no modifica nada.
       // Para comprobar la huella en generación se habilitan solo las carpetas propias en tmp/.
       await request('/api/workflow/settings', { ...settings, productionEnabled: true }, 'PUT');
-      await page.getByRole('button', { name: 'Generar archivos', exact: true }).click();
-      await page.getByRole('button', { name: 'Sí, generar archivos', exact: true }).click();
-      await page.getByRole('button', { name: 'Usar el que hay', exact: true }).waitFor(); await shot('corte-pendiente-generar');
+      const usarElQueHay = page.getByRole('button', { name: 'Usar el que hay', exact: true });
+      await pasarAProduccion(page, codigo);
+      await contestar(page, () => usarElQueHay.isVisible()); await shot('corte-pendiente-generar');
       const antesHuella = await hashes(); await page.getByRole('button', { name: 'Cancelar', exact: true }).click(); assert.equal(await hashes(), antesHuella);
-      // Se comprueba el contrato real del enlace sin arrancar ZWCAD en el PC de pruebas.
-      await page.route(`**${detalle}/corte-dwg`, async route => {
-        const respuesta = await route.fetch(); const datos = await respuesta.json();
-        assert.equal(respuesta.status(), 200); assert.ok(datos.ficheros?.length);
-        assert.ok(datos.ficheros.every(f => f.url.startsWith('tgm-pedidos:')));
-        datos.ficheros = datos.ficheros.map(f => ({ ...f, url: `${base}/#corte-comprobado` }));
-        await route.fulfill({ response: respuesta, json: datos });
-      });
       const conHuellaAjena = await fetch(base + detalle).then(r => r.json());
       conHuellaAjena.corteNoRegenerado = false;
       conHuellaAjena.corteConfirmado.huella = 'cambio de ZWCAD pendiente';
       await almacen.guardar(conHuellaAjena);
       const antesAbrir = await hashes();
-      await page.getByRole('button', { name: 'Generar archivos', exact: true }).click();
-      await page.getByRole('button', { name: 'Sí, generar archivos', exact: true }).click();
-      await page.getByRole('button', { name: 'Abrir para comprobar', exact: true }).click();
+      const corteCambiado = page.getByRole('alertdialog', { name: 'El corte ha cambiado', exact: true });
+      await page.reload(); await abrir();
+      await pasarAProduccion(page, codigo);
+      await contestar(page, () => corteCambiado.isVisible(), { botones: ['Sí, mandar al bot'] });
+      await shot('corte-cambiado');
+      await corteCambiado.getByRole('button', { name: 'Cancelar', exact: true }).click();
+      assert.equal(await hashes(), antesAbrir, 'Cancelar no acepta el corte cambiado ni escribe nada');
+      // Se comprueba el contrato real del enlace sin arrancar ZWCAD en el PC de pruebas.
+      const rutasAbrir = url => [`${detalle}/corte-dwg`, `/api/${tipo}/borrador-corte`].includes(url.pathname);
+      await page.route(rutasAbrir, async route => {
+        const respuesta = await route.fetch(); const datos = await respuesta.json();
+        if (datos.corteDesactualizado) return route.fulfill({ response: respuesta, json: datos });
+        assert.equal(respuesta.status(), 200); assert.ok(datos.ficheros?.length);
+        assert.ok(datos.ficheros.every(f => f.url.startsWith('tgm-pedidos:')));
+        datos.ficheros = datos.ficheros.map(f => ({ ...f, url: `${base}/#corte-comprobado` }));
+        await route.fulfill({ response: respuesta, json: datos });
+      });
+      await page.getByRole('button', { name: 'Abrir corte', exact: true }).click();
+      if (tipo === 'remolques') {
+        // El plano es de antes del último cambio de medidas: avisa y deja abrirlo igual.
+        const aviso = page.getByRole('alertdialog', { name: 'El corte no lleva los últimos cambios', exact: true });
+        await aviso.waitFor(); await shot('abrir-corte-anterior');
+        await aviso.getByRole('button', { name: 'Abrir igual', exact: true }).click();
+      }
       await page.waitForURL('**/#corte-comprobado');
       assert.equal(await hashes(), antesAbrir);
-      await page.unroute(`**${detalle}/corte-dwg`);
+      await page.unroute(rutasAbrir);
       await page.evaluate(() => history.replaceState({}, '', '/'));
       // Regenerar desde el detalle no deja un corte intermedio ni dispara la pregunta de huella.
       await page.getByRole('button', { name: 'Regenerar corte', exact: true }).click(); await shot('regenerar-detalle');
@@ -181,10 +192,8 @@ try {
       const produccion = viewport.width === 1600;
       await request('/api/workflow/settings', { ...settings, productionEnabled: produccion }, 'PUT');
       await page.getByRole('button', { name: 'Regenerar corte', exact: true }).click();
-      const guardado = page.waitForResponse(r => r.url().endsWith(ruta) && r.request().method() === 'POST');
-      await page.getByRole('button', { name: 'Sí, regenerar', exact: true }).click();
-      const respuesta = await guardado; assert.equal(respuesta.status(), 200, await respuesta.text());
-      await page.getByText('Corte guardado con el pedido.', { exact: true }).waitFor();
+      const regenerado = page.getByText('Corte regenerado', { exact: true }).first();
+      await contestar(page, () => regenerado.isVisible(), { botones: ['Sí, regenerar', 'Regenerar igual'] });
       assert.equal(await page.getByRole('alertdialog').count(), 0); assert.equal(await page.getByRole('button', { name: 'Guardar corte', exact: true }).count(), 0);
       await shot(produccion ? 'regenerado' : 'simulado');
       const incompleto = structuredClone(original);
@@ -205,7 +214,7 @@ try {
       await almacen.guardar(parcial);
       await fetch(`http://127.0.0.1:${process.env.FAKE_COORDINA_PORT || 4324}/__estado`, { method: 'POST', body: JSON.stringify({ ofs: { [a]: { estado: 'pasada', revisor: 'jaime' }, [b]: { estado: 'en_revision' } } }) });
       await page.reload(); await abrir();
-      await page.getByRole('button', { name: 'Corregir', exact: true }).click();
+      await page.getByRole('button', { name: 'Editar', exact: true }).click();
       const aviso = page.getByRole('alertdialog'); await aviso.waitFor();
       assert.match(await aviso.innerText(), new RegExp(a)); assert.ok(!(await aviso.innerText()).includes(b));
       await shot('aprobado-parcial'); await page.getByRole('button', { name: 'Cancelar', exact: true }).click();

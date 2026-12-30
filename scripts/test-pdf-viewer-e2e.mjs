@@ -38,25 +38,25 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1600, height: 100
   try {
     await buildThreePageOrder(page);
     const dialog = page.getByRole('dialog', { name: 'Vista previa del planteamiento' });
-      await dialog.getByText('Página 1 de 3').waitFor({ timeout: 20000 });
-      await dialog.getByRole('img', { name: 'Página 1 de 3' }).waitFor({ timeout: 20000 });
+      await dialog.getByText('Página 1 de 4').waitFor({ timeout: 20000 });
+      await dialog.getByRole('img', { name: 'Página 1 de 4' }).waitFor({ timeout: 20000 });
       if (await dialog.getByRole('button', { name: 'Página entera' }).getAttribute('aria-pressed') !== 'true') {
         throw new Error('El ajuste inicial no es «Página entera».');
       }
-      const pageHeight = await dialog.getByRole('img', { name: 'Página 1 de 3' }).evaluate((node) => node.getBoundingClientRect().height);
+      const pageHeight = await dialog.getByRole('img', { name: 'Página 1 de 4' }).evaluate((node) => node.getBoundingClientRect().height);
       const availableHeight = await dialog.locator('.pdf-carousel-stage').evaluate((node) => {
         const style = getComputedStyle(node);
         return node.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
       });
       if (pageHeight > availableHeight + 2) throw new Error('La página inicial desborda el alto del visor.');
       await page.screenshot({ path: path.join(shots, `ui-lote-d-after-height-${viewport.width}x${viewport.height}.png`), animations: 'disabled' });
-      const pageWidth = await dialog.getByRole('img', { name: 'Página 1 de 3' }).evaluate((node) => node.getBoundingClientRect().width);
+      const pageWidth = await dialog.getByRole('img', { name: 'Página 1 de 4' }).evaluate((node) => node.getBoundingClientRect().width);
       await dialog.getByRole('button', { name: 'Ajustar al ancho' }).click();
       await page.waitForFunction((previous) => {
         const image = document.querySelector('.pdf-preview-backdrop .pdf-carousel-page');
         return image && image.getBoundingClientRect().width > previous + 20;
       }, pageWidth);
-      const fitWidth = await dialog.getByRole('img', { name: 'Página 1 de 3' }).evaluate((node) => node.getBoundingClientRect().width);
+      const fitWidth = await dialog.getByRole('img', { name: 'Página 1 de 4' }).evaluate((node) => node.getBoundingClientRect().width);
       await page.screenshot({ path: path.join(shots, `ui-lote-d-after-fit-${viewport.width}x${viewport.height}.png`), animations: 'disabled' });
       await dialog.locator('.pdf-carousel-stage').hover();
       await page.keyboard.down('Control');
@@ -76,13 +76,16 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1600, height: 100
         const image = document.querySelector('.pdf-preview-backdrop .pdf-carousel-page');
         return image && Math.abs(image.getBoundingClientRect().width - previous) > 20;
       }, fitWidth);
-      const width150 = await dialog.getByRole('img', { name: 'Página 1 de 3' }).evaluate((node) => node.getBoundingClientRect().width);
+      const width150 = await dialog.getByRole('img', { name: 'Página 1 de 4' }).evaluate((node) => node.getBoundingClientRect().width);
       await page.screenshot({ path: path.join(shots, `ui-lote-d-after-150-${viewport.width}x${viewport.height}.png`), animations: 'disabled' });
       await dialog.getByRole('button', { name: 'Página siguiente' }).first().click();
-      await dialog.getByText('Página 2 de 3').waitFor();
-      const pageTwo = dialog.getByRole('img', { name: 'Página 2 de 3' });
-      await pageTwo.waitFor();
-      if (await pageTwo.evaluate((node) => node.getBoundingClientRect().width) <= width150) {
+      await dialog.getByText('Página 2 de 4').waitFor();
+      // Dos hojas de estructura en A5 y, desde la tercera, las de telas en A4.
+      await dialog.getByRole('button', { name: 'Página siguiente' }).first().click();
+      await dialog.getByText('Página 3 de 4').waitFor();
+      const pageThree = dialog.getByRole('img', { name: 'Página 3 de 4' });
+      await pageThree.waitFor();
+      if (await pageThree.evaluate((node) => node.getBoundingClientRect().width) <= width150) {
         throw new Error('La página A4 no conserva su tamaño respecto a la A5 al 150 %.');
       }
       const stageWidths = await dialog.locator('.pdf-carousel-stage').evaluate((node) => ({ scroll: node.scrollWidth, client: node.clientWidth }));
@@ -90,10 +93,10 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1600, height: 100
       if (viewport.width === 1280 && stageWidths.scroll <= stageWidths.client) {
         throw new Error('El zoom de la página A4 no permite desplazar el visor horizontalmente.');
       }
-      await dialog.getByRole('button', { name: 'Página 3', exact: true }).click();
-      await dialog.getByText('Página 3 de 3').waitFor();
+      await dialog.getByRole('button', { name: 'Página 4', exact: true }).click();
+      await dialog.getByText('Página 4 de 4').waitFor();
       await page.keyboard.press('ArrowLeft');
-      await dialog.getByText('Página 2 de 3').waitFor();
+      await dialog.getByText('Página 3 de 4').waitFor();
       await page.keyboard.press('+');
       await dialog.getByText('175 %').waitFor();
       await page.keyboard.press('-');
@@ -110,26 +113,29 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1600, height: 100
       await page.waitForTimeout(500);
       const overwrite = page.getByRole('button', { name: 'Actualizar pedido', exact: true });
       if (await overwrite.count()) await overwrite.click();
-      await page.getByRole('button', { name: /^Pedidos/ }).click({ timeout: 30000 });
-      // Desde el 24/09/2026 el pedido se abre por "Abrir" en la bandeja y la vista
-      // previa es un diálogo aparte (Pedido abierto sin aprobar ni devolver).
+      // Al guardar se abre la ficha: se vuelve a la lista para abrirlo desde su fila. El
+      // planteamiento sale ya en la ficha y «Abrir en grande» lo lleva a pantalla completa.
+      await page.locator('.review-reader').waitFor({ timeout: 30000 });
+      await page.getByRole('button', { name: '← Pedidos', exact: true }).click();
       const inboxRow = page.locator('.orders-row', { hasText: 'AR2603332' });
       await inboxRow.locator('.orders-row-toggle').click({ timeout: 15000 });
       await inboxRow.getByRole('button', { name: 'Abrir el pedido' }).click();
       const reviewReader = page.getByRole('region', { name: 'Datos de revisión de AR2603332' });
-      await reviewReader.getByRole('button', { name: 'Vista previa', exact: true }).click();
-      // Desde el 24/09/2026 la vista previa del pedido abierto sale ya a pantalla completa.
-      const fullscreen = page.locator('dialog.review-inline-preview:modal');
+      const abrirEnGrande = reviewReader.getByRole('button', { name: 'Abrir en grande', exact: true }).first();
+      await reviewReader.locator('.planteamiento-pedido').getByText('Página 1 de 4').waitFor({ timeout: 20000 });
+      await abrirEnGrande.click();
+      const fullscreen = page.locator('dialog.planteamiento-pedido:modal');
       await fullscreen.waitFor({ timeout: 20000 });
-      await fullscreen.getByText('Página 1 de 3').waitFor({ timeout: 20000 });
+      await fullscreen.getByText('Página 1 de 4').waitFor({ timeout: 20000 });
       await fullscreen.getByRole('button', { name: 'Página siguiente' }).first().click();
-      await fullscreen.getByText('Página 2 de 3').waitFor();
+      await fullscreen.getByText('Página 2 de 4').waitFor();
       await page.keyboard.press('ArrowLeft');
-      await fullscreen.getByText('Página 1 de 3').waitFor();
+      await fullscreen.getByText('Página 1 de 4').waitFor();
       await page.keyboard.press('Escape');
       await fullscreen.waitFor({ state: 'hidden' });
-      if (!(await reviewReader.getByRole('button', { name: 'Vista previa', exact: true }).evaluate((node) => node === document.activeElement))) {
-        throw new Error('Esc no devolvió el foco a Vista previa del pedido abierto');
+      await page.waitForTimeout(100);
+      if (!(await abrirEnGrande.evaluate((node) => node === document.activeElement))) {
+        throw new Error('Esc no devolvió el foco a «Abrir en grande» del pedido abierto');
       }
       await reviewReader.waitFor();
     // El recargado en caliente de Vite (WebSocket) no es de la app: falla si otra instancia usa su puerto.

@@ -5,7 +5,7 @@
 //
 // El servidor recuerda 30 s cada respuesta de CoordinaOT y Pedidos/detalle usan esa
 // memoria, así que tras cambiar el simulado se recarga y se reintenta hasta 40 s en vez
-// de dormir un tiempo fijo. Solo «Generar archivos» pregunta siempre fresco.
+// de dormir un tiempo fijo. Solo «Pasar a producción» pregunta siempre fresco.
 import assert from 'node:assert/strict';
 import { fillArzuaAR2603332, addAwning, openApp } from '../.claude/skills/running-toldos-testar/drive.mjs';
 
@@ -42,7 +42,7 @@ const rowOf = () => page.locator('.orders-row', { hasText: 'AR2603332' });
 const openFromRow = async () => {
   if (!(await rowOf().getByRole('button', { name: 'Abrir el pedido' }).isVisible())) await rowOf().locator('.orders-row-toggle').click();
   await rowOf().getByRole('button', { name: 'Abrir el pedido' }).click();
-  await page.getByRole('button', { name: 'Generar archivos', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Pasar a producción', exact: true }).waitFor();
 };
 
 try {
@@ -71,7 +71,7 @@ try {
 
   await openFromRow();
   await page.getByText(/Sin aprobar en CoordinaOT: A \(0230194\) devuelta/).waitFor();
-  assert.equal(await page.getByRole('button', { name: 'Generar archivos', exact: true }).isDisabled(), true);
+  assert.equal(await page.getByRole('button', { name: 'Pasar a producción', exact: true }).isDisabled(), true);
   console.log('OK: devuelta → botón apagado con el motivo');
   await shot('devuelto-boton');
 
@@ -110,7 +110,7 @@ try {
   await untilOrders(inGroup(/Aprobados · falta generar/), 'aprobada');
   await shot('aprobado');
   await openFromRow();
-  await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Generar archivos' && !b.disabled));
+  await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Pasar a producción' && !b.disabled));
   console.log('OK: aprobada → «Aprobados · falta generar» y botón encendido para el autor');
   await shot('aprobado-boton');
 

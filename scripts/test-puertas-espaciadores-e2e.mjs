@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { openApp, BASE_URL } from '../.claude/skills/running-toldos-testar/drive.mjs';
+import { openApp, BASE_URL, empezarPuerta, partePuerta, cortePuerta, campoPuerta } from '../.claude/skills/running-toldos-testar/drive.mjs';
 import { puertaPlanoReal } from '../src/puertas/__fixtures__/planosReales.ts';
 import { pedidoDe } from '../src/puertas/__fixtures__/ejemplos.ts';
 import { escribirPlanoPuertas } from '../src/puertas/plano.ts';
@@ -18,33 +18,31 @@ const capturas=[];
 for(const viewport of [{width:1280,height:720},{width:1600,height:1000}]) {
   const {browser,page,errors}=await openApp(viewport);
   try {
-    await page.getByRole('button',{name:'Puertas',exact:true}).click();
-    const llenar=async(t,v)=>{const c=page.getByLabel(t,{exact:true});await c.fill(String(v));await c.blur();};
-    await page.getByRole('combobox',{name:'Modelo de puerta',exact:true}).click();
-    await page.getByRole('option',{name:'Autorreparable',exact:true}).click();
-    const casilla=page.getByLabel('Espaciador central (líneas verticales en medio del dibujo)',{exact:true});
-    assert.equal(await casilla.isChecked(),false);
-    for(const [t,v] of [['Número de pedido de puertas','ESPACIADOR'],['OF de puerta','0232817'],['Frente (cm)',426],['Alto (cm)',515],['Color de puerta','BLANCO 9016'],['Rollo de lona (cm)',300],['Rollo transparente (cm)',140],['Empates desde abajo del cuerpo (cm)',299]]) await llenar(t,v);
-    await page.locator('.puerta-detalles > details > summary').filter({hasText:'Materiales del transparente'}).click();
-    await llenar('Rollo de saco (cm)',300);
-    await page.getByLabel('He confirmado el modelo y las medidas con el dibujo',{exact:true}).check();
-    await page.getByLabel('Ventanas confirmadas o puerta ciega',{exact:true}).check();
+    await empezarPuerta(page, 'Autorreparable');
+    const llenar = (nombre, valor) => campoPuerta(page, nombre, valor);
+    for(const [t,v] of [['Número de pedido de Puertas','ESPACIADOR'],['OF de puerta','0232817'],['Frente (mm)',426],['Alto (mm)',515],['Color de puerta','BLANCO 9016']]) await llenar(t,v);
+    await partePuerta(page, 'Otros ajustes');
+    for(const [t,v] of [['Rollo de lona (mm)',300],['Rollo transparente (mm)',140]]) await llenar(t,v);
+    for(const [t,v] of [['Empates desde abajo del cuerpo (mm)',299]]) await llenar(t,v);
+    await llenar('Rollo de saco (mm)',300);
+    const casilla = page.getByLabel(/^Espaciador central/);
+    assert.equal(await casilla.isChecked(), false);
+    await page.getByLabel(/^Confirmado con el dibujo/).check();
     // Cambiar los empates no debe perder ninguna opción de la autorreparable.
     await casilla.check();
-    await llenar('Rayas laterales a (cm del borde, según el pedido)',15);
-    await llenar('Empates desde abajo del cuerpo (cm)',299);
+    await llenar('Rayas laterales a (mm del borde, según el pedido)',15);
+    await llenar('Empates desde abajo del cuerpo (mm)',299);
     assert.equal(await casilla.isChecked(),true);
-    assert.equal(await page.getByLabel('Rayas laterales a (cm del borde, según el pedido)',{exact:true}).inputValue(),'15');
-    await llenar('Rayas laterales a (cm del borde, según el pedido)',10);
+    assert.equal(await page.getByLabel('Rayas laterales a (mm del borde, según el pedido)',{exact:true}).inputValue(),'150');
+    await llenar('Rayas laterales a (mm del borde, según el pedido)',10);
     for(const central of [false,true]) {
+      await page.getByRole('button',{name:'Alzado',exact:true}).click();
       await casilla.setChecked(central);
       const alzado=page.locator('.puertas-pantalla .puerta-alzado');
       assert.equal(await alzado.locator('.puerta-espaciador-central').count(),central?1:0);
       assert.equal(await alzado.locator('.puerta-espaciador-central-marca').count(),central?1:0);
       assert.equal(await alzado.locator('text').filter({hasText:'ESPACIADOR ESPECIAL PORTANOVA'}).count(),central?3:2);
-      const respuesta=page.waitForResponse(r=>r.url().endsWith('/api/puertas/corte/vista-previa')&&r.request().method()==='POST');
-      await page.getByRole('button',{name:'Ver vista previa del corte',exact:true}).click();
-      const datos=await(await respuesta).json();
+      const datos = await cortePuerta(page);
       assert.deepEqual(datos.avisos.filter(a=>a.nivel==='error'),[]);
       const panos=datos.resultados[0].piezas.filter(p=>p.clase==='pano');
       assert.deepEqual(panos.map(p=>p.ancho),[426,426]);
@@ -54,14 +52,15 @@ for(const viewport of [{width:1280,height:720},{width:1600,height:1000}]) {
         const oscuro=await page.locator('html').getAttribute('data-theme')==='dark';
         if(oscuro!==(tema==='oscuro')) await page.getByRole('button',{name:tema==='oscuro'?'Pasar a modo oscuro':'Pasar a modo claro',exact:true}).click();
         for(const vista of ['alzado','corte']) {
-          const objetivo=vista==='alzado'?page.locator('.puerta-config-alzado'):page.locator('.puertas-pantalla .corte-cabecera');
+          await page.getByRole('button',{name:vista==='alzado'?'Alzado':'Corte',exact:true}).click();
+          const objetivo=vista==='alzado'?page.locator('.puerta-config-alzado'):page.locator('.puertas-pantalla .puerta-corte-resumen');
           await objetivo.evaluate(e=>e.scrollIntoView({block:'start'}));
           const archivo=`${destino}/${central?'con':'sin'}-central-${vista}-${tema}-${viewport.width}x${viewport.height}.png`;
           await page.screenshot({path:archivo}); capturas.push(archivo);
         }
       }
     }
-    assert.deepEqual(errors.filter(e=>!/favicon/.test(e)),[]);
+    assert.deepEqual(errors,[]);
   } finally { await browser.close(); }
 }
 const p=puertaPlanoReal('AR2604904');

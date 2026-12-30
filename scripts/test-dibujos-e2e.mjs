@@ -13,7 +13,7 @@ import { irAModelo } from './ayudas-modelo.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { BASE_URL, chooseFabric, openApp, pick } from '../.claude/skills/running-toldos-testar/drive.mjs';
+import { BASE_URL, chooseFabric, empezarPedido, openApp, pick } from '../.claude/skills/running-toldos-testar/drive.mjs';
 
 const SALIDA = 'tmp/ui-audit/codex-dibujos';
 const LOGO = 'src/domain/assets/tgm-logo.png';
@@ -65,6 +65,18 @@ async function capturas(page, nombre, objetivo) {
   await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
   await page.setViewportSize({ width: 1600, height: 1000 });
 }
+/** Abre un desplegable, lee sus opciones y lo cierra sin elegir. */
+async function opcionesDe(page, zona, nombre) {
+  const campo = zona.getByRole('combobox', { name: nombre, exact: true });
+  await campo.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const alto = await page.evaluate(() => window.scrollY);
+  await campo.click();
+  await page.getByRole('option').first().waitFor();
+  assert.equal(await page.evaluate(() => window.scrollY), alto, `abrir «${nombre}» no mueve la página`);
+  const textos = await page.getByRole('option').allInnerTexts();
+  await page.keyboard.press('Escape');
+  return textos.map((texto) => texto.trim());
+}
 const irAParametros = (page) => page.getByRole('button', { name: 'Parámetros', exact: true }).click();
 
 const health = (await api('/api/health')).datos;
@@ -74,7 +86,7 @@ const settings = (await api('/api/workflow/settings')).datos.settings;
 assert.equal(settings.productionEnabled, false);
 const raiz = path.resolve('tmp/dibujos-codex') + path.sep;
 for (const [key, value] of Object.entries(settings)) {
-  if (key.endsWith('Directory')) assert.ok(path.resolve(value).startsWith(raiz), key + ' fuera de la aislada propia');
+  if (key.endsWith('Directory') && value) assert.ok(path.resolve(value).startsWith(raiz), key + ' fuera de la aislada propia');
 }
 for (const [model, variant] of [['FOO', 'general'], ['CORTINA', 'no-existe'], ['HERA', 'hera']]) {
   assert.equal((await api('/api/rule-parameters/drawing-preview?model=' + model + '&variant=' + variant)).status, 404);
@@ -141,8 +153,8 @@ try {
   await capturas(page, 'parametros-cortina-lo-que-sale-hoy', '.drawing-today');
   const antigua = page.locator('.drawing-rule').filter({ has: page.locator(`input[value="${ANTIGUO}"]`) });
   await antigua.getByRole('note').waitFor();
-  assert.ok((await antigua.getByLabel('Valor de Accionamiento').locator('option').allInnerTexts()).includes('DISPOSITIVO ANTIGUO (revisar)'));
-  assert.equal(await antigua.getByLabel('Valor de Accionamiento').inputValue(), 'DISPOSITIVO ANTIGUO');
+  assert.equal(await antigua.getByRole('combobox', { name: 'Valor de Accionamiento', exact: true }).innerText(), 'DISPOSITIVO ANTIGUO (revisar)');
+  assert.ok((await opcionesDe(page, antigua, 'Valor de Accionamiento')).includes('DISPOSITIVO ANTIGUO (revisar)'));
   await capturas(page, 'parametros-condicion-antigua', `.drawing-rule:has(input[value="${ANTIGUO}"])`);
   const parametros = (await api('/api/rule-parameters')).datos.parameters;
   const cortina = (curtainFinish) => pedido(parametros, { model: 'CORTINA', device: 'MAQ. INTERIOR', curtainHasWindow: false, curtainFinish });
@@ -154,10 +166,7 @@ try {
   const id = (await historial('ENROLLABLE'))[0].overrides.drawings.byModel.ENROLLABLE.find((d) => d.name === PLANO).id;
   assert.equal(await imagenesDelPdf(enrollable({ workshopDrawingId: id })), (await imagenesDelPdf(enrollable())) + 1, 'el elegido a mano sale en el PDF');
   await page.getByRole('button', { name: 'Nuevo pedido', exact: true }).click();
-  // Enrollable es un trabajo de tela: se abre el selector de esa familia.
-  if (await page.locator('.order-entry').isVisible()) await page.getByRole('button', { name: 'Toldos', exact: true }).click();
-  await page.getByRole('button', { name: 'Añadir trabajo de tela', exact: true }).click();
-  await page.getByRole('dialog', { name: 'Elegir trabajo de tela' }).getByRole('button', { name: /^Cambio de tela/ }).click();
+  await empezarPedido(page, 'Toldos', 'Cambio de tela');
   await page.getByLabel('OF', { exact: true }).fill('0200001');
   // El modelo se cambia desde su nombre, conservando la tarjeta y su OF.
   await page.getByRole('button', { name: /^Cambiar el modelo del trabajo A:/ }).click();
@@ -189,7 +198,7 @@ try {
   const tarjetaNueva = nuevo.locator('.drawing-rule').last();
   await tarjetaNueva.getByRole('group', { name: 'Cómo se usa' }).getByRole('button', { name: 'Automático cuando…', exact: true }).click();
   await tarjetaNueva.getByRole('button', { name: 'Añadir condición', exact: true }).click();
-  const campos = await tarjetaNueva.getByLabel('Campo de la condición').locator('option').allInnerTexts();
+  const campos = await opcionesDe(page, tarjetaNueva, 'Campo de la condición');
   assert.ok(campos.includes('Laterales') && campos.includes('Acabado inferior') && !campos.includes('Tipo de guía'), JSON.stringify(campos));
   await capturas(page, 'parametros-cortina-condiciones', '.drawing-rule:last-child');
   await page.getByRole('region', { name: 'Guardar el modelo' }).getByRole('button', { name: 'Descartar cambios', exact: true }).click();

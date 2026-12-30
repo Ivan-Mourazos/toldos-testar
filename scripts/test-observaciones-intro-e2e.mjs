@@ -23,9 +23,8 @@ async function escribirLineas(page, scope, label) {
 
 const { browser, page, errors } = await openApp({ width: 1600, height: 1000 });
 try {
-  await page.getByRole('button', { name: 'Toldos', exact: true }).click();
-  await escribirLineas(page, page.locator('.order-fabric-notes'), 'Observaciones de tela para todo el pedido');
   await addAwning(page, 'Arzúa Pro');
+  await escribirLineas(page, page.locator('.order-fabric-notes'), 'Observaciones de tela para todo el pedido');
   const tarjeta = page.locator('.awning-column').first();
   await escribirLineas(page, tarjeta, 'Obs. estructura');
   await escribirLineas(page, tarjeta, 'Obs. tela');

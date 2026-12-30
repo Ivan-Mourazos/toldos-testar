@@ -3,10 +3,10 @@
 // Clientes con una versión por ficha (Iván, 01/10/2026): crear una ficha, editarla y guardarla con
 // su botón sin motivo, su historial con lo cambiado escrito solo, los cambios sin guardar de cada
 // ficha al pasar de una a otra, el 409 solo si otro guardó esa misma ficha, «Cargar esta versión»,
-// «Descartar cambios» y quitarla; obtener un pedido real de RPS de un cliente con ficha (rellena y
+// «Descartar cambios» y quitarla; obtener un pedido ficticio de RPS de un cliente con ficha (rellena y
 // marca «del cliente», cambiar quita la marca); guardar una medida con sus ollaos con «Guardar en la
 // ficha del cliente» y volver a obtenerlo (ollaos a medida); y la sugerencia por nombre («Añadir el
-// código y aplicar»). Si RPS no responde, esa parte se anota (SALTADO) y se sigue.
+// código y aplicar»). RPS se simula en el navegador.
 // Va en su propia aislada, porque borra y cambia las fichas de su carpeta:
 //   ISOLATED_DIR="$PWD/tmp/clientes" PORT=4313 FAKE_COORDINA_PORT=4323 bash .claude/skills/running-toldos-testar/start-isolated.sh
 //   TOLDOS_ISOLATED_URL=http://127.0.0.1:4313 node scripts/test-remolques-clientes-e2e.mjs
@@ -16,11 +16,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { BASE_URL, buscarPedido, openApp } from '../.claude/skills/running-toldos-testar/drive.mjs';
 import { DEFAULT_PARAMS } from '../src/remolques/calc/params.ts';
-import { CLAVES_OLLAOS, editor, elegir, filaOllaos } from './lib/remolques-e2e.mjs';
+import { CLAVES_OLLAOS, editor, elegir, filaOllaos, simularRps, limpiarRemolques } from './lib/remolques-e2e.mjs';
 
 const FICHERO = path.resolve('tmp/clientes/remolques-clientes.json');
 const SALIDA = 'tmp/ui-audit/remolques-clientes-por-ficha';
-const PEDIDO_RPS = 'AR.26.04286'; // pedido real de remolques (3 líneas de lona), solo lectura
+const PEDIDO_RPS = 'AR.26.04286'; // pedido ficticio con tres líneas de lona
 fs.mkdirSync(SALIDA, { recursive: true });
 assert.ok(['4312', '4313'].includes(new URL(BASE_URL).port), 'esta prueba va en su aislada de 4312 o 4313: borra y cambia las fichas');
 
@@ -83,8 +83,10 @@ const app = await openApp({ width: 1600, height: 1000 });
 const { page } = app;
 page.setDefaultTimeout(20000);
 const inesperadas = [];
+await page.emulateMedia({ reducedMotion: 'reduce' });
 page.on('response', (r) => {
   const { pathname } = new URL(r.url());
+  if ((pathname === '/api/cmt/planos' && r.status() === 409) || (pathname === '/api/catalog/fabrics/stock' && r.status() === 503)) return;
   if (!pathname.startsWith('/api/') || r.status() < 400) return;
   if (/^\/api\/(remolques\/(rps-pedido|materiales)|coordina)/.test(pathname)) return;
   // El 409 de la ficha que otro puesto guardó antes es parte de la prueba.
@@ -100,7 +102,7 @@ try {
   await page.locator('[data-group="REMOLQUES"]').click();
   await page.locator('[data-model="REMOLQUES-CLIENTES"]').click();
   const lista = page.getByRole('navigation', { name: 'Fichas de cliente' });
-  for (const nombre of ['HIJOS DE PEDRO LOPEZ', 'AYALA', 'GENERAL WOLDER']) await lista.getByRole('button', { name: new RegExp(`^${nombre}`) }).waitFor();
+  for (const nombre of ['Hijos de Pedro López', 'AYALA', 'GENERAL WOLDER']) await lista.getByRole('button', { name: new RegExp(`^${nombre}`, 'i') }).waitFor();
   await page.locator('[aria-label="Ficha de HIJOS DE PEDRO LOPEZ"]').waitFor();
   await capturas(page, 'clientes-hpl');
 
@@ -129,11 +131,11 @@ try {
   await medida.getByLabel('Delante · posiciones').fill('2,5 · 65 · 127,5');
   await medida.getByLabel('Delante · posiciones').blur();
   await barra.getByText('Cambios sin guardar en esta ficha').waitFor();
-  await lista.getByRole('button', { name: /^PRUEBA PANTALLA/ }).getByText('Cambios sin guardar').waitFor();
+  await lista.getByRole('button', { name: /^PRUEBA PANTALLA/i }).getByText('Cambios sin guardar').waitFor();
   // Pasar a otra ficha y volver no pierde lo escrito.
-  await lista.getByRole('button', { name: /^AYALA/ }).click();
+  await lista.getByRole('button', { name: /^AYALA/i }).click();
   await page.locator('section.clientes-remolques-ficha[aria-label="Ficha de AYALA"]').getByText('Ficha guardada').waitFor();
-  await lista.getByRole('button', { name: /^PRUEBA PANTALLA/ }).click();
+  await lista.getByRole('button', { name: /^PRUEBA PANTALLA/i }).click();
   await barra.getByText('Cambios sin guardar en esta ficha').waitFor();
   assert.equal(await ficha.getByLabel('Códigos de RPS').inputValue(), '999991');
   await capturas(page, 'ficha-editada');
@@ -175,8 +177,14 @@ try {
   // Otro puesto guarda ESTA ficha mientras se edita: 409, los cambios siguen y al volver a guardar se guardan.
   await ficha.getByLabel('Material').fill('PVC 680 BLANCO');
   await guardarFicha(creada.id, (f) => ({ ...f, rotulacion: true }), 'Otro puesto');
+  const conflicto = page.waitForEvent('console', m => m.type() === 'error' && m.text().includes('status of 409 ')
+    && new URL(m.location().url).pathname === '/api/remolques/clientes/' + creada.id);
   await barra.getByRole('button', { name: 'Guardar', exact: true }).click();
-  await avisos().getByText('Ficha cambiada por otro puesto').first().waitFor();
+  const mensaje = await conflicto;
+  const indice = app.errors.indexOf(mensaje.text());
+  assert.ok(indice >= 0);
+  app.errors.splice(indice, 1);
+  await avisos().getByText('Otro puesto ha cambiado esta ficha').first().waitFor();
   assert.equal(await ficha.getByLabel('Material').inputValue(), 'PVC 680 BLANCO');
   await barra.getByLabel('Motivo (opcional)').fill('Material confirmado');
   await barra.getByRole('button', { name: 'Guardar', exact: true }).click();
@@ -193,11 +201,8 @@ try {
   console.log('OK: la hoja Clientes guarda cada ficha con su botón, sin motivo, con su historial y su versión');
 
   // ── 3. Obtener un pedido de un cliente con ficha ──
-  const rps = await api(`/api/remolques/rps-pedido?numero=${PEDIDO_RPS}`);
-  const pedido = rps.status === 200 ? rps.datos.pedido : null;
-  if (!pedido?.cliente?.codigo || !pedido.lineas.length) {
-    console.log('SALTADO: RPS no responde en la aislada; sin «Obtener datos», el botón ni la sugerencia');
-  } else {
+  const pedido = await simularRps(page, PEDIDO_RPS);
+  {
     const { codigo, nombre, alias } = pedido.cliente;
     const propia = (await api('/api/remolques/clientes')).datos.fichas.find((f) => f.codigosRps.includes(codigo));
     const id = propia?.id ?? (await crearFicha({ nombre: `PRUEBA ${codigo}`, codigosRps: [codigo] })).id;
@@ -208,8 +213,10 @@ try {
       await page.getByRole('button', { name: 'Nuevo pedido', exact: true }).click();
       // Cada búsqueda vuelve a cargar la ficha: no conservar los elementos de la anterior.
       if (await page.locator('.rem-pestana').first().isVisible()) {
-        await page.getByRole('button', { name: 'Limpiar', exact: true }).click();
-        await dialogo().getByRole('button', { name: 'Limpiar formulario' }).click();
+        await limpiarRemolques(page);
+        // La segunda vez el pedido viene de RPS sin cambios y se limpia directamente.
+        await page.waitForFunction(() => document.querySelector('[role=alertdialog]') || !document.querySelector('.rem-editor'));
+        if (await dialogo().isVisible()) await dialogo().getByRole('button', { name: 'Limpiar formulario' }).click();
         await editor(page).waitFor({ state: 'hidden' });
       }
       await buscarPedido(page, PEDIDO_RPS);
@@ -227,12 +234,14 @@ try {
 
     // ── 4. «Guardar en la ficha del cliente» con la medida y sus ollaos ──
     await elegir(page, ed, 'modoOllaos', 'A medida');
+    await ed.getByRole('button', { name: 'Editar ollaos a medida' }).click();
     const linea = pedido.lineas[0];
     const posiciones = { laterales: [2.5, Math.round(linea.largo / 2), linea.largo - 1.5], atras: [2.5, Math.round(linea.ancho / 2), linea.ancho - 1.5], delante: [2.5, Math.round(linea.ancho / 2), linea.ancho - 1.5] };
     for (const [rotulo, clave] of CLAVES_OLLAOS) {
       const fila = filaOllaos(page, ed, rotulo);
       for (let n = 0; n < 3; n++) await fila.locator('input').nth(n).fill(String(posiciones[clave][n]).replace('.', ','));
     }
+    await ed.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click();
     await ed.getByRole('button', { name: 'Guardar en la ficha del cliente' }).click();
     const ventana = page.getByRole('dialog', { name: new RegExp(`ficha de ${nombreFicha}`) });
     await ventana.waitFor();
@@ -269,7 +278,7 @@ try {
 
     // ── 6. El historial de esa ficha en la hoja, con lo que vino de los pedidos ──
     await page.getByRole('button', { name: 'Parámetros', exact: true }).click();
-    await lista.getByRole('button', { name: new RegExp(`^${parecido.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }).click();
+    await lista.getByRole('button', { name: new RegExp( `^${parecido.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i') }).click();
     const barraPedido = page.locator(`section.clientes-remolques-ficha[aria-label="Ficha de ${parecido}"]`).getByRole('region', { name: 'Guardar la ficha' });
     await barraPedido.locator('summary').click();
     await barraPedido.getByLabel('Historial de la ficha').getByText(`Código añadido desde el pedido ${pedido.numero}`).waitFor();
@@ -279,7 +288,7 @@ try {
   }
   assert.deepEqual(inesperadas, [], `respuestas de error inesperadas: ${inesperadas.join(', ')}`);
   // El navegador apunta en la consola el 409 esperado de la ficha guardada por otro puesto.
-  const errores = app.errors.filter((e) => !/status of 409 \(Conflict\)/.test(e));
+  const errores = app.errors;
   assert.deepEqual(errores, [], `errores de la página: ${errores.join(' | ')}`);
 } finally {
   await app.browser.close();

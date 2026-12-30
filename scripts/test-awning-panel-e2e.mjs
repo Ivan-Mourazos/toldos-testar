@@ -59,13 +59,14 @@ try {
   await dialog.getByRole('tab', { name: 'Despiece', exact: true }).click();
   await dialog.getByRole('button', { name: 'Editar despiece', exact: true }).click();
   const row1 = dialog.getByLabel('Reserva fila 1', { exact: true });
-  const row1Code = await dialog.locator('.structure-edit-table tbody tr').first().locator('td').nth(1).locator('small').innerText();
+  // Por la descripción: una pieza que no existe en el lacado se reserva con otra referencia (blanca, para lacar fuera).
+  const row1Name = await dialog.getByLabel('Descripción fila 1', { exact: true }).inputValue();
   await row1.fill('2');
 
   // Con la edición abierta, Esc pregunta como la X. Tres Esc seguidos (abre, descarta la
   // pregunta, vuelve a abrir) no deben cerrar el <dialog> por su cuenta (Chrome lo hace
   // tras varios «cancel» evitados).
-  const discard = page.getByRole('alertdialog', { name: 'Despiece sin guardar' });
+  const discard = page.getByRole('alertdialog', { name: '¿Descartar los cambios del despiece?' });
   for (let press = 0; press < 3; press += 1) {
     await page.keyboard.press('Escape');
     await page.waitForTimeout(250);
@@ -85,7 +86,7 @@ try {
   ]) {
     await run();
     await discard.waitFor();
-    assert.match(await discard.innerText(), /Hay cambios del despiece sin guardar\. ¿Descartarlos\?/);
+    assert.match(await discard.innerText(), /No los has guardado y se perderán\./);
     await discard.getByRole('button', { name: 'Seguir editando', exact: true }).click();
     await discard.waitFor({ state: 'hidden' });
     assert.equal(await dialog.isVisible(), true, `${action}: tras «Seguir editando» el panel sigue abierto`);
@@ -103,11 +104,11 @@ try {
   console.log('OK: fila 1 del despiece cambiada a 2 y aplicada');
 
   await dialog.getByRole('tab', { name: 'Reserva', exact: true }).click();
-  const reservationRow = dialog.locator('.rps-table tbody tr', { has: page.locator('td.code', { hasText: row1Code }) }).first();
+  const reservationRow = dialog.locator('.rps-table tbody tr', { has: page.getByRole('cell', { name: row1Name, exact: true }) }).first();
   await reservationRow.waitFor();
   const reservationQuantity = await reservationRow.locator('td').last().innerText();
-  assert.equal(reservationQuantity, '2', `cantidad del artículo de la fila 1 (${row1Code}) en Reserva: "${reservationQuantity}"`);
-  console.log(`OK: la pestaña Reserva enseña 2 para el artículo de la fila 1 (${row1Code})`);
+  assert.equal(reservationQuantity, '2', `cantidad del artículo de la fila 1 (${row1Name}) en Reserva: "${reservationQuantity}"`);
+  console.log(`OK: la pestaña Reserva enseña 2 para el artículo de la fila 1 (${row1Name})`);
 
   // Esc cierra el panel y el foco vuelve al botón que lo abrió.
   await page.keyboard.press('Escape');
@@ -121,11 +122,11 @@ try {
   const summary = page.locator('details.planning-summary');
   await summary.locator('summary').click();
   assert.equal(await summary.evaluate((node) => node.open), true, 'la línea resumen se despliega');
-  const summaryRow = summary.locator('.rps-table tbody tr', { has: page.locator('td.code', { hasText: row1Code }) }).first();
+  const summaryRow = summary.locator('.rps-table tbody tr', { has: page.getByRole('cell', { name: row1Name, exact: true }) }).first();
   await summaryRow.waitFor();
   const summaryQuantity = await summaryRow.locator('td').last().innerText();
-  assert.equal(summaryQuantity, '2', `cantidad de ${row1Code} en la reserva de la línea resumen: "${summaryQuantity}"`);
-  console.log(`OK: la reserva de la línea resumen enseña 2 para ${row1Code}`);
+  assert.equal(summaryQuantity, '2', `cantidad de ${row1Name} en la reserva de la línea resumen: "${summaryQuantity}"`);
+  console.log(`OK: la reserva de la línea resumen enseña 2 para ${row1Name}`);
 
   // Guarda el pedido y ábrelo desde Pedidos → Abrir.
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
@@ -138,7 +139,9 @@ try {
     }
   }
 
-  await page.getByRole('button', { name: /^Pedidos/ }).click();
+  // Al guardar se abre la ficha: se vuelve a la lista para abrirlo desde su fila.
+  await page.locator('.review-reader').waitFor();
+  await page.getByRole('button', { name: '← Pedidos', exact: true }).click();
   await page.waitForTimeout(500);
   const allFilter = page.getByRole('button', { name: /^Todos/ });
   if (await allFilter.count()) await allFilter.click();

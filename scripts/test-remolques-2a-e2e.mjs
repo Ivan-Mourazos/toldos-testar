@@ -1,10 +1,8 @@
 // Prueba e2e de la pantalla de remolques (fase 2a): elige Remolques, teclea a mano dos casos
 // reales de producción (src/remolques/__fixtures__/produccion-2026-09.json) y comprueba en
 // pantalla lo mismo que guarda su `result`; recarga y comprueba que el borrador sigue; borra
-// un elemento con su confirmación; trae pedidos reales de remolques de RPS (solo lectura): al
-// pulsar «Obtener datos del pedido» (escribir el número no hace nada) se crea un elemento por línea de una vez y, con elementos en el pedido, pregunta
-// (añadir solo las que faltan o sustituir) sin duplicar nunca; y, desde Nuevo pedido de Toldos,
-// comprueba que el buscador detecta Remolques y abre sus elementos automáticamente.
+// un elemento con su confirmación. Buscar un pedido ficticio abre Remolques con una línea
+// por elemento. Al volver a consultar RPS permite añadir las que faltan o sustituirlas.
 // Capturas del pedido obtenido en claro y oscuro en tmp/ui-audit/remolques-obtener/.
 //   · lona-24: TIPO 05 (radio de esquina 8), ventana 50×35, rotulación y ollaos «según se indica».
 //   · baqueton-28: cliente AYALA, baquetón 28, ollaos «según se indica».
@@ -16,15 +14,14 @@
 // 130 delante y 131,5 detrás): paño trasero 172,5, ollaos de detrás del CAD, paño contorno en
 // trapecio; «Detrás distinto» arranca en Sí tras recargar y al pasarlo a No pregunta y borra lo de
 // detrás. «Con radios» igual con un TIPO 03 con radios. Capturas en tmp/ui-audit/remolques-sesgo/.
-// Si RPS no responde en la instancia aislada, esa parte se anota (SALTADO) y se sigue.
-// Ejecutar con la aislada en marcha: node scripts/test-remolques-2a-e2e.mjs
+// PUERTO=4550 N=2 node scripts/pasar-recorridos.mjs remolques-2a
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { BASE_URL, openApp, buscarPedido } from '../.claude/skills/running-toldos-testar/drive.mjs';
+import { irAPortada, openApp, empezarPedido, buscarPedido } from '../.claude/skills/running-toldos-testar/drive.mjs';
 import { calcLona } from '../src/remolques/calc/lona.ts';
 import { DEFAULT_PARAMS } from '../src/remolques/calc/params.ts';
 import { claveBorradores } from '../src/remolques/workspace/borradores-locales.ts';
-import { comprobarCaso, editor, siNo, teclearCaso } from './lib/remolques-e2e.mjs';
+import { comprobarCaso, editor, siNo, teclearCaso, simularRps, limpiarRemolques, recuperarRemolques } from './lib/remolques-e2e.mjs';
 
 const casos = JSON.parse(fs.readFileSync('src/remolques/__fixtures__/produccion-2026-09.json', 'utf8'));
 const lona = casos.find((c) => c.caso === 'lona-24');
@@ -37,7 +34,7 @@ assert.ok(lonaRepartida?.input.modoOllaos === 'REPARTIDOS' && baquetonRepartido?
 
 const PEDIDO_PRUEBA = 'AR.26.99999'; // no existe en RPS: no trae nada y los borradores cuelgan de él
 const CLIENTE_PRUEBA = 'TALLERES X';
-const PEDIDO_RPS = 'AR.26.04286'; // pedido real de remolques (3 líneas de lona), solo lectura
+const PEDIDO_RPS = 'AR.26.04286'; // pedido ficticio con tres líneas de lona
 
 // El pedido de HPL del CAD de Iván. El CAD no trae el alto: los contornos van introducidos (TIPO 01, +7).
 const baseHpl = casos.find((c) => c.caso === 'lona-10');
@@ -59,30 +56,21 @@ const CAPTURAS_SESGO = 'tmp/ui-audit/remolques-sesgo';
 fs.mkdirSync(CAPTURAS_SESGO, { recursive: true });
 
 const pestanas = (page) => page.locator('.rem-pestana-abrir');
-const rpsResponde = async (numero) => {
-  try {
-    const respuesta = await fetch(`${BASE_URL}/api/remolques/rps-pedido?numero=${numero}`);
-    if (!respuesta.ok) return false;
-    const { pedido } = await respuesta.json();
-    return Boolean(pedido && pedido.lineas.length > 0);
-  } catch {
-    return false;
-  }
-};
+
 
 // ── Parte 1: crear los dos casos, recargar y borrar ──
 {
   const { browser, page, errors } = await openApp({ width: 1600, height: 1000 });
-  page.setDefaultTimeout(10000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  page.setDefaultTimeout(30000);
   try {
-    await page.getByRole('button', { name: /^Remolques/ }).click();
+    await empezarPedido(page, 'Remolques', 'Remolque');
     assert.equal(await page.locator('.producto-en-pruebas').count(), 0, 'Remolques ya no lleva la etiqueta «en pruebas»');
     assert.equal(await page.evaluate(() => localStorage.getItem('planteamientos-producto')), 'remolques', 'el producto elegido se recuerda');
     await page.getByLabel('Pedido', { exact: true }).fill(PEDIDO_PRUEBA);
     const cliente = page.locator('.rem-cabecera').getByLabel('Cliente', { exact: true });
     await cliente.fill(CLIENTE_PRUEBA);
 
-    await page.getByRole('button', { name: '+ Remolque' }).click();
     await editor(page).waitFor();
     await teclearCaso(page, lona);
     await comprobarCaso(page, lona, 'al teclear');
@@ -96,10 +84,10 @@ const rpsResponde = async (numero) => {
     // escribir el mismo pedido.
     await page.waitForTimeout(900);
     await page.reload();
-    await page.getByRole('button', { name: 'Remolques', exact: true }).click();
+    await empezarPedido(page, 'Remolques', 'Remolque');
     await page.getByLabel('Pedido', { exact: true }).waitFor();
-    assert.ok(await page.getByRole('button', { name: /^Remolques/ }).getAttribute('aria-pressed') === 'true', 'tras recargar sigue en Remolques');
-    await page.getByLabel('Pedido', { exact: true }).fill(PEDIDO_PRUEBA);
+    assert.ok(await page.getByRole('heading', { name: /^Remolques/ }).isVisible(), 'tras recargar sigue en Remolques');
+    await recuperarRemolques(page, PEDIDO_PRUEBA);
     await pestanas(page).first().waitFor();
     assert.equal(await pestanas(page).count(), 2, 'el borrador conserva los dos elementos tras recargar');
     // El cliente vuelve a la cabecera con los borradores (antes solo volvía a los elementos).
@@ -133,11 +121,11 @@ const rpsResponde = async (numero) => {
 // ── Parte 1b: ollaos repartidos automáticamente ──
 {
   const { browser, page, errors } = await openApp({ width: 1600, height: 1000 });
-  page.setDefaultTimeout(10000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  page.setDefaultTimeout(30000);
   try {
-    await page.getByRole('button', { name: /^Remolques/ }).click();
+    await empezarPedido(page, 'Remolques', 'Remolque');
     await page.getByLabel('Pedido', { exact: true }).fill(PEDIDO_PRUEBA);
-    await page.getByRole('button', { name: '+ Remolque' }).click();
     await editor(page).waitFor();
     await teclearCaso(page, lonaRepartida);
     await comprobarCaso(page, lonaRepartida, 'repartidos');
@@ -153,7 +141,8 @@ const rpsResponde = async (numero) => {
 // ── Parte 1c: remolque distinto detrás y radios opcionales, en claro y en oscuro ──
 for (const tema of ['claro', 'oscuro']) {
   const { browser, page, errors } = await openApp({ width: 1600, height: 1000 });
-  page.setDefaultTimeout(10000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  page.setDefaultTimeout(30000);
   try {
     if (tema === 'oscuro') {
       await page.evaluate(() => localStorage.setItem('toldos-tema', 'dark'));
@@ -161,9 +150,8 @@ for (const tema of ['claro', 'oscuro']) {
       await page.getByRole('button', { name: 'Nuevo pedido', exact: true }).waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), 'dark', 'el tema oscuro está puesto');
     }
-    await page.getByRole('button', { name: /^Remolques/ }).click();
+    await empezarPedido(page, 'Remolques', 'Remolque');
     await page.getByLabel('Pedido', { exact: true }).fill(PEDIDO_SESGO);
-    await page.getByRole('button', { name: '+ Remolque' }).click();
     const ed = editor(page);
     await ed.waitFor();
     const pulsado = (grupo) => ed.getByRole('group', { name: grupo, exact: true }).locator('[aria-pressed="true"]').innerText();
@@ -184,8 +172,8 @@ for (const tema of ['claro', 'oscuro']) {
       // Tras recargar, el borrador trae las medidas de detrás y el interruptor arranca en Sí.
       await page.waitForTimeout(900);
       await page.reload();
-      await page.getByRole('button', { name: 'Remolques', exact: true }).click();
-      await page.getByLabel('Pedido', { exact: true }).fill(PEDIDO_SESGO);
+      await empezarPedido(page, 'Remolques', 'Remolque');
+      await recuperarRemolques(page, PEDIDO_SESGO);
       await pestanas(page).first().waitFor();
       await pestanas(page).first().click();
       assert.equal(await pulsado('Detrás distinto'), 'Sí', 'tras recargar «Detrás distinto» arranca en Sí');
@@ -237,18 +225,13 @@ for (const tema of ['claro', 'oscuro']) {
   }
 }
 
-// ── Parte 2: pedido real de remolques de RPS (solo lectura) ──
+// ── Parte 2: pedido ficticio de RPS (solo lectura) ──
 // Iván, 30/09/2026: «que en los remolques se inserten los datos como en los toldos». Obtener el
 // pedido crea de una vez un elemento por línea de RPS; ya no hay «Usar línea». Con elementos en
-// el pedido, «Obtener datos del pedido» pregunta: añadir solo las que faltan o sustituir.
-const hayRps = await rpsResponde(PEDIDO_RPS);
-if (!hayRps) {
-  console.log(`SALTADO: RPS no responde con ${PEDIDO_RPS} en la aislada; se omite la importación y el aviso de Toldos`);
-} else {
-  const lineasRps = (await (await fetch(`${BASE_URL}/api/remolques/rps-pedido?numero=${PEDIDO_RPS}`)).json()).pedido.lineas;
-  assert.equal(lineasRps.length, 3, `${PEDIDO_RPS} trae 3 líneas de lona en RPS`);
+// el pedido, «Traer de RPS» pregunta: añadir solo las que faltan o sustituir.
+{
   const dialogo = (page) => page.getByRole('alertdialog');
-  const obtener = (page) => ({ click: async () => buscarPedido(page, await page.locator('.rem-cabecera').getByLabel('Pedido', { exact: true }).inputValue()) });
+  const obtener = page => page.locator('.rem-cabecera').getByRole('button', { name: 'Traer de RPS', exact: true });
   const largoAbierto = async (page) => editor(page).locator('input[data-campo="largo"]').inputValue();
   const ofAbierta = async (page) => (await editor(page).getByLabel('O.F.', { exact: true }).inputValue()).trim();
   const tresPestanas = async (page, mensaje) => {
@@ -258,25 +241,26 @@ if (!hayRps) {
   };
   {
     const { browser, page, errors } = await openApp({ width: 1600, height: 1000 });
-    page.setDefaultTimeout(15000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    page.setDefaultTimeout(30000);
     try {
-      await page.getByRole('button', { name: /^Remolques/ }).click();
+      const { lineas: lineasRps } = await simularRps(page, PEDIDO_RPS);
       // Iván, 01/10/2026: escribir el número no rellena nada ni consulta RPS; solo «Obtener» lo hace.
       const consultasRps = [];
       page.on('request', (peticion) => { if (peticion.url().includes('/api/remolques/rps-pedido')) consultasRps.push(peticion.url()); });
-      await page.getByLabel('Pedido', { exact: true }).fill(PEDIDO_RPS);
+      await page.getByLabel('Buscar pedido', { exact: true }).fill(PEDIDO_RPS);
       await page.waitForTimeout(1800);
       assert.equal(await pestanas(page).count(), 0, 'escribir el número completo no crea elementos');
       assert.deepEqual(consultasRps, [], 'escribir el número no consulta RPS');
       assert.equal(await page.locator('.rem-rps-estado').count(), 0, 'sin consultar no hay resumen de RPS');
-      assert.equal(await page.locator('.rem-cabecera').getByLabel('Cliente', { exact: true }).inputValue(), '', 'ni se rellena el cliente');
-      await obtener(page).click();
-      await tresPestanas(page, 'un elemento por cada línea de RPS al pulsar «Obtener datos del pedido»');
+      assert.equal(await page.locator('.rem-cabecera').isVisible(), false, 'no se abre el editor al escribir');
+      await buscarPedido(page, PEDIDO_RPS);
+      await tresPestanas(page, 'un elemento por cada línea de RPS al pulsar «Buscar»');
       assert.equal(consultasRps.length, 1, 'pulsar Obtener consulta RPS una vez');
       assert.equal(await page.locator('.rem-rps-lineas, .rem-rps-linea').count(), 0, 'la cabecera ya no lista las líneas de RPS');
       assert.equal(await page.locator('.rem-cabecera .order-header-group').count(), 1, 'la cabecera tiene un solo grupo de datos');
       assert.equal(await page.getByRole('button', { name: /^(Usar|Volver a aplicar) línea|^Cambiar línea$/ }).count(), 0, 'ya no se aplican las líneas una a una');
-      assert.equal(await page.locator('.rem-cabecera').getByLabel('Cliente', { exact: true }).inputValue(), 'TALLERES CAL, C. B.', 'el cliente viene de RPS');
+      assert.equal(await page.locator('.rem-cabecera').getByLabel('Cliente', { exact: true }).inputValue(), 'TALLERES DE PRUEBA', 'el cliente viene de RPS');
       // Iván, 26/11/2026: el aviso de RPS solo sale si hay algo que mirar.
       const porRevisar = lineasRps.filter((l) => l.requiereRevision).length;
       const textoEstado = (await page.locator('.rem-rps-estado').count()) ? await page.locator('.rem-rps-estado').innerText() : '';
@@ -297,7 +281,7 @@ if (!hayRps) {
 
       // Volver a obtener lo mismo no duplica ni pregunta: está al día.
       await obtener(page).click();
-      await page.getByText('no hay nada nuevo que traer').first().waitFor();
+      await page.getByText('No hay nada nuevo en RPS').first().waitFor();
       assert.equal(await dialogo(page).count(), 0, 'al día: no pregunta');
       assert.equal(await pestanas(page).count(), 3, 'volver a obtener no duplica');
       console.log('OK: volver a obtener el mismo pedido no duplica ni pregunta');
@@ -324,7 +308,7 @@ if (!hayRps) {
       assert.match(await page.locator('.rem-rps-estado').innerText(), /1 de 3 líneas de remolque sin elemento/, 'la cabecera dice cuál falta');
       await obtener(page).click();
       await dialogo(page).waitFor();
-      assert.match(await dialogo(page).innerText(), /Línea 3 · Lona · OF 0231782 .*: no está en el pedido/, 'dice qué línea falta');
+      assert.match(await dialogo(page).innerText(), /Línea 3 · Lona · OF 0299003 .*: no está en el pedido/, 'dice qué línea falta');
       await dialogo(page).getByRole('button', { name: 'Añadir solo las que faltan', exact: true }).click();
       await dialogo(page).waitFor({ state: 'hidden' });
       await tresPestanas(page, 'añadir trae solo la que faltaba');
@@ -343,40 +327,45 @@ if (!hayRps) {
       assert.equal(await largoAbierto(page), String(lineasRps[0].largo), 'sustituir vuelve al largo de RPS');
       console.log('OK: «Sustituir por las líneas de RPS» deja los datos de RPS');
 
+      // Modificamos una línea para que al salir se conserve el trabajo.
+      await editor(page).locator('input[data-campo="largo"]').fill('252');
+      await editor(page).locator('input[data-campo="largo"]').blur();
       // Los borradores siguen: tras recargar vuelven los 3, sin crear otros encima.
       await page.waitForTimeout(900);
       await page.reload();
-      await page.getByRole('button', { name: 'Remolques', exact: true }).click();
-      await page.getByLabel('Pedido', { exact: true }).fill(PEDIDO_RPS);
+      await empezarPedido(page, 'Remolques', 'Remolque');
+      await recuperarRemolques(page, PEDIDO_RPS);
       await pestanas(page).first().waitFor();
       await page.waitForTimeout(1500);
       assert.equal(await pestanas(page).count(), 3, 'tras recargar, los mismos 3 elementos del borrador');
+      await pestanas(page).first().click();
+      assert.equal(await largoAbierto(page), '252', 'el borrador conserva el largo corregido');
       console.log('OK: tras recargar el borrador conserva los 3 sin duplicar');
 
       // «Limpiar» (como en Toldos): pregunta si hay datos; «Volver al pedido» no toca nada; al
       // confirmar vacía pedido, cliente, fecha, elementos y el borrador del navegador.
-      const limpiar = page.getByRole('button', { name: 'Limpiar', exact: true });
+      const limpiar = () => limpiarRemolques(page);
       const claveBorrador = claveBorradores(PEDIDO_RPS);
       assert.ok(await page.evaluate((c) => localStorage.getItem(c), claveBorrador), 'hay borrador del pedido antes de limpiar');
-      await limpiar.click();
+      await limpiar();
       await dialogo(page).waitFor();
       assert.match(await dialogo(page).innerText(), /Limpiar el formulario/, 'pregunta antes de limpiar');
       await dialogo(page).getByRole('button', { name: 'Volver al pedido', exact: true }).click();
       await dialogo(page).waitFor({ state: 'hidden' });
       assert.equal(await pestanas(page).count(), 3, '«Volver al pedido» no quita nada');
       assert.equal(await page.locator('.rem-cabecera').getByLabel('Pedido', { exact: true }).inputValue(), PEDIDO_RPS, 'ni el número');
-      await limpiar.click();
+      await limpiar();
       await dialogo(page).getByRole('button', { name: 'Limpiar formulario', exact: true }).click();
       await dialogo(page).waitFor({ state: 'hidden' });
       assert.equal(await page.locator('.rem-cabecera').getByLabel('Pedido', { exact: true }).inputValue(), '', 'limpiar vacía el pedido');
       assert.equal(await page.locator('.rem-cabecera').getByLabel('Cliente', { exact: true }).inputValue(), '', 'y el cliente');
       assert.equal(await pestanas(page).count(), 0, 'y los elementos');
       assert.equal(await page.locator('.rem-rps-estado').count(), 0, 'y el resumen de RPS');
-      assert.equal(await page.locator('.rem-cabecera input[type="date"]').inputValue(), new Date().toLocaleDateString('sv-SE'), 'la fecha vuelve a hoy');
+      assert.equal(await page.locator('.rem-cabecera .selector-fecha input').inputValue(), new Date().toLocaleDateString('es-ES', {day:'2-digit', month:'2-digit', year:'numeric'}), 'la fecha vuelve a hoy');
       await page.waitForTimeout(1200);
       assert.equal(await page.evaluate((c) => localStorage.getItem(c), claveBorrador), null, 'el borrador del navegador desaparece (y no lo reescribe la cola)');
       // Sin datos no pregunta.
-      await limpiar.click();
+      await limpiar();
       await page.waitForTimeout(400);
       assert.equal(await dialogo(page).count(), 0, 'sin datos, limpiar no pregunta');
       // Y el borrador no vuelve al teclear el mismo número.
@@ -394,23 +383,19 @@ if (!hayRps) {
   const PEDIDO_MIXTO = 'AR.26.04414';
   const CAPTURAS_OBTENER = 'tmp/ui-audit/remolques-obtener';
   fs.mkdirSync(CAPTURAS_OBTENER, { recursive: true });
-  const respuestaMixto = await (await fetch(`${BASE_URL}/api/remolques/rps-pedido?numero=${PEDIDO_MIXTO}`)).json();
-  const lineasMixto = respuestaMixto.pedido?.lineas ?? [];
-  if (lineasMixto.length !== 4) {
-    console.log(`SALTADO: ${PEDIDO_MIXTO} no trae sus 4 líneas en RPS (${lineasMixto.length})`);
-  } else {
+  {
     for (const tema of ['claro', 'oscuro']) {
       const { browser, page, errors } = await openApp({ width: 1600, height: 1000 });
-      page.setDefaultTimeout(15000);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      page.setDefaultTimeout(30000);
       try {
         if (tema === 'oscuro') {
           await page.evaluate(() => localStorage.setItem('toldos-tema', 'dark'));
           await page.reload();
           await page.getByRole('button', { name: 'Nuevo pedido', exact: true }).waitFor();
         }
-        await page.getByRole('button', { name: /^Remolques/ }).click();
-        await page.getByLabel('Pedido', { exact: true }).fill(PEDIDO_MIXTO);
-        await obtener(page).click();
+        const { lineas: lineasMixto } = await simularRps(page, PEDIDO_MIXTO);
+        await buscarPedido(page, PEDIDO_MIXTO);
         await page.waitForFunction(() => document.querySelectorAll('.rem-pestana-abrir').length === 4);
         const rotulos = await pestanas(page).allInnerTexts();
         assert.deepEqual(rotulos.map((r) => r.match(/^[A-D] · (Remolque|Baquetón)/)?.[1]),
@@ -452,14 +437,14 @@ if (!hayRps) {
   // ── Parte 3: la búsqueda abre automáticamente Remolques ──
   {
     const { browser, page, errors } = await openApp({ width: 1600, height: 1000 });
-    page.setDefaultTimeout(15000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    page.setDefaultTimeout(30000);
     try {
-      // Con Remolques ya visitada hay dos «Pedido» (el de toldos y el oculto de remolques).
-      const orden = page.locator('.order-header:not(.rem-cabecera)').getByLabel('Pedido', { exact: true });
+      const { lineas: lineasRps } = await simularRps(page, PEDIDO_RPS);
       await buscarPedido(page, PEDIDO_RPS);
       await page.locator('.rem-cabecera').waitFor();
       assert.equal(await page.locator('.order-header:not(.rem-cabecera) .order-autofill-summary').count(), 0, 'el pedido de remolques no rellena el formulario de toldos');
-      assert.equal(await page.getByRole('button', { name: /^Remolques/ }).getAttribute('aria-pressed'), 'true', 'el selector pasa a Remolques');
+      assert.ok(await page.getByRole('heading', { name: /^Remolques/ }).isVisible(), 'el selector pasa a Remolques');
       const pedidoRemolques = page.locator('.rem-cabecera').getByLabel('Pedido', { exact: true });
       await pedidoRemolques.waitFor();
       assert.equal(await pedidoRemolques.inputValue(), PEDIDO_RPS, 'Remolques trae el número del pedido');
@@ -467,21 +452,28 @@ if (!hayRps) {
       assert.equal(await ofAbierta(page), lineasRps[0].ordenFabricacion, 'abre el primero, con su OF');
       console.log('OK: Buscar detecta Remolques y abre sus elementos automáticamente');
 
-      // Abrirlo otra vez desde Toldos no duplica: ya está al día.
-      await page.getByRole('button', { name: 'Toldos', exact: true }).click();
+      // La portada descarta lo abierto sin tocar. Buscar de nuevo trae las mismas tres líneas.
+      await irAPortada(page);
       await buscarPedido(page, PEDIDO_RPS);
-      await page.getByText('no hay nada nuevo que traer').first().waitFor();
+      await pedidoRemolques.waitFor();
+      await tresPestanas(page, 'la segunda búsqueda recupera las tres líneas');
+      assert.equal(await ofAbierta(page), lineasRps[0].ordenFabricacion);
       assert.equal(await pestanas(page).count(), 3, 'abrirlo otra vez no duplica');
-      console.log('OK: abrirlo otra vez desde Toldos no duplica los elementos');
+      console.log('OK: abrirlo otra vez desde la portada no duplica los elementos');
 
       // Un pedido inexistente conserva el tipo y el formulario.
-      await page.getByRole('button', { name: 'Toldos', exact: true }).click();
-      await orden.fill('AR.26.99999');
+      await irAPortada(page);
+
+      const ausente = page.waitForEvent('console', m => m.type() === 'error' && m.text().includes('status of 404 ') &&
+        /^\/api\/orders\/AR\.?26\.?99999\/autofill$/.test(new URL(m.location().url).pathname));
       await buscarPedido(page, 'AR.26.99999');
+      const indice = errors.indexOf((await ausente).text());
+      assert.ok(indice >= 0);
+      errors.splice(indice, 1);
       await page.waitForTimeout(1500);
       assert.equal(await page.locator('.order-entry').isVisible(), true, 'un pedido inexistente mantiene la entrada');
       console.log('OK: sin aviso para un pedido que no existe ni al cambiar de número');
-      assert.deepEqual(errors.filter((e) => !/404/.test(e)), [], 'sin errores de consola');
+      assert.deepEqual(errors, [], 'sin errores de consola');
     } finally {
       await browser.close();
     }

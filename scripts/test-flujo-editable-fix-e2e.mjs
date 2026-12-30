@@ -8,9 +8,12 @@ import { pedidoVariasTelas } from '../src/domain/corteLona/fixtures/variasTelas.
 import { generarCorteLona } from '../src/domain/corteLona/index.js';
 import { crearEstadoCorteLona } from '../src/corteLonaEstado.js';
 import { createReviewPackage, createWorkflowStore } from '../src/workflow.js';
+import { corteDelPlano } from '../src/flujoDwg/corteDwg.js';
+import { huellaJunta } from '../src/flujoDwg/flujo.ts';
 import { calculateOrder } from '../src/domain/rules.js';
 import { buildOrderReviewPdf } from '../src/domain/reviewPdf.js';
 import { carpetaCorte } from '../src/corteLonaArchivos.js';
+import { cerrarAvisos, contestar, elegirDxf, LONA_AZUL, LONA_BLANCA, pasarAProduccion, quitarEntregas } from './ayudas-salida.mjs';
 
 const base = 'http://127.0.0.1:4314';
 const fakeCoordina = 'http://127.0.0.1:4324';
@@ -131,6 +134,8 @@ try {
   const storeToldos = createWorkflowStore({ settingsFile: path.join(dir, 'settings.json'), defaults: fullSettings });
   const orderToldos = {
     ...pedidoVariasTelas(),
+    fabric: LONA_AZUL,
+    awnings: pedidoVariasTelas().awnings.map((toldo, i) => (i ? toldo : { ...toldo, valanceFabric: LONA_BLANCA })),
     orderCode: 'AR2600096',
     technician: 'ANA',
     customer: 'Prueba toldos editable',
@@ -138,6 +143,8 @@ try {
   };
   const resultadoToldos = generarCorteLona(orderToldos, { ofStockSacos: '0230811' });
   const corteLonaToldos = crearEstadoCorteLona(orderToldos, { ajustes: {}, resultado: resultadoToldos, ofStockSacos: '0230811' });
+  // Los planos de una pasada anterior contarían como de otro técnico. La carpeta es de esta prueba, dentro de tmp.
+  await fs.rm(fullSettings.corteLonaPlanoDirectory, { recursive: true, force: true });
   await fs.mkdir(fullSettings.corteLonaPlanoDirectory, { recursive: true });
   const planosToldos = [];
   for (const [i, p] of resultadoToldos.plano.filter(p => !p.incluidoEn).entries()) {
@@ -153,13 +160,17 @@ try {
     savedBy: 'ANA',
   });
   originalToldos.corteConfirmado = {
-    huella: 'huella-anterior',
+    // La auténtica del plano: con otra, la web creería que el DWG cambió tras aprobarlo y preguntaría por eso también.
+    huella: huellaJunta(resultadoToldos.plano.filter(p => !p.incluidoEn).map(p => corteDelPlano(p.dxf).huella)),
     por: 'ANA',
     fecha: '2026-11-05T10:00:00Z',
     ...planosToldos[0],
     planos: planosToldos,
   };
   async function seedToldos(review = structuredClone(originalToldos)) {
+    // Los planos que haya regenerado un paso anterior no son de este pedido recién sembrado: la web no los sustituiría.
+    // Los suyos los escribe en TOLDOS.
+    await fs.rm(path.join(fullSettings.corteLonaPlanoDirectory, 'TOLDOS'), { recursive: true, force: true });
     for (const [i, p] of resultadoToldos.plano.filter(p => !p.incluidoEn).entries()) {
       await fs.writeFile(planosToldos[i].plano, p.dxf);
     }
@@ -171,10 +182,13 @@ try {
   await seedToldos();
 
   // Sembrar Puertas (AR2699101) y Remolques (AR2699102) limpiando restos previos
+  for (const codigo of ['AR2699101', 'AR2699102', originalToldos.orderCode]) await quitarEntregas(dir, codigo);
+  const sinEntregas = p => ({ ...p, status: 'PENDING_REVIEW', production: null, enviosCorte: [], entregas: [], siguienteEntrega: undefined,
+    entregaActual: undefined, ofsSeleccionadas: undefined, destinoEntrega: undefined, entregaPorPreparar: false, datosOfsConservadas: undefined });
   const prevPuerta = await almacenPuertas.obtener('AR2699101');
-  if (prevPuerta) await almacenPuertas.guardar({ ...prevPuerta, status: 'PENDING_REVIEW', production: null, enviosCorte: [] });
+  if (prevPuerta) await almacenPuertas.guardar(sinEntregas(prevPuerta));
   const prevRemolque = await almacenRemolques.obtener('AR2699102');
-  if (prevRemolque) await almacenRemolques.guardar({ ...prevRemolque, status: 'PENDING_REVIEW', production: null, enviosCorte: [] });
+  if (prevRemolque) await almacenRemolques.guardar(sinEntregas(prevRemolque));
 
   const puertaBase = crearPedidoPuerta('AR2699101');
   r = await request('/api/puertas/pedidos', {
@@ -182,8 +196,9 @@ try {
     savedBy: 'JAIME',
     decisionCorte: 'regenerar',
     confirmPlanoOverwrite: true,
+    confirmarPerderCambiosDwg: true,
   });
-  assert.equal(r.status, 200);
+  assert.equal(r.status, 200, JSON.stringify(r.data));
   const originalPuerta = await fetch(`${base}/api/puertas/pedidos/AR2699101`).then(res => res.json());
   originalPuerta.enviosCorte = [];
   originalPuerta.status = 'PENDING_REVIEW';
@@ -196,8 +211,9 @@ try {
     savedBy: 'JAIME',
     decisionCorte: 'regenerar',
     confirmPlanoOverwrite: true,
+    confirmarPerderCambiosDwg: true,
   });
-  assert.equal(r.status, 200);
+  assert.equal(r.status, 200, JSON.stringify(r.data));
   const originalRemolque = await fetch(`${base}/api/remolques/pedidos/AR2699102`).then(res => res.json());
   originalRemolque.enviosCorte = [];
   originalRemolque.status = 'PENDING_REVIEW';
@@ -228,17 +244,14 @@ try {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     page.on('response', async r => {
-      if (r.status() >= 400 && /\/generar$|\/generate-files$|\/enviar$/.test(r.url())) {
+      if (r.status() >= 400 && /\/produccion$|\/enviar$/.test(r.url())) {
         const datos = await r.json().catch(() => ({}));
         if (!datos.corteNoRegenerado) console.log(r.status(), r.url(), datos);
       }
     });
     const shot = async (name, opts = {}) => {
       if (!opts.keepToast) {
-        const cerrar = page.getByRole('button', { name: 'Cerrar notificación', exact: true });
-        if (!(await page.getByRole('alertdialog').isVisible())) {
-          while (await cerrar.count()) await cerrar.first().click();
-        }
+        if (!(await page.getByRole('alertdialog').isVisible())) await cerrarAvisos(page);
       }
       await page.waitForTimeout(250);
       const file = `${name}-${theme}-${viewport.width}x${viewport.height}.png`;
@@ -276,13 +289,13 @@ try {
 
   const familias = [
     { tipo: 'puertas', original: originalPuerta, seed: seedPuerta, ruta: '/api/puertas/pedidos',
-      cuerpo: p => ({ pedido: p }), generar: '/generar', envio: '/corte/enviar',
+      cuerpo: p => ({ pedido: p }), generar: '/produccion', envio: '/corte/enviar',
       campo: page => page.getByRole('textbox', { name: 'OF de puerta', exact: true }) },
     { tipo: 'remolques', original: originalRemolque, seed: seedRemolque, ruta: '/api/remolques/pedidos',
-      cuerpo: p => ({ elementos: p.elementos, params: p.params, clienteRps: p.clienteRps }), generar: '/generar', envio: '/corte/enviar',
+      cuerpo: p => ({ elementos: p.elementos, params: p.params, clienteRps: p.clienteRps }), generar: '/produccion', envio: '/corte/enviar',
       campo: page => page.locator('input[data-campo="ordenFabricacion"]').first() },
     { tipo: 'toldos', original: originalToldos, seed: seedToldos, ruta: '/api/reviews',
-      cuerpo: p => ({ order: p.order, corteLona: p.corteLona }), generar: '/generate-files', envio: '/corte-lona/enviar',
+      cuerpo: p => ({ order: p.order, corteLona: p.corteLona }), generar: '/produccion', envio: '/corte-lona/enviar',
       campo: page => page.getByRole('textbox', { name: 'OF', exact: true }).first() },
   ];
   const leerPedido = f => fetch(`${base}${f.ruta}/${f.original.orderCode}`).then(r => r.json());
@@ -298,18 +311,16 @@ try {
         const foto = nombre => shot(`${f.tipo}-${nombre}`);
         const abrir = async () => { await page.goto(base); await abrirPedido(codigo); };
         const corregir = async () => {
-          await page.getByRole('button', { name: f.tipo === 'toldos' ? 'Editar' : 'Corregir', exact: true }).click();
+          await page.getByRole('button', { name: 'Editar', exact: true }).click();
           await page.getByRole('button', { name: 'Editar pedido', exact: true }).click();
           await f.campo(page).waitFor();
           await page.getByRole('button', { name: 'Abrir corte', exact: true }).waitFor();
           assert.equal(await page.getByRole('alertdialog').count(), 0, `${f.tipo}: no debe pedir otra confirmación al corregir`);
         };
-        const regenerar = () => f.tipo === 'toldos'
-          ? page.getByRole('menuitem', { name: 'Regenerar corte', exact: true })
-          : page.getByRole('button', { name: 'Regenerar corte', exact: true });
+        const regenerar = () => page.getByRole('menuitem', { name: 'Regenerar corte', exact: true });
         const mostrarRegenerar = async () => {
           const menu = page.getByRole('button', { name: 'Más opciones', exact: true });
-          if (f.tipo === 'toldos' && await menu.isVisible() && !await regenerar().isVisible()) await menu.click();
+          if (!await regenerar().isVisible()) await menu.click();
         };
         // 2: vacío y mismo pedido, incluso tocado, no repiten la pregunta de sustitución.
         await request('/api/workflow/settings', { ...fullSettings, productionEnabled: false }, 'PUT');
@@ -318,11 +329,11 @@ try {
           : f.tipo === 'remolques' ? page.locator('input[data-campo="numeroPedido"]') : page.getByRole('textbox', { name: 'Pedido', exact: true });
         await numero.fill('AR2699998'); await numero.press('Tab');
         await abrirPedido(codigo);
-        await page.getByRole('button', { name: f.tipo === 'toldos' ? 'Editar' : 'Corregir', exact: true }).click();
+        await page.getByRole('button', { name: 'Editar', exact: true }).click();
         await page.getByRole('button', { name: 'Editar pedido', exact: true }).click();
         const avisoOtro = page.getByRole('alertdialog'); await avisoOtro.waitFor();
-        assert.match(await avisoOtro.innerText(), /sustituir/i); await foto('otro-pedido-con-cambios-protegido');
-        await avisoOtro.getByRole('button', { name: /Abrir pedido|Abrir para corregir|Abrir para editar/ }).click(); await f.campo(page).waitFor();
+        assert.match(await avisoOtro.innerText(), /Se perderá lo que tienes/); await foto('otro-pedido-con-cambios-protegido');
+        await avisoOtro.getByRole('button', { name: /Abrir pedido|Editar pedido|Abrir para editar/ }).click(); await f.campo(page).waitFor();
         // Un pedido distinto que solo se abrió y no se tocó tampoco necesita otro aviso.
         const otro = structuredClone(f.original); otro.orderCode = { puertas: 'AR2699997', remolques: 'AR2699996', toldos: 'AR2699995' }[f.tipo]; otro.numeroPedido = otro.orderCode;
         if (otro.order) otro.order.orderCode = otro.orderCode;
@@ -331,13 +342,8 @@ try {
         const campo = f.campo(page); const of = await campo.inputValue();
         assert.ok(of, `${f.tipo}: localizar la OF`);
         await campo.fill(''); await campo.press('Tab');
-        if (f.tipo === 'toldos') {
-          await mostrarRegenerar();
-          await page.waitForFunction(() => document.querySelector('[aria-label="Regenerar corte"]')?.disabled);
-        } else {
-          await page.waitForFunction(() => [...document.querySelectorAll('button')].some(b => b.textContent === 'Abrir corte' && b.disabled && /OF/.test(b.title)));
-          assert.equal(await regenerar().isDisabled(), true);
-        }
+        await mostrarRegenerar();
+        await page.waitForFunction(() => document.querySelector('[aria-label="Regenerar corte"]')?.disabled);
         await foto('editor-sin-of');
         await abrirPedido(codigo); await corregir(); await foto('corregir-sin-segundo-dialogo');
         // 5: el corte simulado explica por qué no hay DWG y permite regenerar desde el editor.
@@ -349,36 +355,33 @@ try {
         await mostrarRegenerar();
         assert.equal(await regenerar().isEnabled(), true);
         await foto('editor-simulacion-con-regenerar');
+        await mostrarRegenerar(); // la captura cierra el menú
         await regenerar().click();
-        const guardadoSimulado = page.waitForResponse(r => r.url().endsWith(f.ruta) && r.request().method() === 'POST');
-        await page.getByRole('button', { name: 'Sí, regenerar', exact: true }).click();
-        assert.equal((await guardadoSimulado).status(), 200);
+        let guardados = 0;
+        page.on('response', r => { if ((f.tipo === 'remolques' ? r.url().endsWith(`${f.ruta}/guardar-registro`) : r.url().endsWith(f.ruta)) && r.request().method() === 'POST' && r.ok()) guardados += 1; });
+        const siRegenerar = { botones: ['Sí, regenerar', 'Regenerar igual'] };
+        await contestar(page, () => guardados === 1, siRegenerar);
         await page.waitForFunction(() => !document.querySelector('[role="alertdialog"]'));
         assert.equal((await leerPedido(f)).corteSimulado, true);
         // 3 y 4: regenerar tras simular sin carpeta de borradores, una sola decisión y el plano sigue accesible.
         await request('/api/workflow/settings', { ...fullSettings, productionEnabled: true, corteBorradoresDirectory: '', corteBorradoresRed: '' }, 'PUT');
         await abrir();
         await page.getByRole('button', { name: 'Regenerar corte', exact: true }).click();
-        const guardado = page.waitForResponse(r => r.url().endsWith(f.ruta) && r.request().method() === 'POST');
-        await page.getByRole('button', { name: 'Sí, regenerar', exact: true }).click();
-        const respuesta = await guardado; assert.equal(respuesta.status(), 200, await respuesta.text());
+        await contestar(page, () => guardados === 2, siRegenerar);
         await page.waitForFunction(() => !document.querySelector('[role="alertdialog"]'));
         assert.ok((await leerPedido(f)).corteConfirmado?.huella);
-        await page.getByRole('button', { name: 'Abrir corte', exact: true }).waitFor();
-        assert.equal(await page.getByRole('button', { name: 'Abrir corte', exact: true }).isEnabled(), true);
+        // La ficha de toldos enseña cada plano con su enlace, en vez de un «Abrir corte» para todos (03/12/2026).
+        if (f.tipo === 'toldos') await page.locator('.ruta-plano-toldos', { hasText: 'Disponible' }).first().waitFor();
+        else {
+          await page.getByRole('button', { name: 'Abrir corte', exact: true }).waitFor();
+          assert.equal(await page.getByRole('button', { name: 'Abrir corte', exact: true }).isEnabled(), true);
+        }
         await foto('regenerado-sin-borradores-abrir-disponible');
         // 1: producción real limitada a tmp. Cancelar no cambia los bytes ni el pedido; usar queda apuntado.
         await request('/api/workflow/settings', { ...fullSettings, productionEnabled: true }, 'PUT');
-        await page.route(`**${detalle}${f.generar}`, async route => {
-          const body = route.request().postDataJSON();
-          await route.fulfill({ response: await route.fetch({ postData: JSON.stringify({ ...body, includeNonAcrylicFabrics: false, confirmOverwrite: true }) }) });
-        });
-        await page.route(`**${detalle}${f.envio}`, async route => {
-          const body = route.request().postDataJSON();
-          await route.fulfill({ response: await route.fetch({ postData: JSON.stringify({ ...body, sinPdf: true, confirmOverwrite: true }) }) });
-        });
+        const usarElQueHay = page.getByRole('button', { name: 'Usar el que hay', exact: true });
         for (const accion of ['generar', 'bot']) {
-          await f.seed();
+          await quitarEntregas(dir, codigo); await f.seed();
           const cambiado = structuredClone(f.original);
           if (f.tipo === 'puertas') cambiado.elementos[0].input.frente += 1;
           else if (f.tipo === 'remolques') cambiado.elementos[0].input.largo += 1;
@@ -391,35 +394,36 @@ try {
           assert.ok(path.resolve(bot).startsWith(dir + path.sep)); await fs.mkdir(bot, { recursive: true });
           const empezar = async () => {
             await abrir();
-            await page.getByRole('button', { name: accion === 'bot' ? 'Mandar corte al bot' : 'Generar archivos', exact: true }).click();
-            await page.getByRole('alertdialog').getByRole('button', { name: accion === 'bot' ? 'Mandar corte al bot' : 'Sí, generar archivos', exact: true }).click();
-            await page.getByRole('button', { name: 'Usar el que hay', exact: true }).waitFor();
+            // Hasta saber si está aprobado en CoordinaOT, mandar el corte solo avisa: se espera a que la ficha lo sepa.
+            await page.waitForFunction(() => [...document.querySelectorAll('.review-generate-button')].some(b => !b.disabled), null, { timeout: 90_000 });
+            if (accion === 'bot') await (await elegirDxf(page, 'bot')).getByRole('button', { name: 'Mandar corte al bot', exact: true }).click();
+            else await pasarAProduccion(page, codigo);
+            await contestar(page, () => usarElQueHay.isVisible());
           };
           await empezar(); await foto(`${accion}-decision-corte-pendiente`);
           await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
           assert.deepEqual(await leerPedido(f), antes); assert.deepEqual(await fs.readFile(antes.corteConfirmado.plano), bytes);
           await empezar();
-          const salida = page.waitForResponse(r => r.url().endsWith(detalle + (accion === 'bot' ? f.envio : f.generar)) && r.status() === 200);
-          await page.getByRole('button', { name: 'Usar el que hay', exact: true }).click(); await salida;
+          let terminado = false;
+          page.on('response', r => { if (r.url().endsWith(detalle + (accion === 'bot' ? f.envio : f.generar)) && r.status() === 200) terminado = true; });
+          await usarElQueHay.click(); await contestar(page, () => terminado);
           const despues = await leerPedido(f);
           assert.equal(despues.corteNoRegenerado, false); assert.equal(despues.corteConfirmado.aceptadoSinRegenerar.por, 'IVÁN');
-          if (accion === 'generar' || f.tipo === 'puertas') assert.equal(despues.status, 'PRODUCED');
+          assert.equal(despues.status, accion === 'generar' ? 'PRODUCED' : f.original.status);
           assert.deepEqual(await fs.readFile(antes.corteConfirmado.plano), bytes);
           await page.waitForTimeout(400); await foto(`${accion}-aceptado-sin-marca`);
         }
-        // La alternativa Regenerar también continúa la operación sin aceptar el corte viejo.
+        // La alternativa «Regenerar» rehace el corte y se para, para revisarlo: no genera nada con el corte nuevo sin mirar.
         await f.seed();
         const marcado = structuredClone(f.original); marcado.corteNoRegenerado = true; await f.seed(marcado);
         await abrir();
-        await page.getByRole('button', { name: 'Generar archivos', exact: true }).click();
-        await page.getByRole('button', { name: 'Sí, generar archivos', exact: true }).click();
-        const regeneradoYGenerado = page.waitForResponse(r => r.url().endsWith(detalle + f.generar) && r.status() === 200);
-        await page.getByRole('button', { name: 'Regenerar', exact: true }).click();
-        await regeneradoYGenerado;
-        assert.equal((await leerPedido(f)).corteNoRegenerado, false);
+        await pasarAProduccion(page, codigo);
+        const regenerado = page.locator('strong', { hasText: /^Corte regenerado$/ }).first();
+        await contestar(page, () => regenerado.isVisible(), { botones: ['Sí, mandar al bot', 'Regenerar', 'Regenerar igual'] });
+        const trasRegenerar = await leerPedido(f);
+        assert.equal(trasRegenerar.corteNoRegenerado, false); assert.equal(trasRegenerar.status, f.original.status);
         await foto('generar-regenerando');
         console.log(`${f.tipo}: hallazgos 1–5, ${theme} ${viewport.width}×${viewport.height}: correcto`);
-        await page.unroute(`**${detalle}${f.generar}`); await page.unroute(`**${detalle}${f.envio}`);
       }
       const sd = structuredClone(originalPuerta); sd.elementos[0].input.modelo = 'SYSTEMDOCK'; sd.elementos[0].input.of = '';
       delete sd.corteConfirmado; sd.summary.ofs = [];

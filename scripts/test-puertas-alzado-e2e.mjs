@@ -59,7 +59,8 @@ for (const viewport of resoluciones) {
               const b = svg.getBBox(), m = svg.getScreenCTM();
               const r = svg.getBoundingClientRect();
               const config = el.closest('.puertas-pantalla').querySelector('.puerta-config');
-              return { panel: caja(el), svg: caja(svg), dibujo: { ancho: b.width * m.a, alto: b.height * m.d }, formulario: caja(config), scrollY: window.scrollY, desborde: document.documentElement.scrollWidth - innerWidth, recortado: svg.clientWidth > r.width + 1 };
+              window.scrollTo({ left: document.documentElement.scrollWidth, behavior: 'instant' });
+              return { panel: caja(el), svg: caja(svg), dibujo: { ancho: b.width * m.a, alto: b.height * m.d }, formulario: caja(config), scrollY: window.scrollY, desborde: window.scrollX, recortado: svg.clientWidth > r.width + 1 };
             });
             if (!antes) {
               assert.equal(geometria.desborde, 0, `${caso.nombre}: sin desplazamiento horizontal`);

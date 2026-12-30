@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { BASE_URL, openApp } from '../.claude/skills/running-toldos-testar/drive.mjs';
+import { elegirDxf } from './ayudas-salida.mjs';
 import { pedidoVariasTelas } from '../src/domain/corteLona/fixtures/variasTelas.js';
 
 const salida = path.resolve('tmp/ui-audit/corte-bot');
@@ -33,6 +34,13 @@ const dxfsPrueba = path.join(carpetaPrueba, 'Oficina Tecnica/2026/DXFs');
 for (const nombre of await fs.readdir(dxfsPrueba).catch(() => [])) {
   if (nombre.startsWith(order.orderCode) || nombre.startsWith('AR2699732')) await fs.rm(path.join(dxfsPrueba, nombre));
 }
+const ajustes = { ...iniciales, productionEnabled: true,
+  corteBorradoresDirectory: path.join(carpetaPrueba, 'cad-borradores'), corteBorradoresRed: String.raw`\\toldosgomez.local\DFS_POL\oftecnica\cad-borradores`,
+  corteLonaBotDirectory: path.join(carpetaPrueba, 'BOT/Pendientes/{TECNICO}'),
+  corteLonaDxfDirectory: path.join(carpetaPrueba, 'Oficina Tecnica/{YYYY}/DXFs') };
+try {
+// Con las salidas activadas (todas en tmp) el plano se escribe al guardar; en simulación no habría corte que mandar.
+assert.equal((await api('/api/workflow/settings', json(ajustes, 'PUT'))).status, 200);
 const corte = await api('/api/corte-lona', json({ order }));
 assert.equal(corte.status, 200);
 const guardado = await api('/api/reviews', json({ order, corteLona: corte.datos.corteLona, savedBy: 'IVÁN', confirmOverwrite: true, confirmPlanoOverwrite: true }));
@@ -41,9 +49,6 @@ const pedidoRem = 'AR2699732';
 const elementos = remolque.elementos.map((e) => ({ version: e.version, tipo: e.tipo, input: { ...e.input, cabecera: { ...e.input.cabecera, numeroPedido: pedidoRem, cliente: 'PRUEBA CORTE REMOLQUES' } } }));
 const remGuardado = await api('/api/remolques/pedidos', json({ elementos, params: remolque.params, savedBy: 'IVÁN', confirmOverwrite: true }));
 assert.equal(remGuardado.status, 200, JSON.stringify(remGuardado.datos));
-const ajustes = { ...iniciales, productionEnabled: true,
-  corteLonaBotDirectory: path.join(path.dirname(iniciales.reviewDirectory), 'BOT/Pendientes/{TECNICO}'),
-  corteLonaDxfDirectory: path.join(path.dirname(iniciales.reviewDirectory), 'Oficina Tecnica/{YYYY}/DXFs') };
 
 async function capturar(nombre, dialogo = false, selector = '.corte-envios') {
   for (const [width, height] of [[1280, 720], [1600, 1000]]) {
@@ -57,21 +62,16 @@ async function capturar(nombre, dialogo = false, selector = '.corte-envios') {
   await page.setViewportSize({ width: 1600, height: 1000 });
 }
 async function abrir(codigo) {
-  await page.reload();
-  await page.getByRole('button', { name: /^Pedidos/ }).first().click();
-  const fila = page.locator('.orders-row', { hasText: codigo }).first();
-  await fila.waitFor();
-  if (!(await fila.getByRole('button', { name: 'Abrir el pedido' }).isVisible())) await fila.locator('.orders-row-toggle').click();
-  await fila.getByRole('button', { name: 'Abrir el pedido' }).click();
-  await page.waitForFunction(() => [...document.querySelectorAll('.corte-envios button')].some((b) => b.textContent.includes('Mandar corte al bot') && !b.disabled));
+  await page.goto(`${BASE_URL}/?revisar=${codigo}`);
+  await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Pasar a producción' && !b.disabled));
 }
-try {
-  assert.equal((await api('/api/workflow/settings', json(ajustes, 'PUT'))).status, 200);
+const pregunta = (titulo) => page.getByRole('alertdialog', { name: titulo, exact: true });
+/** Lo que contesta el servidor al último envío, cuando sale bien. */
+const enviado = (ruta) => page.waitForResponse((r) => r.url().endsWith(`${ruta}/enviar`) && r.status() === 200);
   for (const [producto, codigo, ruta] of [
     ['toldos', order.orderCode, `/api/reviews/${order.orderCode}/corte-lona`],
     ['remolques', pedidoRem, `/api/remolques/pedidos/${pedidoRem}/corte`],
   ]) {
-    const botonBot = page.getByRole('button', { name: 'Mandar corte al bot', exact: true });
     if (producto === 'toldos') {
       const sinCarpeta = await api(`${ruta}/enviar`, json({ usuario: 'IVÁN', destino: 'bot', confirmBot: true }));
       assert.equal(sinCarpeta.status, 409);
@@ -80,27 +80,34 @@ try {
       await fs.mkdir(ajustes.corteLonaBotDirectory.replace('{TECNICO}', 'Ivan.Sanchez'), { recursive: true });
     }
     await abrir(codigo);
-    await capturar(`${producto}-detalle`);
-    await botonBot.click();
-    await page.getByRole('alertdialog').getByText('El corte irá al bot y se cortará. ¿Seguro?', { exact: true }).waitFor();
+    await capturar(`${producto}-detalle`, true);
+    let dialogo = await elegirDxf(page, 'bot');
+    await capturar(`${producto}-destino`, true);
+    await dialogo.getByRole('button', { name: 'Mandar corte al bot', exact: true }).click();
+    await pregunta('¿Mandar el corte al bot?').getByText('El bot lo cortará. Si ya se mandó antes, se cortará otra vez.', { exact: true }).waitFor();
     await capturar(`${producto}-confirmacion-bot`, true);
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancelar', exact: true }).click();
-    await botonBot.click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Mandar corte al bot', exact: true }).click();
-    await page.getByText(/^Corte (mandado al bot|guardado en)/).waitFor();
-    await page.getByRole('button', { name: 'Guardar DXF en DXFs', exact: true }).click();
-    await page.getByText(/^DXF guardado en/).waitFor();
-    await page.getByRole('button', { name: 'Guardar DXF en DXFs', exact: true }).click();
-    await page.getByRole('alertdialog', { name: 'El DXF ya existe' }).waitFor();
+    await pregunta('¿Mandar el corte al bot?').getByRole('button', { name: 'Cancelar', exact: true }).click();
+    assert.equal((await fs.readdir(botPrueba)).filter((n) => n.startsWith(codigo)).length, 0, 'cancelar no manda nada');
+    dialogo = await elegirDxf(page, 'bot');
+    await dialogo.getByRole('button', { name: 'Mandar corte al bot', exact: true }).click();
+    await pregunta('¿Mandar el corte al bot?').getByRole('button', { name: 'Sí, mandar al bot', exact: true }).click();
+    await page.getByText('Corte mandado al bot', { exact: true }).first().waitFor();
+    dialogo = await elegirDxf(page, 'dxfs');
+    await dialogo.getByRole('button', { name: 'Guardar DXF', exact: true }).click();
+    await page.getByText('DXF guardado', { exact: true }).first().waitFor();
+    // Repetir un destino pregunta antes de sustituir, y conservar no cambia nada.
+    dialogo = await elegirDxf(page, 'dxfs');
+    await dialogo.getByRole('button', { name: 'Guardar DXF', exact: true }).click();
+    await pregunta('¿Sustituir este archivo?').waitFor();
     await capturar(`${producto}-ya-existe`, true);
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Conservar el actual', exact: true }).click();
-    await botonBot.click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Mandar corte al bot', exact: true }).click();
-    await page.getByRole('alertdialog', { name: 'El DXF ya existe' }).waitFor();
-    const sustituido = page.waitForResponse((r) => r.url().endsWith(`${ruta}/enviar`) && r.status() === 200);
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Sustituir DXF', exact: true }).click();
+    await pregunta('¿Sustituir este archivo?').getByRole('button', { name: 'Conservar los actuales', exact: true }).click();
+    dialogo = await elegirDxf(page, 'bot');
+    await dialogo.getByRole('button', { name: 'Mandar corte al bot', exact: true }).click();
+    await pregunta('¿Mandar el corte al bot?').getByRole('button', { name: 'Sí, mandar al bot', exact: true }).click();
+    await pregunta('¿Sustituir este archivo?').waitFor();
+    const sustituido = enviado(ruta);
+    await pregunta('¿Sustituir este archivo?').getByRole('button', { name: 'Sí, sustituir', exact: true }).click();
     await sustituido;
-    await page.getByText(/^Corte (mandado al bot|guardado en)/).first().waitFor();
     const detalleRuta = producto === 'toldos' ? `/api/reviews/${codigo}` : `/api/remolques/pedidos/${codigo}`;
     const { datos: pedido } = await api(detalleRuta);
     assert.equal(pedido.enviosCorte.length, 3);
@@ -118,7 +125,8 @@ try {
     await abrir(codigo);
     await page.locator('.corte-envios-historial').waitFor();
     // Toldos y remolques: un solo DXF por pedido, con las opciones dentro.
-    const [descarga] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Descargar DXF', exact: true }).click()]);
+    dialogo = await elegirDxf(page, 'descarga');
+    const [descarga] = await Promise.all([page.waitForEvent('download'), dialogo.getByRole('link', { name: 'Descargar en mi PC', exact: true }).click()]);
     assert.equal(descarga.suggestedFilename(), `${codigo}.dxf`);
     await descarga.saveAs(path.join(salida, descarga.suggestedFilename()));
     const generar = producto === 'toldos' ? `/api/reviews/${codigo}/generate-files` : `/api/remolques/pedidos/${codigo}/generar`;

@@ -1,8 +1,9 @@
 // Instancia aislada propia; todas las capturas y comprobaciones quedan en tmp/.
 // TOLDOS_ISOLATED_URL=http://127.0.0.1:4317 node scripts/test-vista-previa-corte-e2e.mjs
+import { recuperarRemolques } from './lib/remolques-e2e.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { BASE_URL, openApp } from '../.claude/skills/running-toldos-testar/drive.mjs';
+import { BASE_URL, openApp, empezarPedido } from '../.claude/skills/running-toldos-testar/drive.mjs';
 
 const salida = 'tmp/ui-audit/vista-previa-corte';
 await fs.mkdir(salida, { recursive: true });
@@ -13,8 +14,8 @@ const { browser, page } = await openApp({ width: 1600, height: 1000 }, {
 });
 const errores = [];
 page.on('pageerror', (error) => errores.push(error.message));
-const corte = page.getByRole('region', { name: 'Vista previa del corte', exact: true });
-const boton = corte.getByRole('button', { name: 'Ver vista previa del corte', exact: true });
+const corte = page.getByRole('region', { name: 'Corte del pedido', exact: true });
+const boton = page.getByRole('button', { name: 'Corte del pedido', exact: true });
 
 async function capturas(nombre, seccion) {
   for (const [width, height] of [[1280, 720], [1600, 1000]]) {
@@ -38,48 +39,60 @@ try {
   await page.evaluate((pedido) => {
     localStorage.setItem(`tgm:borradores:${pedido.orderCode}`, JSON.stringify({
       guardadoEn: new Date().toISOString(), versionActiva: pedido.elementos[0].version,
-      lineas: pedido.elementos.map(({ tipo, version, input }) => ({ tipo, version, input })),
+      lineas: pedido.elementos.map(({ tipo, version, input }) => ({ tipo, version, input: { ...input, goma: { codigo: 'SIN' } } })),
       paramsGuardados: pedido.params,
     }));
   }, fixture);
-  await page.getByRole('button', { name: 'Remolques', exact: true }).click();
-  await page.getByLabel('Pedido', { exact: true }).fill(fixture.numeroPedido);
-  await page.waitForFunction(() => {
-    const b = [...document.querySelectorAll('button')].find((el) => el.textContent === 'Ver vista previa del corte');
-    return b && !b.disabled;
-  });
+  await empezarPedido(page, 'Remolques', 'Remolque');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const peticion = page.waitForRequest('**/api/remolques/corte/vista-previa');
+  await recuperarRemolques(page, fixture.numeroPedido);
+  await page.locator('.rem-editor input[data-campo=ordenFabricacion]').waitFor();
   const pedidosAntes = await fetch(`${BASE_URL}/api/remolques/pedidos`).then((r) => r.json());
   await boton.click();
   await corte.getByRole('img').first().waitFor();
   const editor = page.locator('.rem-editor');
-  assert.ok(await editor.evaluate((el) => Boolean(el.nextElementSibling?.matches('[aria-label="Vista previa del corte"]'))), 'el corte está debajo del planteo');
+  assert.ok(await editor.locator('.rem-corte-junto').isVisible(), 'el corte se ve junto al formulario');
   await capturas('remolques-con-of', corte);
 
   const of = editor.locator('input[data-campo="ordenFabricacion"]');
   await of.fill('');
-  await corte.getByText('Han cambiado los datos:', { exact: false }).waitFor();
+  const bloqueo = corte.getByText('Para ver el corte falta: Falta la OF de algún elemento', { exact: true });
+  await bloqueo.waitFor();
   assert.equal(await corte.getByRole('img').count(), 0, 'descarta el dibujo al cambiar la OF');
-  await boton.click();
-  await corte.getByText('Elemento A: sin OF, es solo una vista previa; escribe la OF antes de guardarlo.', { exact: true }).waitFor();
-  await corte.getByRole('img').first().waitFor();
-  assert.match(await corte.locator('svg[role="img"]').textContent(), /SIN OF/);
+  // El editor exige la OF desde noviembre. La API sigue admitiendo la simulación sin ella.
+  const data = (await peticion).postDataJSON();
+  data.elementos[0].input.cabecera.ordenFabricacion = '';
+  const previa = await page.request.post(BASE_URL + '/api/remolques/corte/vista-previa', { data });
+  assert.ok(previa.ok());
+  const sinOf = await previa.json();
+  assert.ok(sinOf.avisos.includes('Elemento A: sin OF, es solo una vista previa; escribe la OF antes de guardarlo.'));
+  assert.match(JSON.stringify(sinOf.cortes[0].entidades.textos), /SIN OF/);
   await capturas('remolques-sin-of', corte);
   const pedidosDespues = await fetch(`${BASE_URL}/api/remolques/pedidos`).then((r) => r.json());
   assert.deepEqual(pedidosDespues, pedidosAntes, 'calcular no guarda el pedido');
 
   // Una respuesta que llegue tarde no recupera el dibujo de las medidas anteriores.
-  await page.route('**/api/remolques/corte/vista-previa', async (ruta) => {
+  const rutaCorte = '**/api/remolques/corte/vista-previa';
+  let liberar;
+  const retenida = new Promise(resolve => { liberar = resolve; });
+  const recibida = page.waitForRequest(rutaCorte);
+  let terminar;
+  const entregada = new Promise(resolve => { terminar = resolve; });
+  await page.route(rutaCorte, async ruta => {
     const respuesta = await ruta.fetch();
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await retenida;
     await ruta.fulfill({ response: respuesta }).catch(() => {});
-  });
-  await boton.click();
+    terminar();
+  }, { times: 1 });
   await of.fill('0233203');
-  await page.waitForTimeout(750);
-  assert.equal(await corte.getByRole('img').count(), 0, 'descarta respuestas de una entrada vieja');
+  await recibida;
   await of.fill('');
   assert.equal(await corte.getByRole('img').count(), 0, 'volver a la entrada anterior no recupera el dibujo viejo');
-  await page.unroute('**/api/remolques/corte/vista-previa');
+  liberar();
+  await entregada;
+  await bloqueo.waitFor();
+  assert.equal(await corte.getByRole('img').count(), 0, 'descarta respuestas de una entrada vieja');
 
   toldos.awnings[0].of = '';
   await page.evaluate((order) => {
@@ -87,7 +100,7 @@ try {
     localStorage.setItem('planteamientos-producto', 'toldos');
   }, toldos);
   await page.reload();
-  await page.getByRole('button', { name: 'Toldos', exact: true }).click();
+  await page.getByRole('button', { name: /^Seguir con .*Toldos/ }).click();
   const corteToldos = page.getByRole('region', { name: 'Corte de lona', exact: true });
   await corteToldos.getByRole('button', { name: 'Generar corte', exact: true }).click();
   await corteToldos.getByRole('img').first().waitFor();

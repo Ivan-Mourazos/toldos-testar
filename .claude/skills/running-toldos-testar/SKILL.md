@@ -62,6 +62,14 @@ The e2e scripts that start their own server (`test-rps-e2e.mjs`, `test-*-workflo
   `ISOLATED_DIR="$PWD/tmp/borradores" PORT=4311 FAKE_COORDINA_PORT=4321 bash .claude/skills/running-toldos-testar/start-isolated.sh`
   and then `TOLDOS_ISOLATED_URL=http://127.0.0.1:4311 node scripts/test-borradores-e2e.mjs`.
 
+## Pasar los recorridos de navegador
+
+`node scripts/pasar-recorridos.mjs [nombre…]` abre una web aislada para cada `scripts/test-*-e2e.mjs`, los pasa de 4 en 4
+y dice cuáles fallan (registro en `tmp/recorridos/<nombre>.log`). Es la forma normal de pasarlos: elige puertos y
+carpetas, y cierra lo que abre. `COMPILAR=0` aprovecha la última interfaz compilada: no vale si has tocado `src/client`.
+Tras cambiar una pantalla, pasa los recorridos que la usan y ponlos al día en el mismo cambio. La pasada completa es
+larga: con el PC ocupado, sube el límite (`LIMITE=1100`). `rps`, `assa` y `assa-flujo` van aparte: necesitan RPS.
+
 ## Drive it with Playwright
 
 Playwright is a project dependency. Import the helpers and write the script

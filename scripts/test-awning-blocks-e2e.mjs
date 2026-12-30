@@ -143,7 +143,9 @@ async function run1280() {
       const confirmButton = page.getByRole('button', { name, exact: true });
       await confirmButton.waitFor({ timeout: 2000 }).then(() => confirmButton.click()).catch(() => undefined);
     }
-    await page.getByRole('button', { name: /^Pedidos/ }).click();
+    // Al guardar se abre la ficha: se vuelve a la lista para abrirlo desde su fila.
+    await page.locator('.review-reader').waitFor();
+    await page.getByRole('button', { name: '← Pedidos', exact: true }).click();
     const allFilter = page.getByRole('button', { name: /^Todos/ });
     await allFilter.waitFor({ timeout: 3000 }).then(() => allFilter.click()).catch(() => undefined);
     await page.locator('.orders-row', { hasText: 'AR2603332' }).locator('.orders-row-toggle').click();
@@ -168,8 +170,8 @@ async function run1280() {
       .catch(async () => assert.fail(`el índice del pedido abierto debe marcar la E con error (clase: "${await indexE.getAttribute('class')}", nombre: "${await indexE.getAttribute('aria-label')}")`));
     const nameE = await indexE.getAttribute('aria-label');
     assert.match(nameE, /^Toldo E: \d+ errore?s?$/, 'nombre accesible del índice de la E');
-    assert.equal(await readIndexItems.first().getAttribute('aria-label'), 'Toldo A: completo', 'nombre accesible del índice de la A');
-    console.log(`OK: el índice del pedido abierto marca la E con error ("${nameE}") y la A como completa`);
+    assert.equal(await readIndexItems.first().getAttribute('aria-label'), 'Toldo A: 1 aviso', 'nombre accesible del índice de la A (el lacado sin algunas piezas)');
+    console.log(`OK: el índice del pedido abierto marca la E con error ("${nameE}") y la A solo con su aviso`);
 
     await waitLabel(page, labelFor(0, readPerPage, 5), 'pedido abierto al entrar');
     const labelBeforeNext = await page.locator(LABEL).innerText();

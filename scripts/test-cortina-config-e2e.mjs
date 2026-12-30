@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { addAwning, BASE_URL, chooseFabric, openApp, pick } from '../.claude/skills/running-toldos-testar/drive.mjs';
+import { BASE_URL, chooseFabric, empezarPedido, openApp, pick, seguirPedido } from '../.claude/skills/running-toldos-testar/drive.mjs';
 
 const output = 'tmp/ui-audit/cortina-cabecera';
 const storageKey = 'toldos-testar-draft-v6';
@@ -14,7 +14,7 @@ assert.equal(health.simulationMode, true);
 assert.equal(health.fileWritesEnabled, false);
 const settings = (await fetch(`${BASE_URL}/api/workflow/settings`).then((r) => r.json())).settings;
 const root = path.resolve('tmp/cortina-cabecera-codex') + path.sep;
-for (const [key, value] of Object.entries(settings)) if (key.endsWith('Directory')) assert.ok(path.resolve(value).startsWith(root), key);
+for (const [key, value] of Object.entries(settings)) if (key.endsWith('Directory') && value) assert.ok(path.resolve(value).startsWith(root), key);
 fs.mkdirSync(output, { recursive: true });
 
 async function captures(page, name, target) {
@@ -53,12 +53,7 @@ for (const model of ['CORTINA', 'CAMBIO CORTINA']) {
   const { browser, page, errors } = await openApp();
   page.on('response', (response) => { if (response.status() >= 400) console.log(`HTTP ${response.status()} ${new URL(response.url()).pathname}`); });
   try {
-    if (model === 'CORTINA') await addAwning(page, 'Cortina');
-    else {
-      await page.getByRole('button', { name: 'Toldos', exact: true }).click();
-      await page.getByRole('button', { name: 'Añadir trabajo de tela', exact: true }).click();
-      await page.getByRole('button', { name: /^Cambio de cortina/ }).click();
-    }
+    await empezarPedido(page, 'Toldos', model === 'CORTINA' ? 'Cortina' : 'Cambio de cortina');
     const card = page.locator('[data-awning-letter="A"]');
     const segment = (label, choice) => card.getByRole('group', { name: label, exact: true }).getByRole('button', { name: choice, exact: true }).click();
     await page.getByLabel('Pedido', { exact: true }).fill('AR2604782');
@@ -72,7 +67,7 @@ for (const model of ['CORTINA', 'CAMBIO CORTINA']) {
     await segment('Ventana', 'Con ventana');
     await segment('Laterales', 'Velcro');
     if (model === 'CORTINA') {
-      await pick(page, 'Lacado', 'Blanco', card);
+      await pick(page, 'Lacado', 'Blanco tráfico brillo 9016', card);
       await pick(page, 'Dispositivo', 'Máq. interior', card);
       await pick(page, 'Altura manivela', '170', card);
       await pick(page, 'Soporte', 'Maxiscreen', card);
@@ -118,14 +113,14 @@ for (const model of ['CORTINA', 'CAMBIO CORTINA']) {
     await segment('Rotulación bamba', 'No');
     await drop(350);
     await page.reload();
-    if (await page.locator('.order-entry').isVisible()) await page.getByRole('button', { name: 'Toldos', exact: true }).click();
+    if (await page.locator('.order-entry').isVisible()) await seguirPedido(page, 'AR2604782');
     const saved = (await draft()).awnings[0];
     assert.equal(saved.curtainFinish, 'VELCRO');
     assert.equal(saved.curtainBottomFinish, 'ET');
     assert.equal(saved.curtainWindowReference, 'TUBO DE CARGA');
     await drop(350);
     if (model === 'CORTINA') {
-      // Alternativas guardadas con el borrador: la elegida se ve y las demás quedan desplegables.
+      // Las telas propuestas de RPS ya no se enseñan, aunque un borrador antiguo las traiga guardadas (Iván, 02/10/2026).
       await page.evaluate((key) => {
         const value = JSON.parse(localStorage.getItem(key));
         value.fabricProposals = [{ phrase: 'Tejido acrílico negro', awningIds: [value.awnings[0].id], options: [{ selection: value.fabric, label: 'ACRILI2170P120 · Negro' }, { selection: 'ACRILI2018P120|||120|||LONA AZUL|||ACR', label: 'ACRILI2018P120 · Azul' }] }];
@@ -133,17 +128,10 @@ for (const model of ['CORTINA', 'CAMBIO CORTINA']) {
         localStorage.setItem(key, JSON.stringify(value));
       }, storageKey);
       await page.reload();
-      if (await page.locator('.order-entry').isVisible()) await page.getByRole('button', { name: 'Toldos', exact: true }).click();
-      assert.equal(await page.locator('.order-fabric-alternatives').evaluate((element) => element.open), false);
-      assert.equal(await page.locator('.order-fabric-notes').evaluate((element) => element.open), false);
+      if (await page.locator('.order-entry').isVisible()) await seguirPedido(page, 'AR2604782');
       await captures(page, 'cabecera-simple', '.order-header-simple');
-      await page.locator('.order-fabric-alternatives > summary').click();
-      await page.getByRole('button', { name: /ACRILI2018P120 · Azul/ }).waitFor();
-      await captures(page, 'cabecera-alternativas', '.order-header-simple');
-      await page.getByRole('button', { name: /ACRILI2018P120 · Azul/ }).click();
-      assert.ok((await draft()).fabric.includes('ACRILI2018P120'));
-      await chooseFabric(page, 'ACRILI2170P120');
-      await page.locator('.order-fabric-alternatives > summary').click();
+      assert.equal(await page.getByText('ACRILI2018P120 · Azul').count(), 0, 'sin telas propuestas en la cabecera');
+      assert.ok((await draft()).fabric.includes('ACRILI2170P120'), 'la tela elegida sigue siendo la misma');
       await captures(page, 'cortina-velcro-et', '[data-awning-letter="A"]');
       await card.getByRole('button', { name: 'Despiece y dibujo', exact: true }).click();
       const dialog = page.getByRole('dialog', { name: 'Despiece y dibujo del toldo A' });

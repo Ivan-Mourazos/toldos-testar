@@ -13,7 +13,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { BASE_URL, openApp } from '../.claude/skills/running-toldos-testar/drive.mjs';
+import { BASE_URL, openApp, seguirPedido } from '../.claude/skills/running-toldos-testar/drive.mjs';
 import { normalizeOrder } from '../src/domain/validation.js';
 
 const esperada = process.env.HOJA_ESPERADA || 'html';
@@ -181,7 +181,7 @@ for (const nombre of elegidos) {
       page.setDefaultTimeout(60000);
       await page.evaluate((valor) => localStorage.setItem('toldos-testar-draft-v6', JSON.stringify(valor)), order);
       await page.reload();
-      await page.getByRole('button', { name: 'Toldos', exact: true }).click();
+      await seguirPedido(page, order.orderCode);
       await page.locator('[data-awning-letter="A"]').waitFor();
       await page.waitForFunction(() => document.querySelector('.planning-summary-status')?.textContent
         === 'Estructura, tela y reserva se actualizan al cambiar el pedido');

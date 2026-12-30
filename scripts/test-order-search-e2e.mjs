@@ -3,7 +3,7 @@
 // Las respuestas de RPS son ficticias (con la forma de las reales): no hace falta conexión.
 //   TOLDOS_ISOLATED_URL=http://127.0.0.1:4310 node scripts/test-order-search-e2e.mjs
 import assert from 'node:assert/strict';
-import { addAwning, irAPortada, openApp } from '../.claude/skills/running-toldos-testar/drive.mjs';
+import { addAwning, irAPortada, openApp, seguirPedido } from '../.claude/skills/running-toldos-testar/drive.mjs';
 import { buildOrderAutofill } from '../src/domain/orderAutofill.js';
 
 const lineaRemolque = (n) => ({
@@ -47,11 +47,6 @@ const remolques = page.locator('.rem-cabecera');
 const elementos = page.locator('.rem-pestana-abrir');
 const sinTerminar = page.locator('.sin-terminar');
 const seguir = (numero) => sinTerminar.getByRole('button', { name: new RegExp(`^Seguir con ${numero}`) });
-// La portada tarda un momento en dejar paso al pedido: sin esperar se comprobaría el editor aún tapado.
-const abrirSinTerminar = async (numero) => {
-  await seguir(numero).click();
-  await page.locator('.order-entry').waitFor({ state: 'hidden' });
-};
 const dialogo = page.getByRole('alertdialog');
 const titulo = (texto) => page.getByRole('heading', { name: texto, exact: true });
 
@@ -95,7 +90,7 @@ try {
   await buscador.fill('AR.26.04286');
   await buscador.press('Enter');
   await dialogo.getByRole('button', { name: 'Conservar formulario', exact: true }).click();
-  await abrirSinTerminar('AR.26.04414');
+  await seguirPedido(page, 'AR.26.04414');
   assert.equal(await remolques.getByLabel('Pedido', { exact: true }).inputValue(), 'AR.26.04414');
   assert.equal(await elementos.count(), 4);
   console.log('OK: sin tocar se vacía; tocado, otro pedido de Remolques pregunta y cancelar lo conserva');
@@ -108,7 +103,7 @@ try {
   await buscador.fill('AR2603332');
   await page.getByRole('button', { name: 'Buscar', exact: true }).click();
   await dialogo.getByRole('button', { name: 'Conservar formulario', exact: true }).click();
-  await abrirSinTerminar('AR.26.99811');
+  await seguirPedido(page, 'AR.26.99811');
   assert.equal(await toldos.getByLabel('Pedido', { exact: true }).inputValue(), 'AR.26.99811');
   assert.equal(await page.locator('[data-awning-letter]').count(), 1);
   await irAPortada(page);
@@ -127,7 +122,7 @@ try {
   await buscador.press('Enter');
   await page.getByText('El pedido no existe en RPSNext', { exact: true }).first().waitFor();
   assert.equal(await page.locator('.order-header:visible').count(), 0, 'un pedido inexistente mantiene la entrada sencilla');
-  await abrirSinTerminar('AR.26.04414');
+  await seguirPedido(page, 'AR.26.04414');
   assert.equal(await elementos.count(), 4);
   assert.equal(await remolques.getByLabel('Cliente', { exact: true }).inputValue(), 'OTRO CLIENTE');
   console.log('OK: buscar un pedido inexistente conserva los datos');

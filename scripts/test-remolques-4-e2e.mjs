@@ -1,27 +1,24 @@
-// Prueba e2e de la hoja de taller de remolques (fase 4) y muestras para Iván. Con la aislada en
-// marcha (puerto 4310):
+// Prueba e2e de la hoja de taller de remolques (fase 4) y muestras para Iván.
 //   1. POST /api/remolques/pdf con cada muestra (src/remolques/hoja/muestras.ts): lona con ventana,
 //      baquetón, «Según ganchos», bastilla, los cinco perfiles, un pedido de tres elementos, el sesgado
 //      y la cremallera delante y detrás (con aguas, ventana y observaciones de varias líneas). Cada
-//      PDF: una hoja A4 apaisada por elemento, con los textos que da paginaHoja (pdfjs), en menos
+//      PDF: una hoja A4 apaisada por elemento, con los textos que da paginaHoja (pdfjs)
 //      (el límite de 30 s lo vigila el servidor). Cada hoja se pasa además a PNG en grises, como la imprimiría el taller.
 //   2. Errores claros: un elemento incompleto → 400 con cuál y qué le falta; dos pedidos → 400.
 //   3. En la pantalla: «Vista previa del PDF» desactivado con lo que falta; con el remolque completo
 //      abre el visor con «Página 1 de 1» y Esc lo cierra; sin errores de consola.
-//   3c. Un pedido real de RPS (AR.26.04414, solo lectura) obtenido en la pantalla crea sus 4
+//   3c. Un pedido ficticio de RPS obtenido en la pantalla crea sus 4
 //      elementos de una vez (Iván, 30/09/2026); con el baquetón A completo, la hoja lleva su OF,
 //      su cliente y sus medidas de RPS.
-//   4. El PDF viejo del mismo pedido: busca en la web vieja (solo GET) el pedido real de los casos de
-//      la fixture usados en las muestras y hace el PDF nuevo de ese pedido entero; con PDF_VIEJOS_DIR
-//      (la carpeta OFICINA TÉCNICA de la web vieja, solo lectura) copia al lado el PDF viejo.
-// Ejecutar con la aislada en marcha: node scripts/test-remolques-4-e2e.mjs
+//   4. Con una copia local de planteamientos en tmp/, compara también los PDF anteriores.
+// PUERTO=4550 N=2 node scripts/pasar-recorridos.mjs remolques-4
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { BASE_URL, openApp, buscarPedido } from '../.claude/skills/running-toldos-testar/drive.mjs';
+import { BASE_URL, openApp, empezarPedido, buscarPedido } from '../.claude/skills/running-toldos-testar/drive.mjs';
 import { muestrasHoja, NOMBRES_MUESTRAS } from '../src/remolques/hoja/muestras.ts';
 import { lineasObservaciones } from '../src/remolques/hoja/observaciones.ts';
 import { paginaHoja } from '../src/remolques/hoja/pagina.ts';
@@ -30,7 +27,7 @@ import { remolquesUnicos } from '../src/remolques/pedidos/agrupar-pedido.ts';
 import { normalizarNumeroPedido } from '../src/remolques/pedidos/numero-pedido.ts';
 import { anioDelPlanteamiento, nombrePdf } from '../src/remolques/salida/nombre-pdf.ts';
 import { claveBorradores } from '../src/remolques/workspace/borradores-locales.ts';
-import { editor, elegir, teclearCaso } from './lib/remolques-e2e.mjs';
+import { editor, elegir, teclearCaso, simularRps } from './lib/remolques-e2e.mjs';
 
 const SALIDA = 'tmp/ui-audit/remolques-4/final';
 fs.mkdirSync(SALIDA, { recursive: true });
@@ -91,8 +88,11 @@ function comprobarTextos(nombre, leido, esperadas) {
       ...(e.ganchos ? [e.ganchos.titulo, ...e.ganchos.filas.map((f) => f.nombre)] : []),
       // Una observación por línea, numeradas (Iván, 30/09/2026).
       ...lineasObservaciones(e.observaciones === '—' ? '' : e.observaciones).map((linea, i) => `${i + 1}.${linea}`),
-      // La recogida de cada cara al pie de su vista, en las lonas.
-      ...(e.notasVistas ? [e.notasVistas.delante, e.notasVistas.detras] : []),
+      // En los cortes a mano, siguen al pie. Con dibujo CAD van en cada detalle.
+      ...(!e.notasVistas ? [] : sinEspacios(p.texto).includes('CORTE:AMANO') ? [e.notasVistas.delante, e.notasVistas.detras] : e.recogidas && (e.recogidas.delante || e.recogidas.detras) ? [
+        e.recogidas.delante ? 'DELANTE: ' + e.recogidas.delante : 'SIN RECOGIDA',
+        e.recogidas.detras ? 'DETRÁS: ' + e.recogidas.detras : 'SIN RECOGIDA',
+      ] : ['RECOGE DELANTE NO', 'RECOGE ATRÁS NO']),
     ];
     for (const t of textos) assert.ok(sinEspacios(p.texto).includes(sinEspacios(t)), `${nombre} hoja ${n + 1}: sale «${t}»`);
   }
@@ -130,10 +130,10 @@ for (const nombre of NOMBRES_MUESTRAS) {
 // ── 3. En la pantalla ──
 {
   const { browser, page, errors } = await openApp({ width: 1600, height: 1000 }, { launchArgs: CON_WEBGL });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   page.setDefaultTimeout(20000);
-  await page.getByRole('button', { name: /^Remolques/ }).click();
+  await empezarPedido(page, 'Remolques', 'Remolque');
   await page.getByLabel('Pedido', { exact: true }).fill('AR.26.99989');
-  await page.getByRole('button', { name: '+ Remolque' }).click();
   await editor(page).waitFor();
   const boton = page.getByRole('button', { name: 'Vista previa', exact: true });
   assert.equal(await boton.isDisabled(), true, 'el botón empieza desactivado');
@@ -154,15 +154,12 @@ for (const nombre of NOMBRES_MUESTRAS) {
 // ── 3c. Un pedido obtenido de RPS llega a la hoja con sus datos ──
 {
   const PEDIDO_MIXTO = 'AR.26.04414';
-  const rps = await fetch(`${BASE_URL}/api/remolques/rps-pedido?numero=${PEDIDO_MIXTO}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const lineasRps = rps?.pedido?.lineas ?? [];
-  if (lineasRps.length !== 4) {
-    console.log(`SALTADO: RPS no trae las 4 líneas de ${PEDIDO_MIXTO} en la aislada (${lineasRps.length})`);
-  } else {
+  {
     const { browser, page, errors } = await openApp({ width: 1600, height: 1000 }, { launchArgs: CON_WEBGL });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     page.setDefaultTimeout(20000);
-    await page.getByRole('button', { name: /^Remolques/ }).click();
-    await page.getByLabel('Pedido', { exact: true }).fill(PEDIDO_MIXTO);
+    const { lineas: lineasRps } = await simularRps(page, PEDIDO_MIXTO);
+    await page.getByLabel('Buscar pedido', { exact: true }).fill(PEDIDO_MIXTO);
     // Escribir el número no trae nada (Iván, 01/10/2026): los elementos salen al pulsar «Obtener».
     await page.waitForTimeout(1200);
     assert.equal(await page.locator('.rem-pestana-abrir').count(), 0, 'escribir el número no crea elementos');
@@ -177,7 +174,8 @@ for (const nombre of NOMBRES_MUESTRAS) {
       await dialogo.waitFor({ state: 'hidden' });
     }
     assert.equal(await page.locator('.rem-pestana-abrir').count(), 1, 'queda el baquetón A');
-    // Lo único que RPS no da de este baquetón es el reparto de ollaos.
+    // Completamos la goma y el reparto de ollaos que no vienen de RPS.
+    await elegir(page, editor(page), 'goma', 'Sin goma');
     await elegir(page, editor(page), 'modoOllaos', 'Repartidos automáticamente');
     await page.locator('.rem-pdf-falta').waitFor({ state: 'detached' });
     const boton = page.getByRole('button', { name: 'Vista previa', exact: true });
@@ -195,7 +193,7 @@ for (const nombre of NOMBRES_MUESTRAS) {
     const leido = await leerPdf(pdf.cuerpo);
     const datos = prepararPedidoHoja(elementos, params);
     comprobarTextos('pedido de RPS', leido, datos.elementos.map((e, i) => paginaHoja(e, i, datos.elementos.length, params)));
-    for (const t of [lineasRps[0].ordenFabricacion, 'TALLERES SANTABALLA', PEDIDO_MIXTO]) {
+    for (const t of [lineasRps[0].ordenFabricacion, 'TALLERES DE PRUEBA', PEDIDO_MIXTO]) {
       assert.ok(sinEspacios(leido.paginas[0].texto).includes(sinEspacios(t)), `la hoja del pedido de RPS lleva «${t}»`);
     }
     fs.writeFileSync(`${SALIDA}/pedido-rps-${normalizarNumeroPedido(PEDIDO_MIXTO)}.pdf`, pdf.cuerpo);
@@ -206,24 +204,20 @@ for (const nombre of NOMBRES_MUESTRAS) {
 }
 
 // ── 3b. La vista previa no archiva nada ──
+const raiz = process.env.TOLDOS_ISOLATED_DIR || 'tmp/ui-audit';
 for (const carpeta of ['rem-plan', 'rem-oficina']) {
-  const dentro = fs.readdirSync(path.join('tmp', 'ui-audit', carpeta), { recursive: true }).filter((f) => !fs.statSync(path.join('tmp', 'ui-audit', carpeta, f)).isDirectory());
-  assert.deepEqual(dentro, [], `tras las vistas previas, tmp/ui-audit/${carpeta} sigue sin ficheros`);
+  const dentro = fs.readdirSync(path.join(raiz, carpeta), { recursive: true }).filter((f) => !fs.statSync(path.join(raiz, carpeta, f)).isDirectory());
+  assert.deepEqual(dentro, [], `tras las vistas previas, ${raiz}/${carpeta} sigue sin ficheros`);
 }
 console.log('OK: las vistas previas no dejan ficheros en las carpetas de archivo');
 
 // ── 4. El PDF viejo del mismo pedido ──
 {
-  const VIEJA = process.env.REMOLQUES_VIEJA_URL || 'http://192.168.0.90:4500';
+  // Solo copias locales. Nunca se consulta la instalación del taller.
   const sinCabecera = ({ cabecera: _cabecera, ...resto }) => resto;
-  let registros = null;
-  try {
-    const r = await fetch(`${VIEJA}/api/planteamientos`, { signal: AbortSignal.timeout(10000) });
-    if (r.ok) registros = await r.json();
-  } catch { /* sin red a la web vieja */ }
-  if (!registros) {
-    console.log(`AVISO: no se pudo leer ${VIEJA}/api/planteamientos: pide a Iván los PDF viejos de los pedidos de lona-02, baqueton-01, baqueton-04 y lona-03.`);
-  } else {
+  const copia = 'tmp/planteamientos-remolques.json';
+  if (fs.existsSync(copia)) {
+    const registros = JSON.parse(fs.readFileSync(copia, 'utf8'));
     const pedidos = new Map();
     for (const id of ['lona-02', 'baqueton-01', 'baqueton-04', 'lona-03']) {
       const caso = fixture.find((c) => c.caso === id);

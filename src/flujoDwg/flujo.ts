@@ -99,7 +99,7 @@ export function motivoPlano(error: unknown, nombre: string): string {
 }
 
 /** La huella de varios planos juntos; con uno, la suya (así no cambia la de los pedidos de un solo plano). */
-const huellaJunta = (huellas: string[]) => huellas.length === 1 ? huellas[0]
+export const huellaJunta = (huellas: string[]) => huellas.length === 1 ? huellas[0]
   : createHash("sha256").update([...huellas].sort().join("|")).digest("hex");
 
 /** Cuándo se guardó por última vez alguno de los DWG revisados (ms). */

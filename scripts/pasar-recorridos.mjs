@@ -2,13 +2,15 @@
 // dice cuáles fallan. Así no dependen de lo que dejó el anterior ni de recordar qué puerto y carpeta quiere cada uno.
 //   node scripts/pasar-recorridos.mjs                      todos
 //   node scripts/pasar-recorridos.mjs borradores puertas   solo esos
-// N=4 a la vez · LIMITE=300 segundos por recorrido · PUERTO=4350 primero de los libres (dos agentes a la vez: uno cada uno).
+// N=4 a la vez · LIMITE=300 segundos por recorrido · PUERTO=4360 primero de los libres (dos agentes a la vez: uno cada uno).
+// La interfaz se compila una vez y la usan todos (COMPILAR=0 aprovecha la última).
 // Lo que escribe cada uno queda en tmp/recorridos/<nombre>.log y <nombre>.web.log.
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const LOGS = 'tmp/recorridos';
+const DIST = `${LOGS}/dist`;
 // Los que exigen un puerto o una carpeta concretos; el resto usa los primeros libres.
 const FIJOS = {
   'cortina-config': [4312, 'tmp/cortina-cabecera-codex'],
@@ -26,8 +28,11 @@ const FIJOS = {
 // No van en la pasada completa: necesitan RPS de verdad (solo lectura) o lo que deja otro recorrido.
 const APARTE = { rps: 'necesita RPS', assa: 'necesita RPS', 'assa-flujo': 'necesita RPS', 'entregas-pdf-registro': 'va detrás de «entregas»' };
 
+// Los que miden tiempos van al final y de uno en uno: con el PC ocupado por los demás fallarían sin motivo.
+const SOLOS = ['hoja-estructura'];
+
 const LIMITE = Number(process.env.LIMITE || 300) * 1000;
-const PRIMERO = Number(process.env.PUERTO || 4350);
+const PRIMERO = Number(process.env.PUERTO || 4360);
 const coordinaDe = (puerto) => (puerto >= 4350 ? puerto + 100 : puerto + 10);
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const BASH = process.platform === 'win32' ? 'C:/Program Files/Git/bin/bash.exe' : 'bash';
@@ -49,15 +54,18 @@ async function abrirWeb(nombre, puerto, carpeta) {
     if (i > 300) throw new Error(`el puerto ${puerto} sigue ocupado`);
     await espera(2000);
   }
+  // Las carpetas que abre este lanzador empiezan vacías; las fijas pueden guardar capturas de otra tarea y no se tocan.
+  if (path.dirname(path.resolve(carpeta)) === path.resolve(LOGS)) fs.rmSync(carpeta, { recursive: true, force: true });
   fs.mkdirSync(carpeta, { recursive: true });
   const log = fs.openSync(`${LOGS}/${nombre}.web.log`, 'w');
   const web = spawn(BASH, ['.claude/skills/running-toldos-testar/start-isolated.sh'], {
-    env: { ...process.env, PORT: String(puerto), FAKE_COORDINA_PORT: String(coordinaDe(puerto)), ISOLATED_DIR: carpeta },
+    env: { ...process.env, PORT: String(puerto), FAKE_COORDINA_PORT: String(coordinaDe(puerto)), ISOLATED_DIR: carpeta,
+      AISLADA_ENTORNO: 'production', DIST_DIR: DIST },
     stdio: ['ignore', log, log],
   });
   for (const fin = Date.now() + 60000; Date.now() < fin; await espera(400)) {
     const salud = await fetch(`http://127.0.0.1:${puerto}/api/health`).then((r) => r.json()).catch(() => null);
-    if (!salud) continue;
+    if (!salud?.ok) continue;
     const propios = escuchando(puerto);
     const cerrar = async () => {
       for (const pid of propios) try { process.kill(pid); } catch { /* ya estaba cerrado */ }
@@ -92,11 +100,14 @@ function ejecutar(nombre, puerto, carpeta) {
 }
 
 fs.mkdirSync(LOGS, { recursive: true });
-const cola = [...nombres];
+if (process.env.COMPILAR !== '0' || !fs.existsSync(`${DIST}/index.html`)) {
+  execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', DIST, '--emptyOutDir', '--logLevel', 'error'], { stdio: 'inherit' });
+}
+const cola = nombres.filter((n) => !SOLOS.includes(n));
 const ocupados = new Set();
 const fallos = [];
 let siguiente = PRIMERO;
-await Promise.all(Array.from({ length: Math.min(Number(process.env.N || 4), nombres.length) }, async () => {
+const atender = async () => {
   while (cola.length) {
     const i = cola.findIndex((n) => !ocupados.has(FIJOS[n]?.[0]));
     if (i < 0) { await espera(500); continue; }
@@ -113,6 +124,9 @@ await Promise.all(Array.from({ length: Math.min(Number(process.env.N || 4), nomb
     if (motivo) fallos.push(nombre);
     console.log(`${motivo ? '✗' : '✓'} ${nombre} · ${Math.round((Date.now() - inicio) / 1000)} s${motivo ? ` · ${motivo}` : ''}`);
   }
-}));
+};
+await Promise.all(Array.from({ length: Math.min(Number(process.env.N || 4), cola.length) }, atender));
+cola.push(...nombres.filter((n) => SOLOS.includes(n)));
+await atender();
 console.log(fallos.length ? `Fallan ${fallos.length} de ${nombres.length}: ${fallos.join(', ')}` : `Los ${nombres.length} recorridos pasan.`);
 process.exitCode = fallos.length ? 1 : 0;

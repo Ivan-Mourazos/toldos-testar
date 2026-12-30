@@ -22,7 +22,7 @@
 // Ejecutar con la aislada en marcha: node scripts/test-remolques-2b-e2e.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { BASE_URL, openApp } from '../.claude/skills/running-toldos-testar/drive.mjs';
+import { BASE_URL, openApp, empezarPedido } from '../.claude/skills/running-toldos-testar/drive.mjs';
 import { calcLona } from '../src/remolques/calc/lona.ts';
 import { DEFAULT_PARAMS } from '../src/remolques/calc/params.ts';
 import { comprobarCaso, editor, elegir, filaOllaos, fmt, NOMBRE_PERFIL, num, siNo, teclearCaso } from './lib/remolques-e2e.mjs';
@@ -78,20 +78,34 @@ const CASO_TEMAS = [conVentana, baqueton01];
 // ── Ayudas ──
 const dibujo = (page) => page.locator('section.rem-dibujo[aria-label="Dibujo del remolque"]');
 const botonVista = (page, nombre) => dibujo(page).getByRole('group', { name: 'Vista' }).getByRole('button', { name: nombre, exact: true });
-const botonCotas = (page) => dibujo(page).getByRole('button', { name: 'Cotas', exact: true });
+const botonCotas = (page, name = 'Sí') => dibujo(page).getByRole('group', { name: 'Cotas' }).getByRole('button', { name, exact: true });
 const numeroEs = (t) => Number(t.replace(/\./g, '').replace(',', '.'));
 
-/** Fracción del lienzo con algo pintado (transparente = nada), leída con drawImage. */
+/** Fracción del lienzo que ocupa el dibujo, leída con drawImage. */
 async function pintado(page) {
   return page.locator('.rem-render canvas').evaluate((c) => {
     const copia = document.createElement('canvas');
-    copia.width = 64; copia.height = 40;
+    // A 1280 × 720, reducir la vista superior a 64 × 40 pierde las barras
+    // de la lanza. Medimos todos los píxeles, sin cambiar el umbral de área.
+    const { width, height } = c;
+    copia.width = width;
+    copia.height = height;
     const ctx = copia.getContext('2d');
-    ctx.drawImage(c, 0, 0, 64, 40);
-    const { data } = ctx.getImageData(0, 0, 64, 40);
-    let opacos = 0;
-    for (let i = 3; i < data.length; i += 4) if (data[i] > 0) opacos += 1;
-    return opacos / (64 * 40);
+    ctx.drawImage(c, 0, 0);
+    const { data } = ctx.getImageData(0, 0, width, height);
+    // El fondo ahora es opaco. En las vistas rectas hay un degradado vertical,
+    // así que tomamos como referencia el margen izquierdo de cada fila.
+    const taller = c.getAttribute('aria-label')?.includes('tres cuartos');
+    let figura = 0;
+    for (let y = 0; y < height; y++) {
+      const fondo = y * width * 4;
+      for (let i = fondo; i < fondo + width * 4; i += 4) {
+        const contraste = Math.max(Math.abs(data[i] - data[fondo]), Math.abs(data[i + 1] - data[fondo + 1]),
+          Math.abs(data[i + 2] - data[fondo + 2]));
+        if (data[i + 3] && (!data[fondo + 3] || contraste > (taller ? 35 : 3))) figura++;
+      }
+    }
+    return figura / (width * height);
   });
 }
 
@@ -107,6 +121,7 @@ async function comprobarPintado(page, etiqueta) {
 
 async function irAVista(page, nombre) {
   await botonVista(page, nombre).click();
+  await dibujo(page).getByRole('button', { name: nombre, exact: true, pressed: true }).waitFor();
   assert.equal(await botonVista(page, nombre).getAttribute('aria-pressed'), 'true', `la vista ${nombre} queda marcada`);
   await page.waitForTimeout(250);
 }
@@ -147,11 +162,14 @@ async function comprobarEspejo(page, c) {
 
 async function abrirRemolques(page) {
   await page.getByRole('button', { name: /^Remolques/ }).click();
-  await page.getByLabel('Pedido', { exact: true }).fill(PEDIDO);
+  await page.getByRole('region', { name: 'Modelos de Remolques' }).waitFor();
 }
 
 async function nuevoElemento(page, tipo) {
-  await page.getByRole('button', { name: tipo === 'lona' ? '+ Remolque' : '+ Baquetón' }).click();
+  if (await page.locator('.order-entry').isVisible()) {
+    await empezarPedido(page, 'Remolques', tipo === 'lona' ? 'Remolque' : 'Baquetón');
+    await page.getByLabel('Pedido', { exact: true }).fill(PEDIDO);
+  } else await page.getByRole('button', { name: tipo === 'lona' ? '+ Remolque' : '+ Baquetón' }).click();
   await editor(page).waitFor();
 }
 
@@ -198,7 +216,9 @@ if (fs.existsSync('dist/assets')) {
 
 {
   const { browser, page, errors } = await openApp({ width: 1600, height: 1000 }, { launchArgs: CON_WEBGL });
-  page.setDefaultTimeout(15000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  page.setDefaultTimeout(30000);
+  await page.evaluate(() => performance.setResourceTimingBufferSize(5000));
   // Scripts que ha pedido la página hasta ahora y llevan el renderizador de three.js.
   const scriptsConThree = async () => {
     const urls = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name));
@@ -238,6 +258,7 @@ if (fs.existsSync('dist/assets')) {
       const ancho = c.tipo === 'lona' ? c.result.lonaHecha.ancho : c.result.remolqueHecho.ancho;
       await irAVista(page, 'Delante');
       await botonCotas(page).click();
+      await page.locator('.rem-render-cotas').waitFor();
       assert.equal(await botonCotas(page).getAttribute('aria-pressed'), 'true', `${c.caso}: Cotas queda pulsado`);
       const capa = page.locator('.rem-render-cotas');
       await capa.waitFor();
@@ -251,9 +272,9 @@ if (fs.existsSync('dist/assets')) {
       await irAVista(page, 'Lateral');
       await dibujo(page).screenshot({ path: `${CAPTURAS}/${c.caso}-lateral-cotas.png` });
       await irAVista(page, 'Delante');
-      await botonCotas(page).click();
-      assert.equal(await botonCotas(page).getAttribute('aria-pressed'), 'false', `${c.caso}: Cotas se suelta`);
+      await botonCotas(page, 'No').click();
       await capa.waitFor({ state: 'detached' });
+      assert.equal(await botonCotas(page).getAttribute('aria-pressed'), 'false', `${c.caso}: Cotas se suelta`);
       // DELANTE y DETRÁS se ven siempre en las vistas rectas, sin cotas; en la 3/4, no.
       const rotulos = () => page.locator('.rem-render-rotulos text').evaluateAll((els) => els.map((e) => e.textContent.trim()));
       assert.deepEqual(await rotulos(), ['DELANTE'], `${c.caso}: sin cotas, «Delante» lleva el rótulo DELANTE`);
@@ -304,12 +325,14 @@ if (fs.existsSync('dist/assets')) {
     await num(ed, 'ancho', 200);
     await num(ed, 'altoDelante', 100);
     await num(ed, 'cantidad', 1);
+    if (!await ed.locator('input[data-campo=contorno]').isVisible()) await ed.getByRole('button', { name: 'Escribir a mano · Contorno', exact: true }).click();
     await num(ed, 'contorno', 700);
     await siNo(ed, 'Bastilla enfundar', false);
     await siNo(ed, 'Ventana', false);
     await siNo(ed, 'Rotulación', false);
     await ed.locator('textarea[data-campo="material"]').fill(tipo02.input.material);
     await page.keyboard.press('Escape');
+    await elegir(page, ed, 'goma', 'Sin goma');
     await elegir(page, ed, 'modoOllaos', 'Según ganchos');
     await page.getByRole('heading', { name: 'Ganchos del pedido' }).waitFor();
     assert.equal(await ed.getByRole('group', { name: 'Ollaos en los extremos', exact: true }).getByRole('button', { name: 'Sí', exact: true }).getAttribute('aria-pressed'), 'true',
@@ -369,7 +392,8 @@ if (fs.existsSync('dist/assets')) {
 // ── 6. Sin WebGL: el dibujo técnico de siempre ──
 {
   const { browser, page, errors } = await openApp({ width: 1600, height: 1000 }, { launchArgs: SIN_WEBGL });
-  page.setDefaultTimeout(15000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  page.setDefaultTimeout(30000);
   try {
     await abrirRemolques(page);
     await nuevoElemento(page, 'lona');
@@ -391,7 +415,8 @@ if (fs.existsSync('dist/assets')) {
 for (const tema of ['claro', 'oscuro']) {
   for (const viewport of [{ width: 1600, height: 1000 }, { width: 1280, height: 720 }]) {
     const { browser, page, errors } = await openApp(viewport, { launchArgs: CON_WEBGL });
-    page.setDefaultTimeout(15000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    page.setDefaultTimeout(30000);
     const sufijo = `${tema}-${viewport.width}x${viewport.height}`;
     try {
       if (tema === 'oscuro') {
@@ -415,7 +440,7 @@ for (const tema of ['claro', 'oscuro']) {
         await page.locator('.rem-render-cotas').waitFor();
         await dibujo(page).screenshot({ path: `${CAPTURAS}/${c.caso}-${sufijo}-tres-cuartos-cotas.png` });
         await page.screenshot({ path: `${CAPTURAS}/${c.caso}-${sufijo}-pagina.png` });
-        await botonCotas(page).click();
+        await botonCotas(page, 'No').click();
       }
       assert.deepEqual(errors, [], `sin errores de consola (${sufijo})`);
       console.log(`OK: ${sufijo}: ${CASO_TEMAS.map((c) => c.caso).join(' y ')} pintados en las cinco vistas`);

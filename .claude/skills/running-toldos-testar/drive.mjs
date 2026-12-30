@@ -8,6 +8,9 @@ export const BASE_URL = process.env.TOLDOS_ISOLATED_URL || 'http://127.0.0.1:431
 // no se pone y el diálogo aparece (para capturarlo).
 export const DEFAULT_USER = 'IVÁN';
 
+// Sin RPS ni carpeta de planos, la aislada contesta con error a estas consultas: no es un fallo de la web.
+const SIN_RPS = /\/api\/(cmt\/planos(?:\/[^?]*)?|catalog\/fabrics\/stock|puertas\/rps-pedido|orders\/[^/]+\/ofs)(\?|$)/;
+
 export async function openApp(viewport = { width: 1600, height: 1000 }, { user = DEFAULT_USER, launchArgs = [] } = {}) {
   const health = await fetch(`${BASE_URL}/api/health`).then((r) => r.json());
   if (!health.simulationMode || health.fileWritesEnabled) {
@@ -20,7 +23,7 @@ export async function openApp(viewport = { width: 1600, height: 1000 }, { user =
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !(/status of (400|409|503)/.test(m.text()) && SIN_RPS.test(m.location().url))) errors.push(m.text()); });
   await page.goto(BASE_URL);
   if (user) await page.getByRole('button', { name: 'Nuevo pedido', exact: true }).waitFor();
   else await page.getByRole('dialog').first().waitFor();
@@ -46,6 +49,14 @@ export async function empezarPedido(page, categoria, modelo) {
   if (!(await panel.isVisible())) await page.locator('.inicio-tarjetas').getByRole('button', { name: categoria, exact: true }).click();
   await panel.getByRole('button', { name: modelo, exact: true }).click();
   await page.locator('.order-entry').waitFor({ state: 'detached' });
+}
+
+// Seguir uno de «Sin terminar». La portada tarda un momento en dejar paso al pedido: sin esperar se
+// leería el editor aún tapado.
+export async function seguirPedido(page, numero) {
+  await irAPortada(page);
+  await page.locator('.sin-terminar').getByRole('button', { name: new RegExp(`^Seguir con ${numero}`) }).click();
+  await page.locator('.order-entry').waitFor({ state: 'hidden' });
 }
 
 export async function addAwning(page, modelName) {
@@ -101,4 +112,35 @@ export async function fillArzuaAR2603332(page) {
   await pick(page, 'Curva bamba', 'Recta');
   await segment(page, 'Rotulación tela', 'No');
   await segment(page, 'Rotulación bamba', 'No');
+}
+
+export async function empezarPuerta(page, tipo = 'Enrollable') {
+  await irAPortada(page);
+  await page.locator('.inicio-tarjetas').getByRole('button', { name: 'Puertas' }).click();
+  const panel = page.getByRole('region', { name: 'Modelos de Puertas' });
+  await panel.getByRole('button', { name: 'Portanova', exact: true }).click();
+  await panel.getByRole('button', { name: tipo, exact: true }).click();
+  await page.locator('.order-entry').waitFor({ state: 'hidden' });
+  await page.locator('.puerta-config').waitFor();
+}
+
+export const partePuerta = (page, name) => page.getByRole('tab', { name, exact: true }).click();
+
+// Las muestras y el cálculo están en cm. La pantalla pide las medidas en mm.
+export async function campoPuerta(page, nombre, valor) {
+  const campo = page.getByLabel(nombre, { exact: true });
+  const medida = nombre.includes('(mm');
+  await campo.fill(medida ? String(valor).split(';').map(n => Number(n) * 10).join('; ') : String(valor));
+  await campo.blur();
+}
+
+export async function cortePuerta(page) {
+  await page.getByRole('button', { name: 'Corte', exact: true }).click();
+  const recalcular = page.getByRole('button', { name: 'Recalcular corte', exact: true });
+  const respuesta = page.waitForResponse(r => r.url().endsWith('/api/puertas/corte/vista-previa') && r.request().method() === 'POST');
+  await recalcular.click();
+  const r = await respuesta;
+  if (!r.ok()) throw new Error(await r.text());
+  await page.locator('.puerta-corte-resumen svg[role=img]').first().waitFor();
+  return r.json();
 }

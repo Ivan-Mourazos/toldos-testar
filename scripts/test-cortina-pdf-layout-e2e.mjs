@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { BASE_URL, openApp } from '../.claude/skills/running-toldos-testar/drive.mjs';
+import { BASE_URL, openApp, seguirPedido } from '../.claude/skills/running-toldos-testar/drive.mjs';
 import { normalizeOrder } from '../src/domain/validation.js';
 
 const output = 'tmp/ui-audit/tarea-13/pdf-cortina';
@@ -35,7 +35,7 @@ for (const model of ['CORTINA', 'CAMBIO CORTINA']) for (const longNotes of [fals
   try {
     await page.evaluate(value => localStorage.setItem('toldos-testar-draft-v6', JSON.stringify(value)), order);
     await page.reload();
-    await page.getByRole('button', { name: 'Toldos', exact: true }).click();
+    await seguirPedido(page, order.orderCode);
     await page.locator('[data-awning-letter="A"]').waitFor();
     await page.waitForFunction(() => {
       const status = document.querySelector('.planning-summary-status')?.textContent;

@@ -11,7 +11,8 @@ case "$D" in /*) ;; *) D="$PWD/$D" ;; esac
 case "$D" in *..*) echo "ISOLATED_DIR no puede llevar «..»: $D" >&2; exit 1 ;; esac
 case "$D" in "$PWD"/tmp/*) ;; *) echo "ISOLATED_DIR tiene que estar dentro de $PWD/tmp: $D" >&2; exit 1 ;; esac
 mkdir -p "$D"/{review,plan,rps,export,archive,rpsplan,rem-plan,rem-oficina,rem-revision,borradores}
-export NODE_ENV=development HOST=127.0.0.1 PORT="${PORT:-4310}"
+# AISLADA_ENTORNO=production sirve la web ya compilada en DIST_DIR (así los pasa scripts/pasar-recorridos.mjs).
+export NODE_ENV="${AISLADA_ENTORNO:-development}" HOST=127.0.0.1 PORT="${PORT:-4310}"
 # Recarga de Vite en un puerto propio (24310 para 4310…): dos aisladas a la vez no chocan.
 export VITE_HMR_PORT="${VITE_HMR_PORT:-$((PORT + 20000))}"
 export ENABLE_FILE_WRITES=false ENABLE_HERA=true ENABLE_LEGACY_EXPORTS=false
@@ -32,6 +33,9 @@ export CORTE_MAQUINA_DXF_DIRECTORY="$D/maquina/{YYYY}/ARCHIVOS DXF - MAQUINA NUE
 export CORTE_MAQUINA_CMT_DIRECTORY="$D/maquina/{YYYY}"
 export CORTE_CMT_PILOTO_DIRECTORY="$D/cmt-piloto"
 export CORTE_LONA_DXF_DIRECTORY="$D/oficina/{YYYY}/DXFs"
+# Vacías a propósito: así tampoco se heredan del .env (los ajustes van junto a WORKFLOW_SETTINGS_FILE).
+export CORTE_BORRADORES_DIRECTORY="" CORTE_BORRADORES_RED="" CONSULTAS_SQL_DIR="$D/consultas-sql"
+export RULE_PARAMETERS_FILE="" REMOLQUES_PARAMETERS_FILE="" REMOLQUES_CLIENTES_FILE="" ESTADO_MODELOS_FILE=""
 # CoordinaOT simulado (scripts/fake-coordina.mjs): la aislada nunca pregunta al real.
 export FAKE_COORDINA_PORT="${FAKE_COORDINA_PORT:-4320}"
 export COORDINA_URL="http://127.0.0.1:$FAKE_COORDINA_PORT" COORDINA_CLAVE="clave-de-prueba"

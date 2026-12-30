@@ -1,3 +1,4 @@
+import { buildOrderAutofill } from '../../src/domain/orderAutofill.js';
 // Ayudas compartidas de las pruebas e2e de remolques (2a y 2b): teclear un caso real de
 // producción en la pantalla y comprobar que lo que se ve es lo que guarda su `result`.
 import assert from 'node:assert/strict';
@@ -63,7 +64,8 @@ export async function elegir(page, ed, campo, textoOpcion) {
   await ed.locator(`[data-campo="${campo}"]`).click();
   const menu = page.locator('.select-options-portal');
   await menu.waitFor();
-  const opciones = await menu.locator('[role=option]').allInnerTexts();
+  await menu.locator('[role=option]').first().waitFor();
+  const opciones = await menu.locator('[role=option]').allTextContents();
   // Primero el nombre exacto: «Recto» no puede quedarse con «Recto con aguas».
   const exacta = opciones.findIndex((t) => norm(t) === norm(textoOpcion));
   const i = exacta >= 0 ? exacta : opciones.findIndex((t) => norm(t).startsWith(`${norm(textoOpcion)} `));
@@ -130,13 +132,17 @@ export async function teclearCaso(page, c) {
   if (i.modoOllaos === 'REPARTIDOS') {
     await elegir(page, ed, 'modoOllaos', 'Repartidos automáticamente');
     await num(ed, 'pasoOllaos', i.pasoOllaos);
+    await num(ed, 'pasoOllaosCabezas', i.pasoOllaosCabezas ?? i.pasoOllaos);
+    await num(ed, 'primerOllaoCabezas', i.primerOllaoCabezas ?? i.primerOllao);
     await ed.locator('input[data-campo="primerOllao"]').fill(String(i.primerOllao));
   } else {
     await elegir(page, ed, 'modoOllaos', 'A medida');
+    await ed.getByRole('button', { name: 'Editar ollaos a medida' }).click();
     for (const [nombre, clave] of CLAVES_OLLAOS) {
       const fila = filaOllaos(page, ed, nombre);
       for (let n = 0; n < i.ollaosManuales[clave].length; n++) await fila.locator('input').nth(n).fill(String(i.ollaosManuales[clave][n]));
     }
+    await ed.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click();
   }
   await page.waitForTimeout(300);
 }
@@ -146,6 +152,7 @@ export async function teclearCaso(page, c) {
 export async function comprobarCaso(page, c, etapa) {
   const ed = editor(page);
   assert.match((await ed.locator('.rem-editor-estado').innerText()).trim(), /^Listo\./, `${c.caso} ${etapa}: el elemento está listo`);
+  await ed.getByText(c.tipo === 'lona' ? 'Paño delantero' : 'Paño único', { exact: true }).first().waitFor();
   const tarjetas = {};
   for (const d of await ed.locator('.rem-dato').all()) tarjetas[(await d.locator('span').textContent()).trim()] = (await d.locator('strong').innerText()).trim();
   assert.deepEqual(tarjetas, esperado(c), `${c.caso} ${etapa}: tarjetas de resultados`);
@@ -174,4 +181,56 @@ export async function comprobarCaso(page, c, etapa) {
   await page.locator('.rem-dibujo').locator('canvas, svg').first().waitFor({ state: 'visible', timeout: 15000 })
     .catch(() => assert.fail(`${c.caso} ${etapa}: el dibujo se ve`));
   console.log(`OK: ${c.caso} ${etapa}: ${Object.keys(tarjetas).length} tarjetas, ollaos ${JSON.stringify(reparto)}, notas ${c.result.notas.length}`);
+}
+
+// Pedidos ficticios para probar la importación sin consultar RPS.
+const lineaRemolque = (n) => ({
+  idLinea: `L${n}`, numeroLinea: n, codigoArticulo: 'LONAREMOLQUE', ordenFabricacion: `029900${n}`, cantidad: 1, tipoTrabajo: 'lona',
+  largo: 250, ancho: 143, alto: 88, altoDelante: null, altoAtras: null, aguas: null, baqueton: null, ventana: true, rotulacion: true,
+  tipoRotulacion: null, textoRotulacion: null, recogidaDelante: false, recogidaAtras: true,
+  materialRps: { gramaje: 580, color: 'VERDE 6024', texto: 'PVC 580 · color VERDE 6024' }, materialSugerido: null,
+  descripcion: 'LONA REMOLQUE', detalle: `CONFECCION DE LONA REMOLQUE ${n}`, requiereRevision: false,
+});
+const pedidoRemolques = (numero, lineas) => ({
+  numero, fecha: '2026-09-01', fechaSalida: '2026-09-08', cliente: { codigo: '999985', nombre: 'TALLERES DE PRUEBA', alias: null },
+  lineas: Array.from({ length: lineas }, (_, i) => lineaRemolque(i + 1)),
+});
+const REMOLQUES = { AR2604414: pedidoRemolques('AR.26.04414', 4), AR2604286: pedidoRemolques('AR.26.04286', 3) };
+const sinToldos = (numero) => buildOrderAutofill({ header: { orderCode: numero, customer: 'TALLERES DE PRUEBA' }, lines: [] });
+
+const mixto = REMOLQUES.AR2604414;
+mixto.lineas[0] = {
+  ...mixto.lineas[0], tipoTrabajo: 'baqueton', codigoArticulo: 'BAQUETON', descripcion: 'BAQUETÓN',
+  largo: 260, ancho: 160, alto: null, baqueton: 28, ventana: false, rotulacion: false,
+  materialSugerido: 'PVC 580 VERDE 6024', recogidaAtras: false,
+};
+mixto.lineas[3] = { ...mixto.lineas[0], idLinea: 'L4', numeroLinea: 4, ordenFabricacion: '0299004', largo: 220 };
+
+export async function simularRps(page, numero) {
+  const clave = valor => decodeURIComponent(valor).replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  await page.route('**/api/orders/*/autofill', route => {
+    const pedido = REMOLQUES[clave(route.request().url().split('/').at(-2))];
+    return route.fulfill(pedido ? { json: sinToldos(pedido.numero) } : { status: 404, json: { error: 'El pedido no existe en RPSNext.' } });
+  });
+  await page.route('**/api/remolques/rps-pedido*', route =>
+    route.fulfill({ json: { pedido: REMOLQUES[clave(new URL(route.request().url()).searchParams.get('numero'))] ?? null } }));
+  await page.route('**/api/borradores/*', route => route.fulfill({ json: null }));
+  return REMOLQUES[clave(numero)];
+}
+
+export async function limpiarRemolques(page) {
+  await page.getByRole('button', { name: 'Más opciones' }).click();
+  await page.getByRole('menuitem', { name: 'Limpiar', exact: true }).click();
+}
+
+// Al poner el número, el formulario añade lo que ya hay al borrador.
+// Quitamos primero la línea en blanco que crea la portada.
+export async function recuperarRemolques(page, numero) {
+  await page.getByRole('button', { name: /^Eliminar A · .* del pedido/ }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Eliminar', exact: true }).click();
+  await editor(page).waitFor({ state: 'hidden' });
+  const pedido = page.locator('.rem-cabecera').getByLabel('Pedido', { exact: true });
+  await pedido.fill(numero);
+  await pedido.blur();
+  await editor(page).waitFor();
 }

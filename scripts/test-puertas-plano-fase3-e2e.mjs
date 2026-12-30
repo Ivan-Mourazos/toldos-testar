@@ -72,7 +72,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1600, height: 100
         assert.deepEqual(desbordes, [], `${pedido}: textos dentro de la vista`);
       }
     }
-    assert.deepEqual(errors.filter(e => !/favicon/.test(e)), []);
+    assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 }
 await fs.writeFile(`${destino}/capturas.json`, JSON.stringify(capturas, null, 2));

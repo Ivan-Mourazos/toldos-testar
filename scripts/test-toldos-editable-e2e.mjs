@@ -9,6 +9,7 @@ import { crearEstadoCorteLona } from '../src/corteLonaEstado.js';
 import { createReviewPackage, createWorkflowStore } from '../src/workflow.js';
 import { calculateOrder } from '../src/domain/rules.js';
 import { buildOrderReviewPdf } from '../src/domain/reviewPdf.js';
+import { cerrarAvisos, contestar, LONA_AZUL } from './ayudas-salida.mjs';
 
 // Instancia propia: CHROME_LOG_FILE="$PWD/tmp/flujo-editable-instancia/chromium.log"
 // PORT=4316 FAKE_COORDINA_PORT=4326 ISOLATED_DIR="$PWD/tmp/flujo-editable-instancia"
@@ -32,7 +33,7 @@ Object.assign(settings, { productionEnabled: false, corteBorradoresDirectory: pa
 const configured = await request('/api/workflow/settings', settings, 'PUT');
 assert.equal(configured.status, 200, JSON.stringify(configured));
 const store = createWorkflowStore({ settingsFile: path.join(dir, 'settings.json'), defaults: settings });
-const order = { ...pedidoVariasTelas(), orderCode: 'AR2600096', technician: 'ANA', customer: 'Prueba flujo editable', notes: 'Datos originales' };
+const order = { ...pedidoVariasTelas(), fabric: LONA_AZUL, orderCode: 'AR2600096', technician: 'ANA', customer: 'Prueba flujo editable', notes: 'Datos originales' };
 const resultado = generarCorteLona(order, { ofStockSacos: '0230811' });
 const corteLona = crearEstadoCorteLona(order, { ajustes: {}, resultado, ofStockSacos: '0230811' });
 await fs.mkdir(settings.corteLonaPlanoDirectory, { recursive: true });
@@ -47,6 +48,9 @@ const original = createReviewPackage({ order, calculation: calculateOrder(order)
 original.corteConfirmado = { huella: 'huella-anterior', por: 'ANA', fecha: '2026-11-05T10:00:00Z', ...planos[0], planos };
 async function seed(review = original) {
   if (review === original) {
+    // Lo que dejó escrito otra vuelta ya no consta en el pedido sembrado: para la web sería el plano de otro técnico.
+    const sembrados = planos.map(p => p.filename);
+    for (const n of await fs.readdir(settings.corteLonaPlanoDirectory)) if (!sembrados.includes(n)) await fs.rm(path.join(settings.corteLonaPlanoDirectory, n), { recursive: true });
     for (const [i, p] of resultado.plano.filter(p => !p.incluidoEn).entries()) await fs.writeFile(planos[i].plano, p.dxf);
   }
   await store.saveReview(review, await buildOrderReviewPdf({ order: review.order, calculation: calculateOrder(review.order), review }));
@@ -87,7 +91,13 @@ console.log('API: regenerar en simulación guarda la decisión sin escribir ni m
 try {
   assert.equal((await request('/api/workflow/settings', { ...settings, productionEnabled: true }, 'PUT')).status, 200);
   await seed();
-  const regenerado = await request('/api/reviews', { ...changed, decisionCorte: 'regenerar' });
+  // El plano sembrado no lleva apuntado que lo escribiera la web: cuenta como retocado en ZWCAD y se pregunta antes de pisarlo.
+  const antesPreguntar = await huellaArchivos();
+  const retocado = await request('/api/reviews', { ...changed, decisionCorte: 'regenerar' });
+  assert.equal(retocado.status, 409); assert.equal(retocado.data.needsManualDwgConfirmation, true, JSON.stringify(retocado));
+  assert.deepEqual(retocado.data.archivosModificados, planos.map(p => p.filename));
+  assert.equal(await huellaArchivos(), antesPreguntar, 'Preguntar no toca el plano retocado');
+  const regenerado = await request('/api/reviews', { ...changed, decisionCorte: 'regenerar', confirmarPerderCambiosDwg: true });
   assert.equal(regenerado.status, 200, JSON.stringify(regenerado));
   assert.equal(regenerado.data.cambioCorte, undefined, 'Regenerar no debe preguntar por cambios ajenos de ZWCAD');
   assert.equal(regenerado.data.review.corteNoRegenerado, false);
@@ -133,8 +143,7 @@ try {
     const shot = async name => {
       await page.waitForTimeout(400);
       if (!await page.getByRole('alertdialog').isVisible()) {
-        const cerrar = page.getByRole('button', { name: 'Cerrar notificación', exact: true });
-        while (await cerrar.count()) await cerrar.first().click();
+        await cerrarAvisos(page);
       }
       await page.screenshot({ path: path.join(shots, `${theme}-${viewport.width}x${viewport.height}-${name}.png`), animations: 'disabled' });
     };
@@ -142,7 +151,7 @@ try {
       await page.getByRole('button', { name: /^Pedidos/ }).first().click();
       const row = page.locator('.orders-row', { hasText: order.orderCode });
       await row.getByRole('button', { name: order.orderCode, exact: true }).click();
-      await page.getByRole('button', { name: 'Generar archivos', exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Pasar a producción', exact: true }).waitFor();
     };
     await abrirPedido();
     assert.equal(await page.getByRole('button', { name: 'Editar', exact: true }).isVisible(), true);
@@ -174,15 +183,17 @@ try {
     await request('/api/workflow/settings', { ...settings, productionEnabled: produccion }, 'PUT');
     await page.getByRole('button', { name: 'Regenerar corte', exact: true }).click();
     await shot('regenerar-detalle-confirmacion');
-    const respuestaRegenerar = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/api/reviews'));
-    await page.getByRole('button', { name: 'Sí, regenerar', exact: true }).click();
-    const respuesta = await respuestaRegenerar;
-    assert.equal(respuesta.status(), 200, await respuesta.text());
-    await page.getByText('Corte guardado en AR2600096.', { exact: true }).waitFor();
+    let guardadoRegenerado = false;
+    page.on('response', r => { if (r.request().method() === 'POST' && r.url().endsWith('/api/reviews') && r.ok()) guardadoRegenerado = true; });
+    const preguntas = [];
+    await contestar(page, () => guardadoRegenerado, { botones: ['Sí, regenerar', 'Regenerar igual'], alPreguntar: t => preguntas.push(t) });
+    // En producción se pisa el plano retocado: hay una segunda pregunta. En simulación no se escribe nada y no la hay.
+    assert.equal(preguntas.some(t => t.includes('El DWG está retocado a mano')), produccion);
+    await page.getByText('Corte regenerado', { exact: true }).first().waitFor();
     assert.equal(await page.getByRole('button', { name: 'Guardar corte', exact: true }).count(), 0);
     assert.equal(await page.getByRole('alertdialog').count(), 0);
     if (!produccion) {
-      await page.getByText('Corte calculado en simulación; no se ha escrito ningún plano.', { exact: true }).waitFor();
+      await page.getByText('Corte calculado en simulación, sin plano escrito', { exact: true }).waitFor();
       const abrirSimulado = page.getByRole('button', { name: 'Abrir corte', exact: true });
       await abrirSimulado.waitFor(); assert.equal(await abrirSimulado.isDisabled(), true);
     }
@@ -218,7 +229,7 @@ try {
     await page.getByRole('textbox', { name: 'Pedido', exact: true }).fill('AR2699981');
     await page.getByLabel('OF', { exact: true }).first().fill('');
     const abrirCorte = page.getByRole('button', { name: 'Abrir corte', exact: true });
-    await page.waitForFunction(() => document.querySelector('.app-shell button[title="Falta la OF de algún toldo"]')?.disabled);
+    await page.waitForFunction(() => document.querySelector('.app-shell button[title^="Falta la OF de algún toldo"]')?.disabled);
     assert.equal(await abrirCorte.isDisabled(), true); assert.match(await abrirCorte.getAttribute('title'), /OF/);
     await shot('abrir-corte-incompleto');
     assert.deepEqual(errors, []);

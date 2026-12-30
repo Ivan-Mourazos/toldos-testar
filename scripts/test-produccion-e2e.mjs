@@ -8,6 +8,7 @@ import { pedidoVariasTelas } from '../src/domain/corteLona/fixtures/variasTelas.
 import { generarCorteLona } from '../src/domain/corteLona/index.js';
 import { crearEstadoCorteLona } from '../src/corteLonaEstado.js';
 import { nuevaPuerta } from '../src/puertas/calcular.ts';
+import { contestar, elegirDxf, hacerPorSeparado, LONA_AZUL, LONA_BLANCA, pasarAProduccion } from './ayudas-salida.mjs';
 
 const base = process.env.TOLDOS_ISOLATED_URL || 'http://127.0.0.1:4310';
 const salida = path.resolve('tmp/ui-audit/produccion');
@@ -61,25 +62,7 @@ async function capturas(nombre) {
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
 }
-async function seleccionarDxf() {
-  await page.getByRole('button', { name: 'Hacer por separado', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'DXF de corte', exact: true }).click();
-  await page.getByRole('dialog', { name: 'DXF de corte', exact: true }).waitFor();
-}
-async function aceptarPreguntas(hasta) {
-  const fin = Date.now() + 90000;
-  while (Date.now() < fin) {
-    if (await hasta()) return;
-    const d = page.getByRole('alertdialog');
-    if (await d.isVisible()) {
-      const boton = d.getByRole('button').filter({ hasText: /Sí, mandar al bot|Sí, sustituir|Sí, reservarlas|Aceptar los cambios/ }).first();
-      if (await boton.count()) { console.log('PREGUNTA', await d.innerText()); await boton.click(); }
-      else throw new Error('Pregunta inesperada: ' + await d.innerText());
-    }
-    await page.waitForTimeout(200);
-  }
-  throw new Error('La salida no terminó. ' + await page.locator('body').innerText());
-}
+const aceptarPreguntas = hasta => contestar(page, hasta, { alPreguntar: texto => console.log('PREGUNTA', texto) });
 try {
   for (const [indice, tipo] of ['toldos', 'remolques', 'puertas'].entries()) {
     const codigo = `AR26${String(94000 + Date.now() % 4000 + indice).padStart(5, '0')}`;
@@ -90,7 +73,8 @@ try {
     if (tipo === 'toldos') {
       const order = normalizeOrder(pedidoVariasTelas());
       Object.assign(order, { orderCode: codigo, customer: 'Prueba producción · Toldos', technician: 'IVÁN', reviewer: '' });
-      order.awnings = [{ ...order.awnings[0], of }];
+      order.fabric = LONA_AZUL;
+      order.awnings = [{ ...order.awnings[0], of, valanceFabric: LONA_BLANCA }];
       const ofStockSacos = '0999999';
       cuerpo = { order, corteLona: crearEstadoCorteLona(order, { resultado: generarCorteLona(order, { ofStockSacos }), ofStockSacos }) };
     } else if (tipo === 'remolques') {
@@ -119,31 +103,27 @@ try {
     if (tipo === 'toldos') await capturas('menu');
     await page.getByRole('menuitem', { name: 'Guardar plano', exact: true }).click();
     await page.getByText('Plano revisado conservado en su carpeta.', { exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Hacer por separado', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'DXF de corte', exact: true }).click();
+    await hacerPorSeparado(page, 'DXF de corte');
     assert.deepEqual(await page.locator('#destino-dxf option').allTextContents(), ['Bot (carpeta del técnico)', 'Carpeta DXFs del año', 'Descargar en mi PC']);
     assert.equal(await page.locator('#tecnico-dxf').inputValue(), '');
     await page.locator('#tecnico-dxf').selectOption('ÁNGEL');
     if (tipo === 'toldos') await capturas('selector-dxf');
-    await page.getByRole('button', { name: 'Mandar al bot', exact: true }).click();
+    await page.getByRole('button', { name: 'Mandar corte al bot', exact: true }).click();
     await aceptarPreguntas(async () => (await api(detalle, undefined, 'GET')).datos.enviosCorte?.some(e => e.destino === 'bot'));
     let p = (await api(detalle, undefined, 'GET')).datos;
     assert.equal(p.status, 'PENDING_REVIEW');
     assert.ok(p.enviosCorte.at(-1).carpeta.endsWith('Angel'));
     assert.equal(p.enviosCorte.at(-1).archivos[0].filename, codigo + '.dxf');
-    await seleccionarDxf();
-    await page.locator('#destino-dxf').selectOption('dxfs');
+    await elegirDxf(page, 'dxfs');
     await page.getByRole('button', { name: 'Guardar DXF', exact: true }).click();
     await aceptarPreguntas(async () => (await api(detalle, undefined, 'GET')).datos.enviosCorte?.some(e => e.destino === 'dxfs'));
-    await seleccionarDxf();
-    await page.locator('#destino-dxf').selectOption('descarga');
+    await elegirDxf(page, 'descarga');
     const [descarga] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Descargar en mi PC', exact: true }).click()]);
     assert.ok(descarga.suggestedFilename().endsWith('.dxf'));
     await descarga.saveAs(path.join(salida, 'descargas', tipo + '.dxf'));
     const enviosAntes = (await api(detalle, undefined, 'GET')).datos.enviosCorte.length;
     // PDF independiente: la entrega sigue abierta y el bot no recibe otro corte.
-    await page.getByRole('button', { name: 'Hacer por separado', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Generar PDF', exact: true }).click();
+    await hacerPorSeparado(page, 'Generar PDF');
     const pdfDialogo = page.getByRole('dialog', { name: 'Generar PDF · ' + codigo, exact: true });
     await pdfDialogo.getByRole('button', { name: 'Generar PDF', exact: true }).click();
     const numero = tipo === 'toldos' ? 1 : 10;
@@ -165,11 +145,9 @@ try {
     assert.deepEqual(await fs.readFile(path.join(carpetaPdf, `${codigo}-${numero}.pdf`)), pdfAntes);
     assert.equal(await fs.readFile(botTecnico, 'utf8'), 'corte anterior');
     assert.equal((await api(detalle, undefined, 'GET')).datos.enviosCorte.length, enviosAntes);
-    await principal.click();
-    if (tipo === 'toldos') await capturas('entrega');
-    await page.getByRole('dialog', { name: 'Pasar a producción · ' + codigo, exact: true }).getByRole('button', { name: 'Pasar a producción', exact: true }).click();
+    await pasarAProduccion(page, codigo, () => tipo === 'toldos' ? capturas('entrega') : undefined);
     await aceptarPreguntas(async () => await page.locator('.orders-inbox').isVisible().catch(() => false));
-    await page.getByText('Pedido pasado a producción.', { exact: false }).first().waitFor();
+    await page.getByText('Pedido en producción', { exact: true }).first().waitFor();
     p = (await api(detalle, undefined, 'GET')).datos;
     assert.equal(p.status, 'PRODUCED');
     assert.equal(p.enviosCorte.length, enviosAntes + 1);

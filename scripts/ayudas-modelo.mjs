@@ -6,7 +6,8 @@ export async function irAModelo(page, nombre) {
   if (!(await boton().count())) {
     for (const grupo of await nav.locator('[data-group]').all()) {
       await grupo.click();
-      if (await boton().count()) break;
+      // Los modelos del grupo salen un momento después de pulsarlo.
+      if (await boton().first().waitFor({ timeout: 700 }).then(() => true, () => false)) break;
     }
   }
   await boton().first().click();

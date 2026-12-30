@@ -66,6 +66,8 @@ try {
     assert.ok(await barra.getByRole('button', { name: 'Guardar', exact: true }).isVisible());
     assert.ok(await barra.getByRole('button', { name: 'Abrir corte', exact: true }).isVisible());
 
+    // Sin tocar nada, «Limpiar» no pregunta: se escribe algo para que lo haga.
+    await pagina.getByLabel('Cliente', { exact: true }).fill('Prueba del registro, tocado');
     await pagina.mouse.move(10, 70);
     await mas.focus();
     await pagina.keyboard.press('Enter');
