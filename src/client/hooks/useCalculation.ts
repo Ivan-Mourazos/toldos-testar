@@ -1,6 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ActiveTab, Awning, Calculation, CalculationState, RuleParameters } from '../types';
 
+/** Pide el cálculo del pedido. «delServidor»: lo rechaza por los datos y repetirlo no lo cambia. */
+export async function pedirCalculo(pedido: unknown, signal: AbortSignal): Promise<Calculation> {
+  const response = await fetch('/api/calculate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(pedido),
+    signal
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw Object.assign(new Error(data.error || ''), { delServidor: response.status < 500 });
+  }
+  // Sin «catch»: una respuesta cortada a medio leer no es un cálculo vacío, y pintarla dejaba la pantalla en blanco.
+  return await response.json();
+}
+
 export function useCalculation({
   activeTab,
   orderCode,
@@ -55,29 +71,23 @@ export function useCalculation({
       setCalculationState('validating');
 
       try {
-        const response = await fetch('/api/calculate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            orderCode,
-            customer,
-            orderDate,
-            technician,
-            reviewer,
-            fabric,
-            sameFabric,
-            remate,
-            remateColor,
-            structureColor,
-            rotTela,
-            rotBamba,
-            awnings,
-            parameters
-          }),
-          signal: controller.signal
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw Object.assign(new Error(data.error || ''), { delServidor: response.status < 500 });
+        const data = await pedirCalculo({
+          orderCode,
+          customer,
+          orderDate,
+          technician,
+          reviewer,
+          fabric,
+          sameFabric,
+          remate,
+          remateColor,
+          structureColor,
+          rotTela,
+          rotBamba,
+          awnings,
+          parameters
+        }, controller.signal);
+        if (controller.signal.aborted) return;
         setCalculation(data);
         setCalculationState('ready');
         setCalculationError('');

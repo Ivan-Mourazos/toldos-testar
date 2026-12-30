@@ -87,6 +87,15 @@ describe('toldos: aceptación al pasar a revisión, sin Confirmar corte', { time
     expect(await fs.readFile(ruta)).toEqual(antes);
     await expect(fs.stat(path.join(raiz, '2026'))).rejects.toMatchObject({ code: 'ENOENT' });
   });
+  it('con varios planos ajenos, el aviso los nombra a todos en plural', async () => {
+    const carpeta = path.join(raiz, '2026', 'TOLDOS');
+    await fs.mkdir(carpeta, { recursive: true });
+    const dos = [nombres[0], `otro ${nombres[0]}`];
+    for (const n of dos) await fs.writeFile(path.join(carpeta, n), 'plano de otro técnico');
+    await expect(editable.prepararRegeneracion({ orderCode: pedido.orderCode, technician: 'ANA', usuario: 'IVÁN',
+      preparar: async () => ({ ficheros: dos.map(filename => ({ filename, savedPath: path.join(carpeta, filename), contenido: Buffer.from('nuevo') })), avisos: [] }) }))
+      .rejects.toThrow(`Ya existen los planos ${dos.join(' · ')} en la carpeta del año y pueden ser de otro técnico. No se sustituirán: si sobran, muévelos o renómbralos y guarda otra vez.`);
+  });
   it('restaura los retoques previos si falla el guardado después de publicar el corte nuevo', async () => {
     const carpeta = path.join(raiz, '2026', 'TOLDOS');
     await fs.mkdir(carpeta, { recursive: true });

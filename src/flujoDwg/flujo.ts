@@ -145,9 +145,11 @@ async function negarPlanosAjenos(rutas: Array<{ filename: string; ruta: string }
   const ajenos = [];
   for (const r of rutas) if (!propios.has(rutaComparable(r.ruta)) && await existeFichero(r.ruta)) ajenos.push(r.filename);
   if (!ajenos.length) return;
-  const cual = ajenos.length > 1 ? `los planos ${ajenos.join(' · ')}` : `el plano ${ajenos[0]}`;
-  throw new ErrorFlujoDwg(`Ya existe ${cual} en la carpeta del año y puede ser de otro técnico. ` +
-    'No se sustituirá: si sobra, muévelo o renómbralo y guarda otra vez.', 409);
+  throw new ErrorFlujoDwg(ajenos.length > 1
+    ? `Ya existen los planos ${ajenos.join(' · ')} en la carpeta del año y pueden ser de otro técnico. ` +
+      'No se sustituirán: si sobran, muévelos o renómbralos y guarda otra vez.'
+    : `Ya existe el plano ${ajenos[0]} en la carpeta del año y puede ser de otro técnico. ` +
+      'No se sustituirá: si sobra, muévelo o renómbralo y guarda otra vez.', 409);
 }
 
 export function crearFlujoDwg(deps: DependenciasFlujoDwg) {

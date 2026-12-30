@@ -10,7 +10,9 @@ export function useFloatingMenu(
   anchorRef: RefObject<HTMLElement | null>,
   { maxHeight, preferredWidth = 0 }: Options
 ) {
-  const [style, setStyle] = useState<CSSProperties>({ visibility: 'hidden' });
+  // Fija desde el principio: al abrir, la opción elegida se trae a la vista antes de colocar la lista, y suelta en la
+  // página la arrastraba entera hasta arriba y dejaba el desplegable fuera de la pantalla (30/12/2026).
+  const [style, setStyle] = useState<CSSProperties>({ position: 'fixed', top: 0, left: 0, maxHeight, visibility: 'hidden' });
 
   useLayoutEffect(() => {
     if (!open) return undefined;
@@ -18,7 +20,7 @@ export function useFloatingMenu(
     function placeMenu() {
       const anchor = anchorRef.current;
       if (!anchor) {
-        setStyle({ visibility: 'hidden' });
+        setStyle({ position: 'fixed', top: 0, left: 0, maxHeight, visibility: 'hidden' });
         return;
       }
 
