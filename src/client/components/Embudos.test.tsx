@@ -9,7 +9,7 @@ import { createAwning } from '../constants';
 const nada = () => undefined;
 describe('entrada propia de Embudos', () => {
   it('ofrece Embudos dentro de Estándar', () => {
-    const html = renderToStaticMarkup(<InicioProductos producto="toldos" onChange={nada} onModelo={nada} pedidos={{}} puertas disabled={false} disponibles={['EMBUDO']} />);
+    const html = renderToStaticMarkup(<InicioProductos producto="toldos" onChange={nada} onModelo={nada} puertas disabled={false} disponibles={['EMBUDO']} />);
     expect(html).not.toContain('aria-label="Embudos"');
     expect(html).toContain('aria-label="Estándar"');
     expect(html).toContain('aria-label="Cortinas"');

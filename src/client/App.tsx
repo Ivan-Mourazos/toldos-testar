@@ -18,11 +18,14 @@ import '@fontsource/didact-gothic/latin-400.css';
 // de CoordinaOT (coordina/) sin capa, así que esta gana siempre (ver coordina/README.md).
 import './estilos.css';
 import type { ActiveTab, Catalog, DraftState, OrderAutofill, ReviewPackage, WorkflowReadiness, WorkflowSettings } from './types';
-import { borradorSinTocar, formularioDeOtroDia, leerUltimoCambio, useDraft } from './hooks/useDraft';
+import { formularioDeOtroDia, leerUltimoCambio, useDraft } from './hooks/useDraft';
 import { useCalculation } from './hooks/useCalculation';
 import { TabButton } from './components/TabButton';
 import { OrderActions } from './components/OrderActions';
 import { OrderSearch } from './components/OrderSearch';
+import { PedidosSinTerminar } from './components/PedidosSinTerminar';
+import type { PedidoSinTerminar } from './pedidosSinTerminar';
+import type { ControlPedido } from './seguimientoPedido';
 import { CargandoPedido } from './components/CargandoPedido';
 import { normalizarNumeroPedidoRps } from '../remolques/rps/numero-pedido.ts';
 import type { PedidoRps } from '../remolques/rps/types.ts';
@@ -131,6 +134,17 @@ export default function App() {
   const soloEmbudos = draft.awnings.length > 0 && draft.awnings.every(a => a.model === 'EMBUDO');
   const [editorPedidoAbierto, setEditorPedidoAbierto] = useState(false);
   const identificadorSolicitud = useRef(0);
+  // Cada pantalla de pedido deja aquí cómo mirarla y limpiarla desde fuera; los toldos, que viven en `draft`, también.
+  const controlRemolques = useRef<ControlRemolques | null>(null);
+  const controlPuertas = useRef<ControlPedido | null>(null);
+  const controlCortinas = useRef<ControlPedido | null>(null);
+  const controlSystemDock = useRef<ControlPedido | null>(null);
+  const controlPiscinas = useRef<ControlPedido | null>(null);
+  const controlToldos = useRef<ControlPedido | null>(null);
+  function controlDe(cual: Producto): ControlPedido | null {
+    return { toldos: controlToldos, remolques: controlRemolques, puertas: controlPuertas, cortinas: controlCortinas,
+      systemdock: controlSystemDock, piscinas: controlPiscinas }[cual].current;
+  }
   function chooseProducto(next: Producto) {
     setEntradaEmbudos(false);
     setEditorPedidoAbierto(true);
@@ -145,12 +159,13 @@ export default function App() {
   }
   async function empezarModelo(valor: ModeloInicio) {
     if(valor.producto==='toldos') {
-      if((draft.orderCode||draft.customer||draft.fabric||draft.notes||draft.awnings.length) && await askForConfirmation({
+      if((draft.orderCode||draft.customer||draft.fabric||draft.notes||draft.awnings.length) && !draft.sinTocar() && await askForConfirmation({
         title:'¿Empezar otro pedido?', message:'Se perderá el que tienes a medias.',
         confirmLabel:'Empezar pedido',cancelLabel:'Conservar formulario',tone:'warning',
       })!=='confirm') return;
       draft.resetDraft();
       draft.addAwning(valor.workType,valor.modelo);
+      draft.alCargar();
       ruleSettings.restoreParameters();
       setCorrigiendo(null);setAutofill(null);setReturnNote(null);setFormularioAntiguo(null);
     } else setModeloInicio({id:++identificadorSolicitud.current,valor});
@@ -389,7 +404,7 @@ export default function App() {
       draft.orderCode || draft.customer || draft.fabric || draft.notes
       || draft.awnings.some((awning) => awning.model || awning.of || awning.width || awning.projection)
     );
-    if (preguntar && hasDraftData) {
+    if (preguntar && hasDraftData && !draft.sinTocar()) {
       const choice = await askForConfirmation({
         title: `¿Seguir con el borrador de ${borrador.orderCode}?`,
         message: 'Se perderá lo que tienes ahora en Nuevo pedido.',
@@ -414,7 +429,7 @@ export default function App() {
   // Un borrador abierto desde Pedidos solo para mirarlo no se queda en Nuevo pedido al irse a otra pestaña: si nadie lo
   // ha tocado, se vacía el formulario y el borrador sigue en Pedidos (Iván, 26/10/2026).
   function irAPestana(tab: ActiveTab) {
-    if (tab !== 'order' && borradorSinTocar()) {
+    if (tab !== 'order' && draft.borradorSinTocar()) {
       draft.resetDraft();
       setAutofill(null);
     }
@@ -464,7 +479,8 @@ export default function App() {
         const trailers = await trailerPedidoOf(orderCode);
         if (seq !== autofillSeq.current) return;
         if (trailers && trailers.lineas.length > 0) {
-          if (resumenRemolques.numero.trim() && normalizarNumeroPedidoRps(resumenRemolques.numero) !== normalizarNumeroPedidoRps(orderCode)) {
+          const enRemolques = controlRemolques.current?.sinTocar() ? '' : controlRemolques.current?.numeroPedido() ?? '';
+          if (enRemolques.trim() && normalizarNumeroPedidoRps(enRemolques) !== normalizarNumeroPedidoRps(orderCode)) {
             const choice = await askForConfirmation({
               title: `¿Abrir ${orderCode} en Remolques?`,
               message: 'Se perderá el pedido que tienes abierto en Remolques. El de Toldos se queda como está.',
@@ -498,7 +514,7 @@ export default function App() {
       }
       // Solo se confirma la sustitución del formulario que corresponde al pedido encontrado.
       const hasFormData = Boolean(draft.customer || draft.fabric || draft.notes || draft.awnings.length > 0);
-      if (hasFormData) {
+      if (hasFormData && !draft.sinTocar()) {
         const choice = await askForConfirmation({
           title: `¿Traer ${orderCode} de RPS?`,
           message: 'Se cambia lo que tienes escrito por lo de RPS. Después puedes editarlo todo.',
@@ -568,7 +584,6 @@ export default function App() {
 
   // El botón de CoordinaOT con esta pestaña ya abierta (Iván, 02/11/2026): llega el pedido sin
   // recargar y, si hay un pedido a medias, se pregunta qué hacer con él.
-  const controlRemolques = useRef<ControlRemolques | null>(null);
   const [pedidoPendiente, setPedidoPendiente] = useState<{ id: number; pedido: PedidoDeCoordina } | null>(null);
   const pedidoAtendido = useRef<number | null>(null);
 
@@ -586,20 +601,19 @@ export default function App() {
       const delante = [
         ...(toldosConDatos ? [{
           numero: draft.orderCode.trim(),
+          sinTocar: draft.sinTocar(),
           guardar: saveDraftToServer,
-          limpiar: async () => {
-            draft.resetDraft();
-            ruleSettings.restoreParameters();
-            setAutofill(null);
-            setReturnNote(null);
-            setCorrigiendo(null);
-          },
+          limpiar: vaciarFormularioToldos,
         }] : []),
-        ...(remolques?.hayDatos() ? [{ numero: remolques.numeroPedido().trim(), guardar: remolques.guardarBorrador, limpiar: remolques.limpiar }] : []),
+        ...(remolques?.hayDatos() ? [{ numero: remolques.numeroPedido().trim(), sinTocar: remolques.sinTocar(), guardar: remolques.guardarBorrador, limpiar: () => { remolques.limpiar(); } }] : []),
       ];
       const mismoPedido = (numero: string) => numero.replace(/[.\s-]/g, '').toUpperCase() === pedido.numero;
       for (const trabajo of delante) {
         if (pedido.modo === 'pedido' && mismoPedido(trabajo.numero)) return;
+        if (trabajo.sinTocar) {
+          trabajo.limpiar();
+          continue;
+        }
         const respuesta = await askForConfirmation({
           title: `¿Abrir ${pedido.numero}?`,
           message: `Tienes ${trabajo.numero ? `el pedido ${trabajo.numero}` : 'un pedido sin número'} a medias.`,
@@ -611,9 +625,10 @@ export default function App() {
         if (respuesta === 'confirm') {
           if (!await trabajo.guardar()) return;
         } else if (respuesta === 'alternative') {
-          await trabajo.limpiar();
+          trabajo.limpiar();
         } else return;
       }
+      vaciarSinTocar(['puertas', 'cortinas', 'systemdock', 'piscinas']);
       setPedidoPendiente({ id: ++identificadorSolicitud.current, pedido });
     } finally {
       atendiendoCoordina.current = false;
@@ -785,6 +800,66 @@ export default function App() {
     ruleSettings.restoreParameters();
   }
 
+  useEffect(() => {
+    controlToldos.current = {
+      hayDatos: () => Boolean(draft.orderCode.trim() || draft.customer.trim() || draft.fabric || draft.notes || draft.awnings.length),
+      sinTocar: draft.sinTocar,
+      alInteractuar: draft.alInteractuar,
+      limpiar: () => {
+        const antes = { contenido: draft.contenido, corrigiendo, returnNote, autofill, formularioAntiguo,
+          parametros: ruleSettings.parameters, version: ruleSettings.parametersVersion };
+        vaciarFormularioToldos();
+        setFormularioAntiguo(null);
+        return () => {
+          draft.restaurar(antes.contenido);
+          setCorrigiendo(antes.corrigiendo);
+          setReturnNote(antes.returnNote);
+          setAutofill(antes.autofill);
+          setFormularioAntiguo(antes.formularioAntiguo);
+          // Un pedido en corrección se calcula con los parámetros con que se guardó.
+          if (antes.corrigiendo) ruleSettings.loadParameters(antes.parametros, antes.version);
+        };
+      },
+    };
+  });
+
+  /** Lo que se abrió y nadie tocó no se queda a medias: se vacía sin preguntar, porque se vuelve a traer igual. */
+  function vaciarSinTocar(cuales: Producto[] = ['toldos', 'remolques', 'puertas', 'cortinas', 'systemdock', 'piscinas']) {
+    for (const cual of cuales) {
+      const control = controlDe(cual);
+      if (control?.hayDatos() && control.sinTocar()) control.limpiar();
+    }
+  }
+
+  function volverAlInicio() {
+    vaciarSinTocar();
+    setNumeroBusqueda('');
+    setEditorPedidoAbierto(false);
+  }
+
+  /** La × de «Sin terminar»: limpia sin preguntar y deja unos segundos para volver atrás. */
+  function limpiarDesdeInicio(pedido: PedidoSinTerminar) {
+    const deshacer = controlDe(pedido.producto)?.limpiar();
+    if (!deshacer) return;
+    notify(`${pedido.titulo} · ${pedido.nombre}`, {
+      tone: 'success', title: 'Pedido limpiado', duration: 8000,
+      accion: {
+        texto: 'Deshacer',
+        alPulsar: () => {
+          if (controlDe(pedido.producto)?.hayDatos()) {
+            notify(`Ya has empezado otro pedido de ${pedido.nombre}. El anterior no se puede recuperar.`, { tone: 'warning', title: 'No se ha deshecho' });
+            return;
+          }
+          deshacer();
+        },
+      },
+    });
+  }
+
+  function alTocarEditor() {
+    if (activeTab === 'order' && editorPedidoAbierto) controlDe(producto)?.alInteractuar();
+  }
+
   async function guardarToldos() {
     if (!currentUser) {
       setChoosingUser(true);
@@ -951,7 +1026,7 @@ export default function App() {
       draft.orderCode || draft.customer || draft.fabric
       || draft.awnings.some((awning) => awning.model || awning.of || awning.width || awning.projection)
     );
-    if (hasData) {
+    if (hasData && !draft.sinTocar()) {
       const choice = await askForConfirmation({
         title: '¿Limpiar el formulario?',
         message: 'Se borra lo que has escrito. Lo guardado no cambia.',
@@ -972,7 +1047,12 @@ export default function App() {
 
   const abrirEstado = (modelo = '') => { setModeloEstado(modelo); irAPestana('modelos'); };
   const contextoEstado = { estado: estadoModelos.estado, abrir: abrirEstado };
-
+  const resumenes: Partial<Record<Producto, ResumenPedido>> = {
+    toldos: { numero: draft.orderCode, elementos: draft.awnings.length, cliente: draft.customer },
+    remolques: resumenRemolques,
+    ...(puertasActivas ? { puertas: resumenPuertas, cortinas: resumenCortinas, systemdock: resumenSystemDock } : {}),
+    ...(piscinasActivas ? { piscinas: resumenPiscinas } : {}),
+  };
   const contenidoFluido = useContenidoFluido(`${activeTab}/${producto}/${editorPedidoAbierto}`);
   const viewTitle = activeTab === 'order'
     ? 'Nuevo pedido'
@@ -1056,12 +1136,13 @@ export default function App() {
         </div>
       </header>
 
-      <section className="app-workspace">
+      {/* Cualquier gesto en el editor, antes de que cambie nada: ver seguimientoPedido.ts. */}
+      <section className="app-workspace" onPointerDownCapture={alTocarEditor} onKeyDownCapture={alTocarEditor} onInputCapture={alTocarEditor}>
         <header className="topbar" hidden={activeTab === 'order' && !editorPedidoAbierto}>
           <div className="workspace-heading">
             {activeTab !== 'order' && <h2>{viewTitle}</h2>}
-            {activeTab === 'order' && <button type="button" className="ghost-button order-entry-back" data-cambio-fluido disabled={Boolean(working) || autofillLoading} onClick={() => { setNumeroBusqueda(''); setEditorPedidoAbierto(false); }}><ArrowLeft aria-hidden="true" />Buscar otro pedido</button>}
-            {activeTab === 'order' && <SelectorProducto embudos={producto === 'toldos' && (entradaEmbudos || soloEmbudos)} puertas={puertasActivas} piscinas={piscinasActivas} producto={producto} onChange={chooseProducto} pedidos={{ toldos: { numero: draft.orderCode, elementos: draft.awnings.length }, remolques: resumenRemolques, puertas: resumenPuertas, cortinas: resumenCortinas, systemdock: resumenSystemDock, piscinas: resumenPiscinas }} />}
+            {activeTab === 'order' && <button type="button" className="ghost-button order-entry-back" data-cambio-fluido disabled={Boolean(working) || autofillLoading} onClick={volverAlInicio}><ArrowLeft aria-hidden="true" />Buscar otro pedido</button>}
+            {activeTab === 'order' && <SelectorProducto embudos={producto === 'toldos' && (entradaEmbudos || soloEmbudos)} puertas={puertasActivas} piscinas={piscinasActivas} producto={producto} onChange={chooseProducto} pedidos={resumenes} />}
             {/* La versión de los parámetros, en una línea junto al título (Iván, 25/09/2026). */}
             {activeTab === 'parameters' && (enFichasClientes
               ? null
@@ -1099,11 +1180,9 @@ export default function App() {
         <div className="workspace-content" ref={contenidoFluido}>
           {activeTab === 'order' && !editorPedidoAbierto && <section className="order-entry" aria-label="Inicio del pedido">
             <OrderSearch number={numeroBusqueda ?? ''} onChange={setNumeroBusqueda} loading={autofillLoading} onSearch={() => void autofillOrder(numeroBusqueda ?? '')} />
+            <PedidosSinTerminar pedidos={resumenes} embudos={soloEmbudos} disabled={autofillLoading} onSeguir={chooseProducto} onLimpiar={limpiarDesdeInicio} />
             {/* Todas las tarjetas a la vez: sin el catálogo no se sabe cuáles hay. */}
-            {(catalog || catalogoFallido) && <InicioProductos embudos={entradaEmbudos || soloEmbudos} disponibles={catalog?.models.map(m=>m.code)??[]} puertas={puertasActivas} piscinas={piscinasActivas} disabled={autofillLoading} producto={producto} onChange={chooseProducto} onModelo={m=>void empezarModelo(m)} pedidos={{ toldos: { numero: draft.orderCode, elementos: draft.awnings.length }, remolques: resumenRemolques, puertas: resumenPuertas, cortinas: resumenCortinas, systemdock: resumenSystemDock, piscinas: resumenPiscinas }} />}
-            {pendingCount > 0 && <button type="button" className="ghost-button inicio-pendientes" onClick={() => irAPestana('reviews')}>
-              <span className="inicio-pendientes-numero">{pendingCount}</span>{pendingCount === 1 ? 'pedido espera revisión' : 'pedidos esperan revisión'}
-            </button>}
+            {(catalog || catalogoFallido) && <InicioProductos disponibles={catalog?.models.map(m=>m.code)??[]} puertas={puertasActivas} piscinas={piscinasActivas} disabled={autofillLoading} producto={producto} onChange={chooseProducto} onModelo={m=>void empezarModelo(m)} />}
           </section>}
           {activeTab === 'order' && editorPedidoAbierto && producto === 'toldos' && formularioAntiguo && draft.orderCode === formularioAntiguo.orderCode && !corrigiendo && (
             <div className="review-state-note order-return-note formulario-antiguo" role="status">
@@ -1180,7 +1259,7 @@ export default function App() {
           )}
 
           {puertasActivas && puertasMontado && <div hidden={activeTab !== 'order' || !editorPedidoAbierto || producto !== 'puertas'}>
-            <PuertasView activo={activeTab === 'order' && editorPedidoAbierto && producto === 'puertas'} onResumenChange={setResumenPuertas}
+            <PuertasView controlRef={controlPuertas} activo={activeTab === 'order' && editorPedidoAbierto && producto === 'puertas'} onResumenChange={setResumenPuertas}
               modeloInicialSolicitado={modeloInicio?.valor.producto==='puertas'?{id:modeloInicio.id,modelo:modeloInicio.valor.modelo,cliente:modeloInicio.valor.cliente,tipo:modeloInicio.valor.tipo}:null}
               usuario={currentUser} notify={notify} askForConfirmation={askForConfirmation}
               accionesDestino={accionesPedido} accionesVisibles={activeTab === 'order' && editorPedidoAbierto && producto === 'puertas'}
@@ -1188,14 +1267,14 @@ export default function App() {
               onVerGuardado={(codigo, limpiar) => void verPedidoGuardado(codigo, 'puertas', limpiar)} />
           </div>}
           {puertasActivas && systemDockMontado && <div hidden={activeTab !== 'order' || !editorPedidoAbierto || producto !== 'systemdock'}>
-            <PuertasView producto="systemdock" activo={activeTab === 'order' && editorPedidoAbierto && producto === 'systemdock'} onResumenChange={setResumenSystemDock}
+            <PuertasView controlRef={controlSystemDock} producto="systemdock" activo={activeTab === 'order' && editorPedidoAbierto && producto === 'systemdock'} onResumenChange={setResumenSystemDock}
               usuario={currentUser} notify={notify} askForConfirmation={askForConfirmation}
               accionesDestino={accionesPedido} accionesVisibles={activeTab === 'order' && editorPedidoAbierto && producto === 'systemdock'}
               pedidoGuardadoSolicitado={pedidoPuertasSolicitado} pedidoRpsSolicitado={pedidoPuertasRps} onGuardado={() => setReviewRefresh((value) => value + 1)}
               onVerGuardado={(codigo, limpiar) => void verPedidoGuardado(codigo, 'puertas', limpiar)} />
           </div>}
           {puertasActivas && cortinasMontado && <div hidden={activeTab !== 'order' || !editorPedidoAbierto || producto !== 'cortinas'}>
-            <PuertasView producto="cortinas" activo={activeTab === 'order' && editorPedidoAbierto && producto === 'cortinas'} onResumenChange={setResumenCortinas}
+            <PuertasView controlRef={controlCortinas} producto="cortinas" activo={activeTab === 'order' && editorPedidoAbierto && producto === 'cortinas'} onResumenChange={setResumenCortinas}
               modeloInicialSolicitado={modeloInicio?.valor.producto==='cortinas'?{id:modeloInicio.id,modelo:modeloInicio.valor.modelo}:null}
               usuario={currentUser} notify={notify} askForConfirmation={askForConfirmation}
               accionesDestino={accionesPedido} accionesVisibles={activeTab === 'order' && editorPedidoAbierto && producto === 'cortinas'}
@@ -1204,6 +1283,7 @@ export default function App() {
           </div>}
           {piscinasActivas && piscinasMontado && <div hidden={activeTab !== 'order' || !editorPedidoAbierto || producto !== 'piscinas'}>
             <PiscinasView
+              controlRef={controlPiscinas}
               activo={activeTab === 'order' && editorPedidoAbierto && producto === 'piscinas'}
               onResumenChange={setResumenPiscinas}
               modeloInicialSolicitado={modeloInicio?.valor.producto === 'piscinas' ? { id: modeloInicio.id } : null}

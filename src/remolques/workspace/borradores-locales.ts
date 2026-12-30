@@ -27,6 +27,8 @@ export interface BorradoresPedido {
    * para que recargar la página no vuelva en silencio a los comunes; se van cuando se va él.
    */
   paramsGuardados?: CalcParams;
+  /** Es el pedido tal como se abrió, sin ningún cambio de nadie: al recuperarlo tampoco cuenta como trabajo. */
+  sinTocar?: true;
 }
 
 /**
@@ -39,6 +41,7 @@ interface ContenidoGuardado {
   versionActiva: string | null;
   lineas: LineaPedido[];
   paramsGuardados?: CalcParams;
+  sinTocar?: true;
 }
 
 const pareceLinea = (valor: unknown): valor is LineaPedido => {
@@ -66,10 +69,11 @@ export function leerBorradores(
       return { lineas: datos.filter(pareceLinea), versionActiva: null };
     }
     if (typeof datos !== "object" || datos === null) return sinBorradores();
-    const { lineas, versionActiva, paramsGuardados } = datos as Partial<ContenidoGuardado>;
+    const { lineas, versionActiva, paramsGuardados, sinTocar } = datos as Partial<ContenidoGuardado>;
     const recuperados: BorradoresPedido = {
       lineas: Array.isArray(lineas) ? lineas.filter(pareceLinea) : [],
       versionActiva: typeof versionActiva === "string" ? versionActiva : null,
+      ...(sinTocar === true ? { sinTocar } : {}),
     };
     // Unos parámetros que no pasarían la comprobación del servidor no se recuperan: mejor los
     // comunes (sin el aviso de «Corregir») que un guardado que falla.
@@ -90,6 +94,7 @@ export function guardarBorradores(
   ahora: string,
   /** Los de «Corregir»; sin ellos (null) el pedido se calcula con los comunes. */
   paramsGuardados: CalcParams | null = null,
+  sinTocar = false,
 ): boolean {
   if (!almacen) return false;
   const clave = claveBorradores(numeroPedido);
@@ -99,7 +104,7 @@ export function guardarBorradores(
       return true;
     }
     const contenido: ContenidoGuardado = {
-      guardadoEn: ahora, versionActiva, lineas, ...(paramsGuardados ? { paramsGuardados } : {}),
+      guardadoEn: ahora, versionActiva, lineas, ...(paramsGuardados ? { paramsGuardados } : {}), ...(sinTocar ? { sinTocar: true as const } : {}),
     };
     return escribirHaciendoSitio(almacen, clave, JSON.stringify(contenido));
   } catch {

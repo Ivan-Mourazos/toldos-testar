@@ -49,7 +49,6 @@ try {
 
   await page.evaluate(order => localStorage.setItem('toldos-testar-draft-v6', JSON.stringify({ ...order, workType: 'FABRIC_ONLY', rotTela: 'NO', rotBamba: 'NO' })), conico);
   await page.reload();
-  await page.getByRole('button', { name: 'Toldos', exact: true }).click();
   await page.getByRole('button', { name: /Seguir con AR2605215/ }).click();
   await page.getByRole('button', { name: 'Vista previa', exact: true }).click();
   const dialogo = page.getByRole('dialog', { name: 'Vista previa del planteamiento' });

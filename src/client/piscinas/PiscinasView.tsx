@@ -20,6 +20,8 @@ import { OrderActions } from '../components/OrderActions';
 import { SelectorFecha } from '../components/SelectorFecha';
 import { todayIso } from '../constants';
 import { debePreguntarAlCorregir } from '../correccionPedido';
+import { useSeguimiento } from '../hooks/useSeguimiento';
+import type { ControlPedido } from '../seguimientoPedido';
 import { pedidoValido } from '../flujoCorteDwg';
 import { apuntarFormularioGuardado, leerFormularioGuardado } from '../formularioGuardado';
 import { CadPaginasPuertas } from '../puertas/CadPaginasPuertas';
@@ -130,6 +132,8 @@ export function faltaParaAbrirPiscinas(pedido: PedidoPiscinas): string | null {
 }
 
 export interface PiscinasViewProps {
+  /** Para limpiar esta pantalla desde la portada. */
+  controlRef?: React.RefObject<ControlPedido | null>;
   activo: boolean;
   onResumenChange: (resumen: ResumenPedido) => void;
   usuario: string;
@@ -146,6 +150,7 @@ export interface PiscinasViewProps {
 }
 
 export function PiscinasView({
+  controlRef,
   activo,
   onResumenChange,
   usuario,
@@ -165,6 +170,10 @@ export function PiscinasView({
   const [textosRps, setTextosRps] = useState<Record<string, string>>({});
   const formularioGuardado = useRef(leerFormularioGuardado('piscinas'));
   const [fotoGuardada, setFotoGuardada] = useState<string | null>(() => leerFormularioGuardado('piscinas'));
+  const seguimiento = useSeguimiento(pedido);
+  /** Hay algo escrito que se perdería: un pedido recién abierto, o igual que el guardado, se vuelve a traer. */
+  const hayTrabajo = useCallback(() => tieneCambiosSinGuardarPiscinas(pedido, formularioGuardado.current)
+    && !seguimiento.sinTocar(), [pedido, seguimiento]);
   const [editandoCodigo, setEditandoCodigo] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [trayendo, setTrayendo] = useState(false);
@@ -208,12 +217,13 @@ export function PiscinasView({
   useEffect(() => {
     if (!hayCambios) return;
     const alSalir = (evento: BeforeUnloadEvent) => {
+      if (seguimiento.sinTocar()) return;
       evento.preventDefault();
       evento.returnValue = '';
     };
     window.addEventListener('beforeunload', alSalir);
     return () => window.removeEventListener('beforeunload', alSalir);
-  }, [hayCambios]);
+  }, [hayCambios, seguimiento]);
 
   useEffect(() => {
     if (!vistaPreviaAbierta) return;
@@ -232,7 +242,7 @@ export function PiscinasView({
   }, [vistaPreviaAbierta]);
 
   useEffect(() => {
-    onResumenChange({ numero: pedido.orderCode, elementos: tieneDatosPiscinas(pedido) ? pedido.elementos.length : 0 });
+    onResumenChange({ numero: pedido.orderCode, elementos: tieneDatosPiscinas(pedido) ? pedido.elementos.length : 0, cliente: pedido.cabecera.cliente });
   }, [pedido, onResumenChange]);
 
   const ultimoModelo = useRef<number | null>(null);
@@ -240,7 +250,7 @@ export function PiscinasView({
     if (!modeloInicialSolicitado || ultimoModelo.current === modeloInicialSolicitado.id) return;
     ultimoModelo.current = modeloInicialSolicitado.id;
     void (async () => {
-      if (tieneDatosPiscinas(pedido) && await askForConfirmation({
+      if (hayTrabajo() && await askForConfirmation({
         title: '¿Empezar otro pedido de Piscinas?',
         message: 'Se perderá el que tienes a medias.',
         confirmLabel: 'Empezar pedido',
@@ -252,9 +262,10 @@ export function PiscinasView({
       const foto = apuntarFormularioGuardado('piscinas', null);
       formularioGuardado.current = foto;
       setFotoGuardada(foto);
+      seguimiento.alCargar();
       setPedido(pedidoPiscinasVacio());
     })();
-  }, [modeloInicialSolicitado, pedido, askForConfirmation]);
+  }, [modeloInicialSolicitado, hayTrabajo, seguimiento, askForConfirmation]);
 
   const ultimoSolicitado = useRef<number | null>(null);
   useEffect(() => {
@@ -263,11 +274,11 @@ export function PiscinasView({
     const { pedido: guardado, modo } = pedidoGuardadoSolicitado;
     void (async () => {
       const preguntar = modo === 'reutilizar'
-        ? tieneDatosPiscinas(pedido)
+        ? hayTrabajo()
         : debePreguntarAlCorregir(
           pedido.orderCode,
           guardado.orderCode,
-          tieneCambiosSinGuardarPiscinas(pedido, formularioGuardado.current),
+          hayTrabajo(),
         );
       if (preguntar && await askForConfirmation({
         title: `¿Abrir ${guardado.orderCode}?`,
@@ -282,13 +293,14 @@ export function PiscinasView({
       setFotoGuardada(foto);
       setEditandoCodigo(modo === 'corregir' ? guardado.orderCode : null);
       setTextosRps({});
+      seguimiento.alCargar();
       setPedido(cargado);
       notify(
         modo === 'corregir' ? 'Cambia lo que necesites y pulsa «Guardar».' : 'Cambia el número y las OF si es un pedido nuevo.',
         { tone: 'info', title: modo === 'corregir' ? `Editando ${guardado.orderCode}` : `Datos de ${guardado.orderCode} cargados` },
       );
     })();
-  }, [pedidoGuardadoSolicitado, pedido, askForConfirmation, notify]);
+  }, [pedidoGuardadoSolicitado, pedido, hayTrabajo, seguimiento, askForConfirmation, notify]);
 
   const cargarDeRps = useCallback((rps: PiscinasRps, numero: string) => {
     const { pedido: cargado, textosPorId } = pedidoPiscinasDesdeRps(rps, numero);
@@ -296,6 +308,7 @@ export function PiscinasView({
     const foto = apuntarFormularioGuardado('piscinas', null);
     formularioGuardado.current = foto;
     setFotoGuardada(foto);
+    seguimiento.alCargar();
     setPedido(cargado);
     setTextosRps(textosPorId);
     const n = rps.lonas.length;
@@ -304,7 +317,7 @@ export function PiscinasView({
       'Revisa las medidas con la hoja.',
       { tone: rps.avisos.length ? 'warning' : 'success', title: resumen, ...(rps.avisos.length ? { details: rps.avisos } : {}) },
     );
-  }, [notify]);
+  }, [notify, seguimiento]);
 
   const ultimoRps = useRef<number | null>(null);
   useEffect(() => {
@@ -312,7 +325,7 @@ export function PiscinasView({
     ultimoRps.current = pedidoRpsSolicitado.id;
     const { numero, rps } = pedidoRpsSolicitado;
     void (async () => {
-      if (tieneDatosPiscinas(pedido) && await askForConfirmation({
+      if (hayTrabajo() && await askForConfirmation({
         title: `¿Abrir ${numero}?`,
         message: 'Se perderá lo que tienes ahora en Piscinas.',
         confirmLabel: 'Abrir pedido',
@@ -321,7 +334,7 @@ export function PiscinasView({
       }) !== 'confirm') return;
       cargarDeRps(rps, numero);
     })();
-  }, [pedidoRpsSolicitado, pedido, askForConfirmation, cargarDeRps]);
+  }, [pedidoRpsSolicitado, hayTrabajo, askForConfirmation, cargarDeRps]);
 
   const actualizarCabecera = (cambios: Partial<CabeceraPiscinas>) =>
     setPedido(actual => ({ ...actual, cabecera: { ...actual.cabecera, ...cambios } }));
@@ -346,6 +359,7 @@ export function PiscinasView({
         if (eleccion === 'confirm') {
           setEditandoCodigo(null);
           setTextosRps({});
+          seguimiento.alCargar();
           setPedido(borrador.contenido.pedido);
           notify(borrador.orderCode, { tone: 'info', title: 'Borrador abierto' });
           return;
@@ -459,20 +473,44 @@ export function PiscinasView({
     }
   }
 
+  function vaciar() {
+    setEditandoCodigo(null);
+    setTextosRps({});
+    const sinFoto = apuntarFormularioGuardado('piscinas', null);
+    formularioGuardado.current = sinFoto;
+    setFotoGuardada(sinFoto);
+    seguimiento.marcarTocado();
+    setPedido(pedidoPiscinasVacio());
+  }
+
+  useEffect(() => {
+    if (!controlRef) return undefined;
+    controlRef.current = {
+      hayDatos: () => tieneDatosPiscinas(pedido),
+      sinTocar: () => !hayTrabajo(),
+      alInteractuar: seguimiento.alInteractuar,
+      limpiar: () => {
+        vaciar();
+        return () => {
+          seguimiento.marcarTocado();
+          setPedido(pedido);
+          setTextosRps(textosRps);
+          setEditandoCodigo(editandoCodigo);
+        };
+      },
+    };
+    return () => { controlRef.current = null; };
+  });
+
   async function limpiar() {
-    if (tieneDatosPiscinas(pedido) && await askForConfirmation({
+    if (hayTrabajo() && await askForConfirmation({
       title: '¿Limpiar la pantalla?',
       message: 'Se borran las lonas y los datos que has escrito. Lo guardado no cambia.',
       confirmLabel: 'Limpiar',
       cancelLabel: 'Conservar',
       tone: 'warning',
     }) !== 'confirm') return;
-    setEditandoCodigo(null);
-    setTextosRps({});
-    const sinFoto = apuntarFormularioGuardado('piscinas', null);
-    formularioGuardado.current = sinFoto;
-    setFotoGuardada(sinFoto);
-    setPedido(pedidoPiscinasVacio());
+    vaciar();
     notify('Listo para un pedido nuevo.', { tone: 'success', title: 'Pantalla limpia' });
   }
 

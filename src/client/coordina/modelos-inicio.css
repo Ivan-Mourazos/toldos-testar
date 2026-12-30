@@ -12,7 +12,6 @@ html[data-estilo="hero"]:root #root .cat-titulo .inicio-tarjeta-icono { margin: 
 html[data-estilo="hero"]:root #root .inicio-categorias .cat-panel .cat-buscar input { border: 0; box-shadow: none; background: transparent; border-radius: 0; outline: none; }
 /* El cursor ya dice dónde se escribe: el marco solo se marca en gris (Iván, 22/12/2026: sin rayas amarillas). */
 .cat-buscar:focus-within { border-color: var(--control-border-hover); }
-.cat-panel .cat-seguir { margin: 0 8px 16px 0; }
 .cat-sec { color: var(--text-muted); font-size: 12px; font-weight: 500; margin: 16px 0 6px; }
 .cat-cabecera + section .cat-sec { margin-top: 0; }
 .cat-rejilla { display: grid; grid-template-columns: repeat(var(--cat-columnas, 5), minmax(0, 1fr)); gap: 6px; }

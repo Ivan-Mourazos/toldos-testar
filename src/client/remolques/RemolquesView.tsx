@@ -10,6 +10,7 @@ import type { PedidoRps } from '../../remolques/rps/types.ts';
 import type { PedidoRemolques } from '../../remolques/flujo/tipos.ts';
 import type { BorradorRemolques, BorradorToldos } from '../../borradores/tipos.ts';
 import type { AskForConfirmation, Notify } from '../components/NotificationCenter';
+import type { ControlPedido } from '../seguimientoPedido';
 import { CabeceraPedido } from './CabeceraPedido';
 import { DibujoElemento } from './DibujoElemento';
 import { DibujoGanado } from './DibujoGanado';
@@ -36,11 +37,9 @@ import { useGuardarEnFicha } from './useGuardarEnFicha';
 // pestañas de elementos y, debajo, el editor del elemento activo: el formulario a la izquierda
 // (con «Listo» / «Falta: …» debajo) y, a la derecha, el render 3D o el dibujo de siempre y los resultados.
 /** Lo que App necesita de esta pantalla para cambiar de pedido sin perder lo que haya en ella. */
-export type ControlRemolques = {
-  hayDatos: () => boolean;
+export type ControlRemolques = ControlPedido & {
   numeroPedido: () => string;
   guardarBorrador: () => Promise<boolean>;
-  limpiar: () => Promise<void>;
 };
 
 export function RemolquesView({ controlRef, usuario, notify, askForConfirmation, pedidoSolicitado, limpiarSolicitado = 0, pedidoGuardadoSolicitado, onGuardado, onVerGuardado, borradorSolicitado, onAbrirBorradorToldos, accionesDestino, accionesVisibles = true, onResumenChange, onLimpiar, modeloInicialSolicitado }: {
@@ -68,7 +67,7 @@ export function RemolquesView({ controlRef, usuario, notify, askForConfirmation,
   onLimpiar?: () => void;
 }) {
   const ws = useRemolques({ usuario, notify, askForConfirmation, onGuardado, onVerGuardado, onAbrirBorradorToldos });
-  const { hayDatos, guardarBorrador, limpiarFormulario: limpiarPantalla } = ws;
+  const { hayDatos, hayTrabajo, alInteractuar, guardarBorrador, limpiarConVuelta } = ws;
   const numeroActual = ws.estado.numeroPedido;
   React.useEffect(() => {
     if (!controlRef) return undefined;
@@ -76,10 +75,12 @@ export function RemolquesView({ controlRef, usuario, notify, askForConfirmation,
       hayDatos,
       numeroPedido: () => numeroActual,
       guardarBorrador,
-      limpiar: () => limpiarPantalla({ preguntar: false }),
+      sinTocar: () => !hayTrabajo(),
+      alInteractuar,
+      limpiar: limpiarConVuelta,
     };
     return () => { controlRef.current = null; };
-  }, [controlRef, guardarBorrador, hayDatos, limpiarPantalla, numeroActual]);
+  }, [alInteractuar, controlRef, guardarBorrador, hayDatos, hayTrabajo, limpiarConVuelta, numeroActual]);
   const ultimoModelo=React.useRef<number|null>(null);
   const { empezarConTipo }=ws;
   React.useEffect(()=>{
@@ -157,8 +158,8 @@ export function RemolquesView({ controlRef, usuario, notify, askForConfirmation,
   const elementoFluido=useContenidoFluido<HTMLElement>(String(versionActiva));
   const dibujoFluido=useContenidoFluido(derecha);
   React.useEffect(() => {
-    onResumenChange?.({ numero: numeroPedido, elementos: lineas.length });
-  }, [numeroPedido, lineas.length, onResumenChange]);
+    onResumenChange?.({ numero: numeroPedido, elementos: lineas.length, cliente });
+  }, [numeroPedido, lineas.length, cliente, onResumenChange]);
   const acciones = (
     <OrderActions hidden={!accionesVisibles}>
       {avisoAMano && <span className="flujo-corte-paso" role="status" title={avisoAMano}>{avisoAMano}</span>}

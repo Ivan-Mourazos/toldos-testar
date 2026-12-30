@@ -15,6 +15,8 @@ export type NotifyOptions = {
   duration?: number;
   /** Archivos o avisos sueltos: uno por línea, en vez de todo seguido en una frase. */
   details?: string[];
+  /** Un botón dentro del aviso («Deshacer»); al pulsarlo, el aviso se cierra. */
+  accion?: { texto: string; alPulsar: () => void };
 };
 
 /** Una línea de la confirmación: el archivo y, debajo, qué es y dónde está. */
@@ -49,6 +51,7 @@ type ToastItem = {
   title: string;
   duration: number;
   details?: string[];
+  accion?: NotifyOptions['accion'];
 };
 
 type ActiveDialog = ConfirmOptions & { id: number };
@@ -101,7 +104,8 @@ export function useNotifications() {
       tone,
       ...(options.title ? { title: options.title, message } : partirAviso(message, tone)),
       duration: options.duration ?? duracionAviso(tone, message, options.details),
-      ...(options.details?.length ? { details: options.details } : {})
+      ...(options.details?.length ? { details: options.details } : {}),
+      ...(options.accion ? { accion: options.accion } : {})
     };
     // El mismo aviso otra vez (se pulsa dos veces el botón) sustituye al que hay: no se apilan copias.
     setToasts((current) => [...current.filter(t => claveAviso(t) !== claveAviso(toast)), toast].slice(-4));
@@ -223,7 +227,7 @@ function NotificationToast({ toast, onDismiss }: { toast: ToastItem; onDismiss: 
 
   return (
     <div
-      className={`app-notification notification-${toast.tone}${largo && !entero ? ' is-recortada' : ''}${saliendo ? ' is-saliendo' : ''}`}
+      className={`app-notification notification-${toast.tone}${toast.accion ? ' con-accion' : ''}${largo && !entero ? ' is-recortada' : ''}${saliendo ? ' is-saliendo' : ''}`}
       role={toast.tone === 'error' ? 'alert' : 'status'}
       aria-atomic="true"
       onMouseEnter={() => setPaused(true)}
@@ -238,6 +242,7 @@ function NotificationToast({ toast, onDismiss }: { toast: ToastItem; onDismiss: 
         {lineas.length > 0 && <ul>{lineas.map((linea, i) => <li key={i}>{linea}</li>)}</ul>}
         {largo && <button type="button" className="notification-mas" aria-expanded={entero} onClick={() => setEntero(v => !v)}>{entero ? 'Ver menos' : 'Ver todo'}</button>}
       </div>
+      {toast.accion && <button type="button" className="notification-accion" disabled={saliendo} onClick={() => { setSaliendo(true); toast.accion?.alPulsar(); }}>{toast.accion.texto}</button>}
       <button type="button" className="notification-close" onClick={() => setSaliendo(true)} aria-label="Cerrar notificación"><X aria-hidden="true" /></button>
       {toast.duration > 0 && !entero && <span className="notification-timer" style={{ animationDuration: `${toast.duration}ms` }} aria-hidden="true" />}
     </div>

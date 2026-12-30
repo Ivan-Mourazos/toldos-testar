@@ -74,7 +74,7 @@ describe('la marca del selector', () => {
   it('sin servidor el selector sale igual, sin marcas', () => {
     expect(picker(null)).toContain('Iris');
     expect(picker(null)).not.toContain('pendiente');
-    const inicio = renderToStaticMarkup(<InicioProductos producto="toldos" onChange={() => undefined} onModelo={() => undefined} pedidos={{}} puertas disabled={false} disponibles={['IRIS']} />);
+    const inicio = renderToStaticMarkup(<InicioProductos producto="toldos" onChange={() => undefined} onModelo={() => undefined} puertas disabled={false} disponibles={['IRIS']} />);
     expect(inicio).toContain('Toldos');
   });
 });

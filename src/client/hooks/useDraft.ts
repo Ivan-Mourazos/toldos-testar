@@ -1,5 +1,6 @@
 import { normalizeFabricImage } from '../../domain/fabricImage.js';
 import { normalizeCambioIrisZipColor } from '../../domain/cambioIrisRules.js';
+import { useSeguimiento } from './useSeguimiento';
 import { apuntarFormularioGuardado, leerFormularioGuardado } from '../formularioGuardado';
 import { supportsFabricDropAdjustment } from '../../domain/fabricDropAdjustment.js';
 import { isConfiguredCurtain, normalizeCurtainConfiguration } from '../../domain/curtainConfiguration.js';
@@ -325,13 +326,13 @@ function clearStoredDrafts() {
   try { [...draftStorageKeys, claveBorradorAbierto].forEach((key) => localStorage.removeItem(key)); } catch { /* El formulario puede usarse sin almacenamiento. */ }
 }
 
-// Borrador abierto desde Pedidos (Iván, 26/10/2026: abría el borrador de un compañero para mirarlo y luego le salía en
-// su Nuevo pedido). Se apunta el formulario tal como quedó al abrirlo; si nadie lo toca, no se queda en este navegador:
-// el borrador sigue en Pedidos. Con cualquier cambio deja de coincidir y se conserva como siempre.
+// Pedido abierto solo para mirarlo: el borrador de un compañero (Iván, 26/10/2026) o, desde el 30/12/2026, cualquiera, venga
+// de RPS, de Pedidos o de elegir un modelo. Se apunta el formulario tal como quedó al abrirlo; si nadie lo toca, no se
+// queda en este navegador: se vuelve a traer cuando haga falta. Con cualquier cambio deja de coincidir y se conserva.
 const claveBorradorAbierto = `${storageKey}:borrador-abierto`;
 
-/** true si el formulario es un borrador abierto desde Pedidos y nadie lo ha tocado. */
-export function borradorSinTocar(): boolean {
+/** true si el formulario que quedó en el navegador es un pedido que se abrió y nadie tocó. */
+function guardadoSinTocar(): boolean {
   try {
     if (typeof localStorage === 'undefined') return false;
     const huella = localStorage.getItem(claveBorradorAbierto);
@@ -340,7 +341,7 @@ export function borradorSinTocar(): boolean {
 }
 
 export function readStoredDraft(): DraftState {
-  if (borradorSinTocar()) {
+  if (guardadoSinTocar()) {
     clearStoredDrafts();
     return defaultDraft();
   }
@@ -410,22 +411,23 @@ export function useDraft() {
   const [confirmedFabricProposals, setConfirmedFabricProposals] = useState<number[]>(initialDraft.confirmedFabricProposals ?? []);
 
   const abierto = useRef(false);
+  // Lo que hay es un borrador del servidor abierto desde Pedidos.
   const desdeBorrador = useRef(false);
   const desdePedido = useRef(false);
   const formularioGuardado = useRef(leerFormularioGuardado('toldos'));
-  function firmaFormulario() {
-    return JSON.stringify({ orderCode, customer, orderDate, technician, reviewer, fabric, sameFabric, remate, remateColor, structureColor, rotTela, rotBamba, notes, awnings, fabricProposals, confirmedFabricProposals, corteLona });
-  }
+  const contenido: DraftState = { orderCode, customer, orderDate, technician, reviewer, fabric, sameFabric, remate, remateColor, structureColor, rotTela, rotBamba, notes, awnings, fabricProposals, confirmedFabricProposals, corteLona };
+  const seguimiento = useSeguimiento(contenido);
+  /** Nadie ha cambiado nada desde que se cargó, o es lo último que se guardó. */
+  const sinTocar = () => seguimiento.sinTocar() || JSON.stringify(contenido) === formularioGuardado.current;
   useEffect(() => {
     const formulario = { orderCode, customer, orderDate, technician, reviewer, fabric, sameFabric, remate, remateColor, structureColor, rotTela, rotBamba, notes, awnings, fabricProposals, confirmedFabricProposals, corteLona };
     writeStoredDraft(formulario, { alAbrir: !abierto.current });
     abierto.current = true;
     if (desdePedido.current) { formularioGuardado.current = apuntarFormularioGuardado('toldos', JSON.stringify(formulario)); desdePedido.current = false; }
-    if (desdeBorrador.current) {
-      desdeBorrador.current = false;
+    if (seguimiento.recienCargado()) {
       try { localStorage.setItem(claveBorradorAbierto, localStorage.getItem(storageKey) ?? ''); } catch { /* Sin almacenamiento no hay nada que se quede. */ }
     }
-  }, [orderCode, customer, orderDate, technician, reviewer, fabric, sameFabric, remate, remateColor, structureColor, rotTela, rotBamba, notes, awnings, fabricProposals, confirmedFabricProposals, corteLona]);
+  }, [orderCode, customer, orderDate, technician, reviewer, fabric, sameFabric, remate, remateColor, structureColor, rotTela, rotBamba, notes, awnings, fabricProposals, confirmedFabricProposals, corteLona, seguimiento]);
 
   function confirmFabricProposal(index: number) {
     setConfirmedFabricProposals((current) => current.includes(index) ? current : [...current, index]);
@@ -487,7 +489,7 @@ export function useDraft() {
     desdePedido.current = guardado;
     formularioGuardado.current = apuntarFormularioGuardado('toldos', null);
     desdeBorrador.current = borrador;
-    if (!borrador) { try { localStorage.removeItem(claveBorradorAbierto); } catch { /* Sin almacenamiento. */ } }
+    seguimiento.alCargar();
     setCorteLona(entry.corteLona || null);
     const fallback = defaultDraft();
     setOrderCode(entry.orderCode);
@@ -510,7 +512,15 @@ export function useDraft() {
       : []);
   }
 
+  /** Vuelve a poner lo que se acaba de limpiar («Deshacer»): es trabajo de alguien, no un pedido recién abierto. */
+  function restaurar(anterior: DraftState) {
+    loadOrder(anterior);
+    seguimiento.marcarTocado();
+  }
+
   function resetDraft() {
+    desdeBorrador.current = false;
+    seguimiento.marcarTocado();
     setCorteLona(null);
     const clean = defaultDraft();
     clearStoredDrafts();
@@ -558,7 +568,14 @@ export function useDraft() {
     reuseOrder,
     loadOrder,
     resetDraft,
-    hayCambiosSinGuardar: () => firmaFormulario() !== formularioGuardado.current
+    contenido,
+    restaurar,
+    sinTocar,
+    /** Un borrador del servidor abierto para mirarlo, sin ningún cambio. */
+    borradorSinTocar: () => desdeBorrador.current && seguimiento.sinTocar(),
+    alCargar: seguimiento.alCargar,
+    alInteractuar: seguimiento.alInteractuar,
+    hayCambiosSinGuardar: () => !sinTocar()
   };
 }
 

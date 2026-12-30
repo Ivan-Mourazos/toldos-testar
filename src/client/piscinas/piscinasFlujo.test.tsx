@@ -91,7 +91,6 @@ describe('Menú, bandeja y buscador con el interruptor de piscinas apagado y enc
         producto="toldos"
         onChange={() => undefined}
         onModelo={() => undefined}
-        pedidos={{}}
         puertas
         piscinas
         disabled={false}

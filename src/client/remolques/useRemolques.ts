@@ -47,6 +47,7 @@ import { AVISO_SIN_CAMBIOS, guardarToldosEditable } from '../toldosEditable';
 import { abrirCorteDwg } from '../abrirCorte';
 import { primeraLineaInicio } from '../modelosInicio';
 import { debePreguntarAlCorregir } from '../correccionPedido';
+import { useSeguimiento } from '../hooks/useSeguimiento';
 import { apuntarFormularioGuardado, leerFormularioGuardado } from '../formularioGuardado';
 
 /** Pausa sin cambios tras la que se escriben los borradores en el navegador. */
@@ -323,6 +324,13 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
   const estadoRef = useRef(estado);
   const formularioGuardado = useRef(leerFormularioGuardado('remolques'));
   useEffect(() => { estadoRef.current = estado; });
+  const seguimiento = useSeguimiento([estado.numeroPedido, estado.cliente, estado.fecha, estado.lineas]);
+  /** Hay algo escrito que se perdería: un pedido recién abierto, o igual que el guardado, se vuelve a traer. */
+  const hayTrabajo = useCallback(() => {
+    const actual = estadoRef.current;
+    return Boolean(actual.numeroPedido.trim() || actual.cliente.trim() || actual.lineas.length > 0)
+      && !seguimiento.sinTocar() && firmaFormulario(actual) !== formularioGuardado.current;
+  }, [seguimiento]);
   // La consulta a RPS en curso: solo hay una, y se aborta al cambiar o limpiar el pedido.
   const consultaEnCurso = useRef<AbortController | null>(null);
   const almacen = typeof window === 'undefined' ? null : window.localStorage;
@@ -343,6 +351,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     lineas: LineaPedido[];
     versionActiva: string | null;
     paramsGuardados: CalcParams | null;
+    sinTocar: boolean;
   } | null>(null);
   const clavePedido = normalizarNumeroPedidoRps(numeroPedido);
 
@@ -356,7 +365,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     pendienteRef.current = null;
     guardarBorradores(
       almacen, pendiente.numeroPedido, pendiente.lineas, pendiente.versionActiva,
-      new Date().toISOString(), pendiente.paramsGuardados,
+      new Date().toISOString(), pendiente.paramsGuardados, pendiente.sinTocar,
     );
   }, [almacen]);
 
@@ -371,6 +380,9 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
       ? leerBorradores(almacen, numeroPedido)
       : { lineas: [], versionActiva: null };
     if (guardado.lineas.length > 0) {
+      // Lo que quedó de otro día es trabajo, salvo que entonces solo se abriera para mirarlo.
+      if (guardado.sinTocar) seguimiento.alCargar();
+      else seguimiento.marcarTocado();
       despachar({ tipo: 'BORRADORES_RECUPERADOS', lineas: guardado.lineas });
       // Quien cerró la pestaña editando la cuarta línea vuelve a la cuarta, no a la
       // primera. Si ya hay una línea abierta manda esa.
@@ -382,7 +394,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     // Se estaba corrigiendo un pedido guardado: vuelve con sus parámetros, no con los comunes.
     const paramsRecuperados = guardado.lineas.length > 0 ? guardado.paramsGuardados ?? null : null;
     setParamsGuardados((actuales) => paramsRecuperados ?? actuales);
-  }, [almacen, clavePedido, numeroPedido, versionActiva]);
+  }, [almacen, clavePedido, numeroPedido, seguimiento, versionActiva]);
 
   // Sin guardado en base de datos no hay registros del pedido que esperar: al cambiar de
   // pedido el reductor pone `cargandoPedido`, y lo único que espera son los borradores, que
@@ -405,10 +417,12 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     // `lineas` cambia de identidad en cada tecla: serializarlo entero en cada pulsación
     // bloquea el hilo principal. Una pausa basta, porque lo que importa es que el trabajo
     // esté escrito antes de cerrar la pestaña, no en el mismo instante.
-    pendienteRef.current = { numeroPedido, lineas, versionActiva, paramsGuardados };
+    // Solo se mira si ha habido algún gesto: comparar el pedido entero en cada tecla sería caro.
+    const sinTocar = seguimiento.recienCargado();
+    pendienteRef.current = { numeroPedido, lineas, versionActiva, paramsGuardados, sinTocar };
     const temporizador = window.setTimeout(() => {
       const guardado = guardarBorradores(
-        almacen, numeroPedido, lineas, versionActiva, new Date().toISOString(), paramsGuardados,
+        almacen, numeroPedido, lineas, versionActiva, new Date().toISOString(), paramsGuardados, sinTocar,
       );
       pendienteRef.current = null;
       // Si el navegador no deja escribir —ni siquiera haciendo sitio— el trabajo solo vive
@@ -419,7 +433,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
       }
     }, PAUSA_GUARDADO_MS);
     return () => window.clearTimeout(temporizador);
-  }, [almacen, avisar, clavePedido, lineas, numeroPedido, paramsGuardados, pedidoRecuperado, versionActiva, volcar]);
+  }, [almacen, avisar, clavePedido, lineas, numeroPedido, paramsGuardados, pedidoRecuperado, seguimiento, versionActiva, volcar]);
 
   // Cambiar de pestaña de la web o de producto desmonta la pantalla y con ella el
   // temporizador: sin esto, lo tecleado en los últimos 600 ms se perdería.
@@ -675,6 +689,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
       ? ' Hay una línea marcada para revisar.'
       : ` Hay ${revisar} líneas marcadas para revisar.`;
     if (actuales.length === 0) {
+      seguimiento.alCargar();
       despachar({ tipo: 'RPS_IMPORTADO', lineas: deRps, modo: 'sustituir' });
       avisar(revisar ? 'info' : 'exito', `${deRps.length} ${deRps.length === 1 ? 'elemento traído' : 'elementos traídos'} de RPS. Completa lo que falta en cada pestaña.${notaRevisar}${conFicha}`);
       return;
@@ -686,6 +701,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     }
     const modo = await preguntarModoImportacion(pedido, plan, actuales);
     if (!modo || !vigente() || !esteMismo()) return;
+    if (modo === 'sustituir') seguimiento.alCargar();
     despachar({ tipo: 'RPS_IMPORTADO', lineas: deRps, modo });
     if (modo === 'sustituir') {
       avisar('exito', `Pedido cambiado por lo de RPS.${notaRevisar}${conFicha}`);
@@ -693,7 +709,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
       const n = plan.faltan.length;
       avisar('exito', `${n} ${n === 1 ? 'línea añadida' : 'líneas añadidas'} de RPS. Lo que ya había sigue igual.${conFicha}`);
     }
-  }, [asegurarMateriales, avisar, fichaDelPedido, params, preguntarModoImportacion, usuario]);
+  }, [asegurarMateriales, avisar, fichaDelPedido, params, preguntarModoImportacion, seguimiento, usuario]);
 
   const pedidoRpsVisible = calcularPedidoRpsVisible(numeroPedido, rps.pedido);
   const origenRpsActivo = calcularOrigenRpsActivo(numeroPedido, activa);
@@ -795,12 +811,13 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
       consultaEnCurso.current?.abort();
       setParamsGuardados(null);
     }
+    seguimiento.alCargar();
     despachar({ tipo: 'PEDIDO_CAMBIADO', valor: numero });
     // La respuesta del buscador se importa tras actualizar el número en el estado.
     // Pasa por las mismas protecciones y espera los parámetros antes de crear elementos.
     if (pedidoLeido) setRespuestaRpsSolicitada({ pedido: pedidoLeido });
     else obtenerDatosPedido(numero);
-  }, [obtenerDatosPedido]);
+  }, [obtenerDatosPedido, seguimiento]);
 
   useEffect(() => {
     if (!respuestaRpsSolicitada || respuestaRpsAtendida.current === respuestaRpsSolicitada) return;
@@ -821,7 +838,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
   }, []);
 
   const limpiarFormulario = useCallback(async ({ preguntar = true }: { preguntar?: boolean } = {}) => {
-    if (preguntar && hayDatos()) {
+    if (preguntar && hayTrabajo()) {
       const respuesta = await confirmar({
         title: '¿Limpiar el formulario?',
         message: 'Se borra lo que has escrito. Lo guardado en Pedidos no cambia.',
@@ -836,9 +853,22 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     pendienteRef.current = null;
     limpiarBorradores(almacen, estadoRef.current.numeroPedido);
     setParamsGuardados(null);
+    seguimiento.marcarTocado();
     despachar({ tipo: 'PEDIDO_LIMPIADO' });
     if (preguntar) avisar('exito', 'Formulario limpio. Listo para un pedido nuevo.');
-  }, [almacen, avisar, confirmar, hayDatos]);
+  }, [almacen, avisar, confirmar, hayTrabajo, seguimiento]);
+
+  /** Limpia sin preguntar, desde la portada, y devuelve cómo dejarlo como estaba. */
+  const limpiarConVuelta = useCallback(() => {
+    const { numeroPedido: numero, cliente, fecha: fechaPedido, lineas: suyas, versionActiva: activaAntes } = estadoRef.current;
+    void limpiarFormulario({ preguntar: false });
+    return () => {
+      seguimiento.marcarTocado();
+      setParamsGuardados(paramsGuardados);
+      despachar({ tipo: 'PEDIDO_CARGADO', numeroPedido: numero, cliente, fecha: fechaPedido, lineas: suyas });
+      if (activaAntes) despachar({ tipo: 'LINEA_SELECCIONADA', version: activaAntes });
+    };
+  }, [limpiarFormulario, paramsGuardados, seguimiento]);
 
   /**
    * «Guardar para revisión» (fase 5): solo con todos los elementos completos. Si el pedido ya está en
@@ -906,9 +936,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
    */
   const cargarPedidoGuardado = useCallback(async (pedido: PedidoRemolques, modo: ModoCarga) => {
     const actual = estadoRef.current;
-    const hayDatos = Boolean(actual.numeroPedido.trim() || actual.cliente.trim() || actual.lineas.length > 0);
-    if (modo === 'reutilizar' || debePreguntarAlCorregir(actual.numeroPedido, pedido.numeroPedido,
-      hayDatos && firmaFormulario(actual) !== formularioGuardado.current)) {
+    if (modo === 'reutilizar' || debePreguntarAlCorregir(actual.numeroPedido, pedido.numeroPedido, hayTrabajo())) {
       const respuesta = await confirmar(modo === 'corregir'
         ? {
             title: `¿Editar ${pedido.orderCode}?`,
@@ -940,6 +968,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     const lineas = lineasDesdePedidoGuardado(pedido, modo, usuario, fecha).map(l => conFecha(l, fecha));
     formularioGuardado.current = apuntarFormularioGuardado('remolques', modo === 'corregir' ? firmaFormulario({ numeroPedido: pedido.numeroPedido, cliente: pedido.summary.customer, fecha, lineas }) : null);
     setParamsGuardados(modo === 'corregir' ? pedido.params : null);
+    seguimiento.alCargar();
     despachar({
       tipo: 'PEDIDO_CARGADO',
       numeroPedido: pedido.numeroPedido,
@@ -950,7 +979,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     avisar(modo === 'corregir' ? 'info' : 'exito', modo === 'corregir'
       ? `Editando ${pedido.orderCode}. Cambia lo que necesites y pulsa «Guardar».`
       : `Datos de ${pedido.orderCode} cargados. Cambia el número y las OF si es un pedido nuevo.`);
-  }, [almacen, avisar, confirmar, usuario, volcar]);
+  }, [almacen, avisar, confirmar, hayTrabajo, seguimiento, usuario, volcar]);
 
   /**
    * «Guardar borrador» (diseño 01/10/2026): deja el pedido a medias en el servidor, aunque esté
@@ -1004,9 +1033,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
    * navegador de ese pedido se borra para que no se mezcle; lo de otro pedido en cola se escribe ya.
    */
   const cargarBorrador = useCallback(async (borrador: BorradorRemolques, { preguntar = true }: { preguntar?: boolean } = {}) => {
-    const actual = estadoRef.current;
-    const hayDatos = Boolean(actual.numeroPedido.trim() || actual.cliente.trim() || actual.lineas.length > 0);
-    if (preguntar && hayDatos) {
+    if (preguntar && hayTrabajo()) {
       const respuesta = await confirmar({
         title: `¿Seguir con el borrador de ${borrador.orderCode}?`,
         message: 'Se perderá lo que tienes ahora en Remolques.',
@@ -1026,6 +1053,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     pendienteRef.current = null;
     limpiarBorradores(almacen, contenido.numeroPedido);
     setParamsGuardados(contenido.paramsGuardados ?? null);
+    seguimiento.alCargar();
     despachar({
       tipo: 'PEDIDO_CARGADO',
       numeroPedido: contenido.numeroPedido,
@@ -1034,7 +1062,7 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
       lineas: contenido.lineas,
     });
     avisar('info', `Borrador de ${borrador.orderCode} abierto. Cuando esté listo, pulsa «Guardar».`);
-  }, [almacen, avisar, confirmar, volcar]);
+  }, [almacen, avisar, confirmar, hayTrabajo, seguimiento, volcar]);
 
   /**
    * El botón «Obtener datos del pedido» (y «Reintentar»): si el número tiene borrador, pregunta
@@ -1067,15 +1095,16 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
 
   const empezarConTipo=useCallback(async(tipo:'lona'|'baqueton'|'ganado')=>{
     const actual=estadoRef.current;
-    if((actual.numeroPedido.trim()||actual.cliente.trim()||actual.lineas.length)&&await confirmar({
+    if(hayTrabajo()&&await confirmar({
       title:'¿Empezar otro pedido de Remolques?',message:'Se perderá el que tienes a medias.',
       confirmLabel:'Empezar pedido',cancelLabel:'Conservar formulario',tone:'warning',
     })!=='confirm')return;
     consultaEnCurso.current?.abort();consultaEnEspera.current=null;pendienteRef.current=null;
     limpiarBorradores(almacen,actual.numeroPedido);setParamsGuardados(null);
     const fecha=hoy();
+    seguimiento.alCargar();
     despachar({tipo:'PEDIDO_CARGADO',numeroPedido:'',cliente:'',fecha,lineas:[primeraLineaInicio(tipo,fecha,usuario)]});
-  },[almacen,confirmar,usuario]);
+  },[almacen,confirmar,hayTrabajo,seguimiento,usuario]);
 
   return {
     estado,
@@ -1120,6 +1149,9 @@ export function useRemolques({ usuario, notify, askForConfirmation, onGuardado, 
     abrirPedido,
     hayDatos,
     limpiarFormulario,
+    limpiarConVuelta,
+    hayTrabajo,
+    alInteractuar: seguimiento.alInteractuar,
     guardar,
     cargarPedidoGuardado,
     guardarBorrador,

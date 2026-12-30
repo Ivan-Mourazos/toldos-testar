@@ -19,6 +19,8 @@ import { esPedidoMixto, productoDeElementos } from '../../puertas/producto.ts';
 import { bajoDobleSaco, envoltorioDobleSaco, MATERIAL_SACO_AMARILLO, medidasSaco, sacoApilable, sacoPuerta, sacoUtil } from '../../puertas/saco.ts';
 import type { Entrada, Hueco, ModeloPuerta, Puerta, Ventana } from '../../puertas/tipos.ts';
 import type { AskForConfirmation, Notify } from '../components/NotificationCenter';
+import { useSeguimiento } from '../hooks/useSeguimiento';
+import type { ControlPedido } from '../seguimientoPedido';
 import { MenuOpcionesPedido } from '../components/MenuOpcionesPedido';
 import { OrderActions } from '../components/OrderActions';
 import { SelectField } from '../components/SelectField';
@@ -498,9 +500,11 @@ const nuevaLona = (): Puerta => ({ ...nuevaPuerta('SYSTEMDOCK'), material: REGLA
 const pedidoVacio = (producto: 'puertas' | 'systemdock' | 'cortinas', origen?:Puerta): PedidoPantallaPuertas => ({ schemaVersion: 1, kind: 'puertas', orderCode: '', cabecera: { cliente: '', fecha: hoy() }, elementos: [{ id: 'puerta-1', input: producto === 'systemdock' ? nuevaLona() : producto === 'cortinas' ? nuevaCortina(origen?.modelo !== 'CORTINASINRIEL') : origen?otraPuertaDelCliente(origen):nuevaPuerta() }] });
 const tieneDatos = (p: PedidoPantallaPuertas) => Boolean(p.orderCode.trim() || p.cabecera.cliente.trim() || p.elementos.some(e => e.input.frente || e.input.alto || e.input.of));
 
-export function PuertasView({ producto = 'puertas', activo, onResumenChange, usuario, notify, askForConfirmation, accionesDestino, accionesVisibles = true, pedidoGuardadoSolicitado, pedidoRpsSolicitado, onGuardado, onVerGuardado, modeloInicialSolicitado }: {
+export function PuertasView({ controlRef, producto = 'puertas', activo, onResumenChange, usuario, notify, askForConfirmation, accionesDestino, accionesVisibles = true, pedidoGuardadoSolicitado, pedidoRpsSolicitado, onGuardado, onVerGuardado, modeloInicialSolicitado }: {
   modeloInicialSolicitado?: {id:number;modelo:Exclude<ModeloPuerta,'SYSTEMDOCK'>;cliente?:string;tipo?:string}|null;
   producto?: 'puertas' | 'systemdock' | 'cortinas';
+  /** Para limpiar esta pantalla desde la portada. */
+  controlRef?: React.RefObject<ControlPedido | null>;
   activo: boolean;
   onResumenChange: (r: ResumenPedido) => void;
   usuario: string;
@@ -525,6 +529,10 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
   const sacos=pedido.elementos.length>0&&pedido.elementos.every(e=>e.input.modelo==='SACOARENA');
   const formularioGuardado = useRef(leerFormularioGuardado('puertas'));
   const [fotoGuardada, setFotoGuardada] = useState<string | null>(() => leerFormularioGuardado('puertas'));
+  const seguimiento = useSeguimiento(pedido);
+  /** Hay algo escrito que se perdería: un pedido recién abierto, o igual que el guardado, se vuelve a traer. */
+  const hayTrabajo = useCallback(() => tieneDatos(pedido) && !seguimiento.sinTocar()
+    && JSON.stringify(pedido) !== formularioGuardado.current, [pedido, seguimiento]);
   const [indice, setIndice] = useState(0);
   const elementoFluido=useContenidoFluido(String(indice));
   const vistaCorte = useVistaCortePuertas(pedido, activo);
@@ -600,40 +608,42 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
     if(!modeloInicialSolicitado||ultimoModelo.current===modeloInicialSolicitado.id)return;
     ultimoModelo.current=modeloInicialSolicitado.id;
     void (async()=>{
-      if(tieneDatos(pedido)&&await askForConfirmation({title:`¿Empezar otro pedido de ${nombre}?`,message:'Se perderá el que tienes a medias.',confirmLabel:'Empezar pedido',cancelLabel:'Conservar formulario',tone:'warning'})!=='confirm')return;
+      if(hayTrabajo()&&await askForConfirmation({title:`¿Empezar otro pedido de ${nombre}?`,message:'Se perderá el que tienes a medias.',confirmLabel:'Empezar pedido',cancelLabel:'Conservar formulario',tone:'warning'})!=='confirm')return;
       const ficha=modeloInicialSolicitado.cliente?fichaPorId(modeloInicialSolicitado.cliente):undefined;
       setEditandoCodigo(null);
       const { modelo, tipo } = modeloInicialSolicitado;
       const input = esCortina({ modelo }) ? nuevaCortina(modelo === 'CORTINARIEL')
         : ficha && tipo ? nuevaPuertaDeCliente(ficha.id, tipo) : nuevaPuerta(modelo);
+      seguimiento.alCargar();
       setPedido({...pedidoVacio(producto),...(ficha?{cabecera:cabeceraInicialPuertas(ficha,hoy())}:{}),elementos:[{id:uid(),input}]});
       setIndice(0);
     })();
-  },[modeloInicialSolicitado,pedido,askForConfirmation,producto,nombre]);
-  useEffect(() => { onResumenChange({ numero: pedido.orderCode, elementos: tieneDatos(pedido) ? pedido.elementos.length : 0 }); }, [pedido, onResumenChange]);
+  },[modeloInicialSolicitado,hayTrabajo,seguimiento,askForConfirmation,producto,nombre]);
+  useEffect(() => { onResumenChange({ numero: pedido.orderCode, elementos: tieneDatos(pedido) ? pedido.elementos.length : 0, cliente: pedido.cabecera.cliente }); }, [pedido, onResumenChange]);
 
   useEffect(() => {
     if (!pedidoGuardadoSolicitado || productoDeElementos(pedidoGuardadoSolicitado.pedido.elementos) !== producto || ultimoSolicitado.current === pedidoGuardadoSolicitado.id) return;
     ultimoSolicitado.current = pedidoGuardadoSolicitado.id;
     const { pedido: guardado, modo } = pedidoGuardadoSolicitado;
     void (async () => {
-      if ((modo === 'reutilizar' ? tieneDatos(pedido) : debePreguntarAlCorregir(pedido.orderCode, guardado.orderCode,
-        tieneDatos(pedido) && JSON.stringify(pedido) !== formularioGuardado.current)) && await askForConfirmation({ title: `¿Abrir ${guardado.orderCode}?`,
+      if ((modo === 'reutilizar' ? hayTrabajo() : debePreguntarAlCorregir(pedido.orderCode, guardado.orderCode, hayTrabajo())) && await askForConfirmation({ title: `¿Abrir ${guardado.orderCode}?`,
         message: `Se perderá lo que tienes ahora en ${nombre}.`, confirmLabel: 'Abrir pedido', cancelLabel: 'Conservar pantalla', tone: 'warning' }) !== 'confirm') return;
       const cargado = pedidoDesdeGuardado(guardado, modo, hoy());
       const foto = apuntarFormularioGuardado('puertas', modo === 'corregir' ? JSON.stringify(cargado) : null);
       formularioGuardado.current = foto;
       setFotoGuardada(foto);
       setEditandoCodigo(modo === 'corregir' ? guardado.orderCode : null);
+      seguimiento.alCargar();
       setPedido(cargado);
       setIndice(0);
       notify(modo === 'corregir' ? 'Cambia lo que necesites y pulsa «Guardar».' : 'Cambia el número y las OF si es un pedido nuevo.',
         { tone: 'info', title: modo === 'corregir' ? `Editando ${guardado.orderCode}` : `Datos de ${guardado.orderCode} cargados` });
     })();
-  }, [pedidoGuardadoSolicitado, pedido, askForConfirmation, notify, producto, nombre]);
+  }, [pedidoGuardadoSolicitado, pedido, hayTrabajo, seguimiento, askForConfirmation, notify, producto, nombre]);
 
   const cargarDeRps = useCallback((rps: PuertasRps, numero: string) => {
     setEditandoCodigo(null);
+    seguimiento.alCargar();
     setPedido(pedidoDesdeRps(rps, numero, hoy()));
     setIndice(0);
     const n = rps.puertas.length;
@@ -650,18 +660,18 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
     }
     notify(`Revisa ${lonas ? 'las medidas con el pedido' : 'modelo y medidas con el dibujo del cliente'}.`,
       { tone: 'success', title: `${n} ${lonas ? (n === 1 ? 'lona traída' : 'lonas traídas') : n === 1 ? 'puerta traída' : 'puertas traídas'} de RPS`, ...extra });
-  }, [notify]);
+  }, [notify, seguimiento]);
   const ultimoRps = useRef<number | null>(null);
   useEffect(() => {
     if (!pedidoRpsSolicitado || productoDeElementos(pedidoRpsSolicitado.rps.puertas.map(input => ({ input }))) !== producto || ultimoRps.current === pedidoRpsSolicitado.id) return;
     ultimoRps.current = pedidoRpsSolicitado.id;
     const { numero, rps } = pedidoRpsSolicitado;
     void (async () => {
-      if (tieneDatos(pedido) && await askForConfirmation({ title: `¿Abrir ${numero}?`,
+      if (hayTrabajo() && await askForConfirmation({ title: `¿Abrir ${numero}?`,
         message: `Se perderá lo que tienes ahora en ${nombre}.`, confirmLabel: 'Abrir pedido', cancelLabel: 'Conservar pantalla', tone: 'warning' }) !== 'confirm') return;
       cargarDeRps(rps, numero);
     })();
-  }, [pedidoRpsSolicitado, pedido, askForConfirmation, cargarDeRps, producto, nombre]);
+  }, [pedidoRpsSolicitado, hayTrabajo, askForConfirmation, cargarDeRps, producto, nombre]);
 
 
   const cabecera = (cambios: Partial<PedidoPantallaPuertas['cabecera']>) => setPedido({ ...pedido, cabecera: { ...pedido.cabecera, ...cambios } });
@@ -691,6 +701,7 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
             return;
           }
           setEditandoCodigo(null);
+          seguimiento.alCargar();
           setPedido(borrador.contenido.pedido);
           setIndice(0);
           notify(borrador.orderCode, { tone: 'info', title: 'Borrador abierto' });
@@ -780,12 +791,36 @@ export function PuertasView({ producto = 'puertas', activo, onResumenChange, usu
     }
   }
 
-  async function limpiar() {
-    if (tieneDatos(pedido) && await askForConfirmation({ title: '¿Limpiar la pantalla?', message: 'Se borra lo que has escrito. Lo guardado no cambia.',
-      confirmLabel: 'Limpiar', cancelLabel: 'Conservar', tone: 'warning' }) !== 'confirm') return;
+  function vaciar() {
     setEditandoCodigo(null);
+    seguimiento.marcarTocado();
     setPedido(pedidoVacio(producto, pedido.elementos[0]?.input));
     setIndice(0);
+  }
+
+  useEffect(() => {
+    if (!controlRef) return undefined;
+    controlRef.current = {
+      hayDatos: () => tieneDatos(pedido),
+      sinTocar: () => !hayTrabajo(),
+      alInteractuar: seguimiento.alInteractuar,
+      limpiar: () => {
+        vaciar();
+        return () => {
+          seguimiento.marcarTocado();
+          setPedido(pedido);
+          setEditandoCodigo(editandoCodigo);
+          setIndice(indice);
+        };
+      },
+    };
+    return () => { controlRef.current = null; };
+  });
+
+  async function limpiar() {
+    if (hayTrabajo() && await askForConfirmation({ title: '¿Limpiar la pantalla?', message: 'Se borra lo que has escrito. Lo guardado no cambia.',
+      confirmLabel: 'Limpiar', cancelLabel: 'Conservar', tone: 'warning' }) !== 'confirm') return;
+    vaciar();
     notify('Listo para un pedido nuevo.', { tone: 'success', title: 'Pantalla limpia' });
   }
 

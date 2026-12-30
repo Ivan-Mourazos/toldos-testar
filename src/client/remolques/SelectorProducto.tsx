@@ -21,7 +21,7 @@ export function guardarProducto(producto: Producto, storage: Storage | null = wi
 }
 
 
-export type ResumenPedido = { numero: string; elementos: number };
+export type ResumenPedido = { numero: string; elementos: number; cliente?: string };
 const nombres = { toldos: 'Toldos', remolques: 'Remolques', puertas: 'Puertas', cortinas: 'Cortinas', systemdock: 'System Dock', piscinas: 'Piscinas' };
 
 /** La categoría se elige en el inicio; dentro del pedido solo se indica el trabajo actual. */
@@ -43,11 +43,8 @@ export function SelectorProducto({ producto, pedidos, inicio = false, disabled =
     <span className="producto-etiqueta">O empieza uno en blanco</span>
     <div className="inicio-tarjetas" role="group" aria-label="Producto">
       {tarjetas.map(([tipo,nombre,lleva,icono])=>{
-        const pedido=tipo==='estandar'?undefined:pedidos?.[tipo];
-        const enCurso=pedido && (pedido.numero.trim()||pedido.elementos);
         return <button type="button" key={tipo} data-producto={tipo} style={transicion===tipo?{viewTransitionName:'categoria-inicio'}:undefined} disabled={disabled} aria-label={nombre} title={lleva} className="inicio-tarjeta" onClick={()=>onCategoria?.(tipo)}>
           <span className="inicio-tarjeta-icono">{icono}</span><strong>{nombre}</strong>
-          {enCurso?<span className="inicio-tarjeta-estado">A medias: {pedido.numero.trim()||'sin número'}</span>:null}
         </button>;
       })}
     </div>

@@ -227,6 +227,16 @@ describe("limpiarBorradores", () => {
   });
 });
 
+describe("pedido abierto y sin tocar", () => {
+  it("se recuerda al recuperarlo, y con el primer cambio deja de estarlo", () => {
+    const almacen = almacenFalso();
+    guardarBorradores(almacen, "AR2603583", [linea], null, AHORA, null, true);
+    expect(leerBorradores(almacen, "AR2603583").sinTocar).toBe(true);
+    guardarBorradores(almacen, "AR2603583", [linea], null, AHORA, null, false);
+    expect(leerBorradores(almacen, "AR2603583")).toStrictEqual({ lineas: [linea], versionActiva: null });
+  });
+});
+
 describe("parámetros de «Corregir» con el borrador", () => {
   const propios = { ...DEFAULT_PARAMS, demasiaAlto: DEFAULT_PARAMS.demasiaAlto + 1 };
 
