@@ -98,19 +98,29 @@ function unir(tramos: Tramo[]): Tramo[] {
   return unidos;
 }
 
+/** Dos siluetas y sus choques ya calculados, por altura. */
+export interface Pareja { a: Silueta; b: Silueta; par: number; porAltura: Map<number, Tramo[]> }
+const NINGUNO: Tramo[] = [];
+
 /** Choques entre siluetas, guardados: en un pedido se repiten miles de veces los mismos. */
 export class Choques {
   private readonly sumas = new Map<number, { y0: number; y1: number; puntos: Punto[] }[]>();
-  private readonly vistos = new Map<number, Map<number, Tramo[]>>();
+  private readonly vistos = new Map<number, Pareja>();
   /** `separacion`: entre una pieza curva y cualquier otra. Las rectas comparten la raya de corte. */
   private readonly separacion: number;
   constructor(separacion: number) { this.separacion = separacion; }
 
-  entre(a: Silueta, b: Silueta, dy: number): Tramo[] {
-    if (dy >= b.h + this.separacion || dy <= -a.h - this.separacion) return [];
-    const par = a.id * 100003 + b.id, clave = Math.round(dy * 100);
-    let porAltura = this.vistos.get(par);
-    if (!porAltura) this.vistos.set(par, porAltura = new Map());
+  /** Se busca una vez por pareja y no en cada altura: al colocar una pieza se prueban decenas. */
+  pareja(a: Silueta, b: Silueta): Pareja {
+    const par = a.id * 100003 + b.id;
+    let p = this.vistos.get(par);
+    if (!p) this.vistos.set(par, p = { a, b, par, porAltura: new Map() });
+    return p;
+  }
+
+  entre({ a, b, par, porAltura }: Pareja, dy: number): Tramo[] {
+    if (dy >= b.h + this.separacion || dy <= -a.h - this.separacion) return NINGUNO;
+    const clave = Math.round(dy * 100);
     let tramos = porAltura.get(clave);
     if (!tramos) {
       tramos = [];

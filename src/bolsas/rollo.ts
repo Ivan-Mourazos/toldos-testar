@@ -1,5 +1,5 @@
 import type { PiezaBolsa } from './tipos.ts';
-import { Choques, siluetas, type Giro, type Silueta } from './siluetas.ts';
+import { Choques, siluetas, type Giro, type Pareja, type Silueta } from './siluetas.ts';
 
 /** Entre un disco o una cordura curva y lo que tenga al lado. El hueco más justo de la oficina, en cuatro pedidos medidos, es de 10,4 a 12,8 mm. */
 export const SEPARACION_CURVAS = 10;
@@ -33,16 +33,27 @@ function sorteo(semilla: number) {
   };
 }
 
-/** El primer sitio libre, desde el principio del rollo, para una silueta a una altura. */
-function primerHueco(s: Silueta, y: number, puestas: Puesta[], choques: Choques, tope: number): number {
-  const ocupado: [number, number][] = [];
-  for (const p of puestas) for (const [a, b] of choques.entre(s, p.s, y - p.y)) if (p.x + b > 0) ocupado.push([p.x + a, p.x + b]);
-  ocupado.sort((a, b) => a[0] - b[0]);
+/** Los tramos ocupados de la altura que se mira. Se reutilizan: esto se llama millones de veces por pedido. */
+const desde: number[] = [], hasta: number[] = [];
+
+/** El primer sitio libre, desde el principio del rollo, para una silueta a una altura. `parejas`: la silueta con cada una de las puestas. */
+function primerHueco(s: Silueta, y: number, puestas: Puesta[], parejas: Pareja[], choques: Choques, tope: number): number {
+  let n = 0;
+  for (let i = 0; i < puestas.length; i++) {
+    const p = puestas[i], tramos = choques.entre(parejas[i], y - p.y);
+    for (let k = 0; k < tramos.length; k++) {
+      const b = p.x + tramos[k][1];
+      if (b > 0) { desde[n] = p.x + tramos[k][0]; hasta[n++] = b; }
+    }
+  }
+  // Se avanza mientras algún tramo tape el sitio. Sin ordenarlos: con dos o tres vueltas basta, y ordenar costaba más.
   let x = 0;
-  for (const [a, b] of ocupado) {
-    if (a >= x) break;
-    if (b > x) x = b;
-    if (x + s.w > tope) return Infinity;
+  for (let avanza = true; avanza;) {
+    avanza = false;
+    for (let i = 0; i < n; i++) if (desde[i] < x && hasta[i] > x) {
+      x = hasta[i]; avanza = true;
+      if (x + s.w > tope) return Infinity;
+    }
   }
   return Math.round(x * 100) / 100;
 }
@@ -65,8 +76,9 @@ function poner(turnos: Turno[], posturas: Silueta[][], rollo: number, choques: C
         if (recta) { anotar(p.y); anotar(p.y + p.s.h - s.h); }
       }
       if (!recta) for (let y = paso; y < rollo - s.h; y += paso) alturas.add(y);
+      const parejas = puestas.map(p => choques.pareja(s, p.s));
       for (const y of [...alturas].sort((a, b) => a - b)) {
-        const x = primerHueco(s, y, puestas, choques, fin);
+        const x = primerHueco(s, y, puestas, parejas, choques, fin);
         if (x + s.w < fin - .01) { fin = x + s.w; mejor = { s, x, y }; }
       }
     }

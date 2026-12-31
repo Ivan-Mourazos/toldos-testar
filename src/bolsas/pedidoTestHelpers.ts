@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { dxfACmt } from '../cmt/index.ts';
 import { cortePedido, type LineaBolsas } from './pedido.ts';
 import { piezasBolsa } from './piezas.ts';
@@ -41,7 +41,9 @@ function pisadas(puestas: PiezaPuesta[]): number {
 
 /** Lo que tiene que cumplir el corte de cualquier pedido. `oficina`: metros de PVC y de cordura que gastó, medidos en su CMT de maqcorte. */
 export const comprobarPedido = ({ pedido, lineas, oficina }: { pedido: string; lineas: LineaBolsas[]; oficina?: [number, number] }) => describe(`corte de ${pedido}`, () => {
-  const c = cortePedido(lineas);
+  // Aquí y no al cargar el fichero: así Vitest sabe lo que tarda y lo lanza de los primeros, no solo al final.
+  let c: ReturnType<typeof cortePedido>;
+  beforeAll(() => { c = cortePedido(lineas); }, 60_000);
 
   it('lleva todas las piezas dentro del rollo y sin pisarse', () => {
     const bolsas = lineas.reduce((s, l) => s + l.cantidad, 0);
