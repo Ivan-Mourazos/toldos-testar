@@ -18,7 +18,7 @@ const legible = (h: Hoja, minimo = 1.5) => {
   expect(h.encimaCajetin).toEqual([]);
   expect(Math.min(...h.textos.filter(t => t.ventana).map(t => t.alturaMm))).toBeGreaterThan(minimo);
 };
-const hojasDe = (lineas: LineaPlano[]) => (auditarDxf(escribirPlanoBolsas(lineas, cortePedido(lineas), cabecera), { capasTextosExcluidas: ['ROTULADOR'] as never[] }) as unknown as { hojas: Hoja[] }).hojas;
+const hojasDe = (lineas: LineaPlano[], corte = cortePedido(lineas)) => (auditarDxf(escribirPlanoBolsas(lineas, corte, cabecera), { capasTextosExcluidas: ['ROTULADOR'] as never[] }) as unknown as { hojas: Hoja[] }).hojas;
 
 // Bajas y altas, finas y anchas: el sitio de cada vista es fijo y la letra tiene que leerse en todas.
 it.each([linea('CAC', 30, 50, 'normal'), linea('CAC', 45, 45, 'reforzado'), linea('CAC', 20, 25, 'normal'), linea('CAC', 50, 90, 'reforzado'), linea('BN', 30, 100, 'reforzado'), linea('BN', 20, 200, 'normal')])(
@@ -37,7 +37,7 @@ it('AR2606156: una hoja por bolsa, con su OF, y su letra en todas sus piezas del
   const lineas: LineaPlano[] = ([[{ modelo: 'CAC', diametro: 45, alto: 45 }, 1], [{ modelo: 'CAC', diametro: 45, alto: 50 }, 8], [{ modelo: 'BN', diametro: 30, alto: 100 }, 1],
     [{ modelo: 'BR2', largo: 60, ancho: 40, alto: 55 }, 1]] as const).map(([referencia, cantidad], i) => ({ referencia, cantidad, patron: 'reforzado', color: 'AZUL', of: `023513${3 + i}` }));
   const corte = cortePedido(lineas), dxf = escribirPlanoBolsas(lineas, corte, cabecera);
-  const hojas = hojasDe(lineas);
+  const hojas = hojasDe(lineas, corte);
   expect(hojas).toHaveLength(4);
   hojas.forEach(h => legible(h));
   for (const { of } of lineas) expect(dxf).toContain(of);

@@ -2,6 +2,11 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
+// El PC de Oficina Técnica (6 núcleos) lo comparten varios agentes: sin límite, Vitest abre 11 procesos
+// por agente y las pruebas CAD agotan su tiempo. El Mac (10 núcleos) admite el doble.
+const enMac = process.platform === 'darwin';
+const bateriaCompleta = process.env.npm_lifecycle_event === 'test:completo';
+
 export default defineConfig({
   plugins: [react()],
   server: {
@@ -22,9 +27,7 @@ export default defineConfig({
     }
   },
   test: {
-    // Varios agentes comparten el PC (6 núcleos). Sin límite, Vitest abre 11 procesos por
-    // agente y las pruebas CAD agotan su tiempo. `pnpm test:completo` sube a 4 al subir a main.
-    maxWorkers: 2,
+    maxWorkers: (bateriaCompleta ? 4 : 2) * (enMac ? 2 : 1),
     // La comprobación de varias maquetas A4 completas puede superar 5 s con seis trabajadores en Windows.
     testTimeout: 30000,
     // Alineado con eslint.config.js: .claude/ y output/releases/ alojan worktrees de otras
