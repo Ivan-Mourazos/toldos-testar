@@ -97,8 +97,10 @@ async function checkPackageMetadata() {
       pass('package.json fija la versión mínima de Node.');
     }
 
-    if (packageJson.packageManager !== 'pnpm@12.5.1') {
-      fail('package.json no fija packageManager en pnpm@12.5.1, la del servidor.');
+    // Basta con que sea una versión exacta: pnpm cambia solo a la que pone aquí. Con el número
+    // escrito también en este fichero, actualizar pnpm bloqueaba el despliegue (31/12/2026).
+    if (!/^pnpm@\d+\.\d+\.\d+$/.test(packageJson.packageManager ?? '')) {
+      fail('package.json no fija una versión exacta de pnpm en packageManager.');
     } else {
       pass('package.json fija la versión de pnpm.');
     }
