@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "node src/server.js",
     "build": "pnpm typecheck && vite build",
-    "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/tsc/tsbuildinfo",
+    "typecheck": "node node_modules/typescript-nativo/bin/tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/tsc/tsbuildinfo",
     "start": "node src/server.js",
     "deploy:check": "node scripts/check-deployment.mjs",
     "deploy:smoke": "node scripts/smoke-production.mjs",
@@ -89,6 +89,7 @@
     "globals": "^17.7.0",
     "playwright": "^1.61.1",
     "typescript": "^5.7.2",
+    "typescript-nativo": "npm:typescript@7.1.2",
     "typescript-eslint": "^8.62.1",
     "vite": "^6.0.5",
     "vitest": "^4.1.10",
