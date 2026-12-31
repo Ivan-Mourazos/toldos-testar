@@ -15,7 +15,7 @@ formularios, parámetros y dibujos con Oficina Técnica. Incluye una
 Requisitos:
 
 - Node.js `>=22.18.0` (el servidor carga ficheros `.ts`); se recomienda Node 24 para nuevas instalaciones.
-- pnpm `12.5.1` (la misma que el servidor; pnpm cambia solo a ella por `packageManager`).
+- pnpm `12.31.0` (pnpm cambia solo a la versión que fija `packageManager`).
 
 ```bash
 pnpm install --frozen-lockfile
@@ -303,6 +303,9 @@ pie y solo al final apunta `.dist-activa` a la nueva y recarga. Antes `vite buil
 últimos 7 días, para que quien tenga la web abierta no se quede con errores. Si algo falla,
 sigue la versión de antes. Para volver atrás: `echo dist-a > .dist-activa && pnpm pm2:reload`
 (la otra carpeta).
+
+Sale una línea por paso con lo que tarda. La salida completa queda en
+`/tmp/desplegar-toldos-testar.log`, y si un paso falla se enseña en pantalla.
 
 Los tipos se comprueban con caché (`node_modules/.cache/tsc`): no borrar esa carpeta, o el
 build vuelve a tardar más de un minuto en el .90 (17/11/2026). No usar `pnpm build` a mano en
