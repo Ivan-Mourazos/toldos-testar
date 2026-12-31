@@ -56,6 +56,20 @@ describe('carpeta de planos del año', () => {
     hora += 6_000;
     expect((await c.listar({ texto: '24-01' })).planos.map(p => p.anio)).toEqual([2027]);
   });
+  it('de enero a marzo enseña y lee también los planos del año anterior', async () => {
+    const enero = carpeta({ ahora: () => new Date('2027-01-04T09:00:00Z') });
+    // Sin la carpeta de 2027 todavía: bastan los de 2026.
+    expect(await enero.listar({ texto: '5626' })).toMatchObject({ anio: 2027, anios: [2026], total: 1 });
+    await fichero('../2027/AR2700001.dwg');
+    const r = await enero.listar({ fresco: true });
+    expect(r).toMatchObject({ anio: 2027, anios: [2026, 2027], total: 5 });
+    expect(r.planos.find(p => p.nombre === 'AR2605626.dwg').anio).toBe(2026);
+    expect((await enero.leer('AR2605626.dwg', 2026)).nombre).toBe('AR2605626.dwg');
+    await expect(enero.leer('AR2605626.dwg', 2025)).rejects.toMatchObject({ status: 400 });
+    const abril = carpeta({ ahora: () => new Date('2027-04-01T09:00:00Z') });
+    expect(await abril.listar()).toMatchObject({ anios: [2027], total: 1 });
+    await expect(abril.leer('AR2605626.dwg', 2026)).rejects.toMatchObject({ status: 400 });
+  });
   it('marca como abierto el plano con .dwl de ZWCAD al lado', async () => {
     const { planos } = await carpeta().listar();
     expect(planos.find(p => p.nombre === 'AR2605626.dwg').abierto).toBe(true);

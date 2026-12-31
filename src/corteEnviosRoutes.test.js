@@ -56,7 +56,7 @@ it('con el corte del DWG, pregunta si cambió y manda sus archivos con la nota',
   expect(guardar).not.toHaveBeenCalled();
   expect((await enviar({ aceptarCambioCorte: true })).status).toBe(200);
   expect(pedido.enviosCorte[0]).toMatchObject({ nota: 'Cambiado; lo mandó IVÁN.' });
-  expect(await fs.readFile(path.join(raiz, `${new Date().getFullYear()}/DXFs/AR2604784.dxf`), 'utf8')).toBe('DEL DWG');
+  expect(await fs.readFile(path.join(raiz, '2026/DXFs/AR2604784.dxf'), 'utf8')).toBe('DEL DWG');
 });
 it('rechaza sin aprobación, corte viejo, sin OF, usuario inventado y simulación sin archivos', async () => {
   aprobada = false;
