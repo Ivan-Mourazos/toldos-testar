@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { dxfACmt } from './cmt/index.ts';
 import { RADIO_CUTTER_REMOLQUES } from './cmt/curvasCutter.ts';
-import { lineaDuda, textoDxf } from './cmtPiloto.js';
+import { lineaDuda, textoDxf } from './dxfTexto.js';
 import { numeroEntrega } from './entregas.js';
 import { carpetaCorte } from './corteLonaArchivos.js';
 import { directoryTemplateRoot } from './workflow.js';

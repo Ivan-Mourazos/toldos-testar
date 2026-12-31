@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import embudos from '../__fixtures__/embudos-oficina.json' with { type: 'json' };
 import { cajaPrimitiva, presentacionesDxf } from '../../flujoDwg/planoDxf.js';
-import { corteDelPlano, entidadesBot } from '../../flujoDwg/corteDwg.js';
+import { corteDelPlano, entidadesCorte } from '../../flujoDwg/corteDwg.js';
 import { auditarDxf } from './auditoriaPlano.js';
 import { generarCorteLona } from './index.js';
 
@@ -44,7 +44,7 @@ describe('plano del embudo como el de la oficina', () => {
   });
 
   it('las flechas y el dibujo no cambian lo que va a la máquina', () => {
-    const r = generar(conico), corte = entidadesBot(corteDelPlano(r.plano[0].dxf).entidades);
+    const r = generar(conico), corte = entidadesCorte(corteDelPlano(r.plano[0].dxf).entidades);
     const radios = arcos => arcos.map(a => `${a.capa} ${a.r.toFixed(1)}`).sort();
     expect(corte.noConvertibles).toEqual([]);
     expect(corte.arcos.length).toBeGreaterThan(0);

@@ -1,6 +1,6 @@
 // Solo el corte del plano del pedido, como en «Planos a corte»: lo que hay dentro de cada recuadro CORTE
 // (o rectángulo de la capa 0), sin presentaciones ni cajetín. Para el dibujo ya está la pestaña Dibujo.
-import { textoDxf } from '../cmtPiloto.js';
+import { textoDxf } from '../dxfTexto.js';
 import { preparar, type ResultadoPreparacion } from '../cmt/preparacion/index.ts';
 import capasIniciales from '../cmt/preparacion/capasIniciales.json' with { type: 'json' };
 import type { Herramienta } from '../cmt/preparacion/tipos.ts';

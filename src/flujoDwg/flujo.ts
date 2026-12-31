@@ -5,13 +5,13 @@ import { cortesDelDxf } from '../cadPaginas/cortesDxf.ts';
 import { estadoArchivoRevisado, registrarArchivosEscritos, type CorteConfirmadoConEscritos } from "../cadPaginas/cambiosManuales.ts";
 import { carpetaCorte } from "../corteLonaArchivos.js";
 import { escribirDxf2004 } from "../domain/corteLona/dxfCorte.js";
-import { corteDelPlano, entidadesBot } from "./corteDwg.js";
+import { corteDelPlano, entidadesCorte } from "./corteDwg.js";
 import { carpetasPlanosToldos, guardarCopiaPlano, leerPlanoAnterior, listarPlanosDirectos, sha256Plano } from './planosToldos.ts';
 import { rutaDeRed, rutaParaTgmPedidos } from "./rutaPc.js";
 
 // El flujo del corte con el DWG que manda (plan del 24/10/2026), común a puertas, remolques y toldos: el borrador del plano
 // y «Abrir corte» (fase 1), «Confirmar corte» y el paso del DWG a la carpeta del año al guardar para revisión (fase 2), y el
-// DXF del bot sacado del DWG revisado, con aviso si cambió (fase 3). Cada producto da su plano y guarda su pedido.
+// DXF de corte sacado del DWG revisado, con aviso si cambió (fase 3). Cada producto da su plano y guarda su pedido.
 // Un pedido puede llevar varios planos (toldos: uno por tela y ancho de rollo): se confirman, se guardan y se mandan juntos.
 
 /** Un fallo con su código HTTP, como los de los pedidos. */
@@ -410,7 +410,7 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
       const dxf = deps.leerContenido ? await deps.leerContenido(f) : Buffer.from(f.contenido).toString('utf8');
       const corte = corteDelPlano(dxf);
       if (corte.error) throw new ErrorFlujoDwg(corte.error, 409);
-      if (entidadesBot(corte.entidades).noConvertibles.length) throw new ErrorFlujoDwg('El corte calculado contiene objetos que no se pueden mandar al bot (bloques, sombreados…).', 409);
+      if (entidadesCorte(corte.entidades).noConvertibles.length) throw new ErrorFlujoDwg('El corte calculado contiene objetos que no se pueden mandar a la máquina (bloques, sombreados…).', 409);
       huellas.push(corte.huella!);
     }
     const planos = ficheros.map(f => ({ filename: f.filename, plano: f.savedPath }));
@@ -592,11 +592,11 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
       const dxf = deps.leerContenido ? await deps.leerContenido(fichero) : contenido.toString('utf8');
       const corte = corteDelPlano(dxf);
       const problema = !corte.recuadro ? 'Este plano no tiene recuadro CORTE: no vale para el corte.' : corte.error;
-      const noConvertibles = entidadesBot(corte.entidades).noConvertibles.length;
+      const noConvertibles = entidadesCorte(corte.entidades).noConvertibles.length;
       const valido = !problema && !noConvertibles;
       const formato = path.extname(destino).slice(1).toUpperCase();
       const otroFormato = path.extname(candidato.nombre).slice(1).toUpperCase();
-      const motivo = problema || (noConvertibles ? 'Hay objetos en el recuadro CORTE que no se pueden mandar al bot. Revísalos en ZWCAD.'
+      const motivo = problema || (noConvertibles ? 'Hay objetos en el recuadro CORTE que no se pueden mandar a la máquina. Revísalos en ZWCAD.'
         : otroFormato !== formato ? 'Este es un ' + otroFormato + '; guárdalo como ' + formato + ' en ZWCAD para usarlo.'
         : rutaComparable(candidato.ruta) === rutaComparable(destino) ? 'Este es el plano que ya usa el pedido.' : '');
       return { contenido, dxf, avisos: corte.avisos as string[], huella: corte.huella ?? '', sha256: sha256Plano(contenido), valido, usable: !motivo, motivo };
@@ -612,7 +612,7 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
       try {
         if (!await existeFichero(p.plano)) return null;
         const corte = await leerCorte(p.plano);
-        if (corte.error || entidadesBot(corte.entidades).noConvertibles.length) return null;
+        if (corte.error || entidadesCorte(corte.entidades).noConvertibles.length) return null;
         huellas.push(corte.huella!);
       } catch { return null; }
     }
@@ -695,9 +695,9 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
   }
 
   /**
-   * Fase 3: el DXF del bot del DWG revisado tal como está ahora (con lo que se haya cambiado en ZWCAD): lo de dentro del
-   * recuadro CORTE, en las capas del bot, sin cotas ni recuadro. Con varios planos, uno encima de otro, como las telas del
-   * DXF del bot de siempre. También devuelve su huella y los planos en DXF (`plano`, el primero).
+   * Fase 3: el DXF de corte del DWG revisado tal como está ahora (con lo que se haya cambiado en ZWCAD): lo de dentro del
+   * recuadro CORTE, en las capas del corte, sin cotas ni recuadro. Con varios planos, uno encima de otro, como las telas del
+   * DXF de corte de siempre. También devuelve su huella y los planos en DXF (`plano`, el primero).
    */
   async function corteDelDwg(confirmado: CorteConfirmado) {
     if (!deps.leer) throw new ErrorFlujoDwg("Este servidor no puede leer el plano del corte.", 503);
@@ -712,20 +712,20 @@ export function crearFlujoDwg(deps: DependenciasFlujoDwg) {
     const juntos = { lineas: [] as Linea[], textos: [] as Texto[], arcos: [] as Arco[], circulos: [] as Circulo[] };
     let noConvertibles = 0, siguiente = 0;
     for (const corte of leido.cortes) {
-      const bot = entidadesBot(corte.entidades) as { lineas: Linea[]; textos: Texto[]; arcos: Arco[]; circulos: Circulo[]; noConvertibles: unknown[] };
-      noConvertibles += bot.noConvertibles.length;
-      const ys = [...bot.lineas.flatMap((l) => [l.y1, l.y2]), ...bot.textos.map((t) => t.y), ...bot.arcos.flatMap((a) => [a.y - a.r, a.y + a.r]),
-        ...bot.circulos.flatMap((c) => [c.y - c.r, c.y + c.r])];
+      const aMaquina = entidadesCorte(corte.entidades) as { lineas: Linea[]; textos: Texto[]; arcos: Arco[]; circulos: Circulo[]; noConvertibles: unknown[] };
+      noConvertibles += aMaquina.noConvertibles.length;
+      const ys = [...aMaquina.lineas.flatMap((l) => [l.y1, l.y2]), ...aMaquina.textos.map((t) => t.y), ...aMaquina.arcos.flatMap((a) => [a.y - a.r, a.y + a.r]),
+        ...aMaquina.circulos.flatMap((c) => [c.y - c.r, c.y + c.r])];
       if (!ys.length) continue;
       const dy = siguiente - Math.min(...ys);
-      juntos.lineas.push(...bot.lineas.map((l) => ({ ...l, y1: l.y1 + dy, y2: l.y2 + dy })));
-      juntos.textos.push(...bot.textos.map((t) => ({ ...t, y: t.y + dy })));
-      juntos.arcos.push(...bot.arcos.map((a) => ({ ...a, y: a.y + dy })));
-      juntos.circulos.push(...bot.circulos.map((c) => ({ ...c, y: c.y + dy })));
+      juntos.lineas.push(...aMaquina.lineas.map((l) => ({ ...l, y1: l.y1 + dy, y2: l.y2 + dy })));
+      juntos.textos.push(...aMaquina.textos.map((t) => ({ ...t, y: t.y + dy })));
+      juntos.arcos.push(...aMaquina.arcos.map((a) => ({ ...a, y: a.y + dy })));
+      juntos.circulos.push(...aMaquina.circulos.map((c) => ({ ...c, y: c.y + dy })));
       siguiente = Math.max(...ys) + dy + 1000;
     }
     if (noConvertibles) {
-      throw new ErrorFlujoDwg(`En el recuadro CORTE hay ${noConvertibles} ${noConvertibles === 1 ? "objeto" : "objetos"} que el bot no admite. Explótalos o bórralos en ZWCAD.`, 409);
+      throw new ErrorFlujoDwg(`En el recuadro CORTE hay ${noConvertibles} ${noConvertibles === 1 ? "objeto" : "objetos"} que la máquina no admite. Explótalos o bórralos en ZWCAD.`, 409);
     }
     return { huella: leido.huella, avisos: leido.cortes.flatMap(c => c.avisos), dxf: escribirDxf2004(juntos) as string, plano: leido.cortes[0].dxf, planos: leido.cortes.map((c) => c.dxf) };
   }

@@ -65,7 +65,7 @@ describe('Enrollable sin E.T. encima del ventanal', () => {
     expect(g.formas.filter(a => a.tipo === 'linea' && a.clase === 'puerta-rotulador' && a.y1 > 192 && a.y1 < 208)).toEqual([]);
   });
 
-  it('el bot no añade la raya de 2 ni la de 7,5 al girar el paño superior', () => {
+  it('el DXF de corte no añade la raya de 2 ni la de 7,5 al girar el paño superior', () => {
     const c = generarCortePuertas(pedidoDe('AR2605247', puerta(true))).cortes.find(c => c.colocadas.some(t => t.pieza.nombre === 'Paño superior'))!;
     const t = c.colocadas.find(t => t.pieza.nombre === 'Paño superior')!;
     expect(t.pieza.alto).toBe(203.5);

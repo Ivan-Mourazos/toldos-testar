@@ -6,7 +6,7 @@ import { piezasFaldon } from './faldon.js';
 import { pedido5652 } from './fixtures/pedido5652.js';
 import { auditarDxf } from './auditoriaPlano.js';
 import { pedidoFaldon } from './fixtures/pedidoFaldon.js';
-import { corteDelPlano, entidadesBot } from '../../flujoDwg/corteDwg.js';
+import { corteDelPlano, entidadesCorte } from '../../flujoDwg/corteDwg.js';
 import { leerPlanoTexto } from '../../flujoDwg/planoDxf.js';
 import { renderizarPaginasDxf } from '../../cadPaginas/renderDxfSvg.ts';
 import { cortesDelDxf } from '../../cadPaginas/cortesDxf.ts';
@@ -271,7 +271,7 @@ describe('plano de faldones', () => {
     expect(dxf.includes('TRANSPARENTE 650 MI')).toBe(true);
     const corte = corteDelPlano(dxf);
     expect(corte.error).toBeNull();
-    expect(entidadesBot(corte.entidades).lineas.filter(l => l.capa === 'ROTULADOR')).toHaveLength(12);
+    expect(entidadesCorte(corte.entidades).lineas.filter(l => l.capa === 'ROTULADOR')).toHaveLength(12);
     const vista = cortesDelDxf(dxf).flatMap(c => c.vista).filter(e => e.tipo === 'linea');
     expect(vista.filter(e => e.capa === 'ROTULADOR')).toHaveLength(12);
     // El cristal, con la raya de abajo suelta, que va en el orillo (Iván, 29/12/2026).

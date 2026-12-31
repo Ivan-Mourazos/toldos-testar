@@ -4,7 +4,7 @@ import { sinEstiloImpresion } from '../src/domain/corteLona/dxfTestHelpers.js';
 import { auditarDxf } from '../src/domain/corteLona/auditoriaPlano.js';
 import { crucesRotulosLineas } from '../src/domain/corteLona/auditoriaRotulos.ts';
 import referencia from '../src/domain/corteLona/fixtures/pt-main-e74ba8f.json' with { type: 'json' };
-import { corteDelPlano, entidadesBot } from '../src/flujoDwg/corteDwg.js';
+import { corteDelPlano, entidadesCorte } from '../src/flujoDwg/corteDwg.js';
 import { segmentos } from '../src/domain/corteLona/rotulosImpresion.js';
 import { cajaPrimitiva, leerPlanoTexto, presentacionesDxf } from '../src/flujoDwg/planoDxf.js';
 import { corteHistorico } from '../src/puertas/__fixtures__/corteHistorico.ts';
@@ -112,7 +112,7 @@ describe('Portanova en la hoja A4', () => {
     expect(corte.error).toBeNull();
     const anterior = corteDelPlano(paraHuella(dxf));
     expect(anterior.huella).toBe(r.extraccion.huella);
-    expect(hash(entidadesBot(anterior.entidades))).toBe(r.extraccion.bot);
+    expect(hash(entidadesCorte(anterior.entidades))).toBe(r.extraccion.bot);
 
     const plano = leerPlanoTexto(dxf), presentaciones = presentacionesDxf(dxf, plano);
     const auditadas = auditarDxf(dxf, { plano, presentaciones, capasTextosExcluidas: ['ROTULADOR'] }).hojas;

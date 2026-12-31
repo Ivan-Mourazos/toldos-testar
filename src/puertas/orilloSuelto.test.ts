@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { pedidoDe, puerta4638 } from './__fixtures__/ejemplos.ts';
 import { generarCortePuertas } from './corte.ts';
 import { entidadesDePieza } from './corteEnPlano.ts';
-import { corteDelPlano, entidadesBot } from '../flujoDwg/corteDwg.js';
+import { corteDelPlano, entidadesCorte } from '../flujoDwg/corteDwg.js';
 import { nuevaPuertaDeCliente } from './nuevaPuertaCliente.ts';
 import { pedidosCompatibilidadClientes } from './__fixtures__/compatibilidadClientes.ts';
 import { pedidosSantaPau } from './__fixtures__/santapau.ts';
@@ -63,7 +63,7 @@ describe('La raya del orillo, solo en lo que puede salir de un resto y suelta', 
   it('AR2605035: en el plano, cada saco, entero o en dos, lleva suelta la raya de abajo y entera la común', () => {
     const pedido = pedidosCompatibilidadClientes().find(p => p.orderCode === 'AR2605035')!;
     const dxf = escribirPlanoPuertas({ pedido, cabecera: { cliente: 'PORTANOVA', tecnico: 'IVÁN', revisor: '', fecha: '2026-12-29' } });
-    const lineas = (entidadesBot(corteDelPlano(dxf).entidades) as EntidadesPuertas).lineas.filter(l => DE_CORTE.includes(l.capa));
+    const lineas = (entidadesCorte(corteDelPlano(dxf).entidades) as EntidadesPuertas).lineas.filter(l => DE_CORTE.includes(l.capa));
     const caja = (ls: Linea[]) => { const xs = ls.flatMap(l => [l.x1, l.x2]), ys = ls.flatMap(l => [l.y1, l.y2]);
       return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }; };
     // Las rayas que se tocan, o casi, son de la misma muestra.
@@ -102,7 +102,7 @@ describe('La raya del orillo, solo en lo que puede salir de un resto y suelta', 
     // Las dos mitades (la del orillo, 1 cm más corta) y la pieza sin empate, que va encima y no toca el orillo.
     expect(largas(c.entidades.lineas)).toEqual([10065, 10075, 10075, 20130, 20130]);
     const dxf = escribirPlanoPuertas({ pedido: pedidoSaco, cabecera: { cliente: 'PORTANOVA', tecnico: 'IVÁN', revisor: '', fecha: '2026-12-29' } });
-    const bot = entidadesBot(corteDelPlano(dxf).entidades) as EntidadesPuertas;
+    const bot = entidadesCorte(corteDelPlano(dxf).entidades) as EntidadesPuertas;
     expect(largas(bot.lineas)).toEqual([10065, 10075, 10075, 20130, 20130]);
   });
 });

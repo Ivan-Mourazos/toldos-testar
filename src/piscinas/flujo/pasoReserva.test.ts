@@ -37,9 +37,9 @@ it('pregunta antes de sustituir y no toca nada hasta que se confirma', async () 
 });
 
 it('si falla otro paso no se reserva', async () => {
-  const roto = { nombre: 'DXF al bot', preparar: async () => ({ status: 200, cuerpo: {}, ejecutar: async () => { throw new Error('sin red'); } }) };
+  const roto = { nombre: 'DXF y CMT a la máquina', preparar: async () => ({ status: 200, cuerpo: {}, ejecutar: async () => { throw new Error('sin red'); } }) };
   const { cuerpo } = await pasarAProduccion([roto, pasoReserva(pedido('0234001'), { activa: true, carpeta })]);
-  expect(cuerpo.pendientes).toEqual(['DXF al bot', 'Reserva en RPS']);
+  expect(cuerpo.pendientes).toEqual(['DXF y CMT a la máquina', 'Reserva en RPS']);
   expect(await fs.readdir(carpeta)).toEqual([]);
 });
 

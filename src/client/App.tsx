@@ -57,7 +57,6 @@ import { todayIso } from './constants';
 import { readCurrentUser, saveCurrentUser } from './currentUser';
 import { MENSAJE_PEDIDO_RECIBIDO, destinoDeEnlace, origenDeCoordina, pedidoDeEnlace, pedidoDeMensaje, revisionDeEnlace, sinPedidoEnEnlace, type PedidoDeCoordina, herramientaDeEnlace } from './enlacePedido';
 import { WhoAreYouDialog } from './components/WhoAreYouDialog';
-import { EstadoBotContexto, SemaforoBot, useEstadoBot } from './components/SemaforoBot';
 import { BuscadorCabecera } from './components/BuscadorCabecera';
 import { personaDe, tintaSobre } from './personas';
 import { usePendingReviews } from './hooks/usePendingReviews';
@@ -239,7 +238,6 @@ export default function App() {
   // Pendientes de generar (año actual y anterior): alimentan la bandeja y el contador
   // «Pedidos · N» desde que carga la página, y se releen al guardar o generar.
   const pendingReviews = usePendingReviews(reviewRefresh, notify, catalog || catalogoFallido ? piscinasActivas : null);
-  const estadoDelBot = useEstadoBot();
   const pendingCount = pendingReviews.reviews.length;
   const [borradoresBuscador, setBorradoresBuscador] = useState<ResumenBorrador[]>([]);
 
@@ -1116,7 +1114,6 @@ export default function App() {
 
   return (
     <CorteMaquinaContexto.Provider value={{ settings: workflowSettings, usuario: currentUser, preguntar: askForConfirmation, notify }}>
-    <EstadoBotContexto.Provider value={workflowSettings?.corteDirectoEnabled ? null : estadoDelBot}>
     <EstadoModelosContexto.Provider value={contextoEstado}>
     <main className={`app-shell${activeTab === 'order' ? ' is-new-order' : ''}`}>
       <CargandoPedido numero={cargandoCoordina} />
@@ -1160,7 +1157,6 @@ export default function App() {
             irAPestana('reviews');
             setRevisarAlCargar(pedido.orderCode.replace(/[.\s-]/g, '').toUpperCase());
           }} />
-          <SemaforoBot bot={workflowSettings?.corteDirectoEnabled ? null : estadoDelBot} />
           <button type="button" className="cabecera-modo glass-chip" onClick={() => setTheme((current) => (current === 'dark' ? 'light' : 'dark'))} aria-label={theme === 'dark' ? 'Pasar a modo claro' : 'Pasar a modo oscuro'} title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}>
             {theme === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
           </button>
@@ -1522,7 +1518,6 @@ export default function App() {
       )}
     </main>
     </EstadoModelosContexto.Provider>
-    </EstadoBotContexto.Provider>
     </CorteMaquinaContexto.Provider>
   );
 }

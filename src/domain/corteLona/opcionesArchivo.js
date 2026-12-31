@@ -31,7 +31,7 @@ export function archivoCorte(cortes, pedido) {
     const dy = siguiente - abajo;
     dibujo.lineas.push(...lineas.map(l => ({ ...l, y1: l.y1 + dy, y2: l.y2 + dy })));
     dibujo.textos.push(...textos.map(t => ({ ...t, y: t.y + dy })));
-    // Iván, 28/10/2026: el archivo final del bot conserva los arcos reales de los embudos.
+    // Iván, 28/10/2026: el archivo final del corte conserva los arcos reales de los embudos.
     dibujo.arcos.push(...(corte.dibujo.arcos ?? []).map(a => ({ ...a, y: a.y + dy })));
     dibujo.circulos.push(...(corte.dibujo.circulos ?? []).map(c => ({ ...c, y: c.y + dy })));
     let techo = arriba + dy;

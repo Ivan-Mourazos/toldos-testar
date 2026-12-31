@@ -87,7 +87,7 @@ describe('Corte de puertas', () => {
     expect(una.entidades.textos.some(t => /^Xd/.test(t.valor))).toBe(false);
   });
 
-  it('genera un DXF 2004 con capas del bot y materiales apilados', () => {
+  it('genera un DXF 2004 con capas del corte y materiales apilados', () => {
     // 19/11/2026: con las E.T. del ventanal; sin ellas el corte ya no se genera (ET_FALTA).
     const p = pedido(); p.elementos[0].input.entradas = [131, 191].map(altura => ({ altura, diametro: 30, largo: 172, alto: 8, huecos: [] }));
     const r = generarCortePuertas(p);

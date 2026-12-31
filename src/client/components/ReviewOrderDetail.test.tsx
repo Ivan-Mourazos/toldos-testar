@@ -71,10 +71,10 @@ describe('los documentos del pedido de toldos', () => {
     expect(html).toContain('<h2>Corte</h2>');
     const cabecera = html.match(/<header class="corte-cabecera[^"]*">(?:(?!<\/header>)[\s\S])*<h2>Corte<\/h2>([\s\S]*?)<\/header>/)?.[1] ?? '';
     // Los envíos del corte van en la barra de arriba (el principal y «Más ⋯»), no en el bloque del corte.
-    for (const texto of ['Mandar corte al bot', 'Guardar DXF en DXFs', 'Descargar DXF']) expect(cabecera).not.toContain(texto);
+    for (const texto of ['Mandar corte a la máquina', 'Guardar DXF en DXFs', 'Descargar DXF']) expect(cabecera).not.toContain(texto);
     expect(html).toContain('aria-haspopup="menu"');
     // Mientras se comprueba si el corte está al día, no se puede mandar.
-    expect(html).not.toContain('Mandar corte al bot');
+    expect(html).not.toContain('Mandar corte a la máquina');
     expect(html.match(/Abrir en grande/g)).toHaveLength(1);
     expect(html).not.toContain('>Vista previa<');
     expect(html).toContain('>Editar<');

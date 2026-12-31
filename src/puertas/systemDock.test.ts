@@ -153,7 +153,7 @@ describe('SYSTEM DOCK · cabecera del corte en plano y máquina', () => {
   async function revisarPedido(orderCode: string, ...lonas: Puerta[]) {
     const { escribirPlanoSystemDock } = await import('./planoSystemDock.ts');
     const { auditarDxf } = await import('../domain/corteLona/auditoriaPlano.js');
-    const { corteDelPlano, entidadesBot } = await import('../flujoDwg/corteDwg.js');
+    const { corteDelPlano, entidadesCorte } = await import('../flujoDwg/corteDwg.js');
     const { escribirDxf2004 } = await import('../domain/corteLona/dxfCorte.js');
     const { cortesDelDxf } = await import('../cadPaginas/cortesDxf.ts');
     const { dxfACmt } = await import('../cmt/index.ts');
@@ -163,7 +163,7 @@ describe('SYSTEM DOCK · cabecera del corte en plano y máquina', () => {
     const dxfPlano = escribirPlanoSystemDock(p, cortes, cabecera);
     const aud = auditarDxf(dxfPlano, { capasTextosExcluidas: ['ROTULADOR'] } as never) as { hojas: HojaAuditada[] };
     const corte = corteDelPlano(dxfPlano);
-    const bot = entidadesBot(corte.entidades) as BotExtraido;
+    const bot = entidadesCorte(corte.entidades) as BotExtraido;
     const dxfMaquina = escribirDxf2004(bot);
     const cmt = dxfACmt(dxfMaquina, { sinLeyenda: true });
     const minXDisco = Math.min(...cmt.objetos.filter(o => o.layer === 'DISCO1').flatMap(o => o.paths.flatMap(ps => ps.map(q => q.x / UNIDADES))));

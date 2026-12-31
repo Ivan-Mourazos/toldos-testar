@@ -348,7 +348,6 @@ export function PedidoProductoDetalle<G extends PedidoDetalle>({
                 rutaPdf={`${ruta}/pdf`}
                 rutaPlano={`${ruta}/guardar-plano`}
                 rutaCorte={`${ruta}/corte`}
-                tecnico={pedido.summary.technician || ''}
                 codigo={pedido.orderCode}
                 generado={generado}
                 permitido={Boolean(currentUser.trim()) && (generado ? permisoCorte.allowed : allowed)}

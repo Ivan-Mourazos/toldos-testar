@@ -3,7 +3,7 @@ import path from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 import { crearServicioLotes, planoDelLote } from './archivos.js';
 import { prepararLote } from './lote.js';
-import { corteDelPlano, entidadesBot } from '../flujoDwg/corteDwg.js';
+import { corteDelPlano, entidadesCorte } from '../flujoDwg/corteDwg.js';
 
 const raiz = path.resolve('tmp/assa-archivos-tests');
 afterEach(() => fs.rm(raiz, { recursive: true, force: true }));
@@ -16,7 +16,7 @@ it('el plano sin presentaciones conserva arcos, textos y mm al pasar por el fluj
   const plano = planoDelLote(lote);
   const corte = corteDelPlano(plano);
   expect(corte.error).toBeNull();
-  const bot = entidadesBot(corte.entidades);
+  const bot = entidadesCorte(corte.entidades);
   expect(bot.lineas).toHaveLength(lote.entidades.lineas.length);
   expect(bot.lineas.some(l => Math.abs(Math.abs(l.x2 - l.x1) - 3010) < .01)).toBe(true);
   expect(bot.textos.some(t => t.valor.includes('H0K420102-0034'))).toBe(true);

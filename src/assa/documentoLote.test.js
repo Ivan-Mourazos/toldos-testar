@@ -3,7 +3,7 @@ import { prepararLote } from './lote.js';
 import { planoDelLote } from './archivos.js';
 import { maquetarLote } from './documentoLote.js';
 import { leerPlanoTexto, presentacionesDxf } from '../flujoDwg/planoDxf.js';
-import { corteDelPlano, entidadesBot } from '../flujoDwg/corteDwg.js';
+import { corteDelPlano, entidadesCorte } from '../flujoDwg/corteDwg.js';
 import { anchoArial } from '../domain/corteLona/texto.js';
 
 const linea = { IDOrderLine: 'a', CodOrder: 'AR.26.05234', NumLine: 1, CodArticle: 'H0K420102-0021', descripcion: 'NH3800 NT600',
@@ -17,7 +17,7 @@ it('genera presentaciones con el pedido, el corte y el papel del cortador, cada 
   expect(hojas.every(h => h.primitivas.some(p => p.tipo === 'texto' && p.valor === 'Nº PEDIDO'))).toBe(true);
   expect(plano.modelo.some(p => p.tipo === 'texto' && p.valor.includes('PAPEL DEL CORTADOR'))).toBe(true);
   expect(plano.bloques.has('CAJETIN TGM')).toBe(true);
-  const bot = entidadesBot(corteDelPlano(src).entidades);
+  const bot = entidadesCorte(corteDelPlano(src).entidades);
   expect(bot.lineas).toHaveLength(lote().entidades.lineas.length);
   expect(bot.textos).toHaveLength(lote().entidades.textos.length);
 });

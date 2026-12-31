@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAPAS_BOT } from '../../domain/corteLona/dxfCorte.js';
+import { CAPAS_DXF_CORTE } from '../../domain/corteLona/dxfCorte.js';
 import { numero, registrosDxf, valor, variable } from '../../domain/corteLona/dxfTestHelpers.js';
 import AR2604390 from './__fixtures__/AR2604390.json' with { type: 'json' };
 import AR2604412 from './__fixtures__/AR2604412.json' with { type: 'json' };
@@ -188,10 +188,10 @@ describe('generarCorteRemolques', () => {
       expect(textos.some((v) => /^TIRA ENTERA [0-9]/.test(v))).toBe(true);
       expect(entera.largo).toBeLessThanOrEqual(empatada.largo);
     }
-    // Los dos en el mismo DXF del bot, cada uno con su rótulo.
+    // Los dos en el mismo DXF de corte, cada uno con su rótulo.
     const enDxf = registrosDxf(archivo.dxf).filter((r) => ['TEXT', 'MTEXT'].includes(r.tipo)).map((r) => valor(r, 1));
     expect(enDxf.filter((v) => /ELEGIR SOLO UNA/.test(v))).toHaveLength(2);
-    // La opción 1 arriba y la 2 debajo (Iván, 29/10/2026), en el DXF del bot y en el plano.
+    // La opción 1 arriba y la 2 debajo (Iván, 29/10/2026), en el DXF de corte y en el plano.
     for (const dxf of [archivo.dxf, archivo.plano.dxf]) {
       const y = (n) => registrosDxf(dxf).filter((r) => ['TEXT', 'MTEXT'].includes(r.tipo) && String(valor(r, 1)).includes(`OPCIÓN ${n}`)).map((r) => numero(r, 20))[0];
       expect(y(1)).toBeGreaterThan(y(2));
@@ -597,7 +597,7 @@ describe('generarCorteRemolques', () => {
     expect(AR2605132).toEqual(copia);
   });
 
-  it('escribe el DXF del bot en mm y el plano en metros con el rotulador de 0,01', () => {
+  it('escribe el DXF de corte en mm y el plano en metros con el rotulador de 0,01', () => {
     const { archivo } = generarCorteRemolques(AR2605132);
     expect(variable(archivo.dxf, '$ACADVER')).toBe('AC1018');
     expect(archivo.plano.codificacion).toBe('utf8');
@@ -612,12 +612,12 @@ describe('generarCorteRemolques', () => {
     expect(medidas).toContain(250);
   });
 
-  it('el DXF del bot nunca lleva cotas ni capas que no sean del bot (Iván: «no es capa compatible»)', () => {
+  it('el DXF de corte nunca lleva cotas ni capas que no sean del DXF de corte (Iván: «no es capa compatible»)', () => {
     for (const pedido of [AR2605132, AR2605079, AR2605071, AR2604802]) {
       const entidades = registrosDxf(generarCorteRemolques(pedido).archivo.dxf);
       expect(entidades.some((e) => e.tipo === 'DIMENSION')).toBe(false);
-      // Solo capas del bot (la leyenda del bot las usa todas).
-      expect(entidades.every((e) => CAPAS_BOT.includes(valor(e, 8)))).toBe(true);
+      // Solo capas del corte (la leyenda del corte las usa todas).
+      expect(entidades.every((e) => CAPAS_DXF_CORTE.includes(valor(e, 8)))).toBe(true);
     }
   });
 

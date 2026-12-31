@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest';
 import datos from './__fixtures__/marcas-bolsillo.json';
 import {marcasBolsillo} from './bolsillo.ts';
 
-describe('Esquinas del bolsillo contra siete cortes reales del bot',()=>{
+describe('Esquinas del bolsillo contra siete cortes reales del DXF de corte',()=>{
   for(const f of datos.casos) it(`${f.pedido}: dos L de 0,5 hacia dentro, Y de corte ${f.yCorteSuperior}`,()=>{
     // La altura terminada es una entrada manual: se suma un origen de prueba conocido, no una regla del pedido histórico.
     const origen=11;

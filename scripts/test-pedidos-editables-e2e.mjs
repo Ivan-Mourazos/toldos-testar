@@ -6,7 +6,6 @@ import { createHash } from 'node:crypto';
 import { chromium } from 'playwright';
 import { nuevaPuerta } from '../src/puertas/calcular.ts';
 import { crearAlmacenPedidos, crearAlmacenPedidosRemolques } from '../src/remolques/flujo/almacen.ts';
-import { carpetaCorte } from '../src/corteLonaArchivos.js';
 import { cerrarAvisos, contestar, pasarAProduccion, quitarEntregas } from './ayudas-salida.mjs';
 
 // Siempre contra una instancia aislada propia. Las comprobaciones con escritura se limitan a sus carpetas en tmp/.
@@ -100,11 +99,8 @@ try {
     assert.deepEqual(await fs.readFile(original.corteConfirmado.plano), planoOriginal);
     for (const fichero of generado.production.files) assert.ok(path.resolve(fichero.savedPath).startsWith(dir + path.sep));
     console.log(`${tipo}: aceptar la huella y generar por otro técnico verificados; archivos solo en tmp`);
-    const bot = carpetaCorte(settings.corteLonaBotDirectory, { orderCode: codigo, technician: original.summary.technician });
-    assert.ok(path.resolve(bot).startsWith(dir + path.sep));
-    await fs.mkdir(bot, { recursive: true });
     for (let envio = 1; envio <= 2; envio++) {
-      r = await request(`${detalle}/corte/enviar`, { usuario: 'IVÁN', destino: 'bot', confirmBot: true, confirmOverwrite: true, sinPdf: true });
+      r = await request(`${detalle}/corte/enviar`, { usuario: 'IVÁN', destino: 'maquina', corteActual: true, confirmarMaquina: true, confirmOverwrite: true, sinPdf: true });
       assert.equal(r.status, 200, JSON.stringify(r));
       assert.equal(r.data.enviosCorte.length, (original.enviosCorte?.length || 0) + envio);
       assert.equal(r.data.enviosCorte.at(-1).usuario, 'IVÁN');
@@ -161,7 +157,7 @@ try {
       const corteCambiado = page.getByRole('alertdialog', { name: 'El corte ha cambiado', exact: true });
       await page.reload(); await abrir();
       await pasarAProduccion(page, codigo);
-      await contestar(page, () => corteCambiado.isVisible(), { botones: ['Sí, mandar al bot'] });
+      await contestar(page, () => corteCambiado.isVisible(), { botones: ['Sí, mandar a la máquina'] });
       await shot('corte-cambiado');
       await corteCambiado.getByRole('button', { name: 'Cancelar', exact: true }).click();
       assert.equal(await hashes(), antesAbrir, 'Cancelar no acepta el corte cambiado ni escribe nada');

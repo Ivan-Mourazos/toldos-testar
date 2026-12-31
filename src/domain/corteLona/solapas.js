@@ -1,6 +1,6 @@
 // Piezas de lona de PVC de un juego de solapas con velcro (pieza SOLAPACONVELCROS;
 // docs/modelos/cortina-pvc-corte.md, apartado «Solapa con velcro», AR2604205 y AR2604890).
-// Medidas de entrada en cm; las piezas salen en mm para el DXF del bot.
+// Medidas de entrada en cm; las piezas salen en mm para el DXF de corte.
 
 export const REGLAS_SOLAPAS = {
   empate: 2,

@@ -139,7 +139,7 @@ export function FichaPedidoRemolques({ pedido, cargando, coordina, currentUser, 
             </MenuMas>
           </>}
           produccion={!terminado && <ProduccionPedido ruta={ruta} rutaPdf={ruta + '/generar'} rutaPlano={ruta + '/guardar-plano'} rutaCorte={opcionesCorte.aplica ? ruta + '/corte' : undefined}
-            tecnico={pedido.summary.technician || ''} codigo={pedido.orderCode} generado={generado} permitido={Boolean(currentUser.trim()) && (generado ? permisoCorte.allowed : allowed)} motivo={note}
+            codigo={pedido.orderCode} generado={generado} permitido={Boolean(currentUser.trim()) && (generado ? permisoCorte.allowed : allowed)} motivo={note}
             ocupado={generando || corte.ocupado} usuario={currentUser} notify={notify} preguntar={onConfirm} onChanged={onEnviado} onVolver={onProduccionTerminada ?? onBack}
             guardado={{ ruta: '/api/remolques/pedidos/guardar-registro', cuerpo: { elementos: pedido.elementos, params: pedido.params, clienteRps: pedido.clienteRps }, usuario: currentUser }}
             mas={generado ? <button type="button" role="menuitem" className="menu-mas-item" onClick={onReutilizar}><CopyPlus size={16} aria-hidden="true" />Reutilizar datos</button> : null} />} />} />
@@ -173,7 +173,7 @@ export function FichaPedidoRemolques({ pedido, cargando, coordina, currentUser, 
             {pedido.production.corte?.files.map((fichero) => (
               <span className="review-generated-file chip-3d" key={fichero.savedPath} title={fichero.savedPath}>
                 <span className="review-generated-file-icon"><Scissors aria-hidden="true" /></span>
-                <span><strong>{fichero.filename}</strong><small>{`${fichero.type === 'corte-lona' ? 'Corte del bot' : 'Plano de revisión'} · ${fichero.material}`}</small></span>
+                <span><strong>{fichero.filename}</strong><small>{`${fichero.type === 'corte-lona' ? 'DXF de corte' : 'Plano de revisión'} · ${fichero.material}`}</small></span>
               </span>
             ))}
           </div>

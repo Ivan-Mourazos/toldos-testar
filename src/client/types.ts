@@ -760,7 +760,6 @@ export type WorkflowSettings = {
   corteDirectoEnabled?: boolean;
   corteMaquinaDxfDirectory?: string;
   corteMaquinaCmtDirectory?: string;
-  corteLonaBotDirectory?: string;
   corteLonaPlanoDirectory?: string;
   corteLonaDxfDirectory?: string;
   /** Borradores del corte (flujo del DWG): la carpeta en el servidor y la misma vista desde los PC. */

@@ -11,7 +11,7 @@ const piezas: Pieza[] = [
 ];
 
 describe('escribirDxfLimpio', () => {
-  it('escribe AC1018 en mm, sin leyenda, con el dibujo en (1000, 1000) y solo capas del bot', () => {
+  it('escribe AC1018 en mm, sin leyenda, con el dibujo en (1000, 1000) y solo capas del corte', () => {
     const texto = escribirDxfLimpio(piezas);
     expect(texto).toContain('AC1018');
     const d = leerDxf(texto);

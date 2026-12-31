@@ -50,7 +50,7 @@ beforeEach(async () => {
     productionEnabled: true,
     corteLonaPlanoDirectory: path.join(raiz, 'planos'),
     corteLonaDxfDirectory: path.join(raiz, '{YYYY}/DXFs'),
-    corteLonaBotDirectory: path.join(raiz, 'bot/{TECNICO}'),
+    corteDirectoEnabled: true, corteMaquinaDxfDirectory: path.join(raiz, 'maquina/{YYYY}/DXF'), corteMaquinaCmtDirectory: path.join(raiz, 'maquina/{YYYY}'),
     corteBorradoresDirectory: path.join(raiz, 'borradores'),
     corteBorradoresRed: String.raw`\\toldosgomez.local\DFS_POL\oftecnica\borradores`,
   });

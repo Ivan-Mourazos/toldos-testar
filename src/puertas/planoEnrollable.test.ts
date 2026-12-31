@@ -93,7 +93,7 @@ describe('Plano de enrollables según el DWG de Iván AR2605134', () => {
     expect(y('X3')).toBeGreaterThan(y('A1'));
     expect(y('REVÉS')).toBeLessThan(y('A1'));
     expect(y('A2')).toBeLessThan(y('0233175'));
-    // El corte lleva los textos del bot, uno a uno (corteEnPlano.test.ts): es el corte que se manda (Iván, 24/10/2026).
+    // El corte lleva los textos del DXF de corte, uno a uno (corteEnPlano.test.ts): es el corte que se manda (Iván, 24/10/2026).
     expect(cuenta(corte, 'CORTAR POR EL REVÉS')).toBeGreaterThan(0);
   });
 
@@ -128,8 +128,8 @@ describe('Plano de enrollables según el DWG de Iván AR2605134', () => {
     const medidas = ent.filter(r => r.tipo === 'DIMENSION').map(r => numero(r, 42));
     for (const medida of [218.5, 26, 204, 56.5, 300]) expect(medidas).toContain(medida);
     for (const c of corte.filter(c => c.colocadas.some(t => t.pieza.clase === 'pano'))) expect(medidas).toContain(c.largo / 10);
-    // El transparente conserva el multiplicador del bot aunque solo se anide una muestra: va en sus textos, que son los del
-    // bot (corteEnPlano.test.ts).
+    // El transparente conserva el multiplicador del DXF de corte aunque solo se anide una muestra: va en sus textos, que son los del
+    // DXF de corte (corteEnPlano.test.ts).
     const muestras = modelo(escribirPlanoPuertas({ pedido, cabecera })).filter(r => numero(r, 10) > inicioCorte(ent) - 0.2 && numero(r, 20) > 88);
     expect(muestras.some(r => r.tipo === 'MTEXT' && /X3/.test(valor(r, 1) ?? ''))).toBe(true);
   });
@@ -154,7 +154,7 @@ describe('Plano de enrollables según el DWG de Iván AR2605134', () => {
     const conStock = generarCortePuertas(pedido, { ofStockSacos: '0230811' }).cortes;
     expect(conStock.find(c => c.opcion === 'con-restos')!.colocadas.some(t => t.pieza.id.startsWith('stock-'))).toBe(false);
     expect(conStock.some(c => c.opcion === 'principal' && c.colocadas.some(t => t.pieza.id.startsWith('stock-')))).toBe(true);
-    // En el plano, una vez cada uno: lo comprueba corteEnPlano.test.ts contra los textos del bot.
+    // En el plano, una vez cada uno: lo comprueba corteEnPlano.test.ts contra los textos del DXF de corte.
     const textos = modelo(escribirPlanoPuertas({ pedido, cabecera, ofStockSacos: '0230811' })).filter(r => r.tipo === 'MTEXT').map(r => valor(r, 1) ?? '');
     expect(textos.filter(t => t.includes('STOCK')).length).toBe(generarCortePuertas(pedido, { ofStockSacos: '0230811' }).archivo!.entidades.textos.filter(t => t.valor.includes('STOCK')).length);
   });

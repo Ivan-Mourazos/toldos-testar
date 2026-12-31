@@ -65,7 +65,7 @@ describe('Remolcar estándar 300 × 160, AR2601847', () => {
     expect(dibujoGanado('REMOLCAR_ESTANDAR').textos.map((t) => t.valor)).toEqual(expect.arrayContaining(['Hueco de puerta', 'Tapa de ventana']));
   });
 
-  it('genera el corte del bot y el plano de confección del estándar con X2', () => {
+  it('genera el DXF de corte y el plano de confección del estándar con X2', () => {
     const r = generarCorteRemolques({ ...base, orderCode: 'AR2601847', elementos: [elemento(2)] });
     expect(r.aMano).toEqual([]);
     expect(r.cortes).toHaveLength(1);

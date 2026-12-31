@@ -27,11 +27,11 @@ async function generar() {
   const ofStockSacos = '0230811';
   const resultado = generarCorteLona(order, { ofStockSacos });
   const corteLona = crearEstadoCorteLona(order, { resultado, ofStockSacos });
-  // Los mismos preparadores que usa la web para el plano y el envío al bot.
-  const entrada = { order, corteLona, oda, settings: { productionEnabled: true, corteDirectoEnabled: false }, soloContenido: true };
+  // Los mismos preparadores que usa la web para el plano y el corte.
+  const entrada = { order, corteLona, oda, settings: { productionEnabled: true }, carpeta: locales };
   const plano = await prepararArchivosCorte({ ...entrada, tipo: 'plano' });
-  const bot = await prepararArchivosCorte({ ...entrada, tipo: 'bot' });
-  const archivos = [...plano.files, ...bot.files];
+  const corte = await prepararArchivosCorte({ ...entrada, tipo: 'corte' });
+  const archivos = [...plano.files, ...corte.files];
   assert.deepEqual(archivos.map(f => f.filename), nombres);
   assert.equal(archivos[0].contents.subarray(0, 6).toString(), 'AC1032');
   const dxfRevision = await oda.convertir(archivos[0].contents, { desde: 'dwg', hasta: 'dxf' });

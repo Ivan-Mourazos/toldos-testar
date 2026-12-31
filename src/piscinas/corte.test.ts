@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { CAPAS_BOT } from '../domain/corteLona/dxfCorte.js';
+import { CAPAS_DXF_CORTE } from '../domain/corteLona/dxfCorte.js';
 import { registrosDxf, valor } from '../domain/corteLona/dxfTestHelpers.js';
 import { tieneOpciones } from '../puertas/opcionesRestos.ts';
 import { AR2605207, AR2605269, AR2605434, AR2605710 } from './casos.ts';
@@ -89,7 +89,7 @@ it.each([
   const { cortes, lonas: [{ calculo }], archivo } = generarCortePiscinas(pedido(ficha));
   const capas = registrosDxf(archivo!.dxf).map(r => valor(r, 8));
   expect(capas).toContain('CUTTER');
-  expect(capas.every(c => CAPAS_BOT.includes(c))).toBe(true);
+  expect(capas.every(c => CAPAS_DXF_CORTE.includes(c))).toBe(true);
   cortes.forEach(({ entidades, anchoRollo, largo }, k) => {
     const reparto = calculo.repartos[k];
     const disco = entidades.lineas.filter(l => l.capa === 'DISCO1');

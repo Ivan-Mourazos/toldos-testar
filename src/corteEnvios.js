@@ -1,55 +1,44 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { CARPETA_TECNICO, carpetaCorte } from './corteLonaArchivos.js';
+import { carpetaCorte } from './corteLonaArchivos.js';
 import { AWNING_NOUNS, generationBlock, uniqueOfs } from './reviewRules.js';
 import { aprobacionToldos } from './toldosEditable.js';
 import { codigoAnual, codigoEntrega, numeroEntrega } from './entregas.js';
 import { prepararMaquina, fuenteCorte } from './corteMaquina.js';
-import { dejarCmtPiloto } from './cmtPiloto.js';
 import { dxfACmt } from './cmt/index.ts';
-
-// Piloto (12/11/2026): carpeta aparte, nunca la de la máquina. Vacía = piloto apagado.
-const pilotoCmtConfigurado = (archivos) => dejarCmtPiloto({ carpeta: process.env.CORTE_CMT_PILOTO_DIRECTORY || '', archivos });
 
 const fallo = (codigo, mensaje) => Object.assign(new Error(mensaje), { statusCode: codigo });
 
-/** Destinos y registro comunes a cualquier producto. Los adaptadores solo calculan el DXF y guardan el pedido. */
-export async function enviarCorte({ pedido, order, settings, usuario, destino, confirmBot = false, confirmOverwrite = false,
-  elementos, coordina, comprobarCorte, preparar, guardarRegistro, obtenerActual = async () => pedido, tecnicoDestino, prepararSolo = false, ahora = () => new Date(), nombres = AWNING_NOUNS, nota = '', excepcionCorte = undefined, avisos = /** @type {string[]} */ ([]), pilotoCmt = pilotoCmtConfigurado, convertir = dxfACmt }) {
+/**
+ * Destinos y registro comunes a cualquier producto. Los adaptadores solo calculan el DXF y guardan el pedido.
+ * A la máquina, `corteActual` manda el corte del pedido tal como está ahora (pasar a producción, «DXF de corte»); sin él
+ * se repite el DXF del último envío registrado, si sigue vigente (el botón de la ficha).
+ */
+export async function enviarCorte({ pedido, order, settings, usuario, destino, corteActual = false, confirmarMaquina = false, confirmOverwrite = false,
+  elementos, coordina, comprobarCorte, preparar, guardarRegistro, obtenerActual = async () => pedido, prepararSolo = false, ahora = () => new Date(), nombres = AWNING_NOUNS, nota = '', excepcionCorte = undefined, avisos = /** @type {string[]} */ ([]), convertir = dxfACmt }) {
   if (!settings.productionEnabled) throw fallo(403, 'Modo simulación: no se ha escrito ni enviado el corte.');
   if (!usuario) throw fallo(400, 'Elige quién eres en «Soy» antes de mandar o guardar el corte.');
-  const desdeHistorial = destino === 'maquina';
   if (destino === 'maquina' && !settings.corteDirectoEnabled) throw fallo(409, 'Envío directo a la máquina sin activar en Configuración.');
-  if (destino === 'bot' && settings.corteDirectoEnabled) destino = 'maquina';
-  if (!['bot', 'dxfs', 'maquina'].includes(destino)) throw fallo(400, 'Indica un destino del corte: bot o dxfs.');
+  if (!['dxfs', 'maquina'].includes(destino)) throw fallo(400, 'Elige adónde va el corte: a la máquina o a la carpeta DXFs. Si la página lleva tiempo abierta, recárgala.');
   if (pedido.corteNoRegenerado) return { status: 409, cuerpo: { corteNoRegenerado: true,
     error: 'El corte no está regenerado con los últimos datos' } };
   const estado = aprobacionToldos(await coordina.statusOf(uniqueOfs(elementos), { fresh: true }));
   await comprobarCorte();
   const bloqueo = generationBlock(elementos, estado, nombres);
   if (bloqueo) throw fallo(estado.disponible ? 409 : 503, bloqueo);
-  if (['bot', 'maquina'].includes(destino) && !confirmBot) {
+  if (destino === 'maquina' && !confirmarMaquina) {
     const anterior = pedido.enviosCorte?.some(e => e.destino === destino && (e.entrega ?? 1) === numeroEntrega(pedido));
-    return { status: 409, cuerpo: { needsBotConfirmation: true, error: destino === 'maquina' ? (anterior ? 'Este corte ya se mandó a la máquina. ¿Seguro que quieres mandarlo otra vez?' : 'Se mandarán el DXF y el CMT a la máquina de corte. ¿Seguro?') : anterior
-      ? 'Este corte ya se mandó al bot y quizá ya se cortó. ¿Quieres mandarlo otra vez?'
-      : 'El corte irá al bot y se cortará. ¿Seguro?' } };
+    return { status: 409, cuerpo: { needsMaquinaConfirmation: true, error: anterior ? 'Este corte ya se mandó a la máquina. ¿Seguro que quieres mandarlo otra vez?'
+      : 'Se mandarán el DXF y el CMT a la máquina de corte. ¿Seguro?' } };
   }
-  if (tecnicoDestino != null && !Object.hasOwn(CARPETA_TECNICO, tecnicoDestino)) throw fallo(400, 'Elige un técnico de destino de la tabla de carpetas.');
-  const carpeta = destino === 'maquina' ? carpetaCorte(settings.corteMaquinaDxfDirectory, order) : carpetaCorte(destino === 'bot' ? settings.corteLonaBotDirectory : settings.corteLonaDxfDirectory, destino === 'bot' && tecnicoDestino ? { ...order, technician: tecnicoDestino } : order);
-  if (destino === 'bot') {
-    const existe = await fs.stat(carpeta).then((s) => s.isDirectory(), (error) => {
-      if (error.code !== 'ENOENT') throw error;
-      return false;
-    });
-    if (!existe) throw fallo(409, `Falta la carpeta del bot «${path.basename(carpeta)}» y no se ha escrito nada. Revisa la carpeta del técnico.`);
-  }
-  const archivos = desdeHistorial ? [await fuenteCorte(pedido, () => preparar())] : await preparar();
+  const carpeta = carpetaCorte(destino === 'maquina' ? settings.corteMaquinaDxfDirectory : settings.corteLonaDxfDirectory, order);
+  const archivos = destino === 'maquina' && !corteActual ? [await fuenteCorte(pedido, () => preparar())] : await preparar();
   if (!archivos.length) throw fallo(409, 'Este pedido no tiene un corte disponible para enviar.');
   const codigoOrigen = codigoEntrega(pedido);
-  // Iván, 09/11/2026: «nunca va con sufijo al bot» (formato AR2600000; con -1/-10 el bot no lo procesaba).
+  // A la máquina nunca va con sufijo (Iván, 09/11/2026: formato AR2600000).
   // En la carpeta del año, la primera entrega sin sufijo y las siguientes con él.
-  const codigoDestino = destino !== 'dxfs' ? pedido.orderCode : codigoAnual(pedido);
+  const codigoDestino = destino === 'maquina' ? pedido.orderCode : codigoAnual(pedido);
   let files = archivos.map(({ filename, contents }) => {
     if (path.basename(filename) !== filename || !filename.toLowerCase().endsWith('.dxf')) throw fallo(400, 'El nombre del DXF no es válido.');
     // Los bytes se conservan; solo cambia el nombre.
@@ -79,13 +68,9 @@ export async function enviarCorte({ pedido, order, settings, usuario, destino, c
     }
     return { status: 200, cuerpo: { ok: true, ...(destino === 'maquina' ? { mensaje: 'DXF y CMT mandados a la máquina de corte.' } : {}), envio, enviosCorte: actualizado.enviosCorte, ...(avisos.length ? { avisos } : {}) } };
   }
-  const publicacion = await publicarArchivosCorte({ files, carpeta, confirmOverwrite, crearCarpetas: destino !== 'bot',
+  const publicacion = await publicarArchivosCorte({ files, carpeta, confirmOverwrite,
     registrar: async (publicados, parcial) => { escritos = publicados; return registrarSalida(parcial); } });
-  if (publicacion.status !== 200) return publicacion;
-  const salida = publicacion;
-  // Lo que ha ido al robot se convierte también a CMT para comparar. Va después de registrar y no puede tumbar el envío.
-  if (destino === 'bot') await Promise.resolve().then(() => pilotoCmt(escritos)).catch((error) => console.warn(`Piloto del CMT: ${error.message}`));
-  return salida;
+  return publicacion;
   };
   if (prepararSolo) {
     const existing = (await Promise.all(files.map(async f => fs.stat(f.savedPath).then(() => f.filename, e => { if (e.code !== 'ENOENT') throw e; return ''; })))).filter(Boolean);
@@ -116,7 +101,7 @@ async function escribirComoAMano(destino, contenido, sustituir) {
 }
 
 /** Comprueba todos los nombres antes de publicar. Cada fichero aparece completo y toda salida parcial se registra. */
-export async function publicarArchivosCorte({ files, carpeta, confirmOverwrite = false, crearCarpetas = false, registrar }) {
+export async function publicarArchivosCorte({ files, carpeta, confirmOverwrite = false, registrar }) {
   // Un DXF o CMT vacío no se corta (AR2605535, 16/11/2026: llegaron a la máquina con 0 bytes).
   const vacios = files.filter(f => !f.contents || Buffer.byteLength(f.contents) === 0).map(f => f.filename);
   if (vacios.length) throw fallo(409, `El corte está vacío (${vacios.join(', ')}). No se ha escrito nada.`);
@@ -125,21 +110,19 @@ export async function publicarArchivosCorte({ files, carpeta, confirmOverwrite =
     catch (error) { if (error.code !== 'ENOENT') throw error; return ''; }
   }))).filter(Boolean);
   if (existing.length && !confirmOverwrite) return { status: 409, cuerpo: { needsConfirmation: true, existing, carpeta } };
-  if (crearCarpetas) {
-    for (const file of files) {
-      const dir = path.dirname(file.savedPath);
-      if (!file.raizMaquina) { await fs.mkdir(dir, { recursive: true }); continue; }
-      // Nunca mkdir recursivo desde la máquina: si desaparece el montaje después de preparar, no se recrea su raíz.
-      const raiz = path.resolve(file.raizMaquina);
-      if (!(await fs.stat(raiz).then(s => s.isDirectory(), () => false))) throw fallo(409, 'La carpeta de la máquina ya no está disponible. No se ha escrito nada.');
-      const relativa = path.relative(raiz, dir);
-      if (relativa.startsWith('..') || path.isAbsolute(relativa)) throw fallo(409, 'La carpeta del año está fuera de la carpeta de la máquina. No se ha escrito nada.');
-      let actual = raiz;
-      for (const parte of relativa.split(path.sep).filter(Boolean)) {
-        actual = path.join(actual, parte);
-        try { await fs.mkdir(actual); }
-        catch (error) { if (error.code !== 'EEXIST' || !(await fs.stat(actual)).isDirectory()) throw error; }
-      }
+  for (const file of files) {
+    const dir = path.dirname(file.savedPath);
+    if (!file.raizMaquina) { await fs.mkdir(dir, { recursive: true }); continue; }
+    // Nunca mkdir recursivo desde la máquina: si desaparece el montaje después de preparar, no se recrea su raíz.
+    const raiz = path.resolve(file.raizMaquina);
+    if (!(await fs.stat(raiz).then(s => s.isDirectory(), () => false))) throw fallo(409, 'La carpeta de la máquina ya no está disponible. No se ha escrito nada.');
+    const relativa = path.relative(raiz, dir);
+    if (relativa.startsWith('..') || path.isAbsolute(relativa)) throw fallo(409, 'La carpeta del año está fuera de la carpeta de la máquina. No se ha escrito nada.');
+    let actual = raiz;
+    for (const parte of relativa.split(path.sep).filter(Boolean)) {
+      actual = path.join(actual, parte);
+      try { await fs.mkdir(actual); }
+      catch (error) { if (error.code !== 'EEXIST' || !(await fs.stat(actual)).isDirectory()) throw error; }
     }
   }
   const escritos = [];

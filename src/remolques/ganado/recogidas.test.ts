@@ -52,7 +52,7 @@ describe('recogidas de ganado', () => {
     expect(g.pendientes.join(' ')).toContain('puerta MFI');
   });
 
-  it('requiere la confección rectificada antes de enviar puentes al bot', () => {
+  it('requiere la confección rectificada antes de enviar puentes a la máquina', () => {
     const m = { ...MEDIDAS_CAL_GEMELO, recogidas: { atras: 'PUENTES' as const, recortes: true, tira: { largo: 95, ancho: 8.5 } } };
     expect(calcularMedidasCal(m).piezas.map(p => p.nombre)).toContain('Tira de la oreja inferior');
     expect(calcularMedidasCal({ ...m, recogidas: { ...m.recogidas, recortes: false } }).piezas.map(p => p.nombre)).not.toContain('Tira de la oreja inferior');

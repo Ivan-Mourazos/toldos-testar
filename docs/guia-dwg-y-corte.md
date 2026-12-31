@@ -12,7 +12,7 @@ Corrige la guía en el mismo cambio.
 
 ## Lo que no se hace nunca
 
-- Escribir en las carpetas de la máquina (`maqcorte`), en `BOT\Pendientes` o en `Oficina Tecnica\<año>` sin que Iván
+- Escribir en las carpetas de la máquina (`maqcorte`) o en `Oficina Tecnica\<año>` sin que Iván
   lo pida en ese momento.
 - Modificar un DWG de la oficina. Se copia a `tmp/`, se trabaja con la copia y, si Iván pide el resultado, se deja al lado
   con otro nombre.

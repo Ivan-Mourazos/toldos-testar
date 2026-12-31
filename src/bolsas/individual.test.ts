@@ -99,7 +99,7 @@ describe('corte individual de una bolsa', () => {
     }
   });
 
-  it.each(['CAC45CM50CM', 'BN30CM100CM', 'BR260X40:55CM', 'BR455X27,5:40CM'])('%s sale en DXF con capas del bot y pasa a CMT sin dudas', codigo => {
+  it.each(['CAC45CM50CM', 'BN30CM100CM', 'BR260X40:55CM', 'BR455X27,5:40CM'])('%s sale en DXF con capas del corte y pasa a CMT sin dudas', codigo => {
     const { dxf } = corte(codigo, 'reforzado');
     const entidades = leerDxf(dxf).entities;
     expect(new Set(entidades.map(e => value(e, 8)))).toEqual(new Set(['DISCO1', 'DISCO2', 'CUTTER', 'ROTULADOR', 'taladro', 'texto']));

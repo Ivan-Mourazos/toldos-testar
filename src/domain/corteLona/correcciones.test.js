@@ -114,7 +114,7 @@ describe('Números de unión de los empates (como en remolques)', () => {
     expect(g.filter((n) => n.x < 2000).map((n) => [n.x, n.y, n.giro])).toEqual([[10, 10, 90], [10, 4990, 90]]);
   });
 
-  it('van al DXF del bot en ROTULADOR, en minúscula y sin cotas (las cotas solo en el plano)', () => {
+  it('van al DXF de corte en ROTULADOR, en minúscula y sin cotas (las cotas solo en el plano)', () => {
     const order = structuredClone(revision.order);
     Object.assign(order.awnings[0], { width: 700, projection: 350 });
     const { cortes, plano } = generar(order);

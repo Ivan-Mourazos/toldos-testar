@@ -449,14 +449,14 @@ describe("generar: corte de lona", () => {
         llamadas.preparar.push(pedido.elementos.map((e) => JSON.stringify(e.result).slice(0, 20)));
         return {
           ficheros: [
-            { type: "corte-lona", material: "LONA PVC 580 GRIS CLARO 7038", filename: "AR2604286.dxf", savedPath: "/bot/AR2604286.dxf", contenido: new Uint8Array([1]) },
+            { type: "corte-lona", material: "LONA PVC 580 GRIS CLARO 7038", filename: "AR2604286.dxf", savedPath: "/corte/AR2604286.dxf", contenido: new Uint8Array([1]) },
             { type: "plano-corte-lona", material: "LONA PVC 580 GRIS CLARO 7038", filename: "AR2604286.dwg", savedPath: "/planos/AR2604286.dwg", contenido: new Uint8Array([2]) },
           ],
           avisos: ["0231780: revisar la ventana."],
         };
       },
       async escribir(ficheros) {
-        if (fallaEscribir) throw new Error("carpeta del bot caída");
+        if (fallaEscribir) throw new Error("carpeta de la máquina caída");
         llamadas.escritos.push(...ficheros.map((f) => f.savedPath));
       },
       vista: (pedido) => ({ ofs: pedido.elementos.map((e) => e.input.cabecera.ordenFabricacion), resultados: pedido.elementos.map((e) => e.result) }),
@@ -464,7 +464,7 @@ describe("generar: corte de lona", () => {
     return { corte, llamadas };
   }
 
-  it("al generar deja solo los PDF: no prepara ni escribe el DXF del bot", async () => {
+  it("al generar deja solo los PDF: no prepara ni escribe el DXF de corte", async () => {
     const { corte, llamadas } = corteDePrueba();
     const m = montar({ corte });
     await guardar(m.servicio);
@@ -495,7 +495,7 @@ describe("generar: corte de lona", () => {
     expect(await falla(sin.servicio.corte("AR2604286"))).toEqual([404, "El corte de lona no está disponible en este servidor."]);
   });
 
-  it("los errores al guardar el plano no afectan a generar los PDF ni disparan el bot", async () => {
+  it("los errores al guardar el plano no afectan a generar los PDF ni mandan el corte", async () => {
     for (const fallo of [{ fallaPreparar: true }, { fallaEscribir: true }]) {
       const registrados: string[] = [];
       const m = montar({ corte: corteDePrueba(fallo).corte, registrar: (mensaje) => registrados.push(mensaje) });
@@ -516,7 +516,7 @@ describe("plano del corte para revisar antes de aprobar", () => {
     const escritos: string[] = [];
     const corte: CorteRemolques = {
       preparar: async () => ({
-        ficheros: [{ ...plano, type: "corte-lona", filename: "AR2604286.dxf", savedPath: "/bot/AR2604286.dxf", contenido: new Uint8Array([1]) }, { ...plano, contenido: new Uint8Array([2]) }],
+        ficheros: [{ ...plano, type: "corte-lona", filename: "AR2604286.dxf", savedPath: "/corte/AR2604286.dxf", contenido: new Uint8Array([1]) }, { ...plano, contenido: new Uint8Array([2]) }],
         avisos: ["0231780: revisar la ventana."],
       }),
       escribir: async (ficheros) => {
@@ -528,7 +528,7 @@ describe("plano del corte para revisar antes de aprobar", () => {
     return { corte, escritos };
   }
 
-  it("al guardar escribe solo el plano (el DXF del bot espera a generar) y lo dice en la respuesta", async () => {
+  it("al guardar escribe solo el plano (el DXF de corte espera a generar) y lo dice en la respuesta", async () => {
     const { corte, escritos } = corteDePrueba();
     const m = montar({ corte });
     const r = await guardar(m.servicio);

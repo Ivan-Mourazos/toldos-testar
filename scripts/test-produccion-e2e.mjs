@@ -30,8 +30,7 @@ for (const [clave, valor] of Object.entries(inicial)) if (clave.endsWith('Direct
   assert.ok(path.resolve(valor).startsWith(raiz + path.sep), 'Ruta ajena: ' + clave);
 }
 const ajustes = { ...inicial, productionEnabled: true, corteBorradoresDirectory: path.join(raiz, 'cad-borradores'),
-  corteBorradoresRed: String.raw`\\toldosgomez.local\DFS_POL\oftecnica\BORRADORES CORTE`, corteLonaBotDirectory: path.join(raiz, 'bot/{TECNICO}') };
-for (const tecnico of ['Ivan.Sanchez', 'Angel']) await fs.mkdir(path.join(raiz, 'bot', tecnico), { recursive: true });
+  corteBorradoresRed: String.raw`\\toldosgomez.local\DFS_POL\oftecnica\BORRADORES CORTE` };
 const configurado = await api('/api/workflow/settings', ajustes, 'PUT'); assert.equal(configurado.status, 200, JSON.stringify(configurado.datos));
 const remBase = JSON.parse(await fs.readFile('src/remolques/corte/__fixtures__/AR2605132.json', 'utf8'));
 const puertaBase = JSON.parse(await fs.readFile('src/puertas/__fixtures__/AR2605134.json', 'utf8'));
@@ -104,16 +103,16 @@ try {
     await page.getByRole('menuitem', { name: 'Guardar plano', exact: true }).click();
     await page.getByText('Plano revisado conservado en su carpeta.', { exact: true }).waitFor();
     await hacerPorSeparado(page, 'DXF de corte');
-    assert.deepEqual(await page.locator('#destino-dxf option').allTextContents(), ['Bot (carpeta del técnico)', 'Carpeta DXFs del año', 'Descargar en mi PC']);
-    assert.equal(await page.locator('#tecnico-dxf').inputValue(), '');
-    await page.locator('#tecnico-dxf').selectOption('ÁNGEL');
+    assert.deepEqual(await page.locator('#destino-dxf option').allTextContents(), ['Máquina de corte (DXF y CMT)', 'Carpeta DXFs del año', 'Descargar en mi PC']);
+    assert.equal(await page.locator('#destino-dxf').inputValue(), 'maquina');
     if (tipo === 'toldos') await capturas('selector-dxf');
-    await page.getByRole('button', { name: 'Mandar corte al bot', exact: true }).click();
-    await aceptarPreguntas(async () => (await api(detalle, undefined, 'GET')).datos.enviosCorte?.some(e => e.destino === 'bot'));
+    await page.getByRole('button', { name: 'Mandar corte a la máquina', exact: true }).click();
+    await aceptarPreguntas(async () => (await api(detalle, undefined, 'GET')).datos.enviosCorte?.some(e => e.destino === 'maquina'));
     let p = (await api(detalle, undefined, 'GET')).datos;
     assert.equal(p.status, 'PENDING_REVIEW');
-    assert.ok(p.enviosCorte.at(-1).carpeta.endsWith('Angel'));
-    assert.equal(p.enviosCorte.at(-1).archivos[0].filename, codigo + '.dxf');
+    assert.deepEqual(p.enviosCorte.at(-1).archivos.map(a => a.filename), [codigo + '.dxf', codigo + '.cmt']);
+    const enMaquina = p.enviosCorte.at(-1).archivos[0].savedPath;
+    assert.ok(path.resolve(enMaquina).startsWith(raiz + path.sep));
     await elegirDxf(page, 'dxfs');
     await page.getByRole('button', { name: 'Guardar DXF', exact: true }).click();
     await aceptarPreguntas(async () => (await api(detalle, undefined, 'GET')).datos.enviosCorte?.some(e => e.destino === 'dxfs'));
@@ -122,7 +121,7 @@ try {
     assert.ok(descarga.suggestedFilename().endsWith('.dxf'));
     await descarga.saveAs(path.join(salida, 'descargas', tipo + '.dxf'));
     const enviosAntes = (await api(detalle, undefined, 'GET')).datos.enviosCorte.length;
-    // PDF independiente: la entrega sigue abierta y el bot no recibe otro corte.
+    // PDF independiente: la entrega sigue abierta y la máquina no recibe otro corte.
     await hacerPorSeparado(page, 'Generar PDF');
     const pdfDialogo = page.getByRole('dialog', { name: 'Generar PDF · ' + codigo, exact: true });
     await pdfDialogo.getByRole('button', { name: 'Generar PDF', exact: true }).click();
@@ -135,15 +134,14 @@ try {
     assert.equal(p.enviosCorte.length, enviosAntes);
     // La última pregunta tampoco puede publicar nada antes de la respuesta.
     const pdfAntes = await fs.readFile(path.join(carpetaPdf, `${codigo}-${numero}.pdf`));
-    const botTecnico = path.join(raiz, 'bot/Ivan.Sanchez', codigo + '.dxf');
-    await fs.writeFile(botTecnico, 'corte anterior');
-    const previo = await api(detalle + '/produccion', { savedBy: 'IVÁN', confirmBot: true, confirmarEntrega: true,
+    await fs.writeFile(enMaquina, 'corte anterior');
+    const previo = await api(detalle + '/produccion', { savedBy: 'IVÁN', confirmarMaquina: true, confirmarEntrega: true,
       includeNonAcrylicFabrics: true, confirmPdfOverwrite: true, confirmPlanoOverwrite: true });
     assert.equal(previo.status, 409, JSON.stringify(previo.datos));
-    assert.equal(previo.datos.paso, 'DXF al bot', JSON.stringify(previo.datos));
+    assert.equal(previo.datos.paso, 'DXF y CMT a la máquina', JSON.stringify(previo.datos));
     assert.equal(previo.datos.needsConfirmation, true);
     assert.deepEqual(await fs.readFile(path.join(carpetaPdf, `${codigo}-${numero}.pdf`)), pdfAntes);
-    assert.equal(await fs.readFile(botTecnico, 'utf8'), 'corte anterior');
+    assert.equal(await fs.readFile(enMaquina, 'utf8'), 'corte anterior');
     assert.equal((await api(detalle, undefined, 'GET')).datos.enviosCorte.length, enviosAntes);
     await pasarAProduccion(page, codigo, () => tipo === 'toldos' ? capturas('entrega') : undefined);
     await aceptarPreguntas(async () => await page.locator('.orders-inbox').isVisible().catch(() => false));
@@ -151,8 +149,7 @@ try {
     p = (await api(detalle, undefined, 'GET')).datos;
     assert.equal(p.status, 'PRODUCED');
     assert.equal(p.enviosCorte.length, enviosAntes + 1);
-    assert.equal(p.enviosCorte.at(-1).archivos[0].filename, codigo + '.dxf');
-    assert.ok(p.enviosCorte.at(-1).carpeta.endsWith('Ivan.Sanchez'));
+    assert.equal(p.enviosCorte.at(-1).archivos[0].savedPath, enMaquina);
     assert.ok(p.entregas.find(e => e.numero === numero));
     assert.ok(await fs.stat(path.join(carpetaPdf, `${codigo}-${numero}.pdf`)));
     const anual = tipo === 'toldos' ? path.join(ajustes.reviewDirectory, codigo + '.pdf')

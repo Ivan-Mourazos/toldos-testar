@@ -3,14 +3,14 @@
 `dxfACmt(texto, {rutaFuente?, compatibilidadRobot?, sinLeyenda?, sinTextos?, rutasFuentesReserva?, preparacionMtext?})`
 convierte un DXF decodificado en memoria. Devuelve `{cmt, objetos, avisos, dudas}`;
 `cmt` es null si existen dudas. No escribe ficheros ni accede a producción.
-El llamante puede decodificar UTF-8/Windows-1252 con `textoDxf` de `src/cmtPiloto.js`.
+El llamante puede decodificar UTF-8/Windows-1252 con `textoDxf` de `src/dxfTexto.js`.
 
 ## Preparación para corte
 
 Desde la decisión de Oficina Técnica del 13/11/2026, **MTEXT se descompone por
 defecto**. `preparacionMtext:'textos'` es el valor implícito. No hay caída a la
 colocación de Inkscape para otros anclajes o formatos. `directa` se conserva solo
-como comparación explícita del flujo antiguo; la página y el piloto no la usan.
+como comparación explícita del flujo antiguo; la página y el envío a la máquina no la usan.
 Esa opción afecta únicamente a MTEXT: los TEXT normales siguen las reglas CAD.
 
 INSERT se expande por su base, escala afín completa, giro y anidación. La capa 0
@@ -111,5 +111,5 @@ recuentos del corpus y seis CMT/PNG de revisión están en
 `tmp/cmt-estudio/sexta-ronda.md` y `tmp/cmt-estudio/prueba7/`.
 
 Pruebas acotadas:
-`pnpm vitest run src/cmt src/cmtPiloto.test.js src/corteEnvios.test.js src/cmtHerramientaRoutes.test.js src/client/cmt --maxWorkers=3`,
+`pnpm vitest run src/cmt src/dxfTexto.test.js src/corteEnvios.test.js src/cmtHerramientaRoutes.test.js src/client/cmt --maxWorkers=3`,
 `pnpm typecheck` y `pnpm lint`. No se ejecuta la suite completa en este equipo.

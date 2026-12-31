@@ -109,7 +109,7 @@ describe('conversión independiente del DXF', () => {
   });
 });
 
-describe('Leyenda del bot (Iván, 12/11/2026): en el corte sobra y descoloca el dibujo en la máquina', () => {
+describe('Leyenda del DXF de corte (Iván, 12/11/2026): en el corte sobra y descoloca el dibujo en la máquina', () => {
   const U = 72 / 25.4;
   const cuadrado = { lineas: [[0, 0, 500, 0], [500, 0, 500, 300], [500, 300, 0, 300], [0, 300, 0, 0]].map(([x1, y1, x2, y2]) => ({ capa: 'DISCO1', x1, y1, x2, y2 })), textos: [] };
   const esquina = (objetos: { paths: { x: number; y: number }[][] }[]) => {

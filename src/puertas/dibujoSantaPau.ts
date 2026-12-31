@@ -88,7 +88,7 @@ export function dibujoSantaPau(p:Puerta,r:ResultadoPuerta,letra:string):LienzoEn
  rect('cortes - lona',0,bajoFaldon,F,s.altoFaldon);
  trama(caja(0,bajoFaldon,F,5),'ANGLE');linea('referencia-1',0,bajoFaldon+5,F,bajoFaldon+5);
  // Símbolo gráfico de material tomado del 5363 revisado, ajustado a la caja.
- // No define el paso de impresión ni añade cortes o marcas al bot.
+ // No define el paso de impresión ni añade cortes o marcas a la máquina.
  if(p.sacoDiagonalesAmarillas){
   for(const franja of franjasSantaPau(F,s.altoFaldon,revisionSantaPau(s)))l.sombreados.push({...franja,puntos:franja.puntos.map(([x,a]):Punto=>[x,y(bajoFaldon+a)]),solido:true,color:2});
  }

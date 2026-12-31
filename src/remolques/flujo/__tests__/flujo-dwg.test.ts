@@ -11,7 +11,7 @@ import { crearServicioPedidosRemolques } from '../servicio.ts';
 import type { PedidoRemolques } from '../tipos.ts';
 
 // Flujo del DWG en remolques (plan del 24/10/2026), como en puertas: el borrador del plano, «Confirmar corte», guardar para
-// revisión desde el borrador y el DXF del bot desde el DWG revisado. Los remolques no imprimen el plano: sin PDF.
+// revisión desde el borrador y el DXF de corte desde el DWG revisado. Los remolques no imprimen el plano: sin PDF.
 
 let raiz: string;
 let borradores: boolean;
@@ -29,7 +29,7 @@ beforeEach(async () => {
   borradores = true;
   aprobadoEn = null;
   const almacen = crearAlmacenPedidosRemolques({ carpeta: async () => path.join(raiz, 'pedidos') });
-  const ajustes = async () => ({ productionEnabled: true, corteLonaBotDirectory: path.join(raiz, 'bot/{TECNICO}'),
+  const ajustes = async () => ({ productionEnabled: true, corteDirectoEnabled: true, corteMaquinaDxfDirectory: path.join(raiz, 'maquina/{YYYY}/DXF'), corteMaquinaCmtDirectory: path.join(raiz, 'maquina/{YYYY}'),
     corteLonaPlanoDirectory: path.join(raiz, 'planos'), corteLonaDxfDirectory: path.join(raiz, '{YYYY}/DXFs'),
     remolquesPlanteamientosDirectory: path.join(raiz, 'pdf'), remolquesOficinaTecnicaDirectory: path.join(raiz, '{YYYY}/oficina'),
     corteBorradoresDirectory: borradores ? path.join(raiz, 'borradores') : '', corteBorradoresRed: borradores ? String.raw`\\toldosgomez.local\DFS_POL\oftecnica\borradores` : '' });
@@ -150,7 +150,7 @@ describe('corte confirmado desde el borrador', () => {
     await expect(fs.stat(borrador())).rejects.toMatchObject({ code: 'ENOENT' });
   });
 
-  it('el DXF del bot sale del DWG revisado; si cambió después de revisarlo se pregunta y queda la nota', async () => {
+  it('el DXF de corte sale del DWG revisado; si cambió después de revisarlo se pregunta y queda la nota', async () => {
     await abrir();
     await confirmar();
     await guardar();

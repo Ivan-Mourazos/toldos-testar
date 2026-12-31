@@ -5,7 +5,7 @@ const peticion = new AsyncLocalStorage();
 const fases = ['lecturaPedido', 'carpetasRed', 'coordina', 'oda', 'comprobarDwg', 'calculo', 'excel',
   'presentacionesChromium', 'planteamientoPdf', 'unirPdf', 'adjuntos', 'escrituras', 'saveReview'];
 const preguntas = ['needsEntregaConfirmation', 'needsPrepararEntrega', 'corteNoRegenerado', 'cambioCorte',
-  'needsFabricConfirmation', 'needsConfirmation', 'needsBotConfirmation'];
+  'needsFabricConfirmation', 'needsConfirmation', 'needsMaquinaConfirmation'];
 
 export function tiemposGenerar(ruta, sanitizarPedido) {
   return (req, res, next) => {

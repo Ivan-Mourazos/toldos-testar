@@ -2,8 +2,8 @@ import { rayaAbajoDeResto } from '../domain/corteLona/rayaRestos.js';
 import { BORDE_MINIMO_MM } from '../domain/corteLona/estirarAlBorde.js';
 import type { CortePuertas, EntidadesPuertas, PiezaPuerta, Punto } from './tipos.ts';
 
-// El corte del plano es el del bot (Iván, 24/10/2026, flujo del DWG): lo que se toque en ZWCAD es lo que se corta. Estas
-// funciones pasan las entidades del bot (mm) al plano (cm): un corte entero en su rollo, o lo que cae dentro de una pieza
+// El corte del plano es el del DXF de corte (Iván, 24/10/2026, flujo del DWG): lo que se toque en ZWCAD es lo que se corta. Estas
+// funciones pasan las entidades del corte (mm) al plano (cm): un corte entero en su rollo, o lo que cae dentro de una pieza
 // para dibujarla suelta como muestra, con sus líneas recortadas a ella. El plano no reconstruye nada.
 
 type Colocada = CortePuertas['colocadas'][number];
@@ -87,7 +87,7 @@ function tramosEnPieza([x1, y1, x2, y2]: number[], contorno: number[][]): number
     const t = ((a[0] - x1) * ey - (a[1] - y1) * ex) / d, u = ((a[0] - x1) * dy - (a[1] - y1) * dx) / d;
     if (t > 0 && t < 1 && u >= -1e-9 && u <= 1 + 1e-9) cortes.push(t);
   });
-  // También en las esquinas por las que pasa rozando: una raya del bot a una milésima del borde no corta la cabeza.
+  // También en las esquinas por las que pasa rozando: una raya del DXF de corte a una milésima del borde no corta la cabeza.
   const l2 = dx * dx + dy * dy;
   for (const a of contorno) {
     const t = ((a[0] - x1) * dx + (a[1] - y1) * dy) / l2;
@@ -158,7 +158,7 @@ function soltarRayaDeAbajo(salida: EntidadesPuertas, p: PiezaPuerta) {
   });
 }
 
-/** Los textos del bot que no son de ninguna pieza (el título «MATERIAL · CORTE», REVÉS…), en el orden del bot. */
+/** Los textos del DXF de corte que no son de ninguna pieza (el título «MATERIAL · CORTE», REVÉS…), en el orden del DXF de corte. */
 export function textosFuera(c: CortePuertas): EntidadesPuertas['textos'] {
   return c.entidades.textos.filter(a => !c.colocadas.some(t => {
     const [w, h] = t.girada ? [t.pieza.alto, t.pieza.ancho] : [t.pieza.ancho, t.pieza.alto];
@@ -167,10 +167,10 @@ export function textosFuera(c: CortePuertas): EntidadesPuertas['textos'] {
 }
 
 /**
- * Lo del bot dentro de una pieza colocada, en cm y en el sistema de la pieza: sin girar, con su esquina de abajo a la
+ * Lo del DXF de corte dentro de una pieza colocada, en cm y en el sistema de la pieza: sin girar, con su esquina de abajo a la
  * izquierda en el origen. Las líneas que la cruzan (cortes compartidos con sus vecinas) se recortan a su caja.
  * `cerrarOrillo`: para las muestras del plano, que no van contra el borde del rollo. El lado que en el rollo apoyaba en
- * el orillo no lleva raya en el bot (Iván, 16/12/2026), pero suelta la pieza tiene que salir cerrada. En sacos y
+ * el orillo no lleva raya en el DXF de corte (Iván, 16/12/2026), pero suelta la pieza tiene que salir cerrada. En sacos y
  * cristales, esa raya va separada de los lados, para poder borrarla en la máquina (Iván, 29/12/2026). También la de abajo
  * de cada muestra, tocara o no el orillo en la fila del rollo: en el plano va sola, apoyada en el borde de su resto.
  * `union`: los lados por los que la muestra va pegada a la otra mitad del saco; esa raya es de las dos y va entera.
@@ -209,7 +209,7 @@ export function entidadesDePieza(c: CortePuertas, t: Colocada, { cerrarOrillo = 
       tramo.splice(0, 4, raya.x1, raya.y1, raya.x2, raya.y2);
     }
     const [p1, p2] = [local(tramo[0], tramo[1]), local(tramo[2], tramo[3])];
-    // En un corte solo de sacos el bot ya trae la suelta (rayasSueltasEnOrillo): la entera la sustituye, no se le suma.
+    // En un corte solo de sacos el DXF de corte ya trae la suelta (rayasSueltasEnOrillo): la entera la sustituye, no se le suma.
     const enElTramo = (x: number, y: number) => x > Math.min(p1[0], p2[0]) - .01 && x < Math.max(p1[0], p2[0]) + .01
       && y > Math.min(p1[1], p2[1]) - .01 && y < Math.max(p1[1], p2[1]) + .01;
     salida.lineas = salida.lineas.filter(l => !(CAPAS_CORTE.includes(l.capa) && enElTramo(l.x1, l.y1) && enElTramo(l.x2, l.y2)));

@@ -44,7 +44,7 @@ function sumarEntidades(l: Lienzo, e: EntidadesPuertas, dx = 0, dy = 0) {
   l.circulos.push(...e.circulos.map(a => ({ ...a, x: a.x + dx, y: a.y + dy })));
   l.textos.push(...e.textos.map(a => ({ ...a, x: a.x + dx, y: a.y + dy })));
 }
-/** Los textos del bot de fuera de las piezas, en una línea encima de la fila, grandes y sin pasarse de su ancho. */
+/** Los textos del DXF de corte de fuera de las piezas, en una línea encima de la fila, grandes y sin pasarse de su ancho. */
 function rotuloFila(l: Lienzo, textos: EntidadesPuertas['textos'], y: number) {
   // Del mismo tamaño que el título de la lona, aunque la fila sea corta (Iván, 26/10/2026).
   const alto = TITULO_MATERIAL_MM / 10;
@@ -757,15 +757,15 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
         const entero = g.length > 1 ? sacoEntero(puertaDe(g[0])) ?? Math.max(...g.map(q => q.ancho)) : undefined;
         for (const [i, p] of g.entries()) {
           const y = arriba - p.alto;
-          // Lo del bot dentro de la pieza (Iván, 24/10/2026, flujo del DWG: el corte del plano es el que se manda): rayas,
+          // Lo del DXF de corte dentro de la pieza (Iván, 24/10/2026, flujo del DWG: el corte del plano es el que se manda): rayas,
           // radios, marcas, mininúmeros y sus textos.
           const dentro = entidadesDePieza(c, c.colocadas.find(t => t.pieza.id === p.id)!, { cerrarOrillo: true, union: { arriba: i > 0, abajo: i < g.length - 1 } });
-          // El cristal, en azul, como en el plano a mano de AR2605134 (el color no va al bot: solo cuenta la capa).
+          // El cristal, en azul, como en el plano a mano de AR2605134 (el color no va a la máquina: solo cuenta la capa).
           if (p.clase === 'cristal') dentro.lineas = rayasCristal(dentro.lineas);
           sumarEntidades(dibujo, dentro, 0, y);
           piezasVista.push({ x0: x0 + xo, x1: x0 + xo + p.ancho, y0: y, y1: arriba });
           const anterior = g[i - 1], siguiente = g[i + 1];
-          // Encima de la fila, grandes, los textos del bot que no son de ninguna pieza (el título del material, REVÉS…).
+          // Encima de la fila, grandes, los textos del DXF de corte que no son de ninguna pieza (el título del material, REVÉS…).
           if (!k && !i) rotuloFila(dibujo, textosFuera(c), t0 + 15);
           if (entero) {
             // El alto, de las dos mitades juntas (Iván, 24/10/2026).
@@ -811,7 +811,7 @@ function dibujarCorteTaller(cortes: CortePuertas[], pedido: PedidoPuertas, ancho
     // (Iván, 16/12/2026, AR2605639).
     const dosRenglones = !opciones && c.entidades.textos.some(t => /^CORTAR POR EL (REVÉS|DERECHO)$/.test(t.valor));
     const yc = techo - altoFila / 10 - (opciones ? AIRE_SOBRE_AVISOS_CM : dosRenglones ? RENGLON_TITULO_MM / 10 : 0);
-    // Todo lo del bot en su sitio (Iván, 24/10/2026, flujo del DWG): rayas, giros, espaciadores, huecos, flechas,
+    // Todo lo del DXF de corte en su sitio (Iván, 24/10/2026, flujo del DWG): rayas, giros, espaciadores, huecos, flechas,
     // mininúmeros y textos, también los de los sacos de stock. El plano no vuelve a anidar ni a rotular.
     // El negro de los contornos del abrigo es solo del dibujo; en el corte el CUTTER sigue en verde (Iván, 20/11/2026).
     sumarEntidades(l,corteEnPlano(c,yc));

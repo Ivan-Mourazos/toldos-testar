@@ -5,20 +5,20 @@ afterEach(() => vi.unstubAllGlobals());
 const respuesta = (status: number, cuerpo: object) => new Response(JSON.stringify(cuerpo), { status });
 it.each(['reviews/AR2600001', 'remolques/pedidos/AR2600001', 'puertas/pedidos/AR2600001'])('vuelve al listado solo tras completar %s y muestra lo hecho', async ruta => {
   const terminado = vi.fn(), notify = vi.fn();
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuesta(200, { mensaje: 'PDF, plano y DXF al bot guardados.' })));
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuesta(200, { mensaje: 'PDF, plano y DXF y CMT a la máquina guardados.' })));
   await ejecutarSalidaPedido({ ruta: '/api/' + ruta + '/produccion', usuario: 'IVÁN', preguntar: vi.fn(), notify, terminado });
   expect(terminado).toHaveBeenCalledOnce();
-  expect(notify).toHaveBeenCalledWith('PDF, plano y DXF al bot guardados.', { tone: 'success', title: 'Pedido en producción' });
+  expect(notify).toHaveBeenCalledWith('PDF, plano y DXF y CMT a la máquina guardados.', { tone: 'success', title: 'Pedido en producción' });
 });
 it('conserva las confirmaciones de cada salida antes de completar el pedido', async () => {
   const terminado = vi.fn(), preguntar = vi.fn().mockResolvedValue('confirm');
   const fetch = vi.fn().mockResolvedValueOnce(respuesta(409, { needsConfirmation: true, paso: 'PDF', existing: ['AR2600001-10.pdf'] }))
-    .mockResolvedValueOnce(respuesta(409, { needsConfirmation: true, paso: 'DXF al bot', existing: ['AR2600001.dxf'] }))
+    .mockResolvedValueOnce(respuesta(409, { needsConfirmation: true, paso: 'DXF y CMT a la máquina', existing: ['AR2600001.dxf'] }))
     .mockResolvedValueOnce(respuesta(200, { ok: true }));
   vi.stubGlobal('fetch', fetch);
-  await ejecutarSalidaPedido({ ruta: '/produccion', usuario: 'IVÁN', preguntar, notify: vi.fn(), bot: true, terminado });
+  await ejecutarSalidaPedido({ ruta: '/produccion', usuario: 'IVÁN', preguntar, notify: vi.fn(), maquina: true, terminado });
   const cuerpo = JSON.parse(fetch.mock.calls[2][1].body);
-  expect(cuerpo).toMatchObject({ confirmBot: true, confirmPdfOverwrite: true, confirmDxfOverwrite: true });
+  expect(cuerpo).toMatchObject({ confirmarMaquina: true, confirmPdfOverwrite: true, confirmDxfOverwrite: true });
   expect(cuerpo.confirmOverwrite).toBeUndefined();
   expect(terminado).toHaveBeenCalledOnce();
 });
@@ -27,15 +27,15 @@ it('cancelar una pregunta no vuelve al listado; el fallo parcial muestra lo que 
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuesta(409, { needsConfirmation: true })));
   await ejecutarSalidaPedido({ ruta: '/produccion', usuario: 'IVÁN', preguntar: vi.fn().mockResolvedValue('cancel'), notify, terminado });
   expect(terminado).not.toHaveBeenCalled();
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuesta(500, { parcial: true, error: 'Hecho: PDF y plano. Falta: DXF al bot.' })));
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuesta(500, { parcial: true, error: 'Hecho: PDF y plano. Falta: DXF y CMT a la máquina.' })));
   await ejecutarSalidaPedido({ ruta: '/produccion', usuario: 'IVÁN', preguntar: vi.fn(), notify, terminado });
   expect(terminado).not.toHaveBeenCalled();
-  expect(notify).toHaveBeenCalledWith('Hecho: PDF y plano. Falta: DXF al bot.', { tone: 'error' });
+  expect(notify).toHaveBeenCalledWith('Hecho: PDF y plano. Falta: DXF y CMT a la máquina.', { tone: 'error' });
 });
-it.each(['bot', 'dxfs'])('el selector usa el envío existente con destino %s y otro técnico', async destino => {
+it.each(['maquina', 'dxfs'])('el selector usa el envío existente con destino %s', async destino => {
   const fetch = vi.fn().mockResolvedValue(respuesta(200, {})); vi.stubGlobal('fetch', fetch);
-  await ejecutarSalidaPedido({ ruta: '/corte/enviar', cuerpo: { destino, tecnicoDestino: 'ÁNGEL', sinPdf: true }, usuario: 'IVÁN', preguntar: vi.fn().mockResolvedValue('confirm'), notify: vi.fn(), terminado: vi.fn(), bot: destino === 'bot' });
-  expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject({ destino, tecnicoDestino: 'ÁNGEL', sinPdf: true });
+  await ejecutarSalidaPedido({ ruta: '/corte/enviar', cuerpo: { destino, sinPdf: true }, usuario: 'IVÁN', preguntar: vi.fn().mockResolvedValue('confirm'), notify: vi.fn(), terminado: vi.fn(), maquina: destino === 'maquina' });
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject({ destino, sinPdf: true });
 });
 
 it('regenerar el corte refresca la ficha para revisarlo y no termina la producción', async () => {
@@ -57,19 +57,19 @@ it('en modo directo confirma la máquina, conserva la sustitución de ambos fich
   const pedir = vi.fn().mockResolvedValueOnce(respuesta(409, { needsConfirmation: true, paso: 'DXF y CMT a la máquina', existing: ['plano.dxf', 'plano.cmt'] }))
     .mockResolvedValueOnce(respuesta(200, { envio, mensaje: 'DXF y CMT mandados a la máquina de corte.' }));
   vi.stubGlobal('fetch', pedir);
-  await ejecutarSalidaPedido({ ruta: '/produccion', usuario: 'IVÁN', preguntar, notify: vi.fn(), bot: true, maquina: true, terminado: vi.fn(), recibido });
+  await ejecutarSalidaPedido({ ruta: '/produccion', usuario: 'IVÁN', preguntar, notify: vi.fn(), maquina: true, terminado: vi.fn(), recibido });
   expect(preguntar.mock.calls[0][0]).toMatchObject({ title: '¿Mandar el corte a la máquina?', confirmLabel: 'Sí, mandar a la máquina' });
-  expect(JSON.parse(pedir.mock.calls[1][1].body)).toMatchObject({ confirmBot: true, confirmDxfOverwrite: true });
+  expect(JSON.parse(pedir.mock.calls[1][1].body)).toMatchObject({ confirmarMaquina: true, confirmDxfOverwrite: true });
   expect(recibido).toHaveBeenCalledWith(expect.objectContaining({ envio }));
 });
 it('la pregunta de la máquina dice la carpeta de destino', async () => {
   const preguntar = vi.fn().mockResolvedValue('cancel');
-  await ejecutarSalidaPedido({ ruta: '/api/cmt/enviar', usuario: 'IVÁN', preguntar, notify: vi.fn(), bot: true, maquina: true, carpeta: 'maqcorte\\2027\\COMBURSA', terminado: vi.fn() });
+  await ejecutarSalidaPedido({ ruta: '/api/cmt/enviar', usuario: 'IVÁN', preguntar, notify: vi.fn(), maquina: true, carpeta: 'maqcorte\\2027\\COMBURSA', terminado: vi.fn() });
   expect(preguntar.mock.calls[0][0].message).toContain('a la máquina de corte, en maqcorte\\2027\\COMBURSA.');
 });
 it('cancelar la confirmación de máquina no envía el fichero', async () => {
   const pedir = vi.fn(); vi.stubGlobal('fetch', pedir);
-  await ejecutarSalidaPedido({ ruta: '/api/cmt/enviar', usuario: 'IVÁN', preguntar: vi.fn().mockResolvedValue('cancel'), notify: vi.fn(), bot: true, maquina: true, terminado: vi.fn() });
+  await ejecutarSalidaPedido({ ruta: '/api/cmt/enviar', usuario: 'IVÁN', preguntar: vi.fn().mockResolvedValue('cancel'), notify: vi.fn(), maquina: true, terminado: vi.fn() });
   expect(pedir).not.toHaveBeenCalled();
 });
 

@@ -15,56 +15,43 @@ beforeEach(async () => {
   preparar = vi.fn(async () => [{ filename: 'AR2604784.dxf', contents: Buffer.from('corte nuevo') }]);
   entrada = {
     pedido: { orderCode: 'AR2604784' }, order: { orderCode: 'AR2604784', technician: 'IVÁN' }, usuario: 'IVÁN',
-    settings: { productionEnabled: true, corteLonaBotDirectory: path.join(raiz, 'bot/{TECNICO}'), corteLonaDxfDirectory: path.join(raiz, '{YYYY}/DXFs') },
-    destino: 'dxfs', confirmBot: false, confirmOverwrite: false,
+    settings: { productionEnabled: true, corteDirectoEnabled: true, corteMaquinaDxfDirectory: path.join(raiz, 'maquina/{YYYY}/DXF'), corteMaquinaCmtDirectory: path.join(raiz, 'maquina/{YYYY}'), corteLonaDxfDirectory: path.join(raiz, '{YYYY}/DXFs') },
+    destino: 'dxfs', corteActual: true, confirmarMaquina: false, confirmOverwrite: false,
     elementos: [{ letter: 'A', of: '0232568' }],
     coordina: { statusOf: vi.fn(async () => ({ disponible: true, ofs: { '0232568': { estado: 'aprobada' } } })) },
     comprobarCorte: vi.fn(), preparar, guardarRegistro: guardar, ahora: () => new Date('2026-10-21T09:00:00Z'),
+    convertir: () => ({ cmt: Buffer.from('CMT de prueba'), dudas: [] }),
   };
 });
 afterEach(async () => { vi.restoreAllMocks(); await fs.rm(raiz, { recursive: true, force: true }); });
 
 describe('Envío común del corte, independiente de generar archivos', () => {
-  it('piloto del CMT: recibe lo que ha ido al bot, no lo que va a la carpeta del año, y si falla el envío sale igual', async () => {
-    await fs.mkdir(path.join(raiz, 'bot/Ivan.Sanchez'), { recursive: true });
-    const pilotoCmt = vi.fn(async () => { throw new Error('piloto roto'); });
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    expect((await enviarCorte({ ...entrada, destino: 'dxfs', pilotoCmt })).status).toBe(200);
-    expect(pilotoCmt).not.toHaveBeenCalled();
-    const res = await enviarCorte({ ...entrada, destino: 'bot', confirmBot: true, pilotoCmt });
-    expect(res.status).toBe(200);
-    expect(pilotoCmt).toHaveBeenCalledOnce();
-    expect(pilotoCmt.mock.calls[0][0].map(a => [a.filename, String(a.contents)])).toEqual([['AR2604784.dxf', 'corte nuevo']]);
-    expect(guardar).toHaveBeenCalledTimes(2);
-  });
-  it.each(['toldos-testar-review', 'puertas', 'remolques'])('al bot nunca va con sufijo; el año solo lo pone desde la segunda entrega, en %s (Iván, 09/11/2026)', async kind => {
+  it.each(['toldos-testar-review', 'puertas', 'remolques'])('a la máquina nunca va con sufijo; el año solo lo pone desde la segunda entrega, en %s (Iván, 09/11/2026)', async kind => {
     const inicio = kind === 'toldos-testar-review' ? 1 : 10;
-    await fs.mkdir(path.join(raiz, 'bot/Ivan.Sanchez'), { recursive: true });
+    await fs.mkdir(path.join(raiz, 'maquina/2026/DXF'), { recursive: true });
     for (const numero of [inicio, inicio + 1, inicio]) {
       const pedido = { ...entrada.pedido, kind, entregaActual: numero };
-      const nombreBot = `${pedido.orderCode}-${numero}.dxf`;
-      const nombreAnual = numero === inicio ? `${pedido.orderCode}.dxf` : nombreBot;
-      const preparar = async () => [{ filename: nombreBot, contents: Buffer.from(String(numero)) }];
-      for (const destino of ['dxfs', 'bot']) {
-        const r = await enviarCorte({ ...entrada, pedido, preparar, destino, confirmBot: true, confirmOverwrite: true });
-        expect(r.cuerpo.envio.archivos[0].filename).toBe(destino === 'bot' ? `${pedido.orderCode}.dxf` : nombreAnual);
+      const nombreEntrega = `${pedido.orderCode}-${numero}.dxf`;
+      const nombreAnual = numero === inicio ? `${pedido.orderCode}.dxf` : nombreEntrega;
+      const preparar = async () => [{ filename: nombreEntrega, contents: Buffer.from(String(numero)) }];
+      for (const destino of ['dxfs', 'maquina']) {
+        const r = await enviarCorte({ ...entrada, pedido, preparar, destino, confirmarMaquina: true, confirmOverwrite: true });
+        expect(r.cuerpo.envio.archivos[0].filename).toBe(destino === 'maquina' ? `${pedido.orderCode}.dxf` : nombreAnual);
       }
     }
     expect(await fs.readFile(path.join(raiz, '2026/DXFs/AR2604784.dxf'), 'utf8')).toBe(String(inicio));
     expect(await fs.readFile(path.join(raiz, `2026/DXFs/AR2604784-${inicio + 1}.dxf`), 'utf8')).toBe(String(inicio + 1));
   });
-  it.each(['bot', 'dxfs'])('envía un solo DXF con las dos opciones de varias telas a %s (el técnico de la máquina elige)', async destino => {
+  it.each(['maquina', 'dxfs'])('envía un solo DXF con las dos opciones de varias telas a %s (el técnico de la máquina elige)', async destino => {
     const order = { ...pedidoVariasTelas(), technician: 'IVÁN' };
     const corteLona = crearEstadoCorteLona(order, { resultado: generarCorteLona(order, { ofStockSacos: '0230811' }), ofStockSacos: '0230811' });
-    const preparar = async () => (await prepararArchivosCorte({ order, corteLona, settings: entrada.settings, tipo: 'bot', soloContenido: true })).files;
-    if (destino === 'bot') await fs.mkdir(path.join(raiz, 'bot/Ivan.Sanchez'), { recursive: true });
-    const res = await enviarCorte({ ...entrada, order, destino, confirmBot: true, preparar });
+    const preparar = async () => (await prepararArchivosCorte({ order, corteLona, settings: entrada.settings, tipo: 'corte' })).files;
+    if (destino === 'maquina') await fs.mkdir(path.join(raiz, 'maquina/2026/DXF'), { recursive: true });
+    const res = await enviarCorte({ ...entrada, order, destino, confirmarMaquina: true, preparar });
     expect(res.status).toBe(200);
-    expect(res.cuerpo.envio.archivos.map(a => a.filename)).toEqual([`${order.orderCode}.dxf`]);
+    expect(res.cuerpo.envio.archivos.map(a => a.filename)).toEqual(destino === 'maquina' ? [`${order.orderCode}.dxf`, `${order.orderCode}.cmt`] : [`${order.orderCode}.dxf`]);
     const previstos = await preparar();
-    for (const [i, archivo] of res.cuerpo.envio.archivos.entries()) {
-      expect(await fs.readFile(archivo.savedPath)).toEqual(previstos[i].contents);
-    }
+    expect(await fs.readFile(res.cuerpo.envio.archivos[0].savedPath)).toEqual(previstos[0].contents);
   });
   // AR2605588 (17/11/2026): por DFS no se replicaba lo publicado desde un .tmp con enlace duro.
   it('escribe el DXF directamente con su nombre, sin temporales ni enlaces (como a mano)', async () => {
@@ -103,32 +90,37 @@ describe('Envío común del corte, independiente de generar archivos', () => {
     })] }));
     expect(entrada.coordina.statusOf).toHaveBeenCalledWith(['0232568'], { fresh: true });
   });
-  it('no crea nunca la carpeta del técnico del bot e informa de su ruta', async () => {
-    await expect(enviarCorte({ ...entrada, destino: 'bot', confirmBot: true })).rejects.toThrow(/Ivan.Sanchez/);
+  it('sin la carpeta de la máquina no crea nada e informa de cuál falta', async () => {
+    await expect(enviarCorte({ ...entrada, destino: 'maquina', corteActual: true, confirmarMaquina: true })).rejects.toThrow(/carpeta de la máquina «maquina»/);
     expect(await fs.readdir(raiz)).toEqual([]);
     expect(guardar).not.toHaveBeenCalled();
   });
-  it('exige confirmar que se va a cortar antes de enviar al bot', async () => {
-    const res = await enviarCorte({ ...entrada, destino: 'bot' });
-    expect(res).toMatchObject({ status: 409, cuerpo: { needsBotConfirmation: true } });
+  it.each(['bot', '', undefined])('un destino que no existe (%s, p. ej. de una página abierta con la web anterior) no manda nada', async destino => {
+    await expect(enviarCorte({ ...entrada, destino, confirmarMaquina: true })).rejects.toMatchObject({ statusCode: 400, message: expect.stringContaining('recárgala') });
+    expect(preparar).not.toHaveBeenCalled();
+    expect(await fs.readdir(raiz)).toEqual([]);
+  });
+  it('exige confirmar que se va a cortar antes de enviar a la máquina', async () => {
+    const res = await enviarCorte({ ...entrada, destino: 'maquina' });
+    expect(res).toMatchObject({ status: 409, cuerpo: { needsMaquinaConfirmation: true } });
     expect(preparar).not.toHaveBeenCalled();
   });
   it('avisa al repetir y registra el número de envío y la entrega sin alterar el anterior', async () => {
-    const anterior = { id: 'primero', numero: 1, entrega: 2, destino: 'bot', archivos: [] };
+    const anterior = { id: 'primero', numero: 1, entrega: 2, destino: 'maquina', archivos: [] };
     const pedido = { ...entrada.pedido, entregaActual: 2, enviosCorte: [anterior] };
-    const aviso = await enviarCorte({ ...entrada, pedido, destino: 'bot' });
-    expect(aviso).toMatchObject({ status: 409, cuerpo: { needsBotConfirmation: true, error: 'Este corte ya se mandó al bot y quizá ya se cortó. ¿Quieres mandarlo otra vez?' } });
-    await fs.mkdir(path.join(raiz, 'bot/Ivan.Sanchez'), { recursive: true });
-    const resultado = await enviarCorte({ ...entrada, pedido, destino: 'bot', confirmBot: true });
+    const aviso = await enviarCorte({ ...entrada, pedido, destino: 'maquina' });
+    expect(aviso).toMatchObject({ status: 409, cuerpo: { needsMaquinaConfirmation: true, error: 'Este corte ya se mandó a la máquina. ¿Seguro que quieres mandarlo otra vez?' } });
+    await fs.mkdir(path.join(raiz, 'maquina/2026/DXF'), { recursive: true });
+    const resultado = await enviarCorte({ ...entrada, pedido, destino: 'maquina', corteActual: true, confirmarMaquina: true });
     expect(resultado).toMatchObject({ status: 200, cuerpo: { envio: { numero: 2, entrega: 2 } } });
     expect(guardar.mock.calls[0][0].enviosCorte[0]).toEqual(anterior);
     expect(pedido.enviosCorte).toHaveLength(1);
   });
-  it.each(['bot', 'dxfs'])('pregunta antes de sustituir en %s y conserva el historial al confirmar', async (destino) => {
-    const carpeta = path.join(raiz, destino === 'bot' ? 'bot/Ivan.Sanchez' : '2026/DXFs');
+  it.each(['maquina', 'dxfs'])('pregunta antes de sustituir en %s y conserva el historial al confirmar', async (destino) => {
+    const carpeta = path.join(raiz, destino === 'maquina' ? 'maquina/2026/DXF' : '2026/DXFs');
     await fs.mkdir(carpeta, { recursive: true });
     await fs.writeFile(path.join(carpeta, 'AR2604784.dxf'), 'anterior');
-    const datos = { ...entrada, destino, confirmBot: true, pedido: { ...entrada.pedido, enviosCorte: [{ fecha: 'anterior' }] } };
+    const datos = { ...entrada, destino, confirmarMaquina: true, pedido: { ...entrada.pedido, enviosCorte: [{ fecha: 'anterior' }] } };
     expect(await enviarCorte(datos)).toMatchObject({ status: 409, cuerpo: { needsConfirmation: true, existing: ['AR2604784.dxf'] } });
     expect(await fs.readFile(path.join(carpeta, 'AR2604784.dxf'), 'utf8')).toBe('anterior');
     expect(guardar).not.toHaveBeenCalled();
@@ -175,19 +167,15 @@ describe('Envío común del corte, independiente de generar archivos', () => {
   });
 });
 
-it('preparar un envío a otro técnico no escribe ni registra hasta ejecutar', async () => {
-  await fs.mkdir(path.join(raiz, 'bot/Angel'), { recursive: true });
-  const plan = await enviarCorte({ ...entrada, destino: 'bot', tecnicoDestino: 'ÁNGEL', confirmBot: true, prepararSolo: true });
+it('preparar un envío a la máquina no escribe ni registra hasta ejecutar', async () => {
+  await fs.mkdir(path.join(raiz, 'maquina'), { recursive: true });
+  const plan = await enviarCorte({ ...entrada, destino: 'maquina', corteActual: true, confirmarMaquina: true, prepararSolo: true });
   expect(plan.status).toBe(200);
-  expect(await fs.readdir(path.join(raiz, 'bot/Angel'))).toEqual([]);
+  expect(await fs.readdir(path.join(raiz, 'maquina'))).toEqual([]);
   expect(guardar).not.toHaveBeenCalled();
   await plan.ejecutar();
-  expect(await fs.readFile(path.join(raiz, 'bot/Angel/AR2604784.dxf'), 'utf8')).toBe('corte nuevo');
-  expect(guardar).toHaveBeenCalledWith(expect.objectContaining({ enviosCorte: [expect.objectContaining({ carpeta: path.join(raiz, 'bot/Angel') })] }));
-});
-it('rechaza un técnico de destino que no esté en la tabla', async () => {
-  await expect(enviarCorte({ ...entrada, destino: 'bot', tecnicoDestino: '../inventado', confirmBot: true })).rejects.toThrow(/técnico de destino/);
-  expect(guardar).not.toHaveBeenCalled();
+  expect(await fs.readFile(path.join(raiz, 'maquina/2026/DXF/AR2604784.dxf'), 'utf8')).toBe('corte nuevo');
+  expect(guardar).toHaveBeenCalledWith(expect.objectContaining({ enviosCorte: [expect.objectContaining({ destino: 'maquina', carpeta: expect.stringContaining(path.join(raiz, 'maquina/2026/DXF')) })] }));
 });
 
 it('al registrar conserva la aceptación del corte y los datos guardados tras preparar el PDF', async () => {

@@ -6,7 +6,7 @@ import { BASE_URL, openApp } from '../.claude/skills/running-toldos-testar/drive
 import { elegirDxf } from './ayudas-salida.mjs';
 import { pedidoVariasTelas } from '../src/domain/corteLona/fixtures/variasTelas.js';
 
-const salida = path.resolve('tmp/ui-audit/corte-bot');
+const salida = path.resolve('tmp/ui-audit/corte-envios');
 await fs.mkdir(salida, { recursive: true });
 const json = (cuerpo, method = 'POST') => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
 async function api(ruta, init) {
@@ -28,15 +28,17 @@ const carpetaPrueba = path.dirname(iniciales.reviewDirectory);
 for (const [carpeta, nombre] of [[iniciales.reviewDirectory, `${order.orderCode}.pdf`], [iniciales.remolquesRevisionDirectory, 'AR2699732.json']]) {
   await fs.rm(path.join(carpeta, nombre), { force: true });
 }
-const botPrueba = path.join(carpetaPrueba, 'BOT/Pendientes/Ivan.Sanchez');
-await fs.rm(botPrueba, { recursive: true, force: true });
+const maquinaPrueba = path.join(carpetaPrueba, 'maquina-envios');
+await fs.rm(maquinaPrueba, { recursive: true, force: true });
+/** Lo que hay en la máquina de un pedido, en cualquier carpeta suya. */
+const enMaquina = async (codigo) => (await fs.readdir(maquinaPrueba, { recursive: true })).filter((n) => path.basename(n).startsWith(codigo));
 const dxfsPrueba = path.join(carpetaPrueba, 'Oficina Tecnica/2026/DXFs');
 for (const nombre of await fs.readdir(dxfsPrueba).catch(() => [])) {
   if (nombre.startsWith(order.orderCode) || nombre.startsWith('AR2699732')) await fs.rm(path.join(dxfsPrueba, nombre));
 }
 const ajustes = { ...iniciales, productionEnabled: true,
   corteBorradoresDirectory: path.join(carpetaPrueba, 'cad-borradores'), corteBorradoresRed: String.raw`\\toldosgomez.local\DFS_POL\oftecnica\cad-borradores`,
-  corteLonaBotDirectory: path.join(carpetaPrueba, 'BOT/Pendientes/{TECNICO}'),
+  corteDirectoEnabled: true, corteMaquinaDxfDirectory: path.join(maquinaPrueba, '{YYYY}/ARCHIVOS DXF - MAQUINA NUEVA'), corteMaquinaCmtDirectory: path.join(maquinaPrueba, '{YYYY}'),
   corteLonaDxfDirectory: path.join(carpetaPrueba, 'Oficina Tecnica/{YYYY}/DXFs') };
 try {
 // Con las salidas activadas (todas en tmp) el plano se escribe al guardar; en simulación no habría corte que mandar.
@@ -73,25 +75,25 @@ const enviado = (ruta) => page.waitForResponse((r) => r.url().endsWith(`${ruta}/
     ['remolques', pedidoRem, `/api/remolques/pedidos/${pedidoRem}/corte`],
   ]) {
     if (producto === 'toldos') {
-      const sinCarpeta = await api(`${ruta}/enviar`, json({ usuario: 'IVÁN', destino: 'bot', confirmBot: true }));
+      const sinCarpeta = await api(`${ruta}/enviar`, json({ usuario: 'IVÁN', destino: 'maquina', corteActual: true, confirmarMaquina: true }));
       assert.equal(sinCarpeta.status, 409);
-      assert.match(sinCarpeta.datos.error, /Ivan.Sanchez/);
-      assert.equal(await fs.stat(ajustes.corteLonaBotDirectory.replace('{TECNICO}', 'Ivan.Sanchez')).catch(() => null), null);
-      await fs.mkdir(ajustes.corteLonaBotDirectory.replace('{TECNICO}', 'Ivan.Sanchez'), { recursive: true });
+      assert.match(sinCarpeta.datos.error, /carpeta de la máquina/);
+      assert.equal(await fs.stat(maquinaPrueba).catch(() => null), null);
+      await fs.mkdir(maquinaPrueba);
     }
     await abrir(codigo);
     await capturar(`${producto}-detalle`, true);
-    let dialogo = await elegirDxf(page, 'bot');
+    let dialogo = await elegirDxf(page, 'maquina');
     await capturar(`${producto}-destino`, true);
-    await dialogo.getByRole('button', { name: 'Mandar corte al bot', exact: true }).click();
-    await pregunta('¿Mandar el corte al bot?').getByText('El bot lo cortará. Si ya se mandó antes, se cortará otra vez.', { exact: true }).waitFor();
-    await capturar(`${producto}-confirmacion-bot`, true);
-    await pregunta('¿Mandar el corte al bot?').getByRole('button', { name: 'Cancelar', exact: true }).click();
-    assert.equal((await fs.readdir(botPrueba)).filter((n) => n.startsWith(codigo)).length, 0, 'cancelar no manda nada');
-    dialogo = await elegirDxf(page, 'bot');
-    await dialogo.getByRole('button', { name: 'Mandar corte al bot', exact: true }).click();
-    await pregunta('¿Mandar el corte al bot?').getByRole('button', { name: 'Sí, mandar al bot', exact: true }).click();
-    await page.getByText('Corte mandado al bot', { exact: true }).first().waitFor();
+    await dialogo.getByRole('button', { name: 'Mandar corte a la máquina', exact: true }).click();
+    await pregunta('¿Mandar el corte a la máquina?').getByText('Se mandan el DXF y el CMT a la máquina de corte. Si ya se mandaron, se cortará otra vez.', { exact: true }).waitFor();
+    await capturar(`${producto}-confirmacion-maquina`, true);
+    await pregunta('¿Mandar el corte a la máquina?').getByRole('button', { name: 'Cancelar', exact: true }).click();
+    assert.equal((await enMaquina(codigo)).length, 0, 'cancelar no manda nada');
+    dialogo = await elegirDxf(page, 'maquina');
+    await dialogo.getByRole('button', { name: 'Mandar corte a la máquina', exact: true }).click();
+    await pregunta('¿Mandar el corte a la máquina?').getByRole('button', { name: 'Sí, mandar a la máquina', exact: true }).click();
+    await page.getByText('Corte mandado a la máquina', { exact: true }).first().waitFor();
     dialogo = await elegirDxf(page, 'dxfs');
     await dialogo.getByRole('button', { name: 'Guardar DXF', exact: true }).click();
     await page.getByText('DXF guardado', { exact: true }).first().waitFor();
@@ -101,12 +103,12 @@ const enviado = (ruta) => page.waitForResponse((r) => r.url().endsWith(`${ruta}/
     await pregunta('¿Sustituir este archivo?').waitFor();
     await capturar(`${producto}-ya-existe`, true);
     await pregunta('¿Sustituir este archivo?').getByRole('button', { name: 'Conservar los actuales', exact: true }).click();
-    dialogo = await elegirDxf(page, 'bot');
-    await dialogo.getByRole('button', { name: 'Mandar corte al bot', exact: true }).click();
-    await pregunta('¿Mandar el corte al bot?').getByRole('button', { name: 'Sí, mandar al bot', exact: true }).click();
-    await pregunta('¿Sustituir este archivo?').waitFor();
+    dialogo = await elegirDxf(page, 'maquina');
+    await dialogo.getByRole('button', { name: 'Mandar corte a la máquina', exact: true }).click();
+    await pregunta('¿Mandar el corte a la máquina?').getByRole('button', { name: 'Sí, mandar a la máquina', exact: true }).click();
+    await pregunta('¿Sustituir estos archivos?').waitFor();
     const sustituido = enviado(ruta);
-    await pregunta('¿Sustituir este archivo?').getByRole('button', { name: 'Sí, sustituir', exact: true }).click();
+    await pregunta('¿Sustituir estos archivos?').getByRole('button', { name: 'Sí, sustituir', exact: true }).click();
     await sustituido;
     const detalleRuta = producto === 'toldos' ? `/api/reviews/${codigo}` : `/api/remolques/pedidos/${codigo}`;
     const { datos: pedido } = await api(detalleRuta);
@@ -114,8 +116,8 @@ const enviado = (ruta) => page.waitForResponse((r) => r.url().endsWith(`${ruta}/
     if (producto === 'toldos') {
       for (const envio of pedido.enviosCorte) {
         // Un solo DXF por pedido con las dos opciones dentro (el técnico de la máquina elige, 22/10/2026).
-        assert.deepEqual(envio.archivos.map(a => a.filename), [`${codigo}.dxf`]);
-        for (const archivo of envio.archivos) {
+        assert.deepEqual(envio.archivos.map(a => a.filename), envio.destino === 'maquina' ? [`${codigo}.dxf`, `${codigo}.cmt`] : [`${codigo}.dxf`]);
+        for (const archivo of envio.archivos.slice(0, 1)) {
           const contenido = await fs.readFile(archivo.savedPath, 'latin1');
           for (const texto of ['AZUL 5010', 'BLANCO 9016', 'A BAMBA', '0232568', 'REVÉS']) assert.ok(contenido.includes(texto));
         }

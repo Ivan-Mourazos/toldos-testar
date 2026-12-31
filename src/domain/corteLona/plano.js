@@ -17,7 +17,7 @@ import { bordeDeLado, geometriaFaldon } from '../faldonGeometria.js';
 import { NOMBRE_CRISTAL_FALDON } from './faldon.js';
 import { AZUL_VENTANA } from './estiloImpresion.js';
 
-// Corte y rotulador van en las capas del bot (DISCO1, ROTULADOR, texto), que ya trae la plantilla;
+// Corte y rotulador van en las capas del corte (DISCO1, ROTULADOR, texto), que ya trae la plantilla;
 // «cortes - lona», «MARCA» o «corte» son antiguas (Iván, 19/10/2026). Se añaden las que no cortan:
 const CAPAS = [
   { nombre: 'referencias', color: 6 },                         // pieza terminada (rosa)
@@ -288,14 +288,14 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
   const tramosRollo = [];   // lo de cada rollo en L, T y Q: cada uno va en su ventana de la hoja
   for (const [i, { opcion, anchoRollo, titulo: tituloCristal }] of rollos.entries()) {
     tramosRollo.push({ L: L.length, T: T.length, Q: Q.length, A: A.length });
-    // El corte del bot tal cual (flujo del DWG, 25/10/2026): lo que hay en el recuadro CORTE es lo que se manda, con su
+    // El corte tal cual (flujo del DWG, 25/10/2026): lo que hay en el recuadro CORTE es lo que se manda, con su
     // rótulo de tela y OF, los restos y, si hay dos opciones, el «ELEGIR SOLO UNA». Sin él (pruebas), el de las piezas.
     const corte = opcion.dibujo ?? { ...dibujo(opcion.colocadas, anchoRollo * 10, { of: '', tela: '' }), textos: [] };
     const largoTotal = (opcion.sinAnidar ? opcion.largo : Math.max(...opcion.colocadas.map(p => p.x + p.ancho))) / 10;
     const textosCorte = opcion.dibujo ? [...corte.textos] : [...dibujo(opcion.colocadas, anchoRollo * 10, { of: '', tela: '' }).textos.filter((t) => !t.valor.includes(' · OF ')), ...(opcion.textosExtra || [])];
     let altoTitulo = Math.max(anchoRollo, (opcion.altoTrazado ?? 0) / 10) + 85;
     if (trozoSeparado && !tituloCristal && opcion.dibujo) {
-      // Como lo apila el DXF del bot (opcionesArchivo.js): encima de todo lo del rollo.
+      // Como lo apila el DXF de corte (opcionesArchivo.js): encima de todo lo del rollo.
       const alcance = (t) => t.giro ? anchoArial(t.valor, t.h) : t.h;
       const techo = Math.max(anchoRollo * 10, ...corte.lineas.flatMap(l => [l.y1, l.y2]), ...corte.textos.map(t => t.y + alcance(t)));
       rotulosOpcion(opcion, i).forEach((valor, k) => textosCorte.push({ capa: 'texto', x: 0, y: techo + (k + 1) * PASO_ROTULO_OPCION, h: 150, valor, deOpcion: true }));
@@ -313,7 +313,7 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
     const anchoRotulo = conAire && tituloCristal ? Math.max(largoTotal, corteRollo.largo / 10) : largoTotal;
     const cabecera = (t) => (!conCabecera || t.giro || t.y < anchoRollo * 10 ? {}
       : { anchoPieza: !conAire || !t.centrado || !opcion.largoRestos ? anchoRotulo : (t.x > opcion.largo ? opcion.largoRestos : opcion.largo) / 10 });
-    // En el papel la letra es mayor que la del bot: las líneas de encima del corte se separan para que quepan sin
+    // En el papel la letra es mayor que la del DXF de corte: las líneas de encima del corte se separan para que quepan sin
     // montarse ni meterse en la lona. Mismo orden y mismo texto.
     const altura = new Map();
     if (conAire) {
@@ -334,7 +334,7 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
       delete t.deOpcion;
       // En faldones, el rótulo común va arriba y dentro de cada pieza queda su letra.
       if (piezasEnteras && [opcion.material, NOMBRE_CRISTAL_FALDON].includes(t.valor)) continue;
-      // Los números de unión van en ROTULADOR y de 1 cm, como en el DXF del bot. Los rótulos, del tamaño del bot,
+      // Los números de unión van en ROTULADOR y de 1 cm, como en el DXF de corte. Los rótulos, del tamaño del DXF de corte,
       // que ya los ajusta a su pieza (Iván, 24/10/2026: más grandes).
       T.push({ ...t, capa: t.capa === 'ROTULADOR' ? 'ROTULADOR' : 'texto', x: t.x / 10,
         y: yRollo + (altura.has(original) ? anchoRollo + altura.get(original) : t.y / 10), h: t.h / 10, ...cabecera(t) });
@@ -346,7 +346,7 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
       : tituloCristal ? `${tituloCristal} · ${metros(opcion.largo)} M`
       : !trozoSeparado ? `CORTE${conSacos} · ${metros(opcion.largoMaterial ?? opcion.largo)} M${opcion.repeticiones > 1 ? ` · REPETIR X${opcion.repeticiones}` : ''}`
       : opcion.dibujo ? null : rotulosOpcion(opcion, i)[0];
-    // En «cotas»: se imprime, pero no va al bot. Con dos opciones, el rótulo de arriba ya dice cuál es y sus metros.
+    // En «cotas»: se imprime, pero no va a la máquina. Con dos opciones, el rótulo de arriba ya dice cuál es y sus metros.
     if (titulo) texto(titulo, largoTotal / 2, yRollo + altoTitulo, 14, 0, piezasEnteras ? 'texto' : 'cotas', anchoRotulo * 0.98);
     // Hasta la onda de la bamba, sin el centímetro que se tira por encima.
     const tope = (p) => p.y + p.hueco - (p.onda && p.volteada && !p.girada ? HOLGURA_ONDA_MM : 0);
@@ -390,7 +390,7 @@ export function dibujarPlano(datos, corteRollo, trozoSeparado = null, cristales 
     return { x0: Math.min(...puntos.map(p => p[0])) - 10, x1: Math.max(...puntos.map(p => p[0])) + 10,
       y0: Math.min(...puntos.map(p => p[1])) - 10, y1: Math.max(...puntos.map(p => p[1])) + 10 };
   };
-  // El corte del cristal, en azul, como en puertas: el color no va al bot, solo cuenta la capa.
+  // El corte del cristal, en azul, como en puertas: el color no va a la máquina, solo cuenta la capa.
   const desdeCristales = cristales.length ? tramosRollo.at(-cristales.length)?.L ?? L.length : L.length;
   for (const l of L.slice(desdeCristales)) if (l.capa === 'DISCO1') l.color = AZUL_VENTANA;
   const zonaCorte = caja(L.slice(desde.L), T.slice(desde.T), Q.slice(desde.Q), A);

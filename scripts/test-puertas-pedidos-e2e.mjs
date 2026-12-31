@@ -21,16 +21,14 @@ async function api(ruta, init) {
 
 const { settings: ajustes } = (await api('/api/workflow/settings')).datos;
 const TMP = path.resolve('tmp');
-for (const clave of ['remolquesRevisionDirectory', 'corteLonaPlanoDirectory', 'corteLonaDxfDirectory', 'corteLonaBotDirectory']) {
+for (const clave of ['remolquesRevisionDirectory', 'corteLonaPlanoDirectory', 'corteLonaDxfDirectory', 'corteMaquinaDxfDirectory', 'corteMaquinaCmtDirectory']) {
   const ruta = path.resolve(String(ajustes[clave] || '').replace('{YYYY}', ANIO));
   assert.ok(ajustes[clave] && ruta.startsWith(`${TMP}${path.sep}`), `${clave} tiene que estar dentro de tmp/: «${ajustes[clave]}»`);
 }
 const ponerGeneracion = (activa) => api('/api/workflow/settings', { ...json({ ...ajustes, productionEnabled: activa }), method: 'PUT' });
-// La salida unificada exige que exista la carpeta del bot. La aislada no la crea.
-const bot = path.resolve(ajustes.corteLonaBotDirectory);
-assert.ok(bot.startsWith(TMP + path.sep));
-fs.mkdirSync(bot, { recursive: true });
-fs.rmSync(path.join(bot, CODIGO + '.dxf'), { force: true });
+const enMaquina = [['corteMaquinaDxfDirectory', '.dxf'], ['corteMaquinaCmtDirectory', '.cmt']]
+  .map(([clave, ext]) => path.join(path.resolve(ajustes[clave].replace('{YYYY}', ANIO)), CODIGO + ext));
+for (const fichero of enMaquina) fs.rmSync(fichero, { force: true });
 const pedidoJson = path.join(ajustes.remolquesRevisionDirectory, 'puertas', `${CODIGO}.json`);
 const planos = path.resolve(ajustes.corteLonaPlanoDirectory.replace('{YYYY}', ANIO));
 fs.rmSync(pedidoJson, { force: true });
@@ -103,7 +101,7 @@ try {
   await page.setViewportSize({ width: 1280, height: 720 });
   comprobado.push('ficha en Pedidos con alzado y corte (capturas en claro y oscuro)');
 
-  // 3. La salida completa genera la entrega y envía el DXF al bot de la aislada.
+  // 3. La salida completa genera la entrega y manda el DXF y el CMT a la máquina de la aislada.
   const producir = { name: 'Pasar a producción', exact: true };
   await page.getByRole('button', producir).click();
   await page.getByRole('dialog').getByRole('button', producir).click();
@@ -116,7 +114,7 @@ try {
         throw error;
       });
       if (await aviso.isVisible()) return;
-      const aceptar = pregunta.getByRole('button', { name: /^(Sí, mandar al bot|Sí, sustituir|Sí, reservarlas|Sustituir la reserva|Aceptar los cambios)$/ });
+      const aceptar = pregunta.getByRole('button', { name: /^(Sí, mandar a la máquina|Sí, sustituir|Sí, reservarlas|Sustituir la reserva|Aceptar los cambios)$/ });
       console.log(await pregunta.innerText());
       await aceptar.click();
       await aceptar.waitFor({state:'hidden'});
@@ -125,7 +123,7 @@ try {
   await esperarSalida('Pedido en producción');
   const generado = JSON.parse(fs.readFileSync(pedidoJson, 'utf8'));
   assert.equal(generado.status, 'PRODUCED');
-  assert.ok(fs.existsSync(path.join(bot, CODIGO + '.dxf')));
+  for (const fichero of enMaquina) assert.ok(fs.existsSync(fichero), fichero);
   comprobado.push(`generado: ${generado.production.files.map((f) => f.filename).join(', ')}`);
 
   // 4. Guardar otra copia en la carpeta anual de DXFs desde la ficha generada.

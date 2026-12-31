@@ -57,7 +57,7 @@ export interface DependenciasPedidos<P extends PedidoFlujo> {
   borradores?: { borrarTrasRevision(orderCode: string): Promise<void> };
   /** Si true, regenerar un DWG editado a mano en ZWCAD devuelve 409 needsManualDwgConfirmation antes de pisarlo. */
   avisarCambiosManualesDwg?: boolean;
-  ajustes: () => Promise<{ productionEnabled?: boolean; corteDirectoEnabled?: boolean; corteMaquinaDxfDirectory?: string; corteMaquinaCmtDirectory?: string; corteLonaBotDirectory?: string; corteLonaPlanoDirectory?: string; corteLonaDxfDirectory?: string;
+  ajustes: () => Promise<{ productionEnabled?: boolean; corteDirectoEnabled?: boolean; corteMaquinaDxfDirectory?: string; corteMaquinaCmtDirectory?: string; corteLonaPlanoDirectory?: string; corteLonaDxfDirectory?: string;
     corteBorradoresDirectory?: string; corteBorradoresRed?: string; remolquesPlanteamientosDirectory?: string; remolquesOficinaTecnicaDirectory?: string; rpsPlanteamientosDirectory?: string; planteamientosDirectory?: string }>;
   coordina: { statusOf(ofs: string[], opciones?: { fresh?: boolean }): Promise<EstadoCoordina> };
   stockLona?: ServiciosStockLona;
@@ -157,7 +157,7 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
     return { files: [{ type: fichero.type, filename: fichero.filename, savedPath: fichero.savedPath }], avisos };
   }
 
-  // Flujo del DWG (plan del 24/10/2026, src/flujoDwg/flujo.ts): borrador, confirmar, guardar desde el borrador y el bot desde el DWG.
+  // Flujo del DWG (plan del 24/10/2026, src/flujoDwg/flujo.ts): borrador, confirmar, guardar desde el borrador y el DXF de corte desde el DWG.
   const flujo = crearFlujoDwg({ editable: true, ajustes: deps.ajustes, leer: deps.plano?.leer, leerContenido: deps.plano?.leerContenido, confirmaciones: deps.confirmaciones, registrar, ahora: reloj,
     escribir: (fichero) => deps.plano!.escribir({ type: producto.tipoPlano, ...fichero }) });
 
@@ -701,7 +701,7 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
     return { resultados, cortes, avisos, sinOf: elementosSinOf(pedido), cortesPlano };
   }
 
-  /** Fase 3: con el corte confirmado, el DXF del bot sale del DWG revisado tal como está ahora. */
+  /** Fase 3: con el corte confirmado, el DXF de corte sale del DWG revisado tal como está ahora. */
   const corteDelDwg = (pedido: P) => flujo.corteDelDwg(pedido.corteConfirmado!);
 
   /** Un solo DXF por pedido, con las opciones de saco y de restos dentro (el técnico de la máquina elige). */
@@ -723,7 +723,7 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
     if (!bloqueado && ocupados.has(orderCode)) return { status: 409, cuerpo: { error: MENSAJE_OCUPADO } };
     ocupados.set(orderCode, "generando");
     try {
-      const c = (cuerpo ?? {}) as { usuario?: unknown; destino?: unknown; confirmBot?: unknown; confirmOverwrite?: unknown; aceptarCambioCorte?: unknown; aceptarCorteNoRegenerado?: unknown; pdfModo?: unknown; sinPdf?: unknown; tecnicoDestino?: string };
+      const c = (cuerpo ?? {}) as { usuario?: unknown; destino?: unknown; corteActual?: unknown; confirmarMaquina?: unknown; confirmOverwrite?: unknown; aceptarCambioCorte?: unknown; aceptarCorteNoRegenerado?: unknown; pdfModo?: unknown; sinPdf?: unknown };
       const usuario = typeof c.usuario === "string" ? c.usuario.trim() : "";
       if (!deps.tecnicos.includes(usuario)) throw new ErrorPedidoRemolques("Elige quién eres en «Soy» antes de mandar o guardar el corte.");
       const pedido = await obtener(orderCode);
@@ -733,7 +733,8 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
       if ('respuesta' in salida) return salida.respuesta;
       Object.assign(pedido, salida.pedido);
       // Si el corte del DWG ya no es el que se confirmó (y revisó), se pregunta antes de mandarlo.
-      const original = c.destino === 'maquina' && envioVigente(pedido);
+      const original = c.destino === 'maquina' && c.corteActual !== true && envioVigente(pedido);
+      const aProduccion = c.destino === 'maquina' && c.corteActual === true;
       let nota = original ? 'Reenvío del DXF original del último envío registrado.' : salida.nota;
       let dwg: Awaited<ReturnType<typeof corteDelDwg>> | null = null;
       let avisosCorte: string[] = [];
@@ -747,24 +748,24 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
         avisosCorte = comprobado.avisos ?? [];
         nota = [nota, comprobado.nota].filter(Boolean).join(' ');
       }
-      // Fase 4: al mandar al bot, las presentaciones del DWG revisado en PDF, en planteamientos como AR…-10.pdf (Iván,
+      // Fase 4: al mandar a la máquina, las presentaciones del DWG revisado en PDF, en planteamientos como AR…-10.pdf (Iván,
       // 24/10/2026). Se mira antes de mandar nada: si ya hay uno que no hizo la web, se pregunta si es otra parte del pedido.
       let pdf: { ruta: string; numero: number } | null = null;
       // Al volver a mandar solo el corte, el PDF no se toca (Iván, 26/10/2026).
-      if (c.destino === "bot" && dwg && deps.presentacionesPdf && c.sinPdf !== true) {
+      if (aProduccion && dwg && deps.presentacionesPdf && c.sinPdf !== true) {
         const destino = await destinoPresentaciones(pedido, c.pdfModo);
         if ("respuesta" in destino) return destino.respuesta;
         pdf = destino;
       }
       const respuesta = await enviarCorteCompartido({ nota, avisos: avisosCorte, pedido, order: { orderCode: codigoEntrega(pedido), technician: pedido.summary.technician }, settings: await deps.ajustes(),
-        usuario, destino: c.destino, tecnicoDestino: c.tecnicoDestino, prepararSolo, confirmBot: c.confirmBot === true, confirmOverwrite: c.confirmOverwrite === true,
+        usuario, destino: c.destino, corteActual: c.corteActual === true, prepararSolo, confirmarMaquina: c.confirmarMaquina === true, confirmOverwrite: c.confirmOverwrite === true,
         elementos: elementosAprobacion(pedidoEntrega(pedido)), coordina: deps.coordina, nombres: producto.nombres(pedido),
         comprobarCorte: () => {}, preparar: () => dwg ? [{ filename: `${codigoEntrega(pedido)}.dxf`, contents: Buffer.from(colorOpcionesDxf(dwg.dxf), "latin1") }] : prepararDxf(pedido),
         obtenerActual: () => obtener(orderCode), guardarRegistro: (actualizado: P) => deps.almacen.guardar(actualizado), ahora: reloj });
       if (prepararSolo) return respuesta;
-      // Con el corte del DWG confirmado, mandarlo al bot cierra el pedido: queda generado, sin «Generar archivos», que ya
+      // Con el corte del DWG confirmado, mandarlo a la máquina cierra el pedido: queda generado, sin «Generar archivos», que ya
       // no escribía nada (Iván, 26/10/2026: «si al mandar corte a bot ya crea el PDF, ¿para qué sirve después generar?»).
-      if (respuesta.status === 200 && c.sinPdf !== true && c.destino === "bot" && pedido.corteConfirmado && pedido.status !== "PRODUCED") {
+      if (respuesta.status === 200 && c.sinPdf !== true && aProduccion && pedido.corteConfirmado && pedido.status !== "PRODUCED") {
         const aprobacion = elementosAprobacion(pedido);
         const revisor = approvalReviewers(aprobacion, aprobacionToldos(await deps.coordina.statusOf(uniqueOfs(aprobacion))), deps.tecnicos);
         const confirmado = pedido.corteConfirmado;
@@ -776,14 +777,14 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
         await deps.almacen.guardar(cerrarEntrega(actualizado, materialesEntrega(pedidoEntrega(pedido))));
       }
       if (respuesta.status !== 200 || !pdf || !dwg) return respuesta;
-      // El corte ya está en el bot: un fallo del PDF solo se avisa.
+      // El corte ya está en la máquina: un fallo del PDF solo se avisa.
       try {
         const hecho = await guardarPdf(await obtener(orderCode), dwg.plano, pdf);
         const avisos = [...((respuesta.cuerpo as { avisos?: string[] }).avisos ?? []), ...hecho.avisos];
         return { status: 200, cuerpo: { ...(respuesta.cuerpo as object), presentaciones: hecho.presentaciones, ...(avisos.length ? { avisos } : {}) } };
       } catch (error) {
-        registrar(`Pedido ${orderCode}: el corte salió al bot, pero no se pudo guardar el PDF de las presentaciones: ${(error as Error).stack ?? (error as Error).message}`);
-        return { status: 200, cuerpo: { ...(respuesta.cuerpo as object), avisos: [...((respuesta.cuerpo as { avisos?: string[] }).avisos ?? []), `El corte ya está en el bot. Revisa la carpeta de planteamientos: falta guardar el PDF de las presentaciones.`] } };
+        registrar(`Pedido ${orderCode}: el corte salió a la máquina, pero no se pudo guardar el PDF de las presentaciones: ${(error as Error).stack ?? (error as Error).message}`);
+        return { status: 200, cuerpo: { ...(respuesta.cuerpo as object), avisos: [...((respuesta.cuerpo as { avisos?: string[] }).avisos ?? []), `El corte ya está en la máquina. Revisa la carpeta de planteamientos: falta guardar el PDF de las presentaciones.`] } };
       }
     } finally {
       if (!bloqueado) ocupados.delete(orderCode);
@@ -819,8 +820,8 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
   }
 
   /**
-   * «Rehacer el PDF» (Iván, 26/10/2026): solo el PDF de las presentaciones, del DWG tal como esté ahora, sin mandar nada al
-   * bot. Va al mismo número que ya tenía el pedido.
+   * «Rehacer el PDF» (Iván, 26/10/2026): solo el PDF de las presentaciones, del DWG tal como esté ahora, sin mandar nada a la
+   * máquina. Va al mismo número que ya tenía el pedido.
    */
   async function rehacerPdf(orderCodeBruto: string, cuerpo: unknown): Promise<Respuesta> {
     const orderCode = codigoPedido(orderCodeBruto);
@@ -987,7 +988,7 @@ export function crearServicioPedidos<P extends PedidoFlujo, C extends CorteFlujo
         { nombre: 'Plano', preparar: () => prepararPlanoProduccion({ confirmado: pedido.corteConfirmado, confirmOverwrite: entrada.confirmPlanoOverwrite === true,
           preparar: async () => { const p = await deps.plano!.preparar(pedidoEntrega(pedido, 'anual'), revisor); return { ficheros: p.fichero ? [p.fichero] : [], avisos: p.avisos }; },
           escribir: async (ficheros: (FicheroPlano<P['kind']> & { contenido: Uint8Array })[]) => { for (const f of ficheros) await deps.plano!.escribir(f); } }) },
-        { nombre: (await deps.ajustes()).corteDirectoEnabled ? 'DXF y CMT a la máquina' : 'DXF al bot', preparar: () => enviarCorte(codigo, { ...entrada, usuario: entrada.savedBy, destino: 'bot', sinPdf: true, confirmOverwrite: entrada.confirmDxfOverwrite === true }, true, true) },
+        { nombre: 'DXF y CMT a la máquina', preparar: () => enviarCorte(codigo, { ...entrada, usuario: entrada.savedBy, destino: 'maquina', corteActual: true, sinPdf: true, confirmOverwrite: entrada.confirmDxfOverwrite === true }, true, true) },
         ...await deps.pasosFinales?.(actual as P, entrada) ?? [],
       ], deps.stockLona && {
         ...deps.stockLona, pedido: codigo, entrega: entregaStockLona(pedido), cliente: pedido.summary.customer, ofs: ofsStock,

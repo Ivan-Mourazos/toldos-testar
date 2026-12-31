@@ -44,8 +44,8 @@ Buffer.from(resultado.plano[0].dxf, 'utf8'); // AC1032, modelo en metros
 
 Las únicas lecturas de archivos están en `plantillas.js`, dentro de esta carpeta.
 Las plantillas incluidas son la base AutoCAD `AR2601665.dxf`, la presentación A4
-`CAJETIN.dwg` convertida previamente a DXF y 32 entidades de la leyenda del bot
-extraídas de `AR2602743.dxf`. Se guardan en UTF-8; el escritor del bot devuelve texto
+`CAJETIN.dwg` convertida previamente a DXF y 32 entidades de la leyenda del corte
+extraídas de `AR2602743.dxf`. Se guardan en UTF-8; el escritor del corte devuelve texto
 compatible con latin1. Conserva los registros y objetos de la base AutoCAD, asigna
 handles desde `$HANDSEED`, actualiza la semilla y usa dueño `1F`.
 

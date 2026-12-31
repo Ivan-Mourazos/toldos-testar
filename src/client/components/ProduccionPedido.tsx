@@ -1,33 +1,31 @@
-import React, { useContext, useState } from 'react';
+import React, { useState } from 'react';
 import { Factory, FileText, Package, PencilRuler, Scissors } from 'lucide-react';
 import type { DestinoEntrega } from '../../entregasTipos';
 import type { AskForConfirmation, Notify } from './NotificationCenter';
 import { MenuMas } from './MenuMas';
 import { ElegirDestinoEntrega } from './DestinoEntrega';
-import { CorteMaquinaContexto } from './CorteMaquina';
-import { EnviosCorte } from './EnviosCorte';
+import { EnviosCorte, type DestinoEnvio } from './EnviosCorte';
 import { MaterialStock } from './MaterialStock';
 import { ejecutarSalidaPedido, type LonaAprobada } from '../salidaPedido';
 
 /** Las tres familias comparten acciones, confirmaciones y vuelta al listado. */
-export function ProduccionPedido({ ruta, rutaPdf, rutaPlano, rutaCorte, tecnico, codigo, generado, permitido, motivo, motivoPlano, ocupado,
+export function ProduccionPedido({ ruta, rutaPdf, rutaPlano, rutaCorte, codigo, generado, permitido, motivo, motivoPlano, ocupado,
   usuario, notify, preguntar, onChanged, onVolver, guardado, mas }: {
-  ruta: string; rutaPdf: string; rutaPlano: string; rutaCorte?: string; tecnico: string; codigo: string;
+  ruta: string; rutaPdf: string; rutaPlano: string; rutaCorte?: string; codigo: string;
   generado: boolean; permitido: boolean; motivo: string; motivoPlano?: string; ocupado: boolean; usuario: string; notify: Notify; preguntar: AskForConfirmation;
   onChanged?: () => void; onVolver: () => void; guardado: { ruta: string; cuerpo: Record<string, unknown>; usuario: string }; mas?: React.ReactNode;
 }) {
-  const { settings } = useContext(CorteMaquinaContexto);
   const [trabajando, setTrabajando] = useState<'produccion' | 'pdf' | 'plano' | 'dxf' | null>(null);
   const [eleccion, elegir] = useState<'produccion' | 'pdf' | 'dxf' | 'material' | null>(null);
-  async function ejecutar(accion: 'produccion' | 'pdf' | 'plano' | 'dxf', destinoEntrega?: DestinoEntrega, destino?: 'bot' | 'dxfs', tecnicoDestino?: string, lonasAprobadas?: LonaAprobada[]) {
+  async function ejecutar(accion: 'produccion' | 'pdf' | 'plano' | 'dxf', destinoEntrega?: DestinoEntrega, destino?: DestinoEnvio, lonasAprobadas?: LonaAprobada[]) {
     if (trabajando || ocupado) return;
     elegir(null);
     setTrabajando(accion);
     try {
       await ejecutarSalidaPedido({ ruta: accion === 'produccion' ? ruta + '/produccion' : accion === 'pdf' ? rutaPdf : accion === 'plano' ? rutaPlano : rutaCorte + '/enviar',
-        usuario, preguntar, notify, guardado, maquina: settings?.corteDirectoEnabled, actualizado: onChanged, destinoEntrega, bot: accion === 'produccion' ? Boolean(rutaCorte) : destino === 'bot',
+        usuario, preguntar, notify, guardado, actualizado: onChanged, destinoEntrega, maquina: accion === 'produccion' ? Boolean(rutaCorte) : destino === 'maquina',
         // Al elegir «Sustituir» ya se ha confirmado la lista de archivos: no se pregunta otra vez por el mismo PDF.
-        cuerpo: { soloPdf: accion === 'pdf', sinPdf: true, destino, tecnicoDestino, ...(accion === 'pdf' && destinoEntrega?.modo === 'sustituir' ? { confirmOverwrite: true } : {}) }, lonasAprobadas,
+        cuerpo: { soloPdf: accion === 'pdf', sinPdf: true, destino, ...(destino === 'maquina' ? { corteActual: true } : {}), ...(accion === 'pdf' && destinoEntrega?.modo === 'sustituir' ? { confirmOverwrite: true } : {}) }, lonasAprobadas,
         terminado: () => { onChanged?.(); if (accion === 'produccion') onVolver(); } });
     } finally { setTrabajando(null); }
   }
@@ -45,10 +43,10 @@ export function ProduccionPedido({ ruta, rutaPdf, rutaPlano, rutaCorte, tecnico,
     {eleccion === 'material' && <MaterialStock ruta={ruta} codigo={codigo} usuario={usuario} notify={notify} cerrar={() => elegir(null)} />}
     {(eleccion === 'produccion' || eleccion === 'pdf') && <ElegirDestinoEntrega ruta={ruta + '/destinos-entrega'} codigo={codigo} preguntar={preguntar} cancelar={() => elegir(null)}
       rutaStock={eleccion === 'produccion' ? ruta + '/stock-lona/propuesta' : undefined}
-      soloPdf={eleccion === 'pdf'} etiqueta={eleccion === 'produccion' ? 'Pasar a producción' : 'Generar PDF'} generar={(d, lonas) => void ejecutar(eleccion, d, undefined, undefined, lonas)} />}
-    {eleccion === 'dxf' && rutaCorte && <EnviosCorte motivoPlano={motivoPlano} tecnicoPedido={tecnico} descarga={rutaCorte + '/descargar/dxf'} cancelar={() => elegir(null)} enviar={(d, t) => {
+      soloPdf={eleccion === 'pdf'} etiqueta={eleccion === 'produccion' ? 'Pasar a producción' : 'Generar PDF'} generar={(d, lonas) => void ejecutar(eleccion, d, undefined, lonas)} />}
+    {eleccion === 'dxf' && rutaCorte && <EnviosCorte motivoPlano={motivoPlano} descarga={rutaCorte + '/descargar/dxf'} cancelar={() => elegir(null)} enviar={d => {
       if (!permitido) { notify(motivo, { tone: 'warning' }); return; }
-      void ejecutar('dxf', undefined, d, t);
+      void ejecutar('dxf', undefined, d);
     }} />}
   </>;
 }

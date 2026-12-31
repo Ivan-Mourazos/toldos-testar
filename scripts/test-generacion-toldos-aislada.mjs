@@ -17,7 +17,7 @@ for (const nombre of solicitados.length ? solicitados : admitidos) {
     EXPORT_DIRECTORY: 'export', ORDER_ARCHIVE_ROOT: 'archive', RPS_PLANTEAMIENTOS_DIRECTORY: 'rpsplan',
     REMOLQUES_PLANTEAMIENTOS_DIRECTORY: 'rem-plan', REMOLQUES_OFICINA_TECNICA_DIRECTORY: 'rem-oficina/{YYYY}',
     REMOLQUES_REVISION_DIRECTORY: 'rem-revision', DRAFTS_DIRECTORY: 'borradores', OFICINA_TECNICA_DIRECTORY: 'oficina-lectura',
-    ODA_TEMP_DIRECTORY: 'oda', CORTE_LONA_BOT_DIRECTORY: 'bot/{TECNICO}', CORTE_LONA_PLANO_DIRECTORY: 'planos', CORTE_LONA_DXF_DIRECTORY: 'oficina/{YYYY}/DXFs',
+    ODA_TEMP_DIRECTORY: 'oda', CORTE_MAQUINA_DXF_DIRECTORY: 'maquina/{YYYY}/DXF', CORTE_MAQUINA_CMT_DIRECTORY: 'maquina/{YYYY}', CORTE_LONA_PLANO_DIRECTORY: 'planos', CORTE_LONA_DXF_DIRECTORY: 'oficina/{YYYY}/DXFs',
   };
   const env = { ...process.env, ...Object.fromEntries(Object.entries(rutas).map(([k, v]) => [k, path.join(raiz, v)])), ENABLE_FILE_WRITES: 'false' };
   const log = [];

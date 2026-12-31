@@ -30,7 +30,6 @@ export const config = {
   corteDirectoEnabled: booleanFromEnv('CORTE_DIRECTO_ENABLED'),
   corteMaquinaDxfDirectory: process.env.CORTE_MAQUINA_DXF_DIRECTORY || '',
   corteMaquinaCmtDirectory: process.env.CORTE_MAQUINA_CMT_DIRECTORY || '',
-  corteLonaBotDirectory: process.env.CORTE_LONA_BOT_DIRECTORY || '',
   corteLonaPlanoDirectory: process.env.CORTE_LONA_PLANO_DIRECTORY || '',
   corteLonaDxfDirectory: process.env.CORTE_LONA_DXF_DIRECTORY || '',
   corteBorradoresDirectory: process.env.CORTE_BORRADORES_DIRECTORY || '',

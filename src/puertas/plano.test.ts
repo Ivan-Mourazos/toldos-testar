@@ -44,7 +44,7 @@ describe('escribirPlanoPuertas', () => {
     const textos = registrosDxf(dxf).filter(r => r.tipo === 'MTEXT').map(r => valor(r, 1) ?? '');
     expect(textos).toContain('B1');
     expect(textos).toContain('C1');
-    // El X2 en el A1 del alzado; el corte lleva los textos del bot, uno a uno (corteEnPlano.test.ts).
+    // El X2 en el A1 del alzado; el corte lleva los textos del DXF de corte, uno a uno (corteEnPlano.test.ts).
     expect(textos).toContain('X2');
     expect(textos.some(t => t.startsWith('OBSERVACIONES: OJO: EL CLIENTE'))).toBe(true);
     expect(textos.some(t => t.includes('TEXTO DE RPS'))).toBe(false);
@@ -60,7 +60,7 @@ describe('escribirPlanoPuertas', () => {
   it.each([['enrollables', puerta4638], ['apilables', apilable]] as const)('%s: con varias puertas, sacos y cristales en la misma fila', (_, crear) => {
     const dxf = escribirPlanoPuertas({ pedido: pedidoDe('AR2600001', crear(), { ...crear(), frente: crear().frente - 40 }), cabecera });
     const rs = registrosDxf(dxf), x0 = inicioCorte(rs);
-    // Los rótulos del bot de las muestras («A · SACO», «B · CRISTAL»…) de cada fila comparten altura y van hacia la derecha.
+    // Los rótulos del DXF de corte de las muestras («A · SACO», «B · CRISTAL»…) de cada fila comparten altura y van hacia la derecha.
     const muestras = rs.filter(r => r.tipo === 'MTEXT' && /^[A-Z] · (SACO|CRISTAL)$/.test(valor(r, 1) ?? '') && numero(r, 10) >= x0);
     const filas = new Map<number, number[]>();
     for (const r of muestras) filas.set(Math.round(numero(r, 20) * 1000), [...filas.get(Math.round(numero(r, 20) * 1000)) ?? [], numero(r, 10)]);
@@ -68,7 +68,7 @@ describe('escribirPlanoPuertas', () => {
   });
 
   // Iván, 24/10/2026 (AR2605035): con varias puertas, cada saco y cada cristal dice de qué puerta es, en el corte (con
-  // el rótulo del bot, que es el corte que se manda) y en el dibujo.
+  // el rótulo del DXF de corte, que es el corte que se manda) y en el dibujo.
   it.each([['enrollables', puerta4638], ['apilables', apilable]] as const)('%s: con varias puertas, sacos y cristales con la letra de su puerta', (_, crear) => {
     const puertas = [crear(), { ...crear(), of: '0239999', frente: crear().frente - 40 }];
     const rs = registrosDxf(escribirPlanoPuertas({ pedido: pedidoDe('AR2600001', ...puertas), cabecera })).filter(r => valor(r, 67) !== '1');
@@ -153,8 +153,8 @@ it('AR2605035: el corte largo va con la vista girada y la puerta, en el resto de
 });
 
 // Iván, 28/10/2026: «los cortes de cinta van de CUTTER y está en DISCO1»: el plano no definía la capa CUTTER y ZWCAD la
-// pintaba en blanco, como DISCO1. Ahora lleva las capas del bot con los colores de su plantilla.
-it('el plano define CUTTER, DISCO2 y taladro con los colores del bot', () => {
+// pintaba en blanco, como DISCO1. Ahora lleva las capas del corte con los colores de su plantilla.
+it('el plano define CUTTER, DISCO2 y taladro con los colores del DXF de corte', () => {
   const dxf = escribirPlanoPuertas({ pedido: pedidoDe('AR2600001', apilable()), cabecera: { cliente: 'OTRO', tecnico: 'IVÁN', revisor: '', fecha: '2026-10-28' } });
   const lineas = dxf.split(String.fromCharCode(10)).map(l => l.trim()), capas: Record<string, number> = {};
   lineas.forEach((l, k) => {

@@ -15,14 +15,14 @@ let raiz: string;
 beforeEach(async () => {
   await fs.mkdir('tmp', { recursive: true });
   raiz = await fs.mkdtemp(path.resolve('tmp/bolsas-flujo-'));
-  await fs.mkdir(path.join(raiz, 'bot/Ivan.Sanchez'), { recursive: true });
+  await fs.mkdir(path.join(raiz, 'maquina/2026/DXF'), { recursive: true });
 });
 afterEach(async () => { vi.restoreAllMocks(); await fs.rm(raiz, { recursive: true, force: true }); });
 
 function preparar(otro: string | null = null) {
   const ajustes = async () => ({
     productionEnabled: true, remolquesRevisionDirectory: path.join(raiz, 'pedidos'), draftsDirectory: path.join(raiz, 'fichas'),
-    corteLonaBotDirectory: path.join(raiz, 'bot/{TECNICO}'), corteLonaPlanoDirectory: path.join(raiz, 'planos'),
+    corteDirectoEnabled: true, corteMaquinaDxfDirectory: path.join(raiz, 'maquina/{YYYY}/DXF'), corteMaquinaCmtDirectory: path.join(raiz, 'maquina/{YYYY}'), corteLonaPlanoDirectory: path.join(raiz, 'planos'),
     corteLonaDxfDirectory: path.join(raiz, 'DXFs'), remolquesPlanteamientosDirectory: path.join(raiz, 'pdf'),
     corteBorradoresDirectory: path.join(raiz, 'borradores'), corteBorradoresRed: String.raw`\\prueba\borradores`,
   });
@@ -35,7 +35,7 @@ function preparar(otro: string | null = null) {
   });
 }
 
-it('de la ficha a la máquina: borrador, corte confirmado, revisión, plano, PDF y un solo DXF al bot', async () => {
+it('de la ficha a la máquina: borrador, corte confirmado, revisión, plano, PDF y un solo DXF y CMT a la máquina', async () => {
   const { pedidos, borradores } = preparar(), pedido = pedidoDe(bolsa(), bolsa({ articulo: 'BR260X40:55CM', cantidad: 1 }));
   expect((await borradores.guardar(orderCode, { savedBy, contenido: { pedido } })).status).toBe(200);
   expect((await pedidos.guardar({ pedido, savedBy })).status).toBe(200);
@@ -47,11 +47,11 @@ it('de la ficha a la máquina: borrador, corte confirmado, revisión, plano, PDF
   expect(await pedidos.guardar({ pedido, savedBy, confirmOverwrite: true })).toMatchObject({ status: 200 });
   const propuesta = await pedidos.propuestaStockLona(orderCode);
   expect(propuesta.lonas.map((l: { codigo: string }) => l.codigo).sort()).toEqual(['CORDUR33NEGRP160', 'LAC900AZEUP300']);
-  const hecho = await pedidos.produccion(orderCode, { savedBy, confirmBot: true, confirmPlanoOverwrite: true });
-  expect(hecho).toMatchObject({ status: 200, cuerpo: { hechos: ['PDF', 'Plano', 'DXF al bot'] } });
+  const hecho = await pedidos.produccion(orderCode, { savedBy, confirmarMaquina: true, confirmPlanoOverwrite: true });
+  expect(hecho).toMatchObject({ status: 200, cuerpo: { hechos: ['PDF', 'Plano', 'DXF y CMT a la máquina'] } });
   expect(JSON.stringify(hecho.cuerpo)).not.toContain('no van a la máquina');
   expect((await pedidos.obtener(orderCode)).status).toBe('PRODUCED');
-  expect(await fs.readdir(path.join(raiz, 'bot/Ivan.Sanchez'))).toEqual(['AR2606170.dxf']);
+  expect(await fs.readdir(path.join(raiz, 'maquina/2026/DXF'))).toEqual(['AR2606170.dxf']);
 });
 
 it('con una duda abierta no deja guardar para revisión ni abrir el corte', async () => {

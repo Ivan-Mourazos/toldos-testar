@@ -64,7 +64,6 @@ import { registrarRutasCorteLona } from './corteLonaRoutes.js';
 import { registrarRutasAssa } from './assa/rutas.js';
 import { exigirCorteAlDia, exigirCorteParaSalir, escribirPlanosCorte, prepararArchivosCorte } from './corteLonaArchivos.js';
 import { registrarRutasEnviosCorte } from './corteEnviosRoutes.js';
-import { estadoBotCompartido } from './botEstado.js';
 import { createCoordinaClient } from './coordinaStatus.js';
 import { letraToldo } from './domain/awningCompleteness.js';
 import { getCatalog } from './domain/catalog.js';
@@ -159,7 +158,6 @@ const workflowStore = createWorkflowStore({
     corteDirectoEnabled: config.corteDirectoEnabled,
     corteMaquinaDxfDirectory: config.corteMaquinaDxfDirectory,
     corteMaquinaCmtDirectory: config.corteMaquinaCmtDirectory,
-    corteLonaBotDirectory: config.corteLonaBotDirectory,
     corteLonaPlanoDirectory: config.corteLonaPlanoDirectory,
     corteLonaDxfDirectory: config.corteLonaDxfDirectory,
     corteBorradoresDirectory: config.corteBorradoresDirectory,
@@ -328,7 +326,7 @@ const pedidosRemolques = crearServicioPedidosRemolques({
   },
   // El buscador busca también por el nombre de una ficha (sus códigos de RPS).
   fichas: () => remolquesClientesStore.get(),
-  // Al generar, también el corte de lona: DXF del bot y plano, en las carpetas del corte de toldos.
+  // Al generar, también el corte de lona: DXF de corte y plano, en las carpetas del corte de toldos.
   corte: corteRemolques,
   // Flujo del DWG: los cortes confirmados, junto a los pedidos de remolques (carpeta interna, no la que ven los PC).
   confirmaciones: confirmacionesRemolques
@@ -416,7 +414,7 @@ const confirmacionesToldos = crearAlmacenConfirmaciones({ carpeta: async () => {
 } });
 
 // Flujo del DWG en toldos (plan del 24/10/2026), como en puertas y remolques: un plano por tela, en la carpeta de borradores
-// para abrirlo en ZWCAD, «Confirmar corte», al guardar para revisión pasa a la carpeta del año y el bot sale del DWG revisado.
+// para abrirlo en ZWCAD, «Confirmar corte», al guardar para revisión pasa a la carpeta del año y el DXF de corte sale del DWG revisado.
 const flujoToldos = crearFlujoDwg({
   editable: true,
   toldos: true,
@@ -654,7 +652,7 @@ const enviarCorteToldos = registrarRutasEnviosCorte(app, {
       comprobarCorte: () => exigirCorteParaSalir(review, order) };
   },
   preparar: async (review) => (await prepararArchivosCorte({ order: pedidoEntrega(review).order, codigoSalida: codigoEntrega(review), corteLona: review.corteLona,
-    settings: await workflowStore.getSettings(), tipo: 'bot', soloContenido: true })).files,
+    settings: await workflowStore.getSettings(), tipo: 'corte' })).files,
   // Flujo del DWG, fase 3: con el corte confirmado, el DXF sale del DWG revisado; si cambió después, se pregunta.
   desdeDwg: async (review, cuerpo, usuario) => {
     const confirmado = review.corteConfirmado;
@@ -690,19 +688,8 @@ registrarDescargasCorte(app, { ruta: '/api/reviews/:orderCode/corte-lona', obten
   preparar: async review => {
     if (review.corteConfirmado) return [{ filename: review.orderCode + '.dxf', contents: Buffer.from(await dxfToldosDesdeDwg(review), 'latin1') }];
     return (await prepararArchivosCorte({ order: pedidoEntrega(review).order, codigoSalida: codigoEntrega(review), corteLona: review.corteLona,
-      settings: { productionEnabled: true }, tipo: 'bot', soloContenido: true })).files;
+      settings: { productionEnabled: true }, tipo: 'corte' })).files;
   } });
-
-// Semáforo del bot de corte de la cabecera: solo lee la carpeta de pendientes.
-const consultarBot = estadoBotCompartido(async () => (await workflowStore.getSettings()).corteLonaBotDirectory);
-app.get('/api/bot/estado', async (_req, res, next) => {
-  try {
-    const settings = await workflowStore.getSettings();
-    res.json(settings.corteDirectoEnabled ? { estado: 'directo', cola: [], carpetas: [], desde: null, comprobado: new Date().toISOString() } : await consultarBot());
-  } catch (error) {
-    next(error);
-  }
-});
 
 app.get('/api/health', async (_req, res, next) => {
   try {
@@ -1289,7 +1276,7 @@ app.get('/api/remolques/pedidos/:orderCode/corte/dxf', rutaRemolques(async (req,
     .attachment(filename).send(Buffer.from(contents));
 }));
 
-// El plano del corte para revisar antes de aprobar (sin DXF del bot ni tocar el pedido).
+// El plano del corte para revisar antes de aprobar (sin DXF de corte ni tocar el pedido).
 app.post('/api/remolques/pedidos/:orderCode/plano-corte', rutaRemolques(async (req, res) => {
   const { status, cuerpo } = await pedidosRemolques.planoCorte(req.params.orderCode, req.body);
   res.status(status).json(cuerpo);
@@ -1948,7 +1935,7 @@ async function generarArchivosToldos(orderCode, cuerpo, prepararSolo = false) {
 
     const finalizar = async () => {
       const actual = await workflowStore.getReview(orderCode);
-      // El envío al bot puede haber añadido datos a la ficha entre ejecutar y finalizar.
+      // El envío a la máquina puede haber añadido datos a la ficha entre ejecutar y finalizar.
       const mismosEnvios = JSON.stringify(updated.enviosCorte) === JSON.stringify(actual.enviosCorte);
       updated.enviosCorte = actual.enviosCorte;
       const pdf = pedidoPdf === updated && mismosEnvios ? pdfTarget.contents
@@ -2017,7 +2004,7 @@ app.post('/api/reviews/:orderCode/produccion', tiemposGenerar('produccion', sani
         { nombre: 'Plano', preparar: () => prepararPlanoProduccion({ confirmado: pedido.corteConfirmado, confirmOverwrite: entrada.confirmPlanoOverwrite === true,
           preparar: async () => { const p = await prepararArchivosCorte({ order: pedidoEntrega(pedido).order, corteLona: pedido.corteLona, settings, oda, tipo: 'plano', codigoSalida: codigoAnual(pedido), carpeta: carpetasPlanosToldos(settings.corteLonaPlanoDirectory, codigoAnual(pedido), pedido.order.technician).toldos }); return { ficheros: p.files, avisos: p.avisos }; },
           escribir: async files => { for (const f of files) { await fs.mkdir(path.dirname(f.savedPath), { recursive: true }); await writeFileAtomic(f.savedPath, f.contents, { conservarAnterior: true }); } } }) },
-        { nombre: settings.corteDirectoEnabled ? 'DXF y CMT a la máquina' : 'DXF al bot', preparar: () => enviarCorteToldos(codigo, { ...entrada, usuario: entrada.savedBy, destino: 'bot', confirmOverwrite: entrada.confirmDxfOverwrite === true }, true) },
+        { nombre: 'DXF y CMT a la máquina', preparar: () => enviarCorteToldos(codigo, { ...entrada, usuario: entrada.savedBy, destino: 'maquina', corteActual: true, confirmOverwrite: entrada.confirmDxfOverwrite === true }, true) },
       ] : []),
     ], pdf.datosStock && {
       ...stockLona, pedido: codigo, entrega: entregaStockLona(pedido), cliente: pdf.datosStock.cliente, ofs: pdf.datosStock.ofs,

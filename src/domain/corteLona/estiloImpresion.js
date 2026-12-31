@@ -12,7 +12,7 @@ export const COLOR_CAPA = { CUTTER: { 112: MENTA, 3: MENTA }, curv: { 112: MENTA
 /** El cristal de la ventana, igual en todos los productos (Iván, 12/2026): en DISCO1, porque se corta, y en azul de ventana.
  * La capa «corte (vent)» es de plantillas antiguas: no se usa. */
 export const CRISTAL = { capa: 'DISCO1', color: AZUL_VENTANA };
-/** Las rayas de una pieza de cristal: las de corte, en azul. El color no va al bot, solo cuenta la capa. */
+/** Las rayas de una pieza de cristal: las de corte, en azul. El color no va a la máquina, solo cuenta la capa. */
 export const rayasCristal = (lineas) => lineas.map(l => (l.capa === CRISTAL.capa ? { ...l, color: CRISTAL.color } : l));
 export const GROSOR = { contorno: .3, medio: .18, fino: .13 };
 /** Capas de color claro: en gris, una raya fina se imprime a puntos y casi no se ve. */

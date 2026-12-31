@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
-import { corteDelPlano, entidadesBot } from '../flujoDwg/corteDwg.js';
+import { corteDelPlano, entidadesCorte } from '../flujoDwg/corteDwg.js';
 import { presentacionesDxf } from '../flujoDwg/planoDxf.js';
 import { nuevaPuerta } from './calcular.ts';
 import { escribirPlanoPuertas } from './plano.ts';
@@ -26,7 +26,7 @@ describe('corte completo en la presentación', () => {
     expect(corte.error).toBeNull();
     expect(corte.huella).toBe('9dcde85454054a2035f4c45e46556df2a31c877c8fbdf6253190f984c83f81b4');
     // 28/12/2026: los tres títulos, a la altura a la que están en el plano (salían 10 cm más altos). Las rayas no cambian.
-    expect(createHash('sha256').update(JSON.stringify(entidadesBot(corte.entidades))).digest('hex'))
+    expect(createHash('sha256').update(JSON.stringify(entidadesCorte(corte.entidades))).digest('hex'))
       .toBe('11de7bf20fbd3fd680cb9c87bf4f21051a931a9fc2c9ffe6c3d543ae74fe5a82');
     const hojas = presentacionesDxf(dxf);
     expect(hojas).toHaveLength(3);

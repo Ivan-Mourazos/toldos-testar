@@ -77,7 +77,7 @@ describe('Santa Pau: confección contrastada con varios fabricados',()=>{
   const reabierto=leerPedidoPuertas(JSON.parse(JSON.stringify(pedido)));
   expect(calcularPuerta(reabierto.elementos[0].input).piezas.find(x=>x.nombre==='Paño inferior')?.alto).toBe(inferior);
  });
- it('el ancho de refuerzo viene del pedido y el bot corta seis por puerta con su consumo',()=>{
+ it('el ancho de refuerzo viene del pedido y el DXF de corte corta seis por puerta con su consumo',()=>{
   const p=caso();p.cantidad=2;p.santapau.anchoRefuerzo=10;
   const pedido:PedidoPuertas={schemaVersion:1,kind:'puertas',orderCode:'AR2604815',elementos:[{id:'a',input:p}]};
   const con=generarCortePuertas(pedido);
@@ -98,7 +98,7 @@ describe('Santa Pau: confección contrastada con varios fabricados',()=>{
   expect(puertas[0]).toMatchObject({clientePuertas:'santapau',frente:197,alto:340,cantidad:2,color:'ROJO 3002',confirmada:false,entradas:[],ventanas:[]});
   expect(puertas[0].santapau).toBeDefined();
  });
- it('rechaza datos de confección inválidos y no genera el bot con lado sin confirmar',()=>{
+ it('rechaza datos de confección inválidos y no genera el DXF de corte con lado sin confirmar',()=>{
   const p=caso();p.santapau.ladoCerrado='sin confirmar';
   const pedido:PedidoPuertas={schemaVersion:1,kind:'puertas',orderCode:'AR2604815',elementos:[{id:'a',input:p}]};
   expect(generarCortePuertas(pedido).archivo).toBeNull();

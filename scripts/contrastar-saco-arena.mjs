@@ -8,7 +8,7 @@ import { generarCortePuertas } from '../src/puertas/corte.ts';
 import { escribirPlanoPuertas } from '../src/puertas/plano.ts';
 import { crearOdaConverter } from '../src/odaConverter.js';
 import { presentacionesDxf, svgPrimitivas } from '../src/flujoDwg/planoDxf.js';
-import { corteDelPlano, entidadesBot } from '../src/flujoDwg/corteDwg.js';
+import { corteDelPlano, entidadesCorte } from '../src/flujoDwg/corteDwg.js';
 import { escribirDxf2004 } from '../src/domain/corteLona/dxfCorte.js';
 
 const dir = path.resolve('tmp/saco-arena');
@@ -33,7 +33,7 @@ await fs.writeFile(`${base}.dwg`, dwg);
 const vuelta = Buffer.from(await oda.convertir(dwg, { desde:'dwg', hasta:'dxf' })).toString('utf8');
 const extraido = corteDelPlano(vuelta);
 assert.equal(extraido.error, null);
-const bot = entidadesBot(extraido.entidades);
+const bot = entidadesCorte(extraido.entidades);
 assert.deepEqual(bot.noConvertibles, []);
 const largos = bot.lineas.filter(l=>l.capa==='DISCO1').map(l=>Math.hypot(l.x2-l.x1,l.y2-l.y1));
 for (const [medida, cantidad] of [[20130,2],[10075,4],[210,6]]) assert.equal(largos.filter(l=>Math.abs(l-medida)<.01).length,cantidad);

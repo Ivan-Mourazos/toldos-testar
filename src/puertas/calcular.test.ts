@@ -10,7 +10,7 @@ function base(modelo: Puerta['modelo'], frente: number, alto: number): Puerta {
   return { ...nueva, autorreparable: { ...nueva.autorreparable, saco: 110 }, frente, alto, of: '0230001', rollo: 300, rolloCristal: 140, rolloSaco: 300,
     material: 'LAC900', color: 'AZUL 5002', confirmada: true, ventanasConfirmadas: true };
 }
-describe('Despiece de puertas contrastado con medidas del bot (cm)', () => {
+describe('Despiece de puertas contrastado con medidas del DXF de corte (cm)', () => {
   it('AR2605134: tres enrollables configuradas desde el PDF, sin atribuirle un corte manual inexistente',()=>{
     const f=habitual,p=base('PUERTAENR',f.frente,f.alto);
     p.of=f.of;p.cantidad=f.cantidad;p.color=f.color;

@@ -5,7 +5,7 @@ import { escribirPlanoTaller } from './planoTaller.ts';
 import { escribirPlanoSystemDock } from './planoSystemDock.ts';
 import type { PedidoPuertas } from './tipos.ts';
 
-/** Planos CAD de oficina: cada modelo conserva sus capas; el corte recibe su anidado del bot. */
+/** Planos CAD de oficina: cada modelo conserva sus capas; el corte recibe su anidado del corte. */
 export function escribirPlanoPuertas({ pedido, cabecera, ofStockSacos, calculado }: {
   pedido: PedidoPuertas;
   ofStockSacos?: string;

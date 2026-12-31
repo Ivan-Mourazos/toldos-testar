@@ -16,7 +16,7 @@ const vacio=():LienzoEnrollable=>({lineas:[],polilineas:[],textos:[],cotas:[],in
 const capa=(clase:string)=>clase===CLASE_INDICACION?'cotas':clase.includes('marca')?'ROTULADOR':clase.includes('referencia')?'referencias':clase.includes('eje')?'ejes':clase.includes('borrar')?'borrar':clase.includes('cristal')?CRISTAL.capa:clase.includes('ventana')?'curv':'DISCO1';
 /** El «curv» de la plantilla de toldos es de cutter: el azul de la ventana va en cada raya. Las entradas de tubo se quedan en cutter. */
 const azul=(clase:string)=>!clase.includes('entrada-tubo')&&(clase.includes('cristal')||capa(clase)==='curv')?AZUL_VENTANA:undefined;
-/** El corte del cristal, en azul, como en Portanova: el color no va al bot, solo cuenta la capa. */
+/** El corte del cristal, en azul, como en Portanova: el color no va a la máquina, solo cuenta la capa. */
 const cristalAzul=<T extends {lineas:LienzoEnrollable['lineas']}>(e:T,cristal:boolean):T=>cristal?{...e,lineas:rayasCristal(e.lineas)}:e;
 function rect(l:LienzoEnrollable,c:string,x:number,y:number,w:number,h:number,r=0,tinta?:number){
   const color=tinta?{color:tinta}:{};
@@ -24,7 +24,7 @@ function rect(l:LienzoEnrollable,c:string,x:number,y:number,w:number,h:number,r=
   const b=Math.tan(Math.PI/8);
   l.polilineas.push({capa:c,...color,cerrada:true,puntos:[[x+r,y],[x+w-r,y],[x+w,y+r],[x+w,y+h-r],[x+w-r,y+h],[x+r,y+h],[x,y+h-r],[x,y+r]],curvas:[0,b,0,b,0,b,0,b]});
 }
-/** Cada material auxiliar ocupa una fila de muestras; los cortes originales del bot se conservan. */
+/** Cada material auxiliar ocupa una fila de muestras; los cortes originales del DXF de corte se conservan. */
 function filasCorte(cortes:CortePuertas[],pedido:PedidoPuertas):CortePuertas[][] {
   const filas:CortePuertas[][]=[];
   for(const c of cortes){
@@ -76,7 +76,7 @@ export function escribirPlanoAraujo(pedido:PedidoPuertas,cortes:CortePuertas[],c
       const techo=yc;let x=0,fondo=techo;
       for(const {c,t} of muestras){
         const p=t.pieza,y=techo-p.alto;
-        // Igual que la rama muestra de Portanova: rayas locales del bot, sin volver a cortar ni rotular.
+        // Igual que la rama muestra de Portanova: rayas locales del DXF de corte, sin volver a cortar ni rotular.
         sumarLienzo(lc,{...vacio(),...cristalAzul(entidadesDePieza(c,t,{cerrarOrillo:true}),p.clase==='cristal')},x,y);
         lc.cotas.push({capa:'cotas',estilo:'XERA 20',x1:x,y1:y,x2:x+p.ancho,y2:y,d:y-30,giro:0,valor:p.ancho},
           {capa:'cotas',estilo:'XERA 20',x1:x,y1:y,x2:x,y2:techo,d:x-35,giro:90,valor:p.alto});

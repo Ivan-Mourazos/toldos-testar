@@ -457,8 +457,8 @@ export function dibujarAlzadoEnrollable(puerta: Puerta, letra: string, identific
 const CORTE_COTAS = 'XERA 20';
 
 /**
- * El corte del plano es el del bot (Iván, 24/10/2026, flujo del DWG: lo que se toque en ZWCAD es lo que se corta): el rollo
- * con todo lo suyo (rayas, marcas, flechas, mininúmeros y textos) y cada saco o cristal suelto, una vez, con lo que el bot
+ * El corte del plano es el del DXF de corte (Iván, 24/10/2026, flujo del DWG: lo que se toque en ZWCAD es lo que se corta): el rollo
+ * con todo lo suyo (rayas, marcas, flechas, mininúmeros y textos) y cada saco o cristal suelto, una vez, con lo que el DXF de corte
  * tiene dentro de esa pieza. Las cotas y los rótulos de material de las muestras son del plano.
  */
 function sumar(l: Lienzo, e: EntidadesPuertas, dx = 0, dy = 0) {
@@ -505,12 +505,12 @@ export function dibujarCorte(cortes: CortePuertas[], _pedido: PedidoPuertas): { 
     let arriba = t0;
     for (const [j, { c, t }] of g.entries()) {
       const p = t.pieza, y = arriba - p.alto, xMuestra = -.8974 + x0 + xo;
-      // El cristal, en azul, como en el plano a mano de AR2605134 (el color no va al bot: solo cuenta la capa).
+      // El cristal, en azul, como en el plano a mano de AR2605134 (el color no va a la máquina: solo cuenta la capa).
       const pieza = entidadesDePieza(c, t, { cerrarOrillo: true, union: { arriba: j > 0, abajo: j < g.length - 1 } });
       if (p.clase === 'cristal') pieza.lineas = rayasCristal(pieza.lineas);
       sumar(l, pieza, xMuestra, y);
-      // Encima de la fila, grandes (Iván, 24/10/2026: hasta 20 cm), los textos del bot que no son de ninguna pieza: el título
-      // «MATERIAL · CORTE» y REVÉS, uno detrás de otro. Son los mismos que van al bot.
+      // Encima de la fila, grandes (Iván, 24/10/2026: hasta 20 cm), los textos del DXF de corte que no son de ninguna pieza: el título
+      // «MATERIAL · CORTE» y REVÉS, uno detrás de otro. Son los mismos que van a la máquina.
       if (!k && !j) {
         const fuera = [...new Set(fila.map(m => m.c))].flatMap(textosFuera);
         // Del mismo tamaño que el título de la lona, aunque la fila sea corta (Iván, 26/10/2026).
@@ -545,7 +545,7 @@ export function dibujarCorte(cortes: CortePuertas[], _pedido: PedidoPuertas): { 
     const avisos = c.entidades.textos.filter(t => t.color === COLOR_OPCIONES);
     const yc = techo - Math.max(alto, ...avisos.map(t => (t.y + t.h) / 10)) - (avisos.length ? AIRE_SOBRE_AVISOS_CM : 0);
     for (const t of avisos) anchoMax = Math.max(anchoMax, anchoArial(t.valor, t.h) / 10);
-    // Todo lo del bot en su sitio: rayas, marcas, flechas, mininúmeros, textos y los sacos de stock con los suyos.
+    // Todo lo del DXF de corte en su sitio: rayas, marcas, flechas, mininúmeros, textos y los sacos de stock con los suyos.
     sumar(l, corteEnPlano(c, yc));
     // Se acota el ancho que ocupan las piezas, hasta el último corte, y no el del rollo (Iván, 23/10/2026, AR2605220:
     // 278,8 de un rollo de 300). Con una referencia en ese borde aunque no haya pieza en la esquina.
@@ -557,7 +557,7 @@ export function dibujarCorte(cortes: CortePuertas[], _pedido: PedidoPuertas): { 
     const restos = cajaRestos(c, yc);
     if (restos) { const r = cotasRestos(restos, 25.8375, 35.1317, CORTE_COTAS); l.cotas.push(...r.cotas); anchoMax = Math.max(anchoMax, r.hasta); }
     anchoMax = Math.max(anchoMax, (c.extensionDibujo ?? c.largo) / 10);
-    // Sitio para el título del bot («MATERIAL · CORTE»), que va encima del rollo.
+    // Sitio para el título del DXF de corte («MATERIAL · CORTE»), que va encima del rollo.
     techo = yc - 100 - SEPARACION_EXTRA_FILAS;
   }
   return { lienzo: l, zona: { x0: -70, y0: techo + 45, x1: anchoMax + 30, y1: 55 } };

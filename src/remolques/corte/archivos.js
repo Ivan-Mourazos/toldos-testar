@@ -71,10 +71,10 @@ export function crearCorteRemolques({ ajustes, oda, aprovecharStock = false, ofS
   }
 
   async function escribir(ficheros) {
-    for (const { type, savedPath, contenido } of ficheros) {
-      // La del plano se crea si falta (p. ej. la del año); la del bot, nunca.
-      if (type !== 'corte-lona') await fs.mkdir(path.dirname(savedPath), { recursive: true });
-      await writeFileAtomic(savedPath, contenido, { conservarAnterior: type !== 'corte-lona' });
+    for (const { savedPath, contenido } of ficheros) {
+      // La carpeta del plano se crea si falta (p. ej. la del año).
+      await fs.mkdir(path.dirname(savedPath), { recursive: true });
+      await writeFileAtomic(savedPath, contenido, { conservarAnterior: true });
     }
   }
 

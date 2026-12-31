@@ -97,7 +97,7 @@ describe('Cálculo, corte y plano de Cal por medidas', () => {
 });
 
 describe('Plano de Iván del AR2601847', () => {
-  it('conserva los dos rectángulos del bot sin trasladarles los acabados de los trapecios', () => {
+  it('conserva los dos rectángulos del DXF de corte sin trasladarles los acabados de los trapecios', () => {
     expect(RECTANGULOS_ESTANDAR_PENDIENTES.map(p => [(p.x1-p.x0)/10, (p.y1-p.y0)/10, p.ollaos])).toEqual([[98, 32, 0], [34.5, 56, 0]]);
     expect(RECTANGULOS_ESTANDAR_PENDIENTES.map(p => p.nombre)).toEqual(['Hueco de puerta', 'Tapa de ventana']);
     expect(PIEZAS_ESTANDAR_CONFECCION.find(p => p.nombre === 'Hueco de puerta')).toMatchObject({ corte: '98 × 32', acabado: '' });

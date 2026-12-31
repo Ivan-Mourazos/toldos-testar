@@ -148,7 +148,7 @@ export function preparar(dxfTexto: string, o: OpcionesPreparacion): ResultadoPre
       || d.entities.some(e => e.type === 'INSERT' && value(e, 2).trim().toUpperCase() === 'CAJETIN TGM');
     const leyenda = quitarLeyendaWeb(d);
     d.entities = leyenda.entidades;
-    if (leyenda.quitada) avisos.push({ motivo: 'Se ha quitado la leyenda del bot o de oficina' });
+    if (leyenda.quitada) avisos.push({ motivo: 'Se ha quitado la leyenda del corte o de oficina' });
     const dimensiones = d.entities.filter(e => e.type === 'DIMENSION');
     descomponer(d, avisos);
     const errores: DudaLocal[] = [];

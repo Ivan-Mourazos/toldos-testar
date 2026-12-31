@@ -21,8 +21,9 @@ export interface SalidaPedido {
   ruta: string; usuario: string; preguntar: AskForConfirmation; notify: Notify;
   /** Carpeta de la máquina, para decirla en la pregunta. */
   carpeta?: string;
+  /** Esta salida manda el corte a la máquina: se pregunta antes. */
   maquina?: boolean; recibido?: (datos: Record<string, unknown>) => void;
-  cuerpo?: Record<string, unknown>; destinoEntrega?: DestinoEntrega; bot?: boolean;
+  cuerpo?: Record<string, unknown>; destinoEntrega?: DestinoEntrega;
   lonasAprobadas?: LonaAprobada[];
   guardado?: { ruta: string; cuerpo: Record<string, unknown>; usuario: string };
   actualizado?: () => void;
@@ -33,12 +34,11 @@ export interface SalidaPedido {
 export const pedidoDeRuta = (ruta: string) => /AR[.\d]*\d(?:-\d+)?/i.exec(decodeURIComponent(ruta))?.[0];
 
 /** Qué se está haciendo y cómo se dice al terminar. */
-function textosSalida(ruta: string, cuerpo: Record<string, unknown> | undefined, maquina?: boolean) {
+function textosSalida(ruta: string, cuerpo: Record<string, unknown> | undefined) {
   if (ruta.endsWith('/produccion')) return { haciendo: 'Pasando el pedido a producción', hecho: 'Pedido en producción' };
   if (ruta.endsWith('/reserva')) return { haciendo: 'Reservando el material en RPS', hecho: 'Material reservado en RPS' };
   if (cuerpo?.soloPdf) return { haciendo: 'Generando el PDF', hecho: 'PDF guardado' };
-  if (cuerpo?.destino === 'maquina' || (maquina && cuerpo?.destino === 'bot')) return { haciendo: 'Mandando el corte a la máquina', hecho: 'Corte mandado a la máquina' };
-  if (cuerpo?.destino === 'bot') return { haciendo: 'Mandando el corte al bot', hecho: 'Corte mandado al bot' };
+  if (cuerpo?.destino === 'maquina') return { haciendo: 'Mandando el corte a la máquina', hecho: 'Corte mandado a la máquina' };
   if (cuerpo?.destino === 'dxfs') return { haciendo: 'Guardando el DXF', hecho: 'DXF guardado' };
   return { haciendo: 'Guardando el plano', hecho: 'Plano guardado' };
 }
@@ -52,24 +52,24 @@ function explicacionSalida(datos: Record<string, unknown>, cuerpo: Record<string
 }
 
 /** Las preguntas siempre se resuelven en el servidor antes de publicar las salidas. */
-export async function ejecutarSalidaPedido({ ruta, usuario, preguntar, notify, cuerpo, destinoEntrega, lonasAprobadas, bot, maquina, carpeta, guardado, actualizado, terminado, recibido }: SalidaPedido) {
+export async function ejecutarSalidaPedido({ ruta, usuario, preguntar, notify, cuerpo, destinoEntrega, lonasAprobadas, maquina, carpeta, guardado, actualizado, terminado, recibido }: SalidaPedido) {
   const entrada: Record<string, unknown> = { ...cuerpo, savedBy: usuario, usuario, destinoEntrega, confirmarEntrega: Boolean(destinoEntrega), lonasAprobadas };
-  const { haciendo, hecho } = textosSalida(ruta, cuerpo, maquina);
+  const { haciendo, hecho } = textosSalida(ruta, cuerpo);
   const pedido = pedidoDeRuta(ruta) ?? '';
   try {
-    if (bot) {
-      if (await preguntar({ title: maquina ? '¿Mandar el corte a la máquina?' : '¿Mandar el corte al bot?', message: maquina ? `Se mandan el DXF y el CMT a la máquina de corte${carpeta ? `, en ${carpeta}` : ''}. Si ya se mandaron, se cortará otra vez.` : 'El bot lo cortará. Si ya se mandó antes, se cortará otra vez.',
-        confirmLabel: maquina ? 'Sí, mandar a la máquina' : 'Sí, mandar al bot', cancelLabel: 'Cancelar', tone: 'danger' }) !== 'confirm') return;
-      entrada.confirmBot = true;
+    if (maquina) {
+      if (await preguntar({ title: '¿Mandar el corte a la máquina?', message: `Se mandan el DXF y el CMT a la máquina de corte${carpeta ? `, en ${carpeta}` : ''}. Si ya se mandaron, se cortará otra vez.`,
+        confirmLabel: 'Sí, mandar a la máquina', cancelLabel: 'Cancelar', tone: 'danger' }) !== 'confirm') return;
+      entrada.confirmarMaquina = true;
     }
     for (;;) {
       const { respuesta, datos } = await conTarea(haciendo, pedido, async () => {
         const r = await fetch(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entrada) });
         return { respuesta: r, datos: await r.json() };
       });
-      if (respuesta.status === 409 && datos.needsBotConfirmation) {
-        if (await preguntar({ title: '¿Mandar el corte?', message: datos.error, confirmLabel: maquina ? 'Mandar a la máquina' : 'Mandar al bot', tone: 'danger' }) !== 'confirm') return;
-        entrada.confirmBot = true; continue;
+      if (respuesta.status === 409 && datos.needsMaquinaConfirmation) {
+        if (await preguntar({ title: '¿Mandar el corte?', message: datos.error, confirmLabel: 'Mandar a la máquina', tone: 'danger' }) !== 'confirm') return;
+        entrada.confirmarMaquina = true; continue;
       }
       if (respuesta.status === 409 && datos.needsPrepararEntrega) {
         const mensaje = avisoPrepararEntrega(datos);

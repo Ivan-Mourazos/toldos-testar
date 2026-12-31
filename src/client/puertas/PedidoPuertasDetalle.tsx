@@ -298,7 +298,7 @@ export function PedidoPuertasDetalle({ orderCode, refreshKey, currentUser, onBac
             </MenuMas>
           </>}
           produccion={!terminado && <ProduccionPedido ruta={ruta} rutaPdf={ruta + '/pdf'} rutaPlano={ruta + '/guardar-plano'} rutaCorte={ruta + '/corte'}
-            tecnico={pedido.summary.technician || ''} codigo={pedido.orderCode} generado={generado} permitido={Boolean(currentUser.trim()) && (generado ? permisoCorte.allowed : allowed)} motivo={note}
+            codigo={pedido.orderCode} generado={generado} permitido={Boolean(currentUser.trim()) && (generado ? permisoCorte.allowed : allowed)} motivo={note}
             ocupado={ocupadoAcciones} usuario={currentUser} notify={onToast} preguntar={onConfirm} onChanged={onChanged} onVolver={onBack}
             guardado={{ ruta: '/api/puertas/pedidos', cuerpo: { pedido }, usuario: currentUser }}
             mas={generado ? <button type="button" role="menuitem" className="menu-mas-item" onClick={() => onReutilizar(pedido)}><CopyPlus size={16} aria-hidden="true" />Reutilizar datos</button> : null} />} />} />

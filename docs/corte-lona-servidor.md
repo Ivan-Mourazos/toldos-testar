@@ -106,24 +106,23 @@ incluso cuando dos telas comparten código y tienen diferente ancho de rollo.
 
 ## Configuración
 
-Dos semillas en `src/config.js` y `.env.example`, persistidas también desde Configuración:
+Una semilla en `src/config.js` y `.env.example`, persistidas también desde Configuración:
 
 | Variable | Campo guardado | Momento |
 | --- | --- | --- |
 | `CORTE_LONA_PLANO_DIRECTORY` | `corteLonaPlanoDirectory` | Guardar para revisión |
-| `CORTE_LONA_BOT_DIRECTORY` | `corteLonaBotDirectory` | Generar producción |
 
-Ambas son plantillas absolutas y admiten `{YYYY}` (año del pedido), `{PEDIDO}` y `{TECNICO}`.
+Es una plantilla absoluta y admite `{YYYY}` (año del pedido), `{PEDIDO}` y `{TECNICO}`.
 El técnico se limpia para que no pueda introducir subcarpetas. Una ruta vacía impide escribir
 ese tipo de archivo si el pedido tiene corte; no introduce ningún destino implícito del taller.
 
-**Destino documentado de pruebas para ambas:**
-`\\\\192.168.0.128\\Oftecnica\\Oficina Tecnica\\DXF PRUEBAS WEB`.
-En Linux, su punto de montaje equivalente. Más adelante Iván puede configurar solo estas dos rutas:
-DXF a `maqcorte/BOT/Pendientes/{TECNICO}` y plano a la carpeta del pedido.
-**Nunca se configura BOT/Pendientes automáticamente.**
+El DXF que va a la máquina tiene sus propias carpetas: [corte-maquina.md](corte-maquina.md).
 
-`start-isolated.sh` fija las dos rutas en `$D/corte-planos` y `$D/corte-bot`,
+**Destino documentado de pruebas:**
+`\\\\192.168.0.128\\Oftecnica\\Oficina Tecnica\\DXF PRUEBAS WEB`.
+En Linux, su punto de montaje equivalente. Más adelante Iván puede configurar la carpeta del pedido.
+
+`start-isolated.sh` fija la ruta en `$D/corte-planos`, la máquina en `$D/maquina`,
 la raíz de oficina en `$D/oficina-lectura` y los temporales ODA en `$D/oda-temporales`.
 El fallo de lectura de OF de sacos usa el último bueno en memoria o 0230811 con un aviso legible.
 GET conserva la OF que firmó el técnico e informa de la actual si es distinta, sin marcarlo viejo.

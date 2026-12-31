@@ -1,10 +1,10 @@
-import leyendaBot from '../domain/corteLona/plantillas/leyenda-bot.json' with { type: 'json' };
+import leyendaCorte from '../domain/corteLona/plantillas/leyenda-corte.json' with { type: 'json' };
 import leyendaOficina from './leyenda-oficina.json' with { type: 'json' };
 import { value, number } from './dxf.ts';
 import type { Dxf, EntidadDxf, ObjetoGeometrico } from './tipos.ts';
 import { UNIDADES } from './geometria.ts';
 
-// La leyenda del bot es una figura por capa en el origen. Sirve para comprobar a ojo que el plano
+// La leyenda del corte es una figura por capa en el origen. Sirve para comprobar a ojo que el plano
 // no trae capas que el robot no procesa; en el corte sobra y hace que el dibujo abra desplazado
 // en la máquina (Iván, 12/11/2026). Se exige el conjunto completo de figuras y rótulos.
 
@@ -17,7 +17,7 @@ function firma(tipo: string, capa: string, valor: (codigo: number) => string | u
   return [tipo, capa.toUpperCase(), ...codigos.map(c => num(valor(c))), tipo === 'TEXT' ? valor(1) ?? '' : ''].join('|');
 }
 
-const FIRMAS = (leyendaBot as { t: string; g: [string, string][] }[]).map(e => {
+const FIRMAS = (leyendaCorte as { t: string; g: [string, string][] }[]).map(e => {
   const v = (c: number) => e.g.find(x => x[0] === String(c))?.[1];
   return firma(e.t, v(8) ?? '', v);
 });
@@ -48,7 +48,7 @@ function quitarWebExacta(d: Dxf): { entidades: EntidadDxf[]; quitada: boolean } 
 }
 
 const oficina = leyendaOficina as EntidadDxf[];
-const web: EntidadDxf[] = (leyendaBot as {t: string; g: [string, string][]}[]).map(e => ({type:e.t, pairs:e.g.filter(([c])=>[1,8,10,20,11,21,40,41,42,43,50,51,70,71,72,73,90].includes(Number(c))).map(([c,v])=>[Number(c),v])}));
+const web: EntidadDxf[] = (leyendaCorte as {t: string; g: [string, string][]}[]).map(e => ({type:e.t, pairs:e.g.filter(([c])=>[1,8,10,20,11,21,40,41,42,43,50,51,70,71,72,73,90].includes(Number(c))).map(([c,v])=>[Number(c),v])}));
 // La oficina conserva las figuras como polilíneas o descompuestas en LINE/ARC.
 // Los TEXT antiguos tienen métricas de inserción distintas de los TEXT nuevos.
 const figuras = [oficina.filter(e=>e.type!=='MTEXT'), web.filter(e=>e.type!=='TEXT')];

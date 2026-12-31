@@ -19,7 +19,7 @@ describe('Vista compartida del corte de lona', () => {
     expect(html).not.toContain('falta generar el corte');
     expect(html).not.toContain('corte viejo');
   });
-  it('el embudo muestra los arcos de corte y de rotulador que recibe el bot', () => {
+  it('el embudo muestra los arcos de corte y de rotulador que recibe la máquina', () => {
     const curvo = { ...corte, dibujo: { ...corte.dibujo, arcos: [
       { capa: 'DISCO1', x: 100, y: -5000, r: 6600, desde: 86, hasta: 94 },
       { capa: 'ROTULADOR', x: 100, y: -5000, r: 6500, desde: 86, hasta: 94 }

@@ -60,7 +60,7 @@ beforeEach(async () => {
   };
   servicio = crearServicioPedidosPuertas({
     almacen, plano, tecnicos: ['IVÁN', 'DAVID'], otroProducto: async () => otro,
-    ajustes: async () => ({ productionEnabled: activa, corteLonaBotDirectory: path.join(raiz, 'bot/{TECNICO}'),
+    ajustes: async () => ({ productionEnabled: activa, corteDirectoEnabled: true, corteMaquinaDxfDirectory: path.join(raiz, 'maquina/{YYYY}/DXF'), corteMaquinaCmtDirectory: path.join(raiz, 'maquina/{YYYY}'),
       corteLonaPlanoDirectory: path.join(raiz, 'planos'), corteLonaDxfDirectory: path.join(raiz, '{YYYY}/DXFs'),
       corteBorradoresDirectory: borradores ? path.join(raiz, 'borradores') : '', corteBorradoresRed: borradores ? String.raw`\\toldosgomez.local\DFS_POL\oftecnica\BORRADORES CORTE` : '' }),
     coordina: { statusOf: async (ofs) => ({ disponible: true, ofs: Object.fromEntries(ofs.map((of) => [of, aprobada ? { estado: 'aprobada', revisor: 'DAVID' } : { estado: 'en_revision' }])) }) },
@@ -161,8 +161,8 @@ describe('corte', () => {
     const pedido = await servicio.obtener('AR2605134');
     expect(pedido.enviosCorte?.map((e) => e.archivos.map((a) => a.filename))).toEqual([['AR2605134.dxf']]);
     expect(pedido.enviosCorte?.[0].usuario).toBe('DAVID');
-    // La carpeta del bot no la crea la web.
-    await expect(servicio.enviarCorte('AR2605134', { usuario: 'IVÁN', destino: 'bot', confirmBot: true })).rejects.toThrow(/Falta la carpeta del bot/);
+    // La carpeta de la máquina no la crea la web.
+    await expect(servicio.enviarCorte('AR2605134', { usuario: 'IVÁN', destino: 'maquina', corteActual: true, confirmarMaquina: true })).rejects.toThrow(/carpeta de la máquina/);
   });
 });
 
@@ -213,11 +213,11 @@ describe('corte confirmado desde el borrador', () => {
   beforeEach(async () => {
     paginas = [];
     pdfFalla = false;
-    await fs.mkdir(path.join(raiz, 'bot/Ivan.Sanchez'), { recursive: true });
+    await fs.mkdir(path.join(raiz, 'maquina/2026/DXF'), { recursive: true });
     const almacen = crearAlmacenPedidos<PedidoPuertasGuardado>({ carpeta: async () => path.join(raiz, 'pedidos/puertas'),
       tipo: TIPO_PEDIDO_PUERTAS, nombre: 'puertas', sinCarpeta: 'Sin carpeta' });
     const ajustes = async () => ({ productionEnabled: true, corteLonaPlanoDirectory: path.join(raiz, 'planos'), corteLonaDxfDirectory: path.join(raiz, '{YYYY}/DXFs'),
-      corteLonaBotDirectory: path.join(raiz, 'bot/{TECNICO}'), remolquesPlanteamientosDirectory: path.join(raiz, 'planteamientos/{YYYY}'),
+      corteDirectoEnabled: true, corteMaquinaDxfDirectory: path.join(raiz, 'maquina/{YYYY}/DXF'), corteMaquinaCmtDirectory: path.join(raiz, 'maquina/{YYYY}'), remolquesPlanteamientosDirectory: path.join(raiz, 'planteamientos/{YYYY}'),
       corteBorradoresDirectory: path.join(raiz, 'borradores'), corteBorradoresRed: String.raw`\\toldosgomez.local\DFS_POL\oftecnica\borradores` });
     flujo = crearServicioPedidosPuertas({
       almacen, tecnicos: ['IVÁN', 'DAVID'], otroProducto: async () => null, ajustes,
@@ -326,7 +326,7 @@ describe('corte confirmado desde el borrador', () => {
     await expect(fs.stat(borrador())).rejects.toMatchObject({ code: 'ENOENT' });
   });
 
-  // Fase 3: el DXF del bot sale del DWG revisado, tal como está al mandarlo.
+  // Fase 3: el DXF de corte sale del DWG revisado, tal como está al mandarlo.
   it('el corte que sale es el del DWG, sin recuadros ni cotas, y si cambió después de revisarlo se pregunta', async () => {
     await abrir();
     await confirmar();
@@ -350,17 +350,17 @@ describe('corte confirmado desde el borrador', () => {
     expect(lineas(nuevo)).toBe(lineas(dxf) + 1);
   });
 
-  // Fase 4: al mandar al bot, las presentaciones del DWG revisado en PDF, en planteamientos como AR…-10.pdf.
-  const alBot = (extra = {}) => flujo.enviarCorte('AR2605134', { usuario: 'IVÁN', destino: 'bot', confirmBot: true, confirmOverwrite: true, ...extra });
+  // Fase 4: al mandar a la máquina, las presentaciones del DWG revisado en PDF, en planteamientos como AR…-10.pdf.
+  const aMaquina = (extra = {}) => flujo.enviarCorte('AR2605134', { usuario: 'IVÁN', destino: 'maquina', corteActual: true, confirmarMaquina: true, confirmOverwrite: true, ...extra });
   const pdf = (n: number) => path.join(raiz, 'planteamientos/2026', `AR2605134-${n}.pdf`);
-  it('un PDF ajeno de la entrega exige decidir antes de mandarlo al bot', async () => {
+  it('un PDF ajeno de la entrega exige decidir antes de mandarlo a la máquina', async () => {
     await abrir(); await confirmar(); await guardar();
     await fs.mkdir(path.dirname(pdf(10)), { recursive: true });
     await fs.writeFile(pdf(10), 'PDF AJENO');
-    expect(await alBot()).toMatchObject({ status: 409, cuerpo: { needsConfirmation: true, motivo: 'pdf', existing: ['AR2605134-10.pdf'] } });
+    expect(await aMaquina()).toMatchObject({ status: 409, cuerpo: { needsConfirmation: true, motivo: 'pdf', existing: ['AR2605134-10.pdf'] } });
     expect(await fs.readFile(pdf(10), 'utf8')).toBe('PDF AJENO');
     expect((await flujo.obtener('AR2605134')).enviosCorte).toHaveLength(0);
-    expect((await alBot({ pdfModo: 'sustituir' })).status).toBe(200);
+    expect((await aMaquina({ pdfModo: 'sustituir' })).status).toBe(200);
   });
   it('System Dock conserva el borrador existente, confirma, guarda y envía el corte y las presentaciones con el servicio de puertas', async () => {
     const pedido = { ...pedidoPantalla(), elementos: [{ id: 'lona-1', input: {
@@ -378,14 +378,14 @@ describe('corte confirmado desde el borrador', () => {
     expect(guardado.kind).toBe('puertas');
     expect(productoDeElementos(pedidoParaEditar(guardado).elementos)).toBe('systemdock');
     expect(await fs.readFile(enAnio(), 'utf8')).toBe(contenido);
-    expect((await alBot()).status).toBe(200);
+    expect((await aMaquina()).status).toBe(200);
     expect((await fs.readFile(pdf(10))).subarray(0, 4).toString()).toBe('%PDF');
-    expect(await fs.readdir(path.join(raiz, 'bot/Ivan.Sanchez'))).toEqual(['AR2605134.dxf']);
+    expect(await fs.readdir(path.join(raiz, 'maquina/2026/DXF'))).toEqual(['AR2605134.dxf']);
     expect((await flujo.obtener('AR2605134')).status).toBe('PRODUCED');
   });
-  it('al mandar al bot guarda las presentaciones en AR…-10.pdf, con el revisor; rehecho, lo sustituye sin preguntar', async () => {
+  it('al mandar a la máquina guarda las presentaciones en AR…-10.pdf, con el revisor; rehecho, lo sustituye sin preguntar', async () => {
     await abrir(); await confirmar(); await guardar();
-    const { status, cuerpo } = await alBot();
+    const { status, cuerpo } = await aMaquina();
     expect(status).toBe(200);
     expect(cuerpo).toMatchObject({ presentaciones: { filename: 'AR2605134-10.pdf' } });
     expect((await fs.readFile(pdf(10))).subarray(0, 4).toString()).toBe('%PDF');
@@ -393,7 +393,7 @@ describe('corte confirmado desde el borrador', () => {
     expect(paginas[0]).toContain('aria-label="PUERTA A"');
     expect(paginas[0]).toContain('DAVID');
     expect((await flujo.obtener('AR2605134')).presentacionesPdf).toMatchObject({ numero: 10, ruta: pdf(10) });
-    expect((await alBot()).status).toBe(200);
+    expect((await aMaquina()).status).toBe(200);
     expect((await fs.readFile(pdf(10))).subarray(0, 4).toString()).toBe('%PDF');
     // Guardar el DXF en DXFs no hace PDF.
     await flujo.enviarCorte('AR2605134', { usuario: 'IVÁN', destino: 'dxfs', confirmOverwrite: true });
@@ -407,28 +407,28 @@ describe('corte confirmado desde el borrador', () => {
     await fs.writeFile(rutaPedido, JSON.stringify(antiguo));
     await fs.mkdir(path.dirname(pdf(10)), { recursive: true });
     await fs.writeFile(pdf(10), 'DE LOS TOLDOS CORTINA');
-    expect(await alBot()).toMatchObject({ status: 409, cuerpo: { pdfExiste: true, existente: 'AR2605134-10.pdf', siguiente: 'AR2605134-11.pdf' } });
+    expect(await aMaquina()).toMatchObject({ status: 409, cuerpo: { pdfExiste: true, existente: 'AR2605134-10.pdf', siguiente: 'AR2605134-11.pdf' } });
     expect(paginas).toHaveLength(0);
-    expect((await alBot({ pdfModo: 'siguiente' })).cuerpo).toMatchObject({ presentaciones: { filename: 'AR2605134-11.pdf' } });
+    expect((await aMaquina({ pdfModo: 'siguiente' })).cuerpo).toMatchObject({ presentaciones: { filename: 'AR2605134-11.pdf' } });
     expect(await fs.readFile(pdf(10), 'utf8')).toBe('DE LOS TOLDOS CORTINA');
     // Ya es suyo el -11: la siguiente vez lo sustituye sin preguntar.
-    expect((await alBot()).cuerpo).toMatchObject({ presentaciones: { filename: 'AR2605134-11.pdf' } });
+    expect((await aMaquina()).cuerpo).toMatchObject({ presentaciones: { filename: 'AR2605134-11.pdf' } });
   });
   // Iván, 26/10/2026: «si al mandar corte a bot ya crea el PDF, ¿para qué sirve después generar archivos?».
-  it('con el corte del DWG confirmado, mandarlo al bot deja el pedido generado, con el plano revisado', async () => {
+  it('con el corte del DWG confirmado, mandarlo a la máquina deja el pedido generado, con el plano revisado', async () => {
     await abrir(); await confirmar(); await guardar();
     expect((await flujo.obtener('AR2605134')).status).not.toBe('PRODUCED');
-    expect((await alBot()).status).toBe(200);
+    expect((await aMaquina()).status).toBe(200);
     const pedido = await flujo.obtener('AR2605134');
     expect(pedido.status).toBe('PRODUCED');
     expect(pedido.production?.files).toEqual(expect.arrayContaining([expect.objectContaining({ type: 'plano-puertas', filename: pedido.corteConfirmado!.filename }), expect.objectContaining({ type: 'pdf', filename: 'AR2605134-10.pdf' })]));
   });
   // Iván, 26/10/2026: «deberíamos poder generar solo el PDF o mandar de nuevo solo el corte».
-  it('volver a mandar solo el corte no toca el PDF; «Rehacer el PDF» lo rehace sin mandar nada al bot', async () => {
+  it('volver a mandar solo el corte no toca el PDF; «Rehacer el PDF» lo rehace sin mandar nada a la máquina', async () => {
     await abrir(); await confirmar(); await guardar();
-    await alBot();
+    await aMaquina();
     expect(paginas).toHaveLength(1);
-    const otraVez = await alBot({ sinPdf: true });
+    const otraVez = await aMaquina({ sinPdf: true });
     expect(otraVez.status).toBe(200);
     expect(otraVez.cuerpo).not.toHaveProperty('presentaciones');
     expect(paginas).toHaveLength(1);
@@ -442,20 +442,20 @@ describe('corte confirmado desde el borrador', () => {
     await abrir(); await confirmar(); await guardar();
     await expect(flujo.rehacerPdf('AR2605134', { usuario: '' })).rejects.toThrow(/Soy/);
   });
-  it('si el PDF falla, el corte ya está en el bot: se avisa', async () => {
+  it('si el PDF falla, el corte ya está en la máquina: se avisa', async () => {
     await abrir(); await confirmar(); await guardar();
     pdfFalla = true;
-    const { status, cuerpo } = await alBot();
+    const { status, cuerpo } = await aMaquina();
     expect(status).toBe(200);
-    expect(cuerpo).toMatchObject({ avisos: [expect.stringContaining('ya está en el bot')] });
-    expect(await fs.readdir(path.join(raiz, 'bot/Ivan.Sanchez'))).toEqual(['AR2605134.dxf']);
+    expect(cuerpo).toMatchObject({ avisos: [expect.stringContaining('ya está en la máquina')] });
+    expect(await fs.readdir(path.join(raiz, 'maquina/2026/DXF'))).toEqual(['AR2605134.dxf']);
   });
 
   // AR2605256 (Iván, 23/11/2026): generado antes de las entregas, con los mismos datos y un corte nuevo en la web.
   // «Regenerar corte» al corregir no puede responder «sin cambios»: sustituye el plano y lo que sale es lo nuevo.
   it('regenerar un pedido generado sin cambiar datos sustituye el plano antiguo por el corte de ahora', async () => {
     await abrir(); await confirmar(); await guardar();
-    await alBot();
+    await aMaquina();
     const generado = await flujo.obtener('AR2605134');
     expect(generado.status).toBe('PRODUCED');
     await dibujarEnBorrador(false, enAnio());
@@ -487,7 +487,7 @@ describe('corte confirmado desde el borrador', () => {
     expect(ofsEntrega(await flujo.obtener('AR2605134'))).toEqual([]);
     expect((await guardar({ pedido: pedidoParaEditar(otraVez), confirmarEntradaEntrega: true, confirmOverwrite: true })).status).toBe(200);
     expect(ofsEntrega(await flujo.obtener('AR2605134'))).toEqual(['0233175']);
-    expect(await alBot()).toMatchObject({ status: 200 });
+    expect(await aMaquina()).toMatchObject({ status: 200 });
     expect((await flujo.obtener('AR2605134')).status).toBe('PRODUCED');
   });
 });

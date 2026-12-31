@@ -837,7 +837,7 @@ function confeccionBaqueton(L, el, params, X, Y, letras, refuerzos) {
   // Fuera de su hoja, como el de las lonas (Iván, 10/12/2026: «el título sobra para el PDF»).
   L.g.textos[L.g.textos.length - 1].fueraDeHoja = true;
 
-  // Corte y ollaos, como en el DXF del bot.
+  // Corte y ollaos, como en el DXF de corte.
   for (const [[a, c], [d, e]] of cruz(pz.L, pz.A, pz.eI, pz.eR, pz.eb)) { const [x1, y1] = t(a, c), [x2, y2] = t(d, e); L.linea('DISCO1', x1, y1, x2, y2); }
   for (const [u, v] of pz.ollaos) { const [x, y] = t(u, v); L.g.circulos.push({ capa: 'ROTULADOR', x, y, r: 0.25 }); }
 
@@ -973,7 +973,7 @@ function confeccionGanado(L, el, X, Y) {
 }
 
 // pedido: el de la web; lonas, baquetones y ganados: los elementos que se cortan; cortes: uno por lona (color),
-// con sus entidades del bot (mm), su material resumido y su largo de rollo. Siempre un plano por pedido (Iván,
+// con sus entidades del corte (mm), su material resumido y su largo de rollo. Siempre un plano por pedido (Iván,
 // 20/10/2026).
 export function escribirPlanoRemolques({ pedido, lonas, baquetones = [], ganados = [], params = {}, refuerzos = false, letras, cortes }) {
   const L = lienzo();
@@ -1018,8 +1018,8 @@ export function escribirPlanoRemolques({ pedido, lonas, baquetones = [], ganados
     y += d.alto + 120;
   }
   const zonaDibujo = { x0: -45, y0: -45, x1: ancho + 20, y1: y - 40 };
-  // Los cortes debajo, a escala (mm → cm), lejos del dibujo: uno por lona, uno encima de otro como en el DXF del
-  // bot (el primero arriba; Iván, 29/10/2026), cada uno con su material y sus cotas.
+  // Los cortes debajo, a escala (mm → cm), lejos del dibujo: uno por lona, uno encima de otro como en el DXF de
+  // corte (el primero arriba; Iván, 29/10/2026), cada uno con su material y sus cotas.
   const C = { lineas: [], polilineas: [], textos: [], arcos: [], circulos: [], cotas: [] };
   const cm = (v) => v / 10, FILA = 400;
   let yc = -900 + FILA, ycAbajo = -900;

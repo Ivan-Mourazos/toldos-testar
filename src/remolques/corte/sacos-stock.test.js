@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { generarCorteRemolques } from './index.js';
 import { crearCorteRemolques } from './archivos.js';
-import { CAPAS_BOT } from '../../domain/corteLona/dxfCorte.js';
+import { CAPAS_DXF_CORTE } from '../../domain/corteLona/dxfCorte.js';
 import { numero, registrosDxf, valor } from '../../domain/corteLona/dxfTestHelpers.js';
 import { SACOS, MARGEN_SACO_CM } from '../../domain/corteLona/colocacion.js';
 import { sacosDeStock } from './sacos.js';
@@ -62,7 +62,7 @@ describe('sacos de stock en remolques, contraste de varios pedidos reales', () =
       }
     });
     const registros = registrosDxf(despues.archivo.dxf);
-    expect(registros.every(e => CAPAS_BOT.includes(valor(e, 8)))).toBe(true);
+    expect(registros.every(e => CAPAS_DXF_CORTE.includes(valor(e, 8)))).toBe(true);
     expect(registros.filter(e => e.tipo === 'TEXT' && valor(e, 8) === 'ROTULADOR' && valor(e, 1) !== 'ROTULADOR').every(e => numero(e, 40) === 10)).toBe(true);
   });
 

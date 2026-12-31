@@ -76,14 +76,14 @@ describe('cintas de una apilable de más de 6 m (E.T. 2 cm más larga que el fre
     expect(s.partido[1].unionesCorte?.[0].x).toBe(2);
   });
 
-  it('el bot redondea solo las esquinas interiores de los recortes extremos, como en una puerta normal', () => {
+  it('el DXF de corte redondea solo las esquinas interiores de los recortes extremos, como en una puerta normal', () => {
     const corte = generarCortePuertas(pedidoDe('AR2605391', p));
     const arcos = corte.cortes.flatMap(c => c.entidades.arcos).filter(a => a.capa === 'CUTTER' && a.r === 5);
     // 20 extremos abiertos con dos radios cada uno y 25 cintas con cuatro: 40 + 100.
     expect(arcos).toHaveLength(140);
   });
 
-  it('el bot rotula sobre el frente nominal, también cuando gira una pieza en el rollo', () => {
+  it('el DXF de corte rotula sobre el frente nominal, también cuando gira una pieza en el rollo', () => {
     const { cortes } = generarCortePuertas(pedidoDe('AR2605391', p));
     for (const c of cortes) for (const t of c.colocadas.filter(t => t.pieza.clase === 'pano')) {
       const e = entidadesDePieza(c, t), of = e.textos.find(t => t.valor === p.of)!;

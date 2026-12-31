@@ -40,16 +40,16 @@ describe('Reglas y salidas del corte', () => {
   it('numera el archivo de la entrega sin invalidar las firmas del pedido', async () => {
     const copia = structuredClone(order);
     const salida = await prepararArchivosCorte({ order, corteLona, codigoSalida: `${order.orderCode}-2`,
-      settings: { productionEnabled: true, corteLonaBotDirectory: path.resolve('tmp/bot') }, tipo: 'bot', oda });
+      settings: { productionEnabled: true }, tipo: 'corte', oda });
     expect(salida.files[0].filename).toBe(`${order.orderCode}-2.dxf`);
     expect(order).toEqual(copia);
     expect(corteLonaPendiente(order, corteLona)).toEqual([]);
   });
-  it('conserva las dos plantillas de configuración, las valida y resume los estados de la bandeja', () => {
-    const seed = { corteLonaBotDirectory: path.resolve('tmp/bot/{TECNICO}'), corteLonaPlanoDirectory: path.resolve('tmp/planos/{YYYY}/{PEDIDO}') };
+  it('conserva la plantilla de configuración, la valida y resume los estados de la bandeja', () => {
+    const seed = { corteLonaPlanoDirectory: path.resolve('tmp/planos/{YYYY}/{PEDIDO}') };
     const settings = defaultWorkflowSettings(seed);
     expect(normalizeWorkflowSettings({}, settings)).toMatchObject(seed);
-    expect(() => normalizeWorkflowSettings({ corteLonaBotDirectory: 'relativa' }, settings)).toThrow(/absoluta/);
+    expect(() => normalizeWorkflowSettings({ corteLonaPlanoDirectory: 'relativa' }, settings)).toThrow(/absoluta/);
     const review = createReviewPackage({ order, corteLona, calculation: calculateOrder(order) });
     expect(reviewSummary(review).corteLonaEstado).toBe('hecho');
     expect(reviewSummary({ ...review, corteLona: null }).corteLonaEstado).toBe('falta');
@@ -89,8 +89,8 @@ describe('Reglas y salidas del corte', () => {
     const review = createReviewPackage({ order: otro, corteLona: estado, calculation: calculateOrder(otro) });
     expect(reviewSummary(review).corteLonaEstado).toBe('hecho');
     expect(review.corteLona.toldos[1].manual).toBe(true);
-    const settings = { productionEnabled: true, corteLonaBotDirectory: path.resolve('tmp/bot'), corteLonaPlanoDirectory: path.resolve('tmp/planos') };
-    for (const tipo of ['bot', 'plano']) {
+    const settings = { productionEnabled: true, corteLonaPlanoDirectory: path.resolve('tmp/planos') };
+    for (const tipo of ['corte', 'plano']) {
       const salida = await prepararArchivosCorte({ order: otro, corteLona: estado, settings, oda, tipo });
       expect(salida.files).toHaveLength(1);
     }
@@ -101,12 +101,12 @@ describe('Reglas y salidas del corte', () => {
     const resultado = await escribirPlanosCorte({ order, corteLona, settings: { productionEnabled: false }, oda });
     expect(resultado.files).toEqual([]);
     expect(resultado.avisos.join()).toMatch(/simulación/);
-    expect(await prepararArchivosCorte({ order, corteLona, settings: { productionEnabled: false }, tipo: 'bot', oda })).toEqual({ files: [], avisos: [] });
+    expect(await prepararArchivosCorte({ order, corteLona, settings: { productionEnabled: false }, tipo: 'corte', oda })).toEqual({ files: [], avisos: [] });
   });
   it('guarda solo plano al revisar, reescribe y prepara ambas opciones por tela al producir', async () => {
     const raiz = await fs.mkdtemp(path.resolve('tmp/corte-fase3-'));
     try {
-      const settings = { productionEnabled: true, corteLonaPlanoDirectory: path.join(raiz, '{YYYY}', '{PEDIDO}'), corteLonaBotDirectory: path.join(raiz, 'bot', '{TECNICO}') };
+      const settings = { productionEnabled: true, corteLonaPlanoDirectory: path.join(raiz, '{YYYY}', '{PEDIDO}') };
       const guardado = await escribirPlanosCorte({ order, corteLona, settings, oda });
       expect(guardado.files).toHaveLength(1);
       expect(guardado.files[0].savedPath).toContain(path.join('2026', order.orderCode));
@@ -119,10 +119,9 @@ describe('Reglas y salidas del corte', () => {
       expect(await fs.readFile(guardado.files[0].savedPath, 'utf8')).toBe('viejo');
       await escribirPlanosCorte({ order, corteLona, settings, oda, confirmOverwrite: true });
       expect(await fs.readFile(guardado.files[0].savedPath, 'utf8')).toContain('AC1032');
-      const bot = await prepararArchivosCorte({ order, corteLona, settings, oda, tipo: 'bot' });
-      expect(bot.files.map(f => f.filename)).toEqual([`${order.orderCode}.dxf`]);
-      expect(bot.files.every(f => f.type === 'corte-lona' && f.contents.includes(Buffer.from('AC1018')))).toBe(true);
-      expect(await fs.readdir(raiz)).not.toContain('bot');
+      const corte = await prepararArchivosCorte({ order, corteLona, settings, oda, tipo: 'corte' });
+      expect(corte.files.map(f => f.filename)).toEqual([`${order.orderCode}.dxf`]);
+      expect(corte.files.every(f => f.type === 'corte-lona' && f.contents.includes(Buffer.from('AC1018')))).toBe(true);
     } finally { await fs.rm(raiz, { recursive: true, force: true }); }
   });
   it('convierte el plano con ODA y propaga un fallo real de conversión', async () => {
@@ -135,8 +134,8 @@ describe('Reglas y salidas del corte', () => {
     const sinOf = structuredClone(order);
     sinOf.awnings[0].of = '';
     const estado = crearEstadoCorteLona(sinOf, { resultado: generarCorteLona(sinOf, { ofStockSacos: '0230811' }), ofStockSacos: '0230811' });
-    const settings = { productionEnabled: true, corteLonaBotDirectory: path.resolve('tmp/bot'), corteLonaPlanoDirectory: path.resolve('tmp/planos') };
-    for (const tipo of ['bot', 'plano']) {
+    const settings = { productionEnabled: true, corteLonaPlanoDirectory: path.resolve('tmp/planos') };
+    for (const tipo of ['corte', 'plano']) {
       await expect(prepararArchivosCorte({ order: sinOf, corteLona: estado, settings, oda, tipo })).rejects.toMatchObject({ statusCode: 409, message: expect.stringMatching(/Falta la OF del toldo A/) });
     }
   });
@@ -148,8 +147,8 @@ describe('Reglas y salidas del corte', () => {
     partes[1] = '300';
     otro.awnings.push({ ...otro.awnings[0], id: 'otro-ancho', of: '0232569', fabric: partes.join('|||') });
     const estado = crearEstadoCorteLona(otro, { resultado: generarCorteLona(otro, { ofStockSacos: '0230811' }), ofStockSacos: '0230811' });
-    const settings = { productionEnabled: true, corteLonaBotDirectory: path.resolve('tmp/bot') };
-    const { files } = await prepararArchivosCorte({ order: otro, corteLona: estado, settings, tipo: 'bot', oda });
+    const settings = { productionEnabled: true };
+    const { files } = await prepararArchivosCorte({ order: otro, corteLona: estado, settings, tipo: 'corte', oda });
     expect(files).toHaveLength(1);
     expect(files[0].filename).toBe(`${order.orderCode}.dxf`);
     const planos = await prepararArchivosCorte({ order: otro, corteLona: estado,
@@ -161,7 +160,7 @@ describe('Reglas y salidas del corte', () => {
     const otro = pedidoVariasTelas();
     const estado = crearEstadoCorteLona(otro, { resultado: generarCorteLona(otro, { ofStockSacos: '0230811' }), ofStockSacos: '0230811' });
     const { files } = await prepararArchivosCorte({ order: otro, corteLona: estado,
-      settings: { productionEnabled: true }, tipo: 'bot', soloContenido: true });
+      settings: { productionEnabled: true }, tipo: 'corte' });
     expect(files.map(f => f.filename)).toEqual([`${otro.orderCode}.dxf`]);
     const dxf = files[0].contents.toString('latin1');
     for (const texto of ['AZUL 5010', 'BLANCO 9016', '0232568', 'REVÉS', 'A BAMBA', 'CORTAR DE RESTOS']) expect(dxf).toContain(texto);
@@ -169,21 +168,16 @@ describe('Reglas y salidas del corte', () => {
     // La bamba sola va una vez, sin opciones.
     expect(dxf.match(/BLANCO 9016 · OPCIÓN/g)).toBeNull();
   });
-  it('cada autor tiene su carpeta en BOT/Pendientes, con el nombre que tiene allí', () => {
-    const plantilla = path.resolve('tmp/BOT/Pendientes/{TECNICO}');
-    expect(carpetaCorte(plantilla, { orderCode: 'AR2605158', technician: 'IVÁN' })).toBe(path.resolve('tmp/BOT/Pendientes/Ivan.Sanchez'));
-    expect(carpetaCorte(plantilla, { orderCode: 'AR2605158', technician: 'ADRIÁN' })).toBe(path.resolve('tmp/BOT/Pendientes/Adrian.Quinteiro'));
-    expect(carpetaCorte(plantilla, { orderCode: 'AR2605158', technician: 'ÁNGEL' })).toBe(path.resolve('tmp/BOT/Pendientes/Angel'));
+  it('{TECNICO} es la carpeta de cada autor, con el nombre que tiene en la red', () => {
+    const plantilla = path.resolve('tmp/planos/{TECNICO}');
+    expect(carpetaCorte(plantilla, { orderCode: 'AR2605158', technician: 'IVÁN' })).toBe(path.resolve('tmp/planos/Ivan.Sanchez'));
+    expect(carpetaCorte(plantilla, { orderCode: 'AR2605158', technician: 'ADRIÁN' })).toBe(path.resolve('tmp/planos/Adrian.Quinteiro'));
+    expect(carpetaCorte(plantilla, { orderCode: 'AR2605158', technician: 'ÁNGEL' })).toBe(path.resolve('tmp/planos/Angel'));
     // Cogido por un compañero, la carpeta es la de quien lo lleva ahora.
-    expect(carpetaCorte(plantilla, { orderCode: 'AR2605158', technician: 'ÁNGEL / IVÁN' })).toBe(path.resolve('tmp/BOT/Pendientes/Ivan.Sanchez'));
-    expect(carpetaCorte(plantilla, { orderCode: 'AR2605158', technician: 'IVÁN / LUIS' })).toBe(path.resolve('tmp/BOT/Pendientes/LUIS'));
+    expect(carpetaCorte(plantilla, { orderCode: 'AR2605158', technician: 'ÁNGEL / IVÁN' })).toBe(path.resolve('tmp/planos/Ivan.Sanchez'));
+    expect(carpetaCorte(plantilla, { orderCode: 'AR2605158', technician: 'IVÁN / LUIS' })).toBe(path.resolve('tmp/planos/LUIS'));
   });
-  it('evita colisiones entre telas de igual código con distinto ancho y no permite rutas en el técnico', async () => {
-    const otro = structuredClone(order);
-    otro.technician = '../../TÉCNICO/OT';
-    const estado = { ...corteLona };
-    const settings = { productionEnabled: true, corteLonaBotDirectory: path.resolve('tmp/bot/{TECNICO}') };
-    const salida = await prepararArchivosCorte({ order: otro, corteLona: estado, settings, tipo: 'bot', oda });
-    expect(salida.files.every(f => path.dirname(f.savedPath) === path.resolve('tmp/bot/TÉCNICO_OT'))).toBe(true);
+  it('no permite rutas en el técnico', () => {
+    expect(carpetaCorte(path.resolve('tmp/planos/{TECNICO}'), { orderCode: order.orderCode, technician: '../../TÉCNICO/OT' })).toBe(path.resolve('tmp/planos/TÉCNICO_OT'));
   });
 });

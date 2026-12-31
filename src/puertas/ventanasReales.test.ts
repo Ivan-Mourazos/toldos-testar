@@ -25,7 +25,7 @@ describe('Filas de huecos individuales del pedido AR2604906', () => {
 });
 
 describe('Autorreparable con dos huecos, AR2604526, OF 0232191', () => {
-  it('conserva los dos huecos 113 × 40 del alzado y el cristal 117 × 44 con X2 del bot', () => {
+  it('conserva los dos huecos 113 × 40 del alzado y el cristal 117 × 44 con X2 del DXF de corte', () => {
     const p=base('PUERTAUTO',300,331);
     p.of='0232191';
     p.ventanas=[25,162].map(x=>({x,y:140,ancho:113,alto:40,radio:2,radioCristal:4}));

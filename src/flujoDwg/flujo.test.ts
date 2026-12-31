@@ -180,7 +180,7 @@ describe('toldos: aceptación al pasar a revisión, sin Confirmar corte', { time
   });
 });
 
-it('abre los dos planos, los confirma juntos, los pasa a la carpeta del año y el bot lleva las dos telas', async () => {
+it('abre los dos planos, los confirma juntos, los pasa a la carpeta del año y el corte lleva las dos telas', async () => {
   const abierto = await flujo.borrador({ orderCode: 'AR2600096', preparar });
   expect(abierto.cuerpo).toMatchObject({ existente: false, filename: nombres[0], ficheros: nombres.map((filename) => ({ filename })) });
   const confirmado = await flujo.confirmar('AR2600096', 'IVÁN');

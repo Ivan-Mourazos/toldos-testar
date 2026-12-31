@@ -57,7 +57,7 @@ export type EstadoCoordina = {
 export interface DependenciasPedidosRemolques {
   almacen: AlmacenPedidosRemolques;
   /** Configuración → Rutas de trabajo en este momento. */
-  ajustes: () => Promise<CarpetasRemolques & AjustesFlujoDwg & { corteDirectoEnabled?: boolean; corteMaquinaDxfDirectory?: string; corteMaquinaCmtDirectory?: string; corteLonaBotDirectory?: string; corteLonaDxfDirectory?: string; rpsPlanteamientosDirectory?: string; planteamientosDirectory?: string }>;
+  ajustes: () => Promise<CarpetasRemolques & AjustesFlujoDwg & { corteDirectoEnabled?: boolean; corteMaquinaDxfDirectory?: string; corteMaquinaCmtDirectory?: string; corteLonaDxfDirectory?: string; rpsPlanteamientosDirectory?: string; planteamientosDirectory?: string }>;
   /** Espera a las carpetas de red dormidas antes de generar (workflow.js, waitForDirectories). */
   despertarCarpetas?: (carpetas: string[]) => Promise<unknown>;
   /** Los parámetros comunes de remolques, si la pantalla no manda los suyos. */
@@ -696,7 +696,7 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
 
   /**
    * El plano del corte para revisar antes de aprobar (Iván, 20/10/2026: «para aprobar necesitamos revisar el
-   * corte primero»). Solo el plano: el DXF del bot sale con su botón propio. Nunca hace fallar a quien lo
+   * corte primero»). Solo el plano: el DXF de corte sale con su botón propio. Nunca hace fallar a quien lo
    * llama; lo que pase va en los avisos. Si el plano ya está en su carpeta (el DWG de Oficina Tecnica/<año>,
    * quizá hecho a mano), no se sustituye sin `confirmar` (Iván, 20/10/2026): se devuelve en `existentes`.
    */
@@ -831,7 +831,7 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
     if (!deps.corte?.prepararDxf) throw new ErrorPedidoRemolques("El corte de lona no está disponible.", 404);
     const pedido = await obtener(orderCode);
     exigirOfsCorte(pedido);
-    // Fase 3: con el corte confirmado, el DXF del bot sale del DWG revisado tal como está ahora.
+    // Fase 3: con el corte confirmado, el DXF de corte sale del DWG revisado tal como está ahora.
     if (pedido.corteConfirmado) return { filename: `${codigoEntrega(pedido)}.dxf`, contents: Buffer.from((await flujo.corteDelDwg(pedido.corteConfirmado)).dxf, "latin1") };
     return (await deps.corte.prepararDxf(pedidoCalculado(pedido)))[0];
   }
@@ -841,7 +841,7 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
     if (!bloqueado && ocupados.has(orderCode)) return { status: 409, cuerpo: { error: MENSAJE_GUARDANDO } };
     ocupados.set(orderCode, "generando");
     try {
-      const c = (cuerpo ?? {}) as { usuario?: unknown; destino?: unknown; confirmBot?: unknown; confirmOverwrite?: unknown; aceptarCambioCorte?: unknown; aceptarCorteNoRegenerado?: unknown; tecnicoDestino?: string };
+      const c = (cuerpo ?? {}) as { usuario?: unknown; destino?: unknown; corteActual?: unknown; confirmarMaquina?: unknown; confirmOverwrite?: unknown; aceptarCambioCorte?: unknown; aceptarCorteNoRegenerado?: unknown };
       const usuario = typeof c.usuario === "string" ? c.usuario.trim() : "";
       if (!deps.tecnicos.includes(usuario)) throw new ErrorPedidoRemolques("Elige quién eres en «Soy» antes de mandar o guardar el corte.");
       if (!deps.corte?.prepararDxf) throw new ErrorPedidoRemolques("El corte de lona no está disponible.", 404);
@@ -852,7 +852,7 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
       Object.assign(pedido, salida.pedido);
       const calculado = pedidoCalculado(pedido);
       // Si el corte del DWG ya no es el que se confirmó (y revisó), se pregunta antes de mandarlo.
-      const original = c.destino === 'maquina' && envioVigente(pedido);
+      const original = c.destino === 'maquina' && c.corteActual !== true && envioVigente(pedido);
       let nota = original ? 'Reenvío del DXF original del último envío registrado.' : salida.nota;
       let preparar = () => deps.corte!.prepararDxf!(calculado);
       let avisosCorte: string[] = [];
@@ -868,7 +868,7 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
         preparar = () => [{ filename: `${codigoEntrega(pedido)}.dxf`, contents }];
       }
       return await enviarCorteCompartido({ nota, avisos: avisosCorte, pedido, order: { orderCode: codigoEntrega(pedido), technician: pedido.summary.technician }, settings: await deps.ajustes(),
-        usuario, destino: c.destino, tecnicoDestino: c.tecnicoDestino, prepararSolo, confirmBot: c.confirmBot === true, confirmOverwrite: c.confirmOverwrite === true,
+        usuario, destino: c.destino, corteActual: c.corteActual === true, prepararSolo, confirmarMaquina: c.confirmarMaquina === true, confirmOverwrite: c.confirmOverwrite === true,
         elementos: elementosAprobacion(pedidoEntrega(pedido)), coordina: deps.coordina, nombres: ELEMENT_NOUNS,
         comprobarCorte: () => {}, preparar, convertir: convertirCmtRemolques,
         obtenerActual: () => obtener(orderCode), guardarRegistro: (actualizado: PedidoRemolques) => deps.almacen.guardar(actualizado), ahora: reloj });
@@ -917,7 +917,7 @@ export function crearServicioPedidosRemolques(deps: DependenciasPedidosRemolques
           { nombre: "Plano", preparar: () => prepararPlanoProduccion({ confirmado: pedido.corteConfirmado, confirmOverwrite: entrada.confirmPlanoOverwrite === true,
             preparar: async () => { const p = await deps.corte!.preparar(pedidoEntrega(pedido, "anual")); return { ...p, ficheros: p.ficheros.filter(f => f.type === "plano-corte-lona") }; },
             escribir: (ficheros: ArchivoCorte[]) => deps.corte!.escribir(ficheros) }) },
-          { nombre: (await deps.ajustes()).corteDirectoEnabled ? 'DXF y CMT a la máquina' : 'DXF al bot', preparar: () => enviarCorte(codigo, { ...entrada, usuario: entrada.savedBy, destino: "bot", confirmOverwrite: entrada.confirmDxfOverwrite === true }, true, true) },
+          { nombre: 'DXF y CMT a la máquina', preparar: () => enviarCorte(codigo, { ...entrada, usuario: entrada.savedBy, destino: 'maquina', corteActual: true, confirmOverwrite: entrada.confirmDxfOverwrite === true }, true, true) },
         ] : []),
       ], stockLona && materialesStock ? {
         ...stockLona, pedido: codigo, entrega: entregaStockLona(pedido), cliente: pedido.summary.customer, ofs: uniqueOfs(elementosAprobacion(actual)),

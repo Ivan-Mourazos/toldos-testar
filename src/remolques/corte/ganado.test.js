@@ -7,7 +7,7 @@ import { CORTE_ECONOMICO } from '../ganado/economicoDatos.ts';
 import { OLLAO_AL_BORDE, piezaGanado, soportadaGanado } from './ganado.js';
 import { generarCorteRemolques } from './index.js';
 
-// El económico de Remolcar (docs/modelos/remolque-ganado.md): su corte es el del bot de AR2600752 (cantidad 2,
+// El económico de Remolcar (docs/modelos/remolque-ganado.md): su corte es el del DXF de corte de AR2600752 (cantidad 2,
 // «X2»), en PVC 580 gris 7038.
 const MATERIAL = 'LONA NS86 2L 630 g/m² :GRIS CLARO 7038 :250 AN (580)';
 function elementoGanado(cantidad = 1, of = '0225519') {
@@ -50,7 +50,7 @@ describe('piezaGanado (económico de Remolcar)', () => {
 });
 
 describe('generarCorteRemolques con un remolque de ganado', () => {
-  it('corta el juego en un DXF del bot, pegado al orillo, sin letras y con su plano', () => {
+  it('corta el juego en un DXF de corte, pegado al orillo, sin letras y con su plano', () => {
     const { cortes, aMano, archivo } = generarCorteRemolques(pedidoCon(elementoGanado()));
     expect(aMano).toEqual([]);
     expect(cortes).toHaveLength(1);

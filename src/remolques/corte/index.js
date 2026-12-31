@@ -1,5 +1,5 @@
-// Corte de lona de un pedido de remolques (docs/dxf-corte-remolques.md): un DXF 2004 del bot por lona (en
-// mm, capas del bot) y su plano de revisión en metros (para pasarlo a DWG). Lo que comparte lona se corta
+// Corte de lona de un pedido de remolques (docs/dxf-corte-remolques.md): un DXF 2004 del DXF de corte por lona (en
+// mm, capas del corte) y su plano de revisión en metros (para pasarlo a DWG). Lo que comparte lona se corta
 // junto: primero las lonas altas y, a continuación, los baquetones. Una lona con algo que todavía no se
 // sabe cortar (TIPO 03/04, puentes, más ancho detrás) se deja entera para hacerla a mano.
 import { escribirDxf2004 } from '../../domain/corteLona/dxfCorte.js';
@@ -90,7 +90,7 @@ const descripcion = (e) => (e.tipo === 'ganado' ? descripcionGanado(e) : e.tipo 
 /**
  * El corte de un pedido de remolques guardado (flujo/tipos.ts, PedidoRemolques), con los resultados con que
  * se va a generar. Devuelve una entrada por lona (las que se cortan y las que se dejan a mano, con el motivo)
- * y `archivo`: siempre un solo DXF del bot y un solo plano por pedido (Iván, 20/10/2026: «siempre hay 1 dwg y
+ * y `archivo`: siempre un solo DXF de corte y un solo plano por pedido (Iván, 20/10/2026: «siempre hay 1 dwg y
  * solo 1 dxf»); con dos colores, cada uno en su corte dentro del mismo DXF. Null si no hay nada que cortar.
  */
 export function generarCorteRemolques(pedido, { ofStockSacos, largoMinimoRefuerzoMm } = {}) {
@@ -116,7 +116,7 @@ export function generarCorteRemolques(pedido, { ofStockSacos, largoMinimoRefuerz
     porLona.set(k, [...(porLona.get(k) ?? []), el]);
   }
   const cortes = [], aMano = [];
-  // El nombre que pide el bot (BOT/Pendientes/Instrucions.txt: «formato AR2600000»).
+  // El nombre es el del pedido («formato AR2600000»).
   const nombre = codigo;
   const cortadas = { lonas: [], baquetones: [], ganados: [] };
   // Refuerzos de esquina, por baquetón: lo que diga su casilla; sin marcar, sí para PAMILAKAN (Iván, 05/11/2026:

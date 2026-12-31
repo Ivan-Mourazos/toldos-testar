@@ -71,7 +71,7 @@ export function sinDibujarEnPdf(src, { entidades = registrosDxf(src), registrosB
   }
   return cuenta;
 }
-/** El DXF en bytes, como texto: UTF-8 si lo es, si no Windows-1252 (los DXF 2004 del bot). */
+/** El DXF en bytes, como texto: UTF-8 si lo es, si no Windows-1252 (los DXF 2004 del DXF de corte). */
 export function textoDxf(bytes) {
   try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); }
 }

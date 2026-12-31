@@ -10,11 +10,11 @@ import { anclaEnEspejo, renglonesEnSuSitio } from './textoManual.js';
 
 /** Capas que corta, marca o taladra la máquina: si alguna entidad suya queda fuera de los recuadros, se avisa. */
 export const CAPAS_MAQUINA = ['DISCO1', 'DISCO2', 'CUTTER', 'ROTULADOR', 'taladro'];
-/** Capas que van al bot: las de la máquina y los textos. Nada más (ni cotas, ni recuadros, ni referencias). */
-export const CAPAS_BOT = [...CAPAS_MAQUINA, 'texto'];
+/** Capas que van a la máquina: las de la máquina y los textos. Nada más (ni cotas, ni recuadros, ni referencias). */
+export const CAPAS_DXF_CORTE = [...CAPAS_MAQUINA, 'texto'];
 const CAPAS_FUERA_DEL_CORTE = new Set(['RECUADROS', 'cotas', 'vent-pre-noimpr', 'Defpoints']);
 // En el CAD «disco1» y «DISCO1» son la misma capa.
-const NOMBRE_CAPA = new Map([...CAPAS_BOT, ...CAPAS_FUERA_DEL_CORTE].map((c) => [c.toLowerCase(), c]));
+const NOMBRE_CAPA = new Map([...CAPAS_DXF_CORTE, ...CAPAS_FUERA_DEL_CORTE].map((c) => [c.toLowerCase(), c]));
 const PRECISION = 1e4;   // el modelo va en metros: 0,1 mm
 const r = (v) => Math.round(v * PRECISION) / PRECISION || 0;
 
@@ -246,7 +246,7 @@ export function corteDelPlano(dxf) {
  */
 function avisosCapas(corte) {
   const porCapa = new Map();
-  for (const { capa } of corte) if (!CAPAS_BOT.includes(capa)) porCapa.set(capa, (porCapa.get(capa) ?? 0) + 1);
+  for (const { capa } of corte) if (!CAPAS_DXF_CORTE.includes(capa)) porCapa.set(capa, (porCapa.get(capa) ?? 0) + 1);
   const n = [...porCapa.values()].reduce((a, b) => a + b, 0);
   if (!n) return [];
   return [`En el recuadro CORTE hay ${n} ${n === 1 ? 'objeto que no va' : 'objetos que no van'} a la máquina por su capa: ${
@@ -254,19 +254,19 @@ function avisosCapas(corte) {
 }
 
 /**
- * Fase 3: el corte del plano, listo para el DXF del bot (src/domain/corteLona/dxfCorte.js): solo las capas del bot, en mm
- * y con la esquina de abajo a la izquierda en el origen. Lo que no se sabe pasar al bot (un bloque, un sombreado…) no se
+ * Fase 3: el corte del plano, listo para el DXF de corte (src/domain/corteLona/dxfCorte.js): solo las capas del corte, en mm
+ * y con la esquina de abajo a la izquierda en el origen. Lo que no se sabe pasar a la máquina (un bloque, un sombreado…) no se
  * manda: se devuelve en `noConvertibles` para avisar.
  */
-export function entidadesBot(entidades) {
-  const delBot = entidades.filter((e) => CAPAS_BOT.includes(e.capa));
-  const puntos = delBot.flatMap((e) => e.puntos);
+export function entidadesCorte(entidades) {
+  const delCorte = entidades.filter((e) => CAPAS_DXF_CORTE.includes(e.capa));
+  const puntos = delCorte.flatMap((e) => e.puntos);
   const salida = { lineas: [], textos: [], arcos: [], circulos: [] };
   if (!puntos.length) return { ...salida, noConvertibles: [] };
   const [ox, oy] = [Math.min(...puntos.map((p) => p[0])), Math.min(...puntos.map((p) => p[1]))];
   const mm = (v, o) => Math.round((v - o) * 1e6) / 1e3;   // metros a mm, al micrómetro
   const noConvertibles = [];
-  for (const e of delBot) {
+  for (const e of delCorte) {
     if (e.insercion || e.otro) { noConvertibles.push(e); continue; }
     for (const [[x1, y1], [x2, y2]] of e.segmentos ?? []) salida.lineas.push({ capa: e.capa, x1: mm(x1, ox), y1: mm(y1, oy), x2: mm(x2, ox), y2: mm(y2, oy) });
     for (const a of e.arcos ?? []) salida.arcos.push({ capa: e.capa, x: mm(a.x, ox), y: mm(a.y, oy), r: Math.round(a.r * 1e6) / 1e3, desde: a.desde, hasta: a.hasta });

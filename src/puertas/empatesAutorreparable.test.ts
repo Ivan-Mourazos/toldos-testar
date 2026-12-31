@@ -46,7 +46,7 @@ describe('Empates normales: raya solo en el paño de arriba y flecha hacia el bo
     }
   });
 
-  it.each([300, 500])('el bot conserva el sentido y los 1,266 cm de flecha con rollo de %s', rollo => {
+  it.each([300, 500])('el DXF de corte conserva el sentido y los 1,266 cm de flecha con rollo de %s', rollo => {
     const p = base('PUERTAUTO', 200, 395);
     p.rollo = rollo;
     p.autorreparable = { saco: 120, empates: [80] };

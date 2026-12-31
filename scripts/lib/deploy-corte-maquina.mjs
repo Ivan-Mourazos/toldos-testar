@@ -6,7 +6,7 @@ export async function comprobarCarpetasMaquina(settings) {
   const errores = [], avisos = [], exitos = [];
   try { normalizeWorkflowSettings(settings); }
   catch (error) { return { errores: [error.message], avisos, exitos }; }
-  if (!settings.corteDirectoEnabled) return { errores, avisos, exitos: ['Envío directo a la máquina apagado; se conserva el bot y su piloto.'] };
+  if (!settings.corteDirectoEnabled) return { errores, exitos, avisos: ['Envío a la máquina apagado en Configuración: no saldrá ningún corte ni se podrá pasar a producción un pedido con corte.'] };
   for (const clave of ['corteMaquinaDxfDirectory', 'corteMaquinaCmtDirectory']) {
     const raiz = directoryTemplateRoot(settings[clave]);
     try {

@@ -29,9 +29,8 @@ export function exigirCorteParaSalir(pedido, order) {
 
 const segmento = value => Array.from(String(value || '')).filter(c => c.charCodeAt(0) >= 32).join('').trim().replace(/\.\./g, '').replace(/[<>:"/\\|?*]/g, '_').replace(/^\.+|\.+$/g, '').replace(/^_+|_+$/g, '') || 'SIN_TECNICO';
 
-// Carpeta de cada técnico en BOT\Pendientes (Iván, 20/10/2026: «el autor que sea tiene su carpeta»), que se
-// llaman distinto que en la web. Un técnico que no esté aquí usa su nombre tal cual.
-export { CARPETA_TECNICO } from './corteTecnicos.js';
+// Carpeta de cada técnico para {TECNICO} (Iván, 20/10/2026: «el autor que sea tiene su carpeta»), que se
+// llaman distinto que en la web. Un técnico que no esté en la tabla usa su nombre tal cual.
 // Un pedido cogido por un compañero lleva los dos autores («ANA / LUIS»): la carpeta es la del último, el que lo lleva.
 const carpetaTecnico = (tecnico) => {
   const autor = authorNames(tecnico).at(-1) ?? '';
@@ -45,9 +44,9 @@ export function carpetaCorte(template, order) {
     .replaceAll('{PEDIDO}', sanitizeOrderCode(order.orderCode));
 }
 
-/** Prepara todos los bytes antes de escribir; producción los añade a sus demás destinos. */
+/** Prepara todos los bytes antes de escribir. El corte (`tipo: 'corte'`) no lleva ruta: la pone el envío (corteEnvios.js). */
 // `carpeta`: el borrador del flujo del DWG, en la carpeta de borradores en vez de la de planos (sin año ni técnico).
-export async function prepararArchivosCorte({ order, corteLona, settings, oda, tipo, soloContenido = false, carpeta, codigoSalida }) {
+export async function prepararArchivosCorte({ order, corteLona, settings, oda, tipo, carpeta, codigoSalida }) {
   if (!settings.productionEnabled) return { files: [], avisos: tipo === 'plano' && corteLona ? ['Modo simulación: no se ha escrito el plano del corte.'] : [] };
   exigirCorteAlDia(order, corteLona);
   if (!corteLona?.toldos?.length) return { files: [], avisos: [] };
@@ -58,16 +57,16 @@ export async function prepararArchivosCorte({ order, corteLona, settings, oda, t
     error.statusCode = 409;
     throw error;
   }
-  const directory = soloContenido ? '' : carpeta ?? carpetaCorte(tipo === 'plano' ? settings.corteLonaPlanoDirectory : settings.corteLonaBotDirectory, { ...order, orderCode: codigoSalida || order.orderCode });
+  const directory = tipo === 'corte' ? '' : carpeta ?? carpetaCorte(settings.corteLonaPlanoDirectory, { ...order, orderCode: codigoSalida || order.orderCode });
   const pedido = sanitizeOrderCode(codigoSalida || order.orderCode);
   const avisos = [];
   const files = [];
   // El plano del cristal de una cortina es el de su lona (`incluidoEn`): se escribe una vez.
   const propios = resultado.plano.filter((p) => !p.incluidoEn);
   const sufijo = (c) => propios.length > 1 ? ` (${segmento(c.codigoTela)}-${c.anchoRollo}${c.sinAnidar ? '-faldones' : ''}${c.manual ? '-manual' : ''})` : '';
-  if (tipo === 'bot') {
+  if (tipo === 'corte') {
     const archivo = archivoCorte(resultado.cortes, pedido);
-    if (archivo) files.push({ type: 'corte-lona', filename: archivo.filename, savedPath: path.join(directory, archivo.filename), contents: Buffer.from(archivo.dxf, 'latin1') });
+    if (archivo) files.push({ type: 'corte-lona', filename: archivo.filename, savedPath: '', contents: Buffer.from(archivo.dxf, 'latin1') });
   } else {
     for (const plano of resultado.plano) {
       if (plano.incluidoEn) continue;

@@ -35,7 +35,6 @@ for (const [key, value] of Object.entries(inicial)) if (key.endsWith('Directory'
 }
 const settings = { ...inicial, productionEnabled: true,
   corteBorradoresDirectory: path.join(dir, 'cad-borradores'), corteBorradoresRed: String.raw`\\toldosgomez.local\DFS_POL\oftecnica\cad-borradores` };
-await fs.mkdir(settings.corteLonaBotDirectory, { recursive: true });
 const puertaBase = JSON.parse(await fs.readFile(new URL('../src/puertas/__fixtures__/AR2605134.json', import.meta.url)));
 const remBase = JSON.parse(await fs.readFile(new URL('../src/remolques/corte/__fixtures__/AR2605132.json', import.meta.url)));
 const browser = await chromium.launch({ headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -225,12 +224,12 @@ try {
       const oficina = path.resolve(f.savedPath).startsWith(path.resolve(settings.remolquesOficinaTecnicaDirectory.replaceAll('{YYYY}', '2026')));
       assert.equal(f.filename, oficina ? `${codigo}.pdf` : `${codigo}-${n1}.pdf`);
     }
-    // Envíos reales al bot simulado: número correlativo, misma entrega y bytes del corte actual.
-    const enviar = extra => request(envioRuta, { usuario: 'IVÁN', destino: 'bot', confirmBot: true, confirmOverwrite: true, sinPdf: true, ...extra });
+    // Envíos reales a la máquina simulada: número correlativo, misma entrega y bytes del corte actual.
+    const enviar = extra => request(envioRuta, { usuario: 'IVÁN', destino: 'maquina', corteActual: true, confirmarMaquina: true, confirmOverwrite: true, sinPdf: true, ...extra });
     assert.equal((await enviar()).status, 200);
     const antesReenvio = await leer();
-    const salidaBot = antesReenvio.enviosCorte.at(-1).archivos[0].savedPath;
-    const bytesBot = await fs.readFile(salidaBot);
+    const salidaMaquina = antesReenvio.enviosCorte.at(-1).archivos[0].savedPath;
+    const bytesMaquina = await fs.readFile(salidaMaquina);
     const pdfActuales = await Promise.all(antesReenvio.production.files.filter(f => f.type === 'pdf').map(async f => ({ ruta: f.savedPath, bytes: await fs.readFile(f.savedPath) })));
     // Un retoque dentro del recuadro simula ZWCAD: el segundo envío debe leerlo del plano actual.
     const rutaPlano = antesReenvio.corteConfirmado.plano;
@@ -243,22 +242,22 @@ try {
     await fs.writeFile(rutaPlano, `${plano.slice(0, fin)}  0\nLINE\n  8\nDISCO1\n 10\n${x}\n 20\n${y}\n 11\n${x + 0.5}\n 21\n${y}\n${plano.slice(fin)}`);
     await fetch(`${fake}/__estado`, { method: 'POST', body: JSON.stringify({ ofs: { [of1]: { estado: 'aprobada', actualizado: '2020-01-01T00:00:00Z', revisor: 'jaime' }, [of2]: { estado: 'aprobada', actualizado: '2020-01-01T00:00:00Z', revisor: 'jaime' } } }) });
     await abrir();
-    const reenvio = await elegirDxf(page, 'bot');
-    await reenvio.getByRole('button', { name: 'Mandar corte al bot', exact: true }).click();
+    const reenvio = await elegirDxf(page, 'maquina');
+    await reenvio.getByRole('button', { name: 'Mandar corte a la máquina', exact: true }).click();
     const preguntas = [];
     await contestar(page, async () => (await leer()).enviosCorte.length > antesReenvio.enviosCorte.length, {
-      botones: ['Sí, mandar al bot', 'Mandar igual', 'Aceptar los cambios', 'Sí, sustituir'],
+      botones: ['Sí, mandar a la máquina', 'Mandar igual', 'Aceptar los cambios', 'Sí, sustituir'],
       alPreguntar: async texto => { preguntas.push(texto); await foto(`reenvio-pregunta-${preguntas.length}`); } });
-    assert.match(preguntas[0], /Si ya se mandó antes, se cortará otra vez/);
+    assert.match(preguntas[0], /Si ya se mandaron, se cortará otra vez/);
     assert.ok(preguntas.some(t => /El corte cambió tras aprobar|El corte ha cambiado/.test(t)), 'El retoque del plano se avisa antes de mandarlo');
     const final = await leer();
     // Pasar a producción ya mandó un corte de cada entrega; después, el envío y el reenvío de la corregida.
     assert.deepEqual(final.enviosCorte.map(e => e.entrega), [n2, n1, n1, n1]);
     // El número de envío es correlativo en todo el pedido, no por entrega.
     assert.deepEqual(final.enviosCorte.map(e => e.numero), [1, 2, 3, 4]);
-    // Al bot nunca va con sufijo (Iván, 09/11/2026): con -1 o -10 no lo procesaba.
-    for (const e of final.enviosCorte) assert.deepEqual(e.archivos.map(a => a.filename), [`${codigo}.dxf`]);
-    assert.ok(!(await fs.readFile(salidaBot)).equals(bytesBot), 'El reenvío debe incluir el retoque del corte actual');
+    // A la máquina nunca va con sufijo (Iván, 09/11/2026).
+    for (const e of final.enviosCorte) assert.deepEqual(e.archivos.map(a => a.filename), [`${codigo}.dxf`, `${codigo}.cmt`]);
+    assert.ok(!(await fs.readFile(salidaMaquina)).equals(bytesMaquina), 'El reenvío debe incluir el retoque del corte actual');
     for (const f of pdfActuales) assert.ok(await igual(f), 'Reenviar el corte no rehace los PDF');
     if (tipo === 'toldos') {
       const anual = path.join(settings.reviewDirectory, `${codigo}.pdf`);

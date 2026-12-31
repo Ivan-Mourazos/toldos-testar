@@ -4,9 +4,9 @@ import dibujos from './dibujosConfeccion.json' with { type: 'json' };
 // lleva el lote, con todas las referencias y cuánto de cada; después, en el corte, ya es cuando se pone el corte solo»).
 // Una columna por pedido con su número grande y, por línea, el nº de línea de RPS en grande, el dibujo de confección de
 // la plantilla tal cual (src/assa/dibujosConfeccion.json, del lote o de CRAWFORD) y las unidades. Van fuera del
-// recuadro CORTE: nada de aquí llega al bot. En mm, con las capas de oficina.
+// recuadro CORTE: nada de aquí llega a la máquina. En mm, con las capas de oficina.
 const GRANDE = 3000, RENGLON = 400, ENTRE_FILAS = 3000, ENTRE_PEDIDOS = 15000, SANGRIA = 5000;
-// Las rayas de herramienta y la capa `texto` (también del bot) de un dibujo de confección no son corte: van a capas de
+// Las rayas de herramienta y la capa `texto` (también del DXF de corte) de un dibujo de confección no son corte: van a capas de
 // oficina, para que el extractor del corte no se las lleve.
 const CAPA_OFICINA = { DISCO1: 'cortes - lona', DISCO2: 'cortes - lona', CUTTER: 'cortes - lona', ROTULADOR: 'marca', taladro: 'marca',
   texto: 'HOJAS' };

@@ -9,7 +9,7 @@ import { corteHistorico } from './__fixtures__/corteHistorico.ts';
 import { generarCortePuertas } from './corte.ts';
 import huellas from './__fixtures__/sha-puertas-919c2a0.json';
 
-it.each(Object.entries(huellas))('%s conserva el bot de main 919c2a0 y el plano de corte entero con el mismo documento', (codigo,esperado)=>{
+it.each(Object.entries(huellas))('%s conserva el DXF de corte de main 919c2a0 y el plano de corte entero con el mismo documento', (codigo,esperado)=>{
   const pedido=pedidoDe(codigo,codigo==='AR2605470'?enrollable5470():puertaPlanoReal(codigo));
   const sha=(s:string)=>createHash('sha256').update(s).digest('hex');
   const calculado=corteHistorico(generarCortePuertas(pedido));

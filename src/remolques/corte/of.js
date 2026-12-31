@@ -6,7 +6,7 @@ export const ofElemento = (el) => normalizeOf(el.input?.cabecera?.ordenFabricaci
 export const elementosSinOf = (pedido) => pedido.elementos.flatMap((el, i) =>
   !ofElemento(el) || ofElemento(el).toUpperCase() === OF_PROVISIONAL ? [awningLetter(i)] : []);
 
-// La OF provisional solo sirve para dibujar: nunca llega a los archivos ni al bot.
+// La OF provisional solo sirve para dibujar: nunca llega a los archivos ni a la máquina.
 export function exigirOfsCorte(pedido) {
   const sinOf = elementosSinOf(pedido);
   if (sinOf.length) throw Object.assign(new Error(

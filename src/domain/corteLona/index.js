@@ -144,7 +144,7 @@ export function generarCorteLona(order, { ajustes = {}, ofStockSacos } = {}) {
   const presupuesto = { restantes: PRESUPUESTO_TETRIS };
   const calculados = [...grupos.values()].map((grupo) => ({ grupo, opciones: grupo.sinAnidar ? null : opcionesSolapas(grupo, String(ofStockSacos), presupuesto),
     cristal: grupo.toldos.every((t) => t.soloCristal) }));
-  // Cada corte con su dibujo del bot, antes de los planos: el recuadro CORTE de cada plano lleva ese mismo dibujo.
+  // Cada corte con su dibujo de corte, antes de los planos: el recuadro CORTE de cada plano lleva ese mismo dibujo.
   for (const c of calculados) {
     const { grupo, opciones } = c;
     c.of = [...new Set(grupo.toldos.map((t) => t.of))].join(' / ');

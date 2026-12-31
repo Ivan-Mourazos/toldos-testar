@@ -178,7 +178,7 @@ export function registrarRutasPedidos<P extends PedidoFlujo, C extends CorteFluj
     res.status(status).json(cuerpo);
   }));
 
-  // «Rehacer el PDF»: solo las presentaciones del DWG actual, sin mandar nada al bot (Iván, 26/10/2026).
+  // «Rehacer el PDF»: solo las presentaciones del DWG actual, sin mandar nada a la máquina (Iván, 26/10/2026).
   app.post(`${base}/pedidos/:orderCode/corte/pdf`, rutaRemolques(async (req, res) => {
     const { status, cuerpo } = await pedidos.rehacerPdf(req.params.orderCode, req.body);
     res.status(status).json(cuerpo);

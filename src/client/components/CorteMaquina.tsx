@@ -23,7 +23,7 @@ export function BotonMandarMaquina({ ruta, cuerpo, onEnviado, carpeta, guardado,
   async function mandar() {
     setOcupado(true);
     try {
-      await ejecutarSalidaPedido({ ruta, usuario, preguntar, notify, maquina: true, bot: true, carpeta, guardado, actualizado,
+      await ejecutarSalidaPedido({ ruta, usuario, preguntar, notify, maquina: true, carpeta, guardado, actualizado,
         cuerpo: { ...await cuerpo?.(), destino: 'maquina' }, terminado: () => {}, recibido: datos => {
           if (datos.envio) onEnviado?.(datos.envio as EnvioMaquina);
         } });

@@ -52,7 +52,7 @@ export function dxfACmt(dxfTexto: string, opciones: OpcionesCmt = {}): Resultado
     let sinLeyenda = false;
     if (opciones.sinLeyenda) {
       const q = quitarLeyendaWeb(d); d.entities = q.entidades; sinLeyenda = q.quitada;
-      resultado.avisos.push({motivo: q.quitada ? 'Se ha quitado la leyenda del bot o de oficina: el dibujo va a 300 y 20 mm' : 'No se ha encontrado entera la leyenda de la web: el dibujo se convierte tal cual'});
+      resultado.avisos.push({motivo: q.quitada ? 'Se ha quitado la leyenda del corte o de oficina: el dibujo va a 300 y 20 mm' : 'No se ha encontrado entera la leyenda de la web: el dibujo se convierte tal cual'});
     }
     prepararEntidades(d,resultado.avisos);
     if (opciones.curvasACutter) curvasACutter(d, opciones.curvasACutter, resultado.avisos);

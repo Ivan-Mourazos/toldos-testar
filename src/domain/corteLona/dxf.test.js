@@ -4,7 +4,7 @@ import revision from './fixtures/revision-AR2604784.json' with { type: 'json' };
 import { generarCorteLona } from './index.js';
 import { opcionesCorte, colocar, cortePedido } from './colocacion.js';
 import { dibujo } from './dibujoCorte.js';
-import { CAPAS_BOT, escribirDxf2004 } from './dxfCorte.js';
+import { CAPAS_DXF_CORTE, escribirDxf2004 } from './dxfCorte.js';
 import { anchoArial } from './texto.js';
 import { dibujarPlano } from './plano.js';
 import { escribirDxfPlano } from './presentacion.js';
@@ -22,7 +22,7 @@ const comprobarHandles = (dxf) => {
   expect(Math.max(...handles.map((h) => Number.parseInt(h, 16)))).toBeLessThan(seed);
 };
 
-describe('DXF del bot', () => {
+describe('DXF de corte', () => {
   it('AR2604784 Galicia conserva la bambalina en el rollo por 40 mm de diferencia', () => {
     const corte = resultado().cortes.conSacos[0];
     expect(corte.largo).toBe(4850);
@@ -91,7 +91,7 @@ describe('DXF del bot', () => {
     expect(Buffer.from(dxf, 'latin1').toString('latin1')).toBe(dxf);
     expect(Buffer.from(dxf, 'latin1').includes(Buffer.from('REVÉS', 'latin1'))).toBe(true);
     const entidades = registrosDxf(dxf);
-    expect(entidades.every((e) => CAPAS_BOT.includes(valor(e, 8)))).toBe(true);
+    expect(entidades.every((e) => CAPAS_DXF_CORTE.includes(valor(e, 8)))).toBe(true);
     expect(entidades.every((e) => valor(e, 330) === '1F')).toBe(true);
     for (const capa of ['DISCO1', 'DISCO2', 'CUTTER', 'ROTULADOR', 'taladro']) {
       expect(entidades.some((e) => valor(e, 8) === capa && numero(e, 10) < 250)).toBe(true);
@@ -167,7 +167,7 @@ describe('DXF del bot', () => {
     expect(valores).toContain('a1');
     expect(valores).toContain('DERECHO');
   });
-  it('en metros (plano de revisión de remolques): escala, unidades 6 y sin la leyenda del bot', () => {
+  it('en metros (plano de revisión de remolques): escala, unidades 6 y sin la leyenda del corte', () => {
     const dxf = escribirDxf2004({ lineas: [{ capa: 'DISCO1', x1: 0, y1: 0, x2: 2500, y2: 0 }], textos: [{ capa: 'texto', x: 1000, y: 500, h: 100, valor: 'OF' }],
       circulos: [{ capa: 'ROTULADOR', x: 40, y: 40, r: 2.5 }] }, { dx: 0, dy: 0, escala: 0.001, leyenda: false });
     expect(variable(dxf, '$INSUNITS')).toBe('6');
@@ -179,7 +179,7 @@ describe('DXF del bot', () => {
     expect(numero(e.find((x) => x.tipo === 'TEXT'), 40)).toBeCloseTo(0.1, 6);
     comprobarHandles(dxf);
   });
-  it('rechaza capas ajenas al bot', () => {
+  it('rechaza capas ajenas a la máquina', () => {
     expect(() => escribirDxf2004({ lineas: [{ capa: 'referencias' }], textos: [] })).toThrow(/capas/);
   });
 });
@@ -208,10 +208,10 @@ describe('Plano de confección', () => {
     expect(campos).toMatchObject({ PEDIDO: 'AR2604784', OF: '0232568', CLIENTE: 'OTILIA VAZQUEZ', TECNICO: 'ALBERTO', REVISOR: 'JAIME', FECHA: '29/09/26', HOJA: '1/1' });
     expect(campos).not.toHaveProperty('EMPATE');
     const textos = entidades.filter((e) => e.tipo === 'MTEXT' && valor(e, 330) === '1F' && valor(e, 8) !== 'RECUADROS');
-    // Centrados, salvo los rótulos de opciones del bot, que van como en su DXF: abajo a la izquierda. La tela y la OF,
+    // Centrados, salvo los rótulos de opciones del DXF de corte, que van como en su DXF: abajo a la izquierda. La tela y la OF,
     // centradas encima del corte (Iván, 27/10/2026).
-    const delBot = (e) => valor(e, 8) === 'texto' && valor(e, 71) === '7' && / · OPCIÓN /.test(valor(e, 1));
-    expect(textos.every((e) => (valor(e, 71) === '5' || delBot(e)) && valor(e, 1) === valor(e, 1).toUpperCase())).toBe(true);
+    const delCorte = (e) => valor(e, 8) === 'texto' && valor(e, 71) === '7' && / · OPCIÓN /.test(valor(e, 1));
+    expect(textos.every((e) => (valor(e, 71) === '5' || delCorte(e)) && valor(e, 1) === valor(e, 1).toUpperCase())).toBe(true);
     expect(textos.some((e) => valor(e, 1) === 'OF 0232568')).toBe(true);
     // Lejos de los ejes del CAD: los toldos empiezan a 100 m y el corte va a su derecha.
     expect(textos.every((e) => numero(e, 10) > 90 && numero(e, 20) > 50)).toBe(true);

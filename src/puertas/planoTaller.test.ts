@@ -134,7 +134,7 @@ describe('Planos de apilables y autorreparables, según capas de oficina', () =>
     expect(minis.sort()).toEqual(['a1', 'a1', 'a1', 'a1', 'b1', 'b1', 'b1', 'b1']);
   });
 
-  it('conserva la OF y el aviso de los sacos de stock colocados por el bot', () => {
+  it('conserva la OF y el aviso de los sacos de stock colocados por el DXF de corte', () => {
     const pedido = pedidoDe('AR2600001', { ...base('PUERTAUTO', 426, 400), autorreparable: { saco: 110, empates: [150] } });
     const corte = generarCortePuertas(pedido, { ofStockSacos: '0299999' });
     expect(corte.cortes.some(c => c.colocadas.some(t => t.pieza.of === '0299999'))).toBe(true);
@@ -167,7 +167,7 @@ describe('Planos de apilables y autorreparables, según capas de oficina', () =>
     }
   });
 
-  // 28/10/2026: la tabla de capas lleva CUTTER, DISCO2 y taladro con los colores del bot (las entidades no cambian).
+  // 28/10/2026: la tabla de capas lleva CUTTER, DISCO2 y taladro con los colores del DXF de corte (las entidades no cambian).
   // 28/10/2026: el saco, una vez con «X3» (antes no lo llevaba). Renovada para anclar 13/14 a las piezas (con la raya corta del orillo para la cota del rollo) y por el
   // CAJETIN TGM de Portanova (7816500, a escala 0,74 desde el 23/10/2026; el corte, en fila con la puerta y luego a 150 m con los recuadros DIBUJO y CORTE y el detalle del saco dentro del DIBUJO); el resto de entidades no cambia.
   // 06/11/2026: el título del corte sin «· CORTE» y «CORTAR POR EL REVÉS» en vez de «REVÉS»; textos de una línea centrados, A1/A2 lo más grandes que quepan y AL CORTE

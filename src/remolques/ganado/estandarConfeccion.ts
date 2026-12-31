@@ -1,7 +1,7 @@
 import { DIBUJO_ESTANDAR, PIEZAS_ESTANDAR, CORTE_ESTANDAR } from './estandarDatos.ts';
 
 /** Plano de Iván del 03/11/2026. Las dos zonas diagonales ya forman parte del morro de la plantilla.
- * No se confunden con los rectángulos sueltos del bot: no tienen ni la misma forma ni las mismas medidas. */
+ * No se confunden con los rectángulos sueltos del DXF de corte: no tienen ni la misma forma ni las mismas medidas. */
 export const PIEZAS_ESTANDAR_CONFECCION = PIEZAS_ESTANDAR.map(p => p.nombre === 'Cuerpo'
   ? { ...p, acabado: `${p.acabado}; correas por dentro después de enfundar; ollaos a 20 / 59 / 98 / 137 / 176 desde atrás` }
   : p.nombre === 'Frente'
@@ -21,7 +21,7 @@ export const DIBUJO_ESTANDAR_CONFECCION = {
   ],
 };
 
-/** Ubicación y medidas leídas del bot ya extraído, sin atribuir acabados de otra pieza. */
+/** Ubicación y medidas leídas del DXF de corte ya extraído, sin atribuir acabados de otra pieza. */
 export const RECTANGULOS_ESTANDAR_PENDIENTES = [
   { nombre: 'Hueco de puerta', x0: 2925, x1: 3905, y0: 0, y1: 320 },
   { nombre: 'Tapa de ventana', x0: 2825, x1: 3170, y0: 1420, y1: 1980 },

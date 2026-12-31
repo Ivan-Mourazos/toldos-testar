@@ -29,7 +29,7 @@ export interface FicheroGenerado {
   savedPath: string;
 }
 
-/** Un archivo del corte de lona (20/10/2026): el DXF del bot o el plano de revisión, por lona. */
+/** Un archivo del corte de lona (20/10/2026): el DXF de corte o el plano de revisión, por lona. */
 export interface FicheroCorte {
   type: "corte-lona" | "plano-corte-lona";
   /** La lona resumida («LONA PVC 580 GRIS CLARO 7038»). */

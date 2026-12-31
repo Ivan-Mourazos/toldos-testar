@@ -14,9 +14,9 @@ import { puertasDesdeRps } from './rps.ts';
 const hash=(s:string)=>createHash('sha256').update(s).digest('hex');
 // Iván, 17/11/2026: documento y cálculo conservan sus SHA; bot y plano incluyen el catálogo nuevo de sacos.
 // Se regeneraron con generarCortePuertas y escribirPlanoPuertas; nunca durante la prueba.
-// 06/11/2026: el bot y el plano cambian por el título del corte (sin «· CORTE», con «CORTAR POR EL REVÉS»); documento y cálculo, iguales. En las enrollables, textos de una línea centrados, A1/A2 grandes y AL CORTE centrado.
+// 06/11/2026: el DXF de corte y el plano cambian por el título del corte (sin «· CORTE», con «CORTAR POR EL REVÉS»); documento y cálculo, iguales. En las enrollables, textos de una línea centrados, A1/A2 grandes y AL CORTE centrado.
 // 19/11/2026: el 5246 sale del ejemplo 4638, que ya lleva sus tres E.T. (60, 131 y 191); antes solo la de 60.
-// 20/11/2026: se actualizan el bot y el plano de AR2605035 por las medidas y posiciones de sus tiras de stock.
+// 20/11/2026: se actualizan el DXF de corte y el plano de AR2605035 por las medidas y posiciones de sus tiras de stock.
 const huellas:Record<string,string[]>={
  AR2605246:['59fcde4280e6cf8c534127defa01fd1c31c47776df1e6e7910b56f4a4cfb8527','1b185ef12a60d50204a74854496e4bffb82a11391ab039f957a5e1f6e127e753','a55ea27d34b2fcd98a693fbfdb51d2b5dec757d62c9e4c689e9b7b5bf7382593','08d2616c8ca53dd972039de42451a23779bfa9dfbfae8fce2e9dd074f7c382d3'],
  AR2605220:['2d3805fca845c43338af3ed41ae1383a2a9fd78b16c87736019930d3b76d2e33','f404e03c7050d002944949bf369652a289a8ee31668bbfef6add86b62fada5c3','21f41a60197411c8668047e1699e5d3a7f4248e7030b9acf120b013ea98842ef','e0b0bcf85086755926c88d6ed1c77081b4018d6e3055308af4ba0963cf630fbf'],

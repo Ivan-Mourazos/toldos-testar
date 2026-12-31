@@ -25,7 +25,7 @@ beforeEach(async () => {
   aprobada = true;
   almacen = crearAlmacenPedidosRemolques({ carpeta: async () => path.join(raiz, 'pedidos') });
   await almacen.guardar(structuredClone(fixture) as PedidoRemolques);
-  const ajustes = async () => ({ productionEnabled: activa, corteLonaBotDirectory: path.join(raiz, 'bot/{TECNICO}'),
+  const ajustes = async () => ({ productionEnabled: activa, corteDirectoEnabled: true, corteMaquinaDxfDirectory: path.join(raiz, 'maquina/{YYYY}/DXF'), corteMaquinaCmtDirectory: path.join(raiz, 'maquina/{YYYY}'),
     corteLonaPlanoDirectory: path.join(raiz, 'planos'), corteLonaDxfDirectory: path.join(raiz, '{YYYY}/DXFs'),
     remolquesPlanteamientosDirectory: path.join(raiz, 'pdf'), remolquesOficinaTecnicaDirectory: path.join(raiz, '{YYYY}/oficina') });
   servicio = crearServicioPedidosRemolques({ almacen, ajustes, parametros: async () => fixture.params,
@@ -52,13 +52,13 @@ it('el envío del remolque usa las comprobaciones comunes, crea DXFs y registra 
   expect((await servicio.enviarCorte(fixture.orderCode, { ...cuerpo, confirmOverwrite: true })).status).toBe(200);
   expect((await servicio.obtener(fixture.orderCode)).enviosCorte).toHaveLength(2);
 });
-it('ni sin aprobación, ni sin OF, ni en simulación se manda el corte; no se crea la carpeta del bot', async () => {
-  const cuerpo = { usuario: 'IVÁN', destino: 'bot', confirmBot: true };
+it('ni sin aprobación, ni sin OF, ni en simulación se manda el corte; no se crea la carpeta de la máquina', async () => {
+  const cuerpo = { usuario: 'IVÁN', destino: 'maquina', corteActual: true, confirmarMaquina: true };
   aprobada = false;
   await expect(servicio.enviarCorte(fixture.orderCode, cuerpo)).rejects.toMatchObject({ statusCode: 409 });
   aprobada = true;
-  await expect(servicio.enviarCorte(fixture.orderCode, cuerpo)).rejects.toThrow(/Ivan.Sanchez/);
-  expect(await fs.stat(path.join(raiz, 'bot')).catch(() => null)).toBeNull();
+  await expect(servicio.enviarCorte(fixture.orderCode, cuerpo)).rejects.toThrow(/carpeta de la máquina/);
+  expect(await fs.stat(path.join(raiz, 'maquina')).catch(() => null)).toBeNull();
   activa = false;
   await expect(servicio.enviarCorte(fixture.orderCode, cuerpo)).rejects.toMatchObject({ statusCode: 403 });
   const pedido = await servicio.obtener(fixture.orderCode);
@@ -75,11 +75,11 @@ it('el corte también se puede enviar después de generar los PDF y queda regist
   expect((await servicio.obtener(fixture.orderCode)).status).toBe('PRODUCED');
 });
 
-it('pasar a producción guarda PDF y plano y manda al bot; solo entonces cierra la entrega', async () => {
+it('pasar a producción guarda PDF y plano y manda a la máquina; solo entonces cierra la entrega', async () => {
   await fs.mkdir(path.join(raiz, 'pdf'), { recursive: true });
-  await fs.mkdir(path.join(raiz, 'bot/Ivan.Sanchez'), { recursive: true });
-  const r = await servicio.produccion(fixture.orderCode, { savedBy: 'IVÁN', confirmBot: true });
-  expect(r).toMatchObject({ status: 200, cuerpo: { hechos: ['PDF', 'Plano', 'DXF al bot'],
+  await fs.mkdir(path.join(raiz, 'maquina/2026/DXF'), { recursive: true });
+  const r = await servicio.produccion(fixture.orderCode, { savedBy: 'IVÁN', confirmarMaquina: true });
+  expect(r).toMatchObject({ status: 200, cuerpo: { hechos: ['PDF', 'Plano', 'DXF y CMT a la máquina'],
     stockLona: { consultado: expect.any(String), faltas: [{ codigo: 'NS86GR38P250', necesita: 8.41, disponible: 1, ofs: ['0233152', '0233153'] }] },
   } });
   const { avisos } = r.cuerpo as { avisos: string[] };
@@ -94,7 +94,7 @@ it('pasar a producción guarda PDF y plano y manda al bot; solo entonces cierra 
   const p = await servicio.obtener(fixture.orderCode);
   expect(p.status).toBe('PRODUCED');
   expect(p.enviosCorte).toHaveLength(1);
-  expect(await fs.readFile(path.join(raiz, 'bot/Ivan.Sanchez/AR2605132.dxf'), 'utf8')).toContain('AC1018');
+  expect(await fs.readFile(path.join(raiz, 'maquina/2026/DXF/AR2605132.dxf'), 'utf8')).toContain('AC1018');
   expect((await fs.readdir(path.join(raiz, 'pdf'))).some(f => f.endsWith('-10.pdf'))).toBe(true);
   expect((await fs.readdir(path.join(raiz, 'planos'))).some(f => f.endsWith('.dxf'))).toBe(true);
 });
@@ -116,8 +116,8 @@ it('propone el corte de la entrega sin consultar stock ni producir archivos', as
 });
 it('con el pedido ya pasado, el material corregido vuelve a CoordinaOT (Iván, 04/12/2026)', async () => {
   await fs.mkdir(path.join(raiz, 'pdf'), { recursive: true });
-  await fs.mkdir(path.join(raiz, 'bot/Ivan.Sanchez'), { recursive: true });
-  expect((await servicio.produccion(fixture.orderCode, { savedBy: 'IVÁN', confirmBot: true })).status).toBe(200);
+  await fs.mkdir(path.join(raiz, 'maquina/2026/DXF'), { recursive: true });
+  expect((await servicio.produccion(fixture.orderCode, { savedBy: 'IVÁN', confirmarMaquina: true })).status).toBe(200);
   enviarStockLona.mockClear();
   await expect(servicio.actualizarStockLona(fixture.orderCode, { savedBy: 'IVÁN' })).rejects.toMatchObject({ statusCode: 400 });
   const r = await servicio.actualizarStockLona(fixture.orderCode, { savedBy: 'IVÁN', lonasAprobadas: [{ codigo: 'NS86GR38P250', ml: 5 }] });
@@ -127,18 +127,18 @@ it('con el pedido ya pasado, el material corregido vuelve a CoordinaOT (Iván, 0
     lonas: [expect.objectContaining({ codigo: 'NS86GR38P250', ml: 5, origen: 'manual' })],
   }));
 });
-it('bot inexistente o plano pendiente de sobrescribir no deja PDF ni cierra la entrega', async () => {
+it('carpeta de la máquina inexistente o plano pendiente de sobrescribir no deja PDF ni cierra la entrega', async () => {
   await fs.mkdir(path.join(raiz, 'pdf'), { recursive: true });
-  await expect(servicio.produccion(fixture.orderCode, { savedBy: 'IVÁN', confirmBot: true })).rejects.toThrow(/carpeta del bot/);
+  await expect(servicio.produccion(fixture.orderCode, { savedBy: 'IVÁN', confirmarMaquina: true })).rejects.toThrow(/carpeta de la máquina/);
   expect(await fs.readdir(path.join(raiz, 'pdf'))).toEqual([]);
   expect((await servicio.obtener(fixture.orderCode)).status).not.toBe('PRODUCED');
-  await fs.mkdir(path.join(raiz, 'bot/Ivan.Sanchez'), { recursive: true });
+  await fs.mkdir(path.join(raiz, 'maquina/2026/DXF'), { recursive: true });
   await servicio.planoCorte(fixture.orderCode);
-  const r = await servicio.produccion(fixture.orderCode, { savedBy: 'IVÁN', confirmBot: true });
+  const r = await servicio.produccion(fixture.orderCode, { savedBy: 'IVÁN', confirmarMaquina: true });
   expect(r).toMatchObject({ status: 409, cuerpo: { paso: 'Plano', needsConfirmation: true } });
   expect(enviarStockLona).not.toHaveBeenCalled();
   expect(await fs.readdir(path.join(raiz, 'pdf'))).toEqual([]);
-  expect(await fs.readdir(path.join(raiz, 'bot/Ivan.Sanchez'))).toEqual([]);
+  expect(await fs.readdir(path.join(raiz, 'maquina/2026/DXF'))).toEqual([]);
 });
 it('un PDF separado conserva el pedido pendiente y no manda DXF', async () => {
   await fs.mkdir(path.join(raiz, 'pdf'), { recursive: true });
@@ -148,23 +148,23 @@ it('un PDF separado conserva el pedido pendiente y no manda DXF', async () => {
   expect(p.enviosCorte).toBeUndefined();
 });
 
-it('el bot pendiente de sobrescribir no publica PDF; si cae al escribir, informa sin cerrar la entrega', async () => {
+it('el corte pendiente de sobrescribir no publica PDF; si cae al escribir, informa sin cerrar la entrega', async () => {
   await fs.mkdir(path.join(raiz, 'pdf'), { recursive: true });
-  const carpeta = path.join(raiz, 'bot/Ivan.Sanchez');
+  const carpeta = path.join(raiz, 'maquina/2026/DXF');
   await fs.mkdir(carpeta, { recursive: true });
   await fs.writeFile(path.join(carpeta, 'AR2605132.dxf'), 'corte anterior');
-  expect(await servicio.produccion(fixture.orderCode, { savedBy: 'IVÁN', confirmBot: true }))
-    .toMatchObject({ status: 409, cuerpo: { paso: 'DXF al bot', needsConfirmation: true } });
+  expect(await servicio.produccion(fixture.orderCode, { savedBy: 'IVÁN', confirmarMaquina: true }))
+    .toMatchObject({ status: 409, cuerpo: { paso: 'DXF y CMT a la máquina', needsConfirmation: true } });
   expect(await fs.readdir(path.join(raiz, 'pdf'))).toEqual([]);
   await fs.unlink(path.join(carpeta, 'AR2605132.dxf'));
   const abrir = fs.open.bind(fs);
   const fallo = vi.spyOn(fs, 'open').mockImplementation(async (destino, ...resto) => {
-    if (path.dirname(String(destino)) === carpeta) throw new Error('Bot sin conexión');
+    if (path.dirname(String(destino)) === carpeta) throw new Error('Máquina sin conexión');
     return abrir(destino, ...resto);
   });
   try {
-    expect(await servicio.produccion(fixture.orderCode, { savedBy: 'IVÁN', confirmBot: true }))
-      .toMatchObject({ status: 500, cuerpo: { hechos: ['PDF', 'Plano'], pendientes: ['DXF al bot'], error: expect.stringContaining('Bot sin conexión') } });
+    expect(await servicio.produccion(fixture.orderCode, { savedBy: 'IVÁN', confirmarMaquina: true }))
+      .toMatchObject({ status: 500, cuerpo: { hechos: ['PDF', 'Plano'], pendientes: ['DXF y CMT a la máquina'], error: expect.stringContaining('Máquina sin conexión') } });
     expect((await servicio.obtener(fixture.orderCode)).status).not.toBe('PRODUCED');
   } finally { fallo.mockRestore(); }
 });

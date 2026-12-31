@@ -23,10 +23,10 @@ beforeEach(async () => {
   url = `http://127.0.0.1:${server.address().port}`;
 });
 afterEach(async () => { await new Promise(resolve => server.close(resolve)); vi.restoreAllMocks(); await fs.rm(raiz, { recursive: true, force: true }); });
-const enviar = (extra = {}) => fetch(url + '/api/cmt/enviar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre: 'plano manual.dxf', dxfBase64: bytes.toString('base64'), usuario: 'IVÁN', confirmBot: true, ...extra }) });
+const enviar = (extra = {}) => fetch(url + '/api/cmt/enviar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre: 'plano manual.dxf', dxfBase64: bytes.toString('base64'), usuario: 'IVÁN', confirmarMaquina: true, ...extra }) });
 
 it('exige confirmar y elegir Soy, con interruptor apagado y simulación no hay archivos', async () => {
-  expect((await enviar({ confirmBot: false })).status).toBe(409);
+  expect((await enviar({ confirmarMaquina: false })).status).toBe(409);
   expect((await enviar({ usuario: '' })).status).toBe(400);
   settings.corteDirectoEnabled = false;
   expect((await enviar()).status).toBe(409);
@@ -92,7 +92,7 @@ it('dudas no escriben ni registro ni carpetas y repetir pregunta por ambos archi
   expect(await repetido.json()).toMatchObject({ needsConfirmation: true, existing: ['plano manual.dxf', 'plano manual.cmt'] });
   expect((await enviar({ confirmOverwrite: true })).status).toBe(200);
 });
-it('si falla el CMT, registra el DXF como parcial y avisa sin acudir al bot', async () => {
+it('si falla el CMT, registra el DXF como parcial y avisa sin acudir a la máquina', async () => {
   const abrir = fs.open.bind(fs);
   vi.spyOn(fs, 'open').mockImplementation(async (p, ...r) => { if (String(p).endsWith('.cmt')) throw new Error('Disco lleno'); return abrir(p, ...r); });
   const res = await enviar();

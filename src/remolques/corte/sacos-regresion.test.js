@@ -10,7 +10,7 @@ import { emptyGanado } from '../entradas-vacias.ts';
 import { calcGanado } from '../calc/ganado.ts';
 import { MEDIDAS_CAL_5319, MEDIDAS_CAL_GEMELO } from '../ganado/medidas.ts';
 
-// SHA-256 del DXF del bot antes de añadir los sacos a remolques (10/11/2026), bytes latin1.
+// SHA-256 del DXF de corte antes de añadir los sacos a remolques (10/11/2026), bytes latin1.
 const sha = dxf => createHash('sha256').update(dxf, 'latin1').digest('hex');
 const stock = { ofStockSacos: '0230811' };
 
@@ -20,7 +20,7 @@ describe('el stock de remolques no cambia los DXF de los otros cortes', () => {
     ['ARZUA PRO', '4cdc8ded3799424efc4085d728dd5517d0a5f01832b3e7f801f4c78a22a83d03'],
     ['MONOBLOCK 350', '694cecbdbf2dae3659055ce1b19ac693309936c5b2d53dc108e1944df84a1c19'],
     ['CAMBIO TELA', '220966cf302c2d291c9959e344b9aa697628661dea6102d771c993d004de9a4b'],
-  ])('%s: conserva el SHA del bot usando el mismo colocador común', (modelo, esperado) => {
+  ])('%s: conserva el SHA del DXF de corte usando el mismo colocador común', (modelo, esperado) => {
     const order = structuredClone(revision.order);
     Object.assign(order.awnings[0], { model: modelo, armCount: 2, workType: modelo === 'CAMBIO TELA' ? 'FABRIC_ONLY' : 'FULL_AWNING' });
     expect(generarCorteLona(order, stock).cortes.conSacos.map(c => sha(c.dxf))).toEqual([esperado]);

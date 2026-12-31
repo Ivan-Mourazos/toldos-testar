@@ -10,15 +10,15 @@ import { encuadrarModelo, encuadrarPapel } from './vista.js';
 import { estiloImpresionDxf } from './estiloImpresion.js';
 
 const MODELO = '1F';   // *Model_Space en la plantilla
-// Capas del bot que no trae la plantilla.
-// Las capas del bot con sus colores de la plantilla del bot: sin CUTTER en la tabla, ZWCAD la pintaba en blanco, como
+// Capas del DXF de corte que no trae la plantilla.
+// Las capas del corte con sus colores de la plantilla del DXF de corte: sin CUTTER en la tabla, ZWCAD la pintaba en blanco, como
 // DISCO1 (Iván, 28/10/2026: «los cortes de cinta van de CUTTER»).
-const CAPAS_BOT = [{ nombre: 'DISCO1', color: 7 }, { nombre: 'DISCO2', color: 6 }, { nombre: 'CUTTER', color: 112 }, { nombre: 'taladro', color: 160 },
+const CAPAS_DXF_CORTE = [{ nombre: 'DISCO1', color: 7 }, { nombre: 'DISCO2', color: 6 }, { nombre: 'CUTTER', color: 112 }, { nombre: 'taladro', color: 160 },
   { nombre: 'ROTULADOR', color: 1 }, { nombre: 'RECUADROS', color: 30, imprimir: false }];
 // Mismo orden en todos los planos (Iván, 23/10/2026): el dibujo a la izquierda, lejos de los ejes, y el corte a su
 // derecha, alineado arriba; cada uno en su recuadro, pegados, con su nombre en grande encima, por fuera, para saber
 // qué es cada cosa al abrir el DWG. Los dos recuadros iguales: el mismo alto y el mismo margen, el 20 % del más ancho
-// a los lados y el 20 % del más alto arriba y abajo (Iván, 23/10/2026). El recuadro no se imprime ni va al bot.
+// a los lados y el 20 % del más alto arriba y abajo (Iván, 23/10/2026). El recuadro no se imprime ni va a la máquina.
 export const margenRecuadro = (dibujo, corte) => [Math.max(1, 0.2 * Math.max(dibujo.x1 - dibujo.x0, corte.x1 - corte.x0)),
   Math.max(1, 0.2 * Math.max(dibujo.y1 - dibujo.y0, corte.y1 - corte.y0))];
 /** Metros del dibujo al corte: los dos márgenes, con los recuadros pegados. */
@@ -55,7 +55,7 @@ export function escribirDxfPlano(plano, cabecera) {
       .replace(/(\n140\n)[^\n]+/, `$1${e.texto}`).replace(/(\n 41\n)[^\n]+/, `$1${e.flecha}`), 1);
   }
 
-  const capasNuevas = [...CAPAS_BOT, ...(plano.capas ?? [])].filter((c) => !new RegExp(`\\n  2\\n${c.nombre}\\n`).test(src));
+  const capasNuevas = [...CAPAS_DXF_CORTE, ...(plano.capas ?? [])].filter((c) => !new RegExp(`\\n  2\\n${c.nombre}\\n`).test(src));
   const registros = capasNuevas.map((c) => `  0\nLAYER\n  5\n${nuevo()}\n330\n2\n100\nAcDbSymbolTableRecord\n100\nAcDbLayerTableRecord\n  2\n${c.nombre}\n 70\n     0\n 62\n${String(c.color).padStart(6)}\n  6\nContinuous\n${c.imprimir === false ? '290\n     0\n' : ''}370\n    -3\n390\nF\n`).join('');
   if (registros) src = insertarEnTabla(src, 'LAYER', registros, capasNuevas.length);
 

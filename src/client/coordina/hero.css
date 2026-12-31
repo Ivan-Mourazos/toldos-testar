@@ -265,7 +265,7 @@ html[data-estilo="hero"]:root .cabecera {
 }
 html[data-estilo="hero"][data-theme="dark"]:root .cabecera { --cabecera-relleno: #333339; }
 
-html[data-estilo="hero"]:root #root .cabecera :is(.pestana, .cabecera-modo, .cabecera-usuario, .cabecera-bot, .cabecera-buscador-campo input) {
+html[data-estilo="hero"]:root #root .cabecera :is(.pestana, .cabecera-modo, .cabecera-usuario, .cabecera-buscador-campo input) {
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radio-control);
@@ -275,7 +275,6 @@ html[data-estilo="hero"]:root #root .cabecera :is(.pestana, .cabecera-modo, .cab
   transition: none;
 }
 html[data-estilo="hero"]:root #root .cabecera .cabecera-modo { width: var(--control-height); }
-html[data-estilo="hero"]:root #root .cabecera .cabecera-bot { min-width: 0; }
 html[data-estilo="hero"]:root #root .cabecera .cabecera-buscador-campo input { background: var(--hero-superficie); border-color: var(--control-border); }
 
 html[data-estilo="hero"]:root #root .cabecera .pestana[aria-current="page"] {
@@ -294,16 +293,13 @@ html[data-estilo="hero"]:root #root .cabecera .pestana:hover:not(:disabled) {
   color: var(--text);
 }
 
-html[data-estilo="hero"]:root #root .cabecera :is(.cabecera-modo, .cabecera-usuario, .cabecera-bot):hover:not(:disabled) {
+html[data-estilo="hero"]:root #root .cabecera :is(.cabecera-modo, .cabecera-usuario):hover:not(:disabled) {
   background: var(--hero-relleno-encima);
 }
 
-html[data-estilo="hero"]:root #root .cabecera :is(.cabecera-modo, .cabecera-usuario, .cabecera-bot):active:not(:disabled) {
+html[data-estilo="hero"]:root #root .cabecera :is(.cabecera-modo, .cabecera-usuario):active:not(:disabled) {
   transform: none;
 }
-
-html[data-estilo="hero"]:root #root .cabecera .cabecera-bot.es-parado { color: var(--error-texto); }
-html[data-estilo="hero"]:root #root .cabecera .cabecera-bot.es-sin-datos { color: var(--text-muted); }
 
 /* La pestaña actual se desliza de una a otra, como en CoordinaOT (pildoraDeslizante.ts): con data-pildora, su relleno
    y su contorno los pinta el ::before de la cabecera y el botón queda transparente encima. */

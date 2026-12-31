@@ -6,9 +6,9 @@ import { generarCortePuertas } from './corte.ts';
 import { escribirPlanoPuertas } from './plano.ts';
 import type { PedidoPuertas } from './tipos.ts';
 
-// Iván, 24/10/2026 (flujo del DWG): el corte del plano es el que se manda al bot, así que lleva todo lo que lleva hoy el DXF
-// del bot: los mismos textos, la misma raya de rotulador y de cutter, los mismos arcos y ninguna raya de corte de menos
-// (las muestras sueltas repiten los cortes que el bot comparte entre piezas pegadas).
+// Iván, 24/10/2026 (flujo del DWG): el corte del plano es el que se manda a la máquina, así que lleva todo lo que lleva hoy el DXF
+// del DXF de corte: los mismos textos, la misma raya de rotulador y de cutter, los mismos arcos y ninguna raya de corte de menos
+// (las muestras sueltas repiten los cortes que el DXF de corte comparte entre piezas pegadas).
 const cabecera = { cliente: 'OTRO', tecnico: 'IVÁN', revisor: '', fecha: '2026-10-24' };
 const ar5220 = () => ({ ...base('PUERTAENR', 366, 410), of: '0233291', enrollable: { T: 229, D: 60, margen: 8, empates: [], saco: 80 },
   entradas: [50, 121, 181, 231].map(altura => ({ altura, diametro: 30 as const, largo: 366, alto: 8, huecos: [] })) });
@@ -19,7 +19,7 @@ const casos: Array<[string, () => PedidoPuertas]> = [
   ['AR2604904, autorreparable', () => pedidoDe('AR2604904', puertaPlanoReal('AR2604904'))],
 ];
 
-describe('el corte del plano es el del bot', () => {
+describe('el corte del plano es el del DXF de corte', () => {
   it.each(casos)('%s', (_, crear) => {
     const pedido = crear();
     const bot = generarCortePuertas(pedido, { ofStockSacos: '0230811' }).archivo!;
@@ -41,7 +41,7 @@ describe('el corte del plano es el del bot', () => {
 
 // Iván, 28/10/2026, AR2605246: dos OF, una puerta de 1 y otra de 2; salía un solo saco para las dos puertas iguales.
 describe('el saco de dos puertas iguales', () => {
-  it('va una vez con «X2», en el bot y en el plano, como el cristal', () => {
+  it('va una vez con «X2», en el DXF de corte y en el plano, como el cristal', () => {
     const pedido = pedidoDe('AR2600001', puerta4638(), { ...puerta4638(), of: '0239999', cantidad: 2 });
     const bot = generarCortePuertas(pedido, { ofStockSacos: '0230811' });
     const sacos = bot.cortes.filter(c => c.opcion === 'principal').flatMap(c => c.colocadas).filter(t => t.pieza.clase === 'saco' && !t.pieza.id.startsWith('stock-'));

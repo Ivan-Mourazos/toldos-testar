@@ -69,7 +69,7 @@ export function dibujarSacoConfeccionado(p: Puerta) {
 
 /**
  * El corte del saco, que es el mismo que va a la máquina (Iván, 17/11/2026): las piezas, las marcas y el mininúmero
- * salen del DXF del bot (mm → cm), y encima solo los títulos y las cotas, que el bot no lee. Abajo las dos mitades
+ * salen del DXF de corte (mm → cm), y encima solo los títulos y las cotas, que la máquina no lee. Abajo las dos mitades
  * apiladas y encima la pieza sin empate.
  */
 export function dibujarOpcionesSacoArena(p: Puerta, corte: CortePuertas) {
@@ -88,7 +88,7 @@ export function dibujarOpcionesSacoArena(p: Puerta, corte: CortePuertas) {
   }
   if (mitades[0] && mitades[1]) {
     const [a, b] = mitades, x = cm(a.x), ya = cm(a.y), yb = cm(b.y) + c, M = a.pieza.ancho;
-    // El «1» grande, para leerlo en la hoja; el pequeño del rotulador ya viene del bot.
+    // El «1» grande, para leerlo en la hoja; el pequeño del rotulador ya viene del DXF de corte.
     texto(l, '1', x + M - 3 * T, ya + c / 2 - T / 3, T);
     texto(l, '1', cm(b.x) + 3 * T, cm(b.y) + c / 2 - T / 3, T);
     cota(l, x, ya, x + M, ya, ya - 0.9 * T, M, 1.4 * T);

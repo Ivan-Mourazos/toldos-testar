@@ -4,7 +4,7 @@ import { calcularPuerta } from './calcular.ts';
 import { dibujarAlzadoEnrollable } from './planoEnrollable.ts';
 import { geometriaAlzado } from './alzado.ts';
 
-// Medido por tmp/puertas-5247/medir-referencia.mjs en las copias del DWG y del bot de AR2605065.
+// Medido por tmp/puertas-5247/medir-referencia.mjs en las copias del DWG y del DXF de corte de AR2605065.
 // Tira: X 0–214, a 1 cm de los cachos (-1–8 / 206–215), Y 265,25–272,75 desde cabecera.
 describe('AR2605065: E.T. entre ventanales alineada con los paños', () => {
   it('los mininúmeros conservan la letra de la puerta al cambiar de elemento', () => {

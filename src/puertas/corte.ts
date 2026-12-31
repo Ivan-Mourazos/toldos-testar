@@ -294,7 +294,7 @@ function dibujarPieza(
   function redondeado(h: Hueco, hueco: boolean) {
     const { x: a, y: b, ancho: w, alto: hg, radio: r } = h;
     const capa = h.marcado ? 'ROTULADOR' : hueco ? 'CUTTER' : 'DISCO1';
-    // Las bocas laterales de E.T. quedan abiertas hacia el borde, igual que el bot a mano.
+    // Las bocas laterales de E.T. quedan abiertas hacia el borde, igual que el DXF de corte a mano.
     const izquierda = hueco && h.abierto === 'izquierda';
     const derecha = hueco && h.abierto === 'derecha';
     for (const [p0, p1] of [
@@ -641,7 +641,7 @@ function colocar(
     const grupo: PiezaPuerta[] = [];
     const cristales = new Map<string, PiezaPuerta>();
     // Los sacos, igual: con dos puertas iguales en una OF, un saco con «X2» (Iván, 28/10/2026, AR2605246: el plano y el
-    // bot dibujan cada saco una vez y salía uno solo para las dos puertas).
+    // DXF de corte dibujan cada saco una vez y salía uno solo para las dos puertas).
     for (const p of grupoOriginal) {
       if (p.clase !== 'cristal' && p.clase !== 'saco') { grupo.push(p); continue; }
       // El saco, por su forma: el partido con pestaña y el sin ella no son iguales.

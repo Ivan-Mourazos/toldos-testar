@@ -173,7 +173,7 @@ export default function LoteSabado({ onCerrar }: { onCerrar: () => void }) {
             <div><strong>{envio ? 'Prueba enviada' : confirmado ? 'Corte confirmado' : abierto ? 'Revisa el DWG y confirma el corte' : !lote.paletsCompletos ? 'Asigna los palets para preparar el corte' : !lote.programas.length ? 'No hay líneas para cortar' : !lote.dwgDisponible ? 'ODA no está disponible para preparar el DWG' : 'Revisa las líneas y los dibujos'}</strong><small>{envio || lote.avisos[0] || `Destino de prueba: ${lote.destino}`}</small></div>
             <button type="button" className="ghost-button" disabled={ocupado || !lote.programas.length || !lote.dwgDisponible || !lote.paletsCompletos} onClick={() => void abrir()}>Abrir corte</button>
             <button type="button" className="ghost-button" disabled={ocupado || !abierto} onClick={() => void confirmar()}>Confirmar corte</button>
-            <button type="button" className="primary-button" disabled={ocupado || !confirmado || Boolean(envio)} onClick={() => void enviar()}>Enviar prueba al bot</button>
+            <button type="button" className="primary-button" disabled={ocupado || !confirmado || Boolean(envio)} onClick={() => void enviar()}>Enviar prueba</button>
           </footer>
         </> : suelto ? null : <div className="glass-panel combursa-vacio"><CalendarDays size={30} aria-hidden="true" /><h2>Prepara la próxima entrega</h2><p>Elige la fecha de entrega para ver los pedidos, las cantidades y sus OF.</p></div>}
       </div>

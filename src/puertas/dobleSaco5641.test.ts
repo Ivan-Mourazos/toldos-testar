@@ -52,7 +52,7 @@ describe('AR2605641 · Apilable Portanova con doble saco (interior 120 / exterio
     expect(izq.contorno).toHaveLength(4);
     expect(der.contorno).toHaveLength(4);
 
-    // El DXF del bot incluye la solapa colocada en la lona con su rótulo y OF.
+    // El DXF de corte incluye la solapa colocada en la lona con su rótulo y OF.
     const corte = generarCortePuertas(pedidoDe('AR2605641', p));
     expect(corte.archivo).not.toBeNull();
     const lona = corte.cortes.find(c => c.material === 'LAC900 GRIS 7038')!;

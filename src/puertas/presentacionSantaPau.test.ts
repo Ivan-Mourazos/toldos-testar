@@ -106,7 +106,7 @@ describe('Santa Pau: franjas y legibilidad de las hojas', () => {
       expect(recortesRotulos(h.primitivas), h.nombre).toEqual([]);
     }
   });
-  it.each(pedidosSantaPau())('$orderCode: los textos del bot no se pisan, tampoco cuando gira un paño', pedido => {
+  it.each(pedidosSantaPau())('$orderCode: los textos del DXF de corte no se pisan, tampoco cuando gira un paño', pedido => {
     const c = generarCortePuertas(pedido);
     for (const corte of c.cortes) {
       const ps = [...corte.entidades.textos.map(t => ({ tipo: 'texto', valor: t.valor, punto: [t.x, t.y], h: t.h, giro: t.giro, ancla: t.centrado ? 5 : 7 })), ...corte.entidades.lineas.map(l => ({ tipo: 'raya', capa: l.capa, a: [l.x1, l.y1], b: [l.x2, l.y2] }))];

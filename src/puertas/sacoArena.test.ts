@@ -7,7 +7,7 @@ import { generarCortePuertas } from './corte.ts';
 import { escribirPlanoPuertas } from './plano.ts';
 import { leerPedidoPuertas } from './pedido.ts';
 import { crearPedidoPuertas, pedidoParaEditar, elementosAprobacion } from './flujo/pedido.ts';
-import { corteDelPlano, entidadesBot } from '../flujoDwg/corteDwg.js';
+import { corteDelPlano, entidadesCorte } from '../flujoDwg/corteDwg.js';
 import type { EntidadesPuertas, PedidoPuertas } from './tipos.ts';
 
 const saco = () => ({ ...nuevaPuertaDeCliente('portanova', 'saco-confeccionado'), frente: 2000, alto: 9, of: '0234043', confirmada: true });
@@ -57,7 +57,7 @@ describe('Saco confeccionado de Portanova', () => {
     expect(r.avisos.join(' ')).toMatch(/aplastado/i);
   });
 
-  it('un DXF del bot, dos opciones en mm, marcas en negro y sin rótulos salvo el mininúmero del empate', () => {
+  it('un DXF de corte, dos opciones en mm, marcas en negro y sin rótulos salvo el mininúmero del empate', () => {
     const r = generarCortePuertas(pedido());
     expect(r.archivo).not.toBeNull();
     const c = r.cortes[0];
@@ -92,7 +92,7 @@ describe('Saco confeccionado de Portanova', () => {
     const dxf = escribirPlanoPuertas({ pedido: pedido(), cabecera: { cliente: 'PORTANOVA', tecnico: 'IVÁN', revisor: '', fecha: '2026-11-17' } });
     const extraido = corteDelPlano(dxf);
     expect(extraido.error).toBeNull();
-    const bot = entidadesBot(extraido.entidades) as EntidadesPuertas & {noConvertibles:unknown[]};
+    const bot = entidadesCorte(extraido.entidades) as EntidadesPuertas & {noConvertibles:unknown[]};
     expect(bot.noConvertibles).toEqual([]);
     const largos = bot.lineas.filter(l=>l.capa==='DISCO1').map(l=>Math.hypot(l.x2-l.x1,l.y2-l.y1));
     expect(largos.filter(n=>Math.abs(n-20130)<.01)).toHaveLength(2);
@@ -114,7 +114,7 @@ describe('Saco confeccionado de Portanova', () => {
     const dxf = escribirPlanoPuertas({pedido:p,cabecera:{cliente:'PORTANOVA',tecnico:'IVÁN',revisor:'',fecha:'2026-11-17'}});
     const corte = corteDelPlano(dxf);
     expect(corte.error).toBeNull();
-    const bot = entidadesBot(corte.entidades) as EntidadesPuertas;
+    const bot = entidadesCorte(corte.entidades) as EntidadesPuertas;
     expect(bot.lineas.some(l=>Math.abs(Math.hypot(l.x2-l.x1,l.y2-l.y1)-20130)<.01)).toBe(true);
   });
 });

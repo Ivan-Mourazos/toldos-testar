@@ -39,7 +39,7 @@ sinModelo.awnings[0] = { ...sinModelo.awnings[0], model: 'BAMBALINA', workType: 
 const guardar = (order, corteLona) => request('/api/reviews', { order, corteLona, savedBy: order.technician, confirmOverwrite: true });
 // Repetible: solo se limpian estos pedidos y salidas de esta aislada, cuyas rutas ya se verificaron.
 for (const order of [one, abc, sinModelo]) await fs.rm(path.join(settings.reviewDirectory, `${order.orderCode}.pdf`), { force: true });
-for (const directory of [settings.corteLonaBotDirectory, settings.corteLonaPlanoDirectory]) {
+for (const directory of [settings.corteMaquinaDxfDirectory, settings.corteLonaPlanoDirectory]) {
   assert.ok(directory && path.resolve(directory).startsWith(raizTmp + path.sep));
   await fs.rm(directory, { recursive: true, force: true });
 }
@@ -149,7 +149,6 @@ try {
   assert.ok(file.writtenAt);
   assert.match(await fs.readFile(file.savedPath, 'utf8'), /AC1032/);
   assert.match(plano.data.planosCorte.avisos.join(), /ODA/);
-  assert.equal(await fs.stat(settings.corteLonaBotDirectory).then(() => true, () => false), false);
   await fs.writeFile(file.savedPath, 'prueba de reescritura');
   assert.equal((await guardar(one, single.corteLona)).status, 200);
   assert.match(await fs.readFile(file.savedPath, 'utf8'), /AC1032/);
@@ -166,27 +165,15 @@ try {
   }
   await guardar(one, single.corteLona);
   await guardar(abc, triple.corteLona);
-  // La carpeta del bot no la crea la web (el bot la necesita tal cual): sin ella no se genera nada.
-  const sinCarpeta = await request(`/api/reviews/${one.orderCode}/generate-files`, { includeNonAcrylicFabrics: false, confirmOverwrite: true });
-  assert.equal(sinCarpeta.status, 409, JSON.stringify(sinCarpeta.data));
-  assert.match(sinCarpeta.data.error, /carpeta del bot/);
-  await fs.mkdir(settings.corteLonaBotDirectory, { recursive: true });
-  console.log('SIN CARPETA DEL BOT: 409 y no se crea');
-  for (const [order, vista] of [[one, single], [abc, triple]]) {
+  // Generar deja los PDF y la reserva; el DXF del corte sale con su botón (test-corte-envios-e2e.mjs).
+  for (const order of [one, abc]) {
     const producido = await request(`/api/reviews/${order.orderCode}/generate-files`, { includeNonAcrylicFabrics: false, confirmOverwrite: true });
     assert.equal(producido.status, 200, JSON.stringify(producido.data));
-    const files = producido.data.saved.filter(f => f.type === 'corte-lona');
-    const esperados = vista.cortes.conSacos.length + (vista.cortes.trozoSeparado?.length || 0);
-    assert.equal(files.length, esperados);
-    for (const file of files) {
-      assert.ok(path.resolve(file.savedPath).startsWith(raizTmp + path.sep));
-      assert.match(await fs.readFile(file.savedPath, 'latin1'), /AC1018/);
-    }
+    assert.ok(producido.data.saved.every(f => f.type !== 'corte-lona'));
     const abierto = (await request(`/api/reviews/${order.orderCode}`)).data;
     assert.equal(abierto.status, 'PRODUCED');
-    assert.equal(abierto.production.files.filter(f => f.type === 'corte-lona').length, esperados);
     assert.ok(abierto.production.excludedNonAcrylicFabrics.length > 0);
-    console.log(`PRODUCCIÓN ${order.orderCode}: ${files.length} DXF, production.files persistido, PVC sin reservar`);
+    console.log(`PRODUCCIÓN ${order.orderCode}: PDF, sin DXF del corte y PVC sin reservar`);
   }
 } finally {
   await request('/api/workflow/settings', settings, 'PUT');

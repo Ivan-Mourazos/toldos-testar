@@ -5,7 +5,7 @@ import { dxfACmt } from './cmt/index.ts';
 import { preparar as prepararPlano } from './cmt/preparacion/index.ts';
 import { HERRAMIENTAS } from './cmt/preparacion/tipos.ts';
 import { esObjeto } from './cmtTablaCapas.js';
-import { lineaDuda, textoDxf } from './cmtPiloto.js';
+import { lineaDuda, textoDxf } from './dxfTexto.js';
 import { detectarStockPlano } from './cmtStockLona.js';
 import { pasoDado } from './cmtPasosDados.js';
 

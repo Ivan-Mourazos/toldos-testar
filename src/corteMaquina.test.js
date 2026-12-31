@@ -13,7 +13,7 @@ beforeEach(async () => {
   convertir = vi.fn(() => ({ cmt: Buffer.from([0, 255, 128]), dudas: [] }));
   entrada = { pedido: { orderCode: 'AR2600001', entregaActual: 10 }, order: { orderCode: 'AR2600001-10', technician: 'IVÁN' },
     settings: { productionEnabled: true, corteDirectoEnabled: true, corteMaquinaDxfDirectory: path.join(raiz, 'maquina/{YYYY}/DXF'), corteMaquinaCmtDirectory: path.join(raiz, 'maquina/{YYYY}') },
-    usuario: 'IVÁN', destino: 'bot', confirmBot: true, elementos: [{ of: '0230001' }],
+    usuario: 'IVÁN', destino: 'maquina', corteActual: true, confirmarMaquina: true, elementos: [{ of: '0230001' }],
     coordina: { statusOf: async () => ({ disponible: true, ofs: { '0230001': { estado: 'aprobada' } } }) },
     comprobarCorte: async () => {}, preparar: async () => [{ filename: 'AR2600001-10.dxf', contents: Buffer.from([65, 0xe1, 10]) }], guardarRegistro: guardar, convertir };
 });
@@ -36,11 +36,11 @@ it('al mandar de nuevo desde producción convierte el DXF actual aceptado; Histo
   entrada.pedido.enviosCorte = [{ entrega: 10, archivos: [{ filename: 'AR2600001.dxf', dxfBase64: Buffer.from('anterior').toString('base64') }] }];
   await enviarCorte(entrada);
   expect(convertir).toHaveBeenLastCalledWith('Aá\n', { sinLeyenda: true });
-  await enviarCorte({ ...entrada, destino: 'maquina', confirmOverwrite: true });
+  await enviarCorte({ ...entrada, corteActual: false, confirmOverwrite: true });
   expect(convertir).toHaveBeenLastCalledWith('anterior', { sinLeyenda: true });
 });
 it('exige confirmación de corte y después pregunta por todos los archivos existentes', async () => {
-  expect(await enviarCorte({ ...entrada, confirmBot: false })).toMatchObject({ status: 409, cuerpo: { needsBotConfirmation: true, error: expect.stringContaining('máquina') } });
+  expect(await enviarCorte({ ...entrada, confirmarMaquina: false })).toMatchObject({ status: 409, cuerpo: { needsMaquinaConfirmation: true, error: expect.stringContaining('máquina') } });
   await enviarCorte(entrada);
   expect(await enviarCorte(entrada)).toMatchObject({ status: 409, cuerpo: { needsConfirmation: true, existing: ['AR2600001.dxf', 'AR2600001.cmt'] } });
   expect((await enviarCorte({ ...entrada, confirmOverwrite: true })).status).toBe(200);
@@ -81,14 +81,10 @@ it('un fichero antiguo cambiado después del envío y una excepción del convers
   await expect(fuenteCorte({ orderCode: 'AR2600001', enviosCorte: [{ fecha: '2020-01-01T00:00:00Z', archivos: [{ filename: 'antiguo.dxf', savedPath }] }] }, vi.fn())).rejects.toMatchObject({ statusCode: 409 });
   await expect(convertirCorte(Buffer.from('dxf'), () => { throw new Error('DXF roto'); })).rejects.toMatchObject({ statusCode: 409, message: 'No se pudo convertir el DXF. No se ha enviado nada.' });
 });
-it('el destino máquina se rechaza con el interruptor apagado y el bot conserva su piloto', async () => {
+it.each([true, false])('con el interruptor apagado no sale nada a la máquina (corte actual: %s)', async corteActual => {
   entrada.settings.corteDirectoEnabled = false;
-  await expect(enviarCorte({ ...entrada, destino: 'maquina' })).rejects.toMatchObject({ statusCode: 409 });
-  entrada.settings.corteLonaBotDirectory = path.join(raiz, 'bot');
-  await fs.mkdir(entrada.settings.corteLonaBotDirectory);
-  const pilotoCmt = vi.fn();
-  expect((await enviarCorte({ ...entrada, pilotoCmt })).cuerpo.envio.destino).toBe('bot');
-  expect(pilotoCmt).toHaveBeenCalledOnce();
+  await expect(enviarCorte({ ...entrada, corteActual })).rejects.toMatchObject({ statusCode: 409, message: expect.stringContaining('sin activar en Configuración') });
+  expect(await fs.readdir(path.join(raiz, 'maquina'))).toEqual([]);
   expect(convertir).not.toHaveBeenCalled();
 });
 it('configuración apagada por defecto: requiere las dos carpetas absolutas con año', () => {
@@ -122,7 +118,7 @@ it('si el corte se regeneró o aceptó después del envío, sale el nuevo y no e
   const pedido = { orderCode: 'AR2600001', entregaActual: 10, corteConfirmado: { fecha: '2026-12-29T10:34:00.540Z' },
     enviosCorte: [{ entrega: 10, fecha: '2026-12-29T07:25:02.109Z', archivos: [{ filename: 'AR2600001.dxf', dxfBase64: Buffer.from('AMARILLO').toString('base64') }] }] };
   expect((await fuenteCorte(pedido, async () => nuevo)).contents.toString()).toBe('ROJO');
-  await enviarCorte({ ...entrada, pedido, destino: 'maquina', preparar: async () => nuevo });
+  await enviarCorte({ ...entrada, pedido, corteActual: false, preparar: async () => nuevo });
   expect(convertir).toHaveBeenLastCalledWith('ROJO', { sinLeyenda: true });
   // Mandado ya el nuevo, repetirlo vuelve a ser su copia exacta.
   const enviado = guardar.mock.calls[0][0];

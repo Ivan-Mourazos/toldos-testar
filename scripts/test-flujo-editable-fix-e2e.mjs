@@ -12,7 +12,6 @@ import { corteDelPlano } from '../src/flujoDwg/corteDwg.js';
 import { huellaJunta } from '../src/flujoDwg/flujo.ts';
 import { calculateOrder } from '../src/domain/rules.js';
 import { buildOrderReviewPdf } from '../src/domain/reviewPdf.js';
-import { carpetaCorte } from '../src/corteLonaArchivos.js';
 import { cerrarAvisos, contestar, elegirDxf, LONA_AZUL, LONA_BLANCA, pasarAProduccion, quitarEntregas } from './ayudas-salida.mjs';
 
 const base = 'http://127.0.0.1:4314';
@@ -380,7 +379,7 @@ try {
         // 1: producción real limitada a tmp. Cancelar no cambia los bytes ni el pedido; usar queda apuntado.
         await request('/api/workflow/settings', { ...fullSettings, productionEnabled: true }, 'PUT');
         const usarElQueHay = page.getByRole('button', { name: 'Usar el que hay', exact: true });
-        for (const accion of ['generar', 'bot']) {
+        for (const accion of ['generar', 'maquina']) {
           await quitarEntregas(dir, codigo); await f.seed();
           const cambiado = structuredClone(f.original);
           if (f.tipo === 'puertas') cambiado.elementos[0].input.frente += 1;
@@ -390,13 +389,11 @@ try {
           assert.equal(mantenido.status, 200, JSON.stringify(mantenido));
           const antes = await leerPedido(f); assert.equal(antes.corteNoRegenerado, true);
           const bytes = await fs.readFile(antes.corteConfirmado.plano);
-          const bot = carpetaCorte(fullSettings.corteLonaBotDirectory, { orderCode: codigo, technician: antes.summary.technician });
-          assert.ok(path.resolve(bot).startsWith(dir + path.sep)); await fs.mkdir(bot, { recursive: true });
           const empezar = async () => {
             await abrir();
             // Hasta saber si está aprobado en CoordinaOT, mandar el corte solo avisa: se espera a que la ficha lo sepa.
             await page.waitForFunction(() => [...document.querySelectorAll('.review-generate-button')].some(b => !b.disabled), null, { timeout: 90_000 });
-            if (accion === 'bot') await (await elegirDxf(page, 'bot')).getByRole('button', { name: 'Mandar corte al bot', exact: true }).click();
+            if (accion === 'maquina') await (await elegirDxf(page, 'maquina')).getByRole('button', { name: 'Mandar corte a la máquina', exact: true }).click();
             else await pasarAProduccion(page, codigo);
             await contestar(page, () => usarElQueHay.isVisible());
           };
@@ -405,7 +402,7 @@ try {
           assert.deepEqual(await leerPedido(f), antes); assert.deepEqual(await fs.readFile(antes.corteConfirmado.plano), bytes);
           await empezar();
           let terminado = false;
-          page.on('response', r => { if (r.url().endsWith(detalle + (accion === 'bot' ? f.envio : f.generar)) && r.status() === 200) terminado = true; });
+          page.on('response', r => { if (r.url().endsWith(detalle + (accion === 'maquina' ? f.envio : f.generar)) && r.status() === 200) terminado = true; });
           await usarElQueHay.click(); await contestar(page, () => terminado);
           const despues = await leerPedido(f);
           assert.equal(despues.corteNoRegenerado, false); assert.equal(despues.corteConfirmado.aceptadoSinRegenerar.por, 'IVÁN');
@@ -419,7 +416,7 @@ try {
         await abrir();
         await pasarAProduccion(page, codigo);
         const regenerado = page.locator('strong', { hasText: /^Corte regenerado$/ }).first();
-        await contestar(page, () => regenerado.isVisible(), { botones: ['Sí, mandar al bot', 'Regenerar', 'Regenerar igual'] });
+        await contestar(page, () => regenerado.isVisible(), { botones: ['Sí, mandar a la máquina', 'Regenerar', 'Regenerar igual'] });
         const trasRegenerar = await leerPedido(f);
         assert.equal(trasRegenerar.corteNoRegenerado, false); assert.equal(trasRegenerar.status, f.original.status);
         await foto('generar-regenerando');

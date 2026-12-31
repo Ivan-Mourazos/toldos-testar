@@ -14,7 +14,7 @@ describe('asignarCapas', () => {
     expect(r.desconocidas).toEqual([{ capa: 'NUEVA', color: 112, piezas: 1, sugerida: 'CUTTER' }, { capa: 'VERDE', color: 3, piezas: 1 }]);
     expect(r.desconocidas[1]).not.toHaveProperty('sugerida');
   });
-  it('taladro y texto salen en minúsculas como las capas del bot', () => {
+  it('taladro y texto salen en minúsculas como las capas del corte', () => {
     expect(asignarCapas([l('TALADRO'), l('Texto')], {}, {}, {}).piezas.map(p => p.capa)).toEqual(['taladro', 'texto']);
   });
 });

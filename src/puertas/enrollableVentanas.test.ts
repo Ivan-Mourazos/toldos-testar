@@ -91,7 +91,7 @@ describe('Enrollable Portanova con ventanas pequeñas · AR2605470', () => {
     expect(generarCortePuertas(pedidoDe('AR2605470',p)).cortes.flatMap(c => c.colocadas).filter(t => t.pieza.clase === 'pano').flatMap(t => t.pieza.huecos).some(v => v.y === 75)).toBe(true);
   });
 
-  it('los rótulos de los paños del bot quedan fuera de los huecos de ventana', () => {
+  it('los rótulos de los paños del DXF de corte quedan fuera de los huecos de ventana', () => {
     const vista = generarCortePuertas(pedidoDe('AR2605470', enrollable5470()));
     for (const c of vista.cortes) for (const t of c.colocadas.filter(t => t.pieza.clase === 'pano')) {
       for (const texto of c.entidades.textos.filter(x => /^(A\d+|0233871)$/.test(x.valor))) {
@@ -105,8 +105,8 @@ describe('Enrollable Portanova con ventanas pequeñas · AR2605470', () => {
   });
 });
 
-describe('Portanova conserva el bot de main 1734a4d y fija el plano de corte entero', () => {
-  it.each(Object.entries(huellas))('%s · huellas SHA-256 del plano y del bot', (codigo, esperado) => {
+describe('Portanova conserva el DXF de corte de main 1734a4d y fija el plano de corte entero', () => {
+  it.each(Object.entries(huellas))('%s · huellas SHA-256 del plano y del DXF de corte', (codigo, esperado) => {
     const pedido = pedidoDe(codigo, puertaPlanoReal(codigo));
     const sha = (s: string) => createHash('sha256').update(s).digest('hex');
     const calculado = corteHistorico(generarCortePuertas(pedido));

@@ -18,24 +18,24 @@ it('registra el error de disco y conserva los pasos sin mostrar la ruta', async 
   }
 });
 
-it('comprueba todos los pasos antes de escribir y manda al bot al final', async () => {
+it('comprueba todos los pasos antes de escribir y manda a la máquina al final', async () => {
   const llamadas = [];
   const finalizar = vi.fn(() => llamadas.push('cerrar'));
-  const pasos = ['PDF', 'Plano', 'DXF al bot'].map(nombre => ({ nombre, preparar: async () => {
+  const pasos = ['PDF', 'Plano', 'DXF y CMT a la máquina'].map(nombre => ({ nombre, preparar: async () => {
     llamadas.push(`comprobar ${nombre}`);
     return { status: 200, cuerpo: {}, ejecutar: async () => { llamadas.push(nombre); return { status: 200, cuerpo: {} }; }, ...(nombre === 'PDF' ? { finalizar } : {}) };
   } }));
-  expect(await pasarAProduccion(pasos)).toMatchObject({ status: 200, cuerpo: { hechos: ['PDF', 'Plano', 'DXF al bot'] } });
-  expect(llamadas).toEqual(['comprobar PDF', 'comprobar Plano', 'comprobar DXF al bot', 'PDF', 'Plano', 'DXF al bot', 'cerrar']);
+  expect(await pasarAProduccion(pasos)).toMatchObject({ status: 200, cuerpo: { hechos: ['PDF', 'Plano', 'DXF y CMT a la máquina'] } });
+  expect(llamadas).toEqual(['comprobar PDF', 'comprobar Plano', 'comprobar DXF y CMT a la máquina', 'PDF', 'Plano', 'DXF y CMT a la máquina', 'cerrar']);
 });
 
 it('una pregunta del último paso no escribe nada', async () => {
   const escribir = vi.fn();
   const respuesta = await pasarAProduccion([
     { nombre: 'PDF', preparar: async () => ({ status: 200, cuerpo: {}, ejecutar: escribir }) },
-    { nombre: 'DXF al bot', preparar: async () => ({ status: 409, cuerpo: { needsConfirmation: true } }) },
+    { nombre: 'DXF y CMT a la máquina', preparar: async () => ({ status: 409, cuerpo: { needsConfirmation: true } }) },
   ]);
-  expect(respuesta).toMatchObject({ status: 409, cuerpo: { paso: 'DXF al bot', needsConfirmation: true } });
+  expect(respuesta).toMatchObject({ status: 409, cuerpo: { paso: 'DXF y CMT a la máquina', needsConfirmation: true } });
   expect(escribir).not.toHaveBeenCalled();
 });
 
@@ -43,9 +43,9 @@ it('un fallo dice qué salió y qué falta, sin cerrar la entrega', async () => 
   const finalizar = vi.fn();
   const respuesta = await pasarAProduccion([
     { nombre: 'PDF', preparar: async () => ({ status: 200, cuerpo: {}, finalizar }) },
-    { nombre: 'DXF al bot', preparar: async () => ({ status: 200, cuerpo: {}, ejecutar: async () => { throw new Error('Bot sin permiso'); } }) },
+    { nombre: 'DXF y CMT a la máquina', preparar: async () => ({ status: 200, cuerpo: {}, ejecutar: async () => { throw new Error('Máquina sin permiso'); } }) },
   ]);
-  expect(respuesta).toMatchObject({ status: 500, cuerpo: { parcial: true, hechos: ['PDF'], pendientes: ['DXF al bot'], error: expect.stringContaining('Bot sin permiso') } });
+  expect(respuesta).toMatchObject({ status: 500, cuerpo: { parcial: true, hechos: ['PDF'], pendientes: ['DXF y CMT a la máquina'], error: expect.stringContaining('Máquina sin permiso') } });
   expect(finalizar).not.toHaveBeenCalled();
 });
 

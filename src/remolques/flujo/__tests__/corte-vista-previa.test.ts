@@ -32,7 +32,7 @@ beforeEach(async () => {
   pedido = structuredClone(fixture) as PedidoRemolques;
   parametros.mockResolvedValue(pedido.params);
   obtener.mockImplementation(async () => pedido);
-  ajustes.mockResolvedValue({ productionEnabled: true, corteLonaPlanoDirectory: raiz, corteLonaDxfDirectory: raiz, corteLonaBotDirectory: raiz });
+  ajustes.mockResolvedValue({ productionEnabled: true, corteLonaPlanoDirectory: raiz, corteLonaDxfDirectory: raiz });
   servicio = crearServicioPedidosRemolques({
     almacen: { guardar, obtener, crear: vi.fn(), listar: vi.fn(async () => []), listarResumen: vi.fn(async () => []) }, ajustes,
     parametros, tecnicos: ['IVÁN'],
@@ -116,7 +116,7 @@ it('conserva los cortes a mano y sus avisos también sin OF', async () => {
   expect(guardar).not.toHaveBeenCalled();
 });
 
-it.each(['plano', 'descarga', 'bot', 'dxfs', 'guardar', 'preparar'] as const)('bloquea %s con 409 antes de escribir si un elemento no tiene OF', async (camino) => {
+it.each(['plano', 'descarga', 'maquina', 'dxfs', 'guardar', 'preparar'] as const)('bloquea %s con 409 antes de escribir si un elemento no tiene OF', async (camino) => {
   pedido = structuredClone(mixto) as PedidoRemolques;
   pedido.elementos.at(-1)!.input.cabecera.ordenFabricacion = '  ';
   const corte = crearCorteRemolques({ ajustes, oda: { disponible: true, convertir } });
@@ -124,7 +124,7 @@ it.each(['plano', 'descarga', 'bot', 'dxfs', 'guardar', 'preparar'] as const)('b
     : camino === 'descarga' ? servicio.descargarCorte(pedido.orderCode)
       : camino === 'guardar' ? servicio.guardar({ ...cuerpo(), savedBy: 'IVÁN' })
         : camino === 'preparar' ? corte.preparar(pedido)
-          : servicio.enviarCorte(pedido.orderCode, { usuario: 'IVÁN', destino: camino, confirmBot: true });
+          : servicio.enviarCorte(pedido.orderCode, { usuario: 'IVÁN', destino: camino, confirmarMaquina: true });
   await expect(accion()).rejects.toMatchObject({ statusCode: 409, message: expect.stringMatching(/OF/) });
   expect(guardar).not.toHaveBeenCalled();
   expect(convertir).not.toHaveBeenCalled();

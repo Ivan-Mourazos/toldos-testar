@@ -1,5 +1,5 @@
 // Corte del remolque de ganado (docs/modelos/remolque-ganado.md): el juego de piezas de su plantilla tal como
-// se cortó a mano (economicoDatos.ts, del DXF del bot de AR2600752), como una sola pieza para el colocador:
+// se cortó a mano (economicoDatos.ts, del DXF de corte de AR2600752), como una sola pieza para el colocador:
 // así sus piezas siguen encajadas unas con otras como en el corte real. Para varias unidades del
 // económico se recuperan sus piezas sueltas y se colocan juntas (AR2605708).
 import { CORTE_ECONOMICO } from '../ganado/economicoDatos.ts';

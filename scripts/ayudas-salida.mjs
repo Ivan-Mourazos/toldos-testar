@@ -24,7 +24,7 @@ export async function hacerPorSeparado(page, opcion) {
   await page.getByRole('menuitem', { name: opcion, exact: true }).click();
 }
 
-/** «DXF de corte» con el destino ya elegido: bot, dxfs o descarga. Devuelve el diálogo, sin confirmar. */
+/** «DXF de corte» con el destino ya elegido: maquina, dxfs o descarga. Devuelve el diálogo, sin confirmar. */
 export async function elegirDxf(page, destino) {
   await hacerPorSeparado(page, 'DXF de corte');
   const dialogo = page.getByRole('dialog', { name: 'DXF de corte', exact: true });
@@ -33,7 +33,7 @@ export async function elegirDxf(page, destino) {
   return dialogo;
 }
 
-const SI = ['Sí, mandar al bot', 'Sí, sustituir', 'Sí, reservarlas', 'Aceptar los cambios'];
+const SI = ['Sí, mandar a la máquina', 'Sí, sustituir', 'Sí, reservarlas', 'Aceptar los cambios'];
 
 /** Contesta que sí a las preguntas hasta que se cumpla `hasta`. Una pregunta que no se espera es un fallo. */
 export async function contestar(page, hasta, { botones = SI, alPreguntar, limite = 90_000 } = {}) {

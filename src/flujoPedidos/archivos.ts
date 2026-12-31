@@ -14,7 +14,7 @@ interface Oda {
 export function crearPlano<P extends PedidoFlujo, C extends CorteFlujo>(producto: ProductoFlujo<P, C>, { ajustes, oda, ofStockSacos }: {
   ajustes: () => Promise<{ corteLonaPlanoDirectory?: string }>;
   oda: Oda;
-  /** Los mismos sacos de stock que el DXF del bot. */
+  /** Los mismos sacos de stock que el DXF de corte. */
   ofStockSacos?: () => Promise<{ of: string }>;
 }): Plano<P> {
   const { exigirOfs } = reglasPedido(producto);

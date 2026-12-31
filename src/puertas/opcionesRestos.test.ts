@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { dxfACmt } from '../cmt/index.ts';
 import { COLOR_OPCIONES, colorOpcionesDxf, esAvisoOpcion, rotularOpciones } from './opcionesRestos.ts';
-import { entidadesBot } from '../flujoDwg/corteDwg.js';
+import { entidadesCorte } from '../flujoDwg/corteDwg.js';
 import { escribirDxf2004 } from '../domain/corteLona/dxfCorte.js';
 import { auditarDxf } from '../domain/corteLona/auditoriaPlano.js';
 import { numero, registrosDxf, valor } from '../domain/corteLona/dxfTestHelpers.js';
@@ -46,7 +46,7 @@ describe('AR2606017 · dos formas de cortar la misma lona', () => {
   });
   it('señala ambas opciones y la exclusión en el plano, el corte extraído y el DXF directo', () => {
     expect(corteDelPlano(plano).error).toBeNull();
-    const bot = colorOpcionesDxf(escribirDxf2004(entidadesBot(corteDelPlano(plano).entidades)));
+    const bot = colorOpcionesDxf(escribirDxf2004(entidadesCorte(corteDelPlano(plano).entidades)));
     for (const dxf of [plano, calculado.archivo!.dxf, bot]) {
       const textos = registrosDxf(dxf).filter(r => ['TEXT', 'MTEXT'].includes(r.tipo) && !numero(r, 67) && valor(r, 8) === 'texto');
       for (const aviso of avisos) expect(textos.some(r => valor(r, 1)?.includes(aviso) && numero(r, 62) === 23)).toBe(true);
@@ -71,7 +71,7 @@ describe('AR2606017 · dos formas de cortar la misma lona', () => {
   });
   const arial = process.env.CMT_ARIAL_PATH ?? 'C:/Windows/Fonts/arial.ttf';
   it.skipIf(!existsSync(arial))('con los textos y la conversión real de máquina, el CMT es idéntico byte a byte', async () => {
-    const bot = colorOpcionesDxf(escribirDxf2004(entidadesBot(corteDelPlano(plano).entidades)));
+    const bot = colorOpcionesDxf(escribirDxf2004(entidadesCorte(corteDelPlano(plano).entidades)));
     for (const dxf of [calculado.archivo!.dxf, bot]) {
       const convertir = (texto: string) => convertirCorte(Buffer.from(texto, 'latin1'));
       const cmt = await convertir(dxf);

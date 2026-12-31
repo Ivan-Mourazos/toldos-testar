@@ -12,11 +12,11 @@ export function registrarRutasEnviosCorte(app, { ruta, obtener, ajustes, context
     if (!tecnicos.includes(usuario)) throw Object.assign(new Error('Elige quién eres en «Soy» antes de mandar o guardar el corte.'), { statusCode: 400 });
     const pedido = await obtener(clave);
     const datos = contexto(pedido);
-    const original = cuerpo.destino === 'maquina' && !pedido.corteNoRegenerado && envioVigente(pedido);
+    const original = cuerpo.destino === 'maquina' && cuerpo.corteActual !== true && !pedido.corteNoRegenerado && envioVigente(pedido);
     const dwg = original ? { nota: 'Reenvío del DXF original del último envío registrado.' } : desdeDwg ? await desdeDwg(pedido, cuerpo, usuario) : null;
     if (dwg?.respuesta) return dwg.respuesta;
     return enviarCorte({ pedido, ...datos, usuario, settings: await ajustes(), nota: dwg?.nota ?? '', excepcionCorte: dwg?.excepcionCorte, avisos: dwg?.avisos,
-      destino: cuerpo.destino, tecnicoDestino: cuerpo.tecnicoDestino, prepararSolo, confirmBot: cuerpo.confirmBot === true, confirmOverwrite: cuerpo.confirmOverwrite === true,
+      destino: cuerpo.destino, corteActual: cuerpo.corteActual === true, prepararSolo, confirmarMaquina: cuerpo.confirmarMaquina === true, confirmOverwrite: cuerpo.confirmOverwrite === true,
       coordina, nombres, convertir, obtenerActual: () => obtener(clave), preparar: () => dwg?.archivos ?? preparar(pedido), guardarRegistro: guardar });
   }
   app.post(`${ruta}/enviar`, async (req, res, next) => {

@@ -38,7 +38,7 @@ describe('Santa Pau: entidades de confección del 4815 de Iván',()=>{
   expect(cotas.every(p=>Math.abs(p.texto[0]-p.a[0])<.3&&Math.abs(p.texto[1]-p.a[1])<.3)).toBe(true);
   expect(d.modelo.some(p=>p.tipo==='texto'&&p.valor==='SOLDADURA 2CM')).toBe(true);
  });
- it('el bot lleva las tres flechas y la señal circular del bajo que están en el CORTE de cada puerta',()=>{
+ it('el DXF de corte lleva las tres flechas y la señal circular del bajo que están en el CORTE de cada puerta',()=>{
   const c=generarCortePuertas(pedidosSantaPau()[0]);
   const panos=c.resultados[0].piezas.filter(p=>p.clase==='pano');
   expect(panos[0].marcas.filter(m=>m[0]===m[2]&&Math.abs(m[3]-m[1])===1)).toHaveLength(1);

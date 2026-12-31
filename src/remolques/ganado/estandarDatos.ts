@@ -1,5 +1,5 @@
 // Generado por scripts/ganado/extraer-estandar.mjs a partir de los originales; no se edita a mano.
-// Corte: DXF real del bot de AR2601847 (mm), incluidas las dos tiras de stock.
+// Corte: DXF de corte real de AR2601847 (mm), incluidas las dos tiras de stock.
 // Dibujo: versión AR2601847 de REMOLQUE 300X160 ESTANDAR.dwg (t163), en cm.
 
 /** Ollao: [x, y, nx, ny, d]: posición original, dirección hacia su borde más cercano y distancia a él (mm). */

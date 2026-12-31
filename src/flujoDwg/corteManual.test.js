@@ -3,24 +3,24 @@ import { describe, expect, it } from 'vitest';
 import { apilable, pedidoDe } from '../puertas/__fixtures__/ejemplos.ts';
 import { escribirPlanoPuertas } from '../puertas/plano.ts';
 import { escribirDxf2004 } from '../domain/corteLona/dxfCorte.js';
-import { corteDelPlano, entidadesBot } from './corteDwg.js';
+import { corteDelPlano, entidadesCorte } from './corteDwg.js';
 
 const base = escribirPlanoPuertas({ pedido: pedidoDe('AR2600001', { ...apilable(), of: '0239999' }),
   cabecera: { cliente: 'OTRO', tecnico: 'IVÁN', revisor: '', fecha: '2026-10-24' } }).replace(/\r\n/g, '\n');
-const limpio = corteDelPlano(base), antes = entidadesBot(limpio.entidades);
+const limpio = corteDelPlano(base), antes = entidadesCorte(limpio.entidades);
 const con = (...entidades) => {
   const fin = base.indexOf('  0\nENDSEC\n', base.indexOf('\nENTITIES\n'));
   const texto = entidades.map(([tipo, ...pares]) => `  0\n${tipo}\n${pares.map(([c, v]) => `${c}\n${v}\n`).join('')}`).join('');
   return corteDelPlano(base.slice(0, fin) + texto + base.slice(fin));
 };
 // Dónde está el origen del corte (en metros), para comparar posiciones en mm.
-const delBot = limpio.entidades.filter((e) => ['DISCO1', 'DISCO2', 'CUTTER', 'ROTULADOR', 'taladro', 'texto'].includes(e.capa)).flatMap((e) => e.puntos);
-const [ox, oy] = [0, 1].map((i) => Math.min(...delBot.map((p) => p[i])));
+const delCorte = limpio.entidades.filter((e) => ['DISCO1', 'DISCO2', 'CUTTER', 'ROTULADOR', 'taladro', 'texto'].includes(e.capa)).flatMap((e) => e.puntos);
+const [ox, oy] = [0, 1].map((i) => Math.min(...delCorte.map((p) => p[i])));
 const X = ox + 1.0137, Y = oy + 1.0137;   // dentro del corte, donde no cae ninguna raya suya
 const mm = (x, y) => [(x - ox) * 1000, (y - oy) * 1000];
 const linea = (capa, dx = 0, largo = 0.1, dy = 0) => ['LINE', [8, capa], [10, X + dx], [20, Y + dy], [11, X + dx + largo], [21, Y + dy]];
 const texto = (pares, valor = 'HOLA') => ['MTEXT', [8, 'ROTULADOR'], [10, X], [20, Y], [40, 0.02], ...pares, [1, valor]];
-const nuevos = (corte) => entidadesBot(corte.entidades).textos.slice(antes.textos.length);
+const nuevos = (corte) => entidadesCorte(corte.entidades).textos.slice(antes.textos.length);
 
 describe('capas que no van a la máquina', () => {
   it('un plano de la web no avisa de nada', () => expect(limpio.avisos).toEqual([]));
@@ -31,13 +31,13 @@ describe('capas que no van a la máquina', () => {
     expect(c.avisos[0]).toMatch(/3 objetos/);
     expect(c.avisos[0]).toMatch(/«0» \(2\)/);
     expect(c.avisos[0]).toMatch(/«MARCA» \(1\)/);
-    expect(entidadesBot(c.entidades).lineas).toHaveLength(antes.lineas.length);
+    expect(entidadesCorte(c.entidades).lineas).toHaveLength(antes.lineas.length);
   });
   it('una capa escrita en minúsculas es la misma, como en ZWCAD', () => {
     const c = con(linea('disco1'));
     expect(c.avisos).toEqual([]);
-    expect(entidadesBot(c.entidades).lineas).toHaveLength(antes.lineas.length + 1);
-    expect(entidadesBot(c.entidades).lineas.at(-1).capa).toBe('DISCO1');
+    expect(entidadesCorte(c.entidades).lineas).toHaveLength(antes.lineas.length + 1);
+    expect(entidadesCorte(c.entidades).lineas.at(-1).capa).toBe('DISCO1');
   });
   it('las cotas y Defpoints no avisan', () => expect(con(linea('cotas'), linea('Defpoints')).avisos).toEqual([]));
 });
@@ -45,20 +45,20 @@ describe('capas que no van a la máquina', () => {
 describe('rayas repetidas', () => {
   it('quita la copia exacta y une la que pisa a otra de su capa', () => {
     const c = con(linea('DISCO1'), linea('DISCO1'), linea('DISCO1', 0.05));
-    const l = entidadesBot(c.entidades).lineas.slice(antes.lineas.length);
+    const l = entidadesCorte(c.entidades).lineas.slice(antes.lineas.length);
     expect(l).toHaveLength(1);
     expect(Math.abs(l[0].x2 - l[0].x1)).toBeCloseTo(150, 3);
   });
   it('también las inclinadas, los arcos y los círculos', () => {
     const inclinada = ['LINE', [8, 'DISCO1'], [10, X], [20, Y], [11, X + 0.03], [21, Y + 0.04]];
     const arco = ['ARC', [8, 'DISCO1'], [10, X], [20, Y], [40, 0.05], [50, 10], [51, 80]], circulo = ['CIRCLE', [8, 'taladro'], [10, X], [20, Y], [40, 0.005]];
-    const b = entidadesBot(con(inclinada, inclinada, arco, arco, circulo, circulo).entidades);
+    const b = entidadesCorte(con(inclinada, inclinada, arco, arco, circulo, circulo).entidades);
     expect(b.lineas).toHaveLength(antes.lineas.length + 1);
     expect(b.arcos).toHaveLength(antes.arcos.length + 1);
     expect(b.circulos).toHaveLength(antes.circulos.length + 1);
   });
   it('no toca dos rayas que solo se tocan ni las de capas distintas', () => {
-    const b = entidadesBot(con(linea('DISCO1'), linea('DISCO1', 0.1), linea('ROTULADOR')).entidades);
+    const b = entidadesCorte(con(linea('DISCO1'), linea('DISCO1', 0.1), linea('ROTULADOR')).entidades);
     expect(b.lineas).toHaveLength(antes.lineas.length + 3);
   });
 });
@@ -108,7 +108,7 @@ describe('objetos invertidos (vistos por detrás, normal −Z)', () => {
       ['ARC', [8, 'DISCO1'], [10, -X], [20, Y], [40, 0.05], [50, 10], [51, 80], ...detras],
       ['LWPOLYLINE', [8, 'CUTTER'], [90, 2], [70, 0], [10, -X], [20, Y], [42, 0.5], [10, -X - 0.1], [20, Y], ...detras]);
     expect(c.error).toBeNull();
-    const b = entidadesBot(c.entidades), [x, y] = mm(X, Y);
+    const b = entidadesCorte(c.entidades), [x, y] = mm(X, Y);
     expect(b.circulos.at(-1)).toMatchObject({ x: expect.closeTo(x, 2), y: expect.closeTo(y, 2) });
     expect(b.arcos.at(-2)).toMatchObject({ x: expect.closeTo(x, 2), desde: 100, hasta: 170 });
     // Un abombamiento de 0,5 en una cuerda de 100 mm sube 25; vista del derecho, la cuerda va hacia la derecha.
@@ -117,7 +117,7 @@ describe('objetos invertidos (vistos por detrás, normal −Z)', () => {
     expect(curva.y + curva.r * Math.sin(g)).toBeCloseTo(y + 25, 2);
   });
   it('las rectas y los MTEXT no llevan ese giro: se quedan igual', () => {
-    const b = entidadesBot(con([...linea('DISCO1'), ...detras], texto([[71, 7], ...detras])).entidades), [x, y] = mm(X, Y);
+    const b = entidadesCorte(con([...linea('DISCO1'), ...detras], texto([[71, 7], ...detras])).entidades), [x, y] = mm(X, Y);
     expect(b.lineas.at(-1)).toMatchObject({ x1: expect.closeTo(x, 2), y1: expect.closeTo(y, 2) });
     expect(b.textos.at(-1)).toMatchObject({ x: expect.closeTo(x, 2), y: expect.closeTo(y, 2) });
   });
@@ -128,7 +128,7 @@ describe('objetos invertidos (vistos por detrás, normal −Z)', () => {
     const i = base.indexOf('  0\nENDSEC\n', base.indexOf('\nBLOCKS\n'));
     const conBloque = (...pares) => {
       const dxf = base.slice(0, i) + crudo + base.slice(i), fin = dxf.indexOf('  0\nENDSEC\n', dxf.indexOf('\nENTITIES\n'));
-      return entidadesBot(corteDelPlano(dxf.slice(0, fin) + `  0\nINSERT\n${[[8, 'DISCO1'], [2, 'MIO'], ...pares].map(([c, v]) => `${c}\n${v}\n`).join('')}` + dxf.slice(fin)).entidades);
+      return entidadesCorte(corteDelPlano(dxf.slice(0, fin) + `  0\nINSERT\n${[[8, 'DISCO1'], [2, 'MIO'], ...pares].map(([c, v]) => `${c}\n${v}\n`).join('')}` + dxf.slice(fin)).entidades);
     };
     const [x, y] = mm(X, Y);
     // El mismo espejo, dicho con la escala o con la normal.
@@ -141,7 +141,7 @@ describe('objetos invertidos (vistos por detrás, normal −Z)', () => {
     }
   });
   it('un objeto inclinado en el espacio no se manda a ciegas', () => {
-    const b = entidadesBot(con(['CIRCLE', [8, 'taladro'], [10, X], [20, Y], [40, 0.005], [210, 1], [220, 0], [230, 0]]).entidades);
+    const b = entidadesCorte(con(['CIRCLE', [8, 'taladro'], [10, X], [20, Y], [40, 0.005], [210, 1], [220, 0], [230, 0]]).entidades);
     expect(b.noConvertibles).toHaveLength(1);
   });
 });

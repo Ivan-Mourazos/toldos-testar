@@ -28,8 +28,8 @@ const texto = (x, y, h, valor, capa = 'HOJAS') => ({ tipo: 'texto', capa, punto:
 const raya = (x1, y1, x2, y2, capa = 'HOJAS') => ({ tipo: 'raya', capa, a: [x1, y1], b: [x2, y2] });
 const marco = z => [raya(z.x0, z.y0, z.x1, z.y0), raya(z.x1, z.y0, z.x1, z.y1),
   raya(z.x1, z.y1, z.x0, z.y1), raya(z.x0, z.y1, z.x0, z.y0)];
-const capasBot = new Set(['DISCO1', 'DISCO2', 'CUTTER', 'ROTULADOR', 'taladro', 'texto']);
-const capaHoja = c => capasBot.has(c) ? (c === 'ROTULADOR' ? 'marca' : c === 'texto' ? 'HOJAS' : 'cortes - lona') : c;
+const capasDxfCorte = new Set(['DISCO1', 'DISCO2', 'CUTTER', 'ROTULADOR', 'taladro', 'texto']);
+const capaHoja = c => capasDxfCorte.has(c) ? (c === 'ROTULADOR' ? 'marca' : c === 'texto' ? 'HOJAS' : 'cortes - lona') : c;
 
 export function primitivasDeEntidades(e, escala = .001) {
   return [

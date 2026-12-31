@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { prepararLote } from './lote.js';
 import { escribirDocumentoLote, maquetarLote } from './documentoLote.js';
-import { corteDelPlano, entidadesBot } from '../flujoDwg/corteDwg.js';
+import { corteDelPlano, entidadesCorte } from '../flujoDwg/corteDwg.js';
 
 const fecha = '2026-11-28';
 const linea = (id, codigo, descripcion, cantidad = 1) => ({
@@ -96,7 +96,7 @@ it('conserva los unidos, rotula cada paño y cuadra con RPS en el papel del cort
     expect.arrayContaining([expect.stringContaining('tirada mixta'), expect.stringContaining(`${a.CodArticle} · 3 UDS`)]));
   const corte = corteDelPlano(escribirDocumentoLote(lote));
   expect(corte.error).toBeNull();
-  const bot = entidadesBot(corte.entidades);
+  const bot = entidadesCorte(corte.entidades);
   expect(bot.lineas).toHaveLength(lote.entidades.lineas.length);
   expect(bot.textos.filter(t => t.valor === c.CodArticle)).toHaveLength(2);
   expect(bot.textos.some(t => t.valor === 'TIRADA MIXTA M1')).toBe(true);

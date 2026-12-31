@@ -92,7 +92,7 @@ describe('arquillado con aguas: el terminado y la raya del centro', () => {
     }
   });
 
-  it('AR2605192: en el DXF del bot, la raya está a 10 mm del arco de la cumbrera', () => {
+  it('AR2605192: en el DXF de corte, la raya está a 10 mm del arco de la cumbrera', () => {
     const rs = registrosDxf(generarCorteRemolques(leer('AR2605192')).archivo.dxf);
     const arcos = rs.filter((r) => r.tipo === 'ARC' && valor(r, 8) === 'DISCO1' && Math.abs(numero(r, 40) - 110) < 0.01);
     expect(arcos.length).toBeGreaterThan(0);

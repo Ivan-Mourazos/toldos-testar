@@ -6,7 +6,7 @@ import { entidadesDePieza } from './corteEnPlano.ts';
 
 export const esImpresionAraujo=(c:CortePuertas)=>c.colocadas.some(t=>t.pieza.impresionAraujo||t.pieza.bolsaImpresaAraujo);
 
-/** Muestras de oficina: recupera las rayas del bot, sin girar las piezas ni alterar su corte real. */
+/** Muestras de oficina: recupera las rayas del DXF de corte, sin girar las piezas ni alterar su corte real. */
 export function presentarImpresionAraujo(c:CortePuertas):CortePuertas {
   if(!esImpresionAraujo(c))return c;
   const entidades:CortePuertas['entidades']={lineas:[],textos:[],arcos:[],circulos:[]};

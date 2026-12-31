@@ -57,7 +57,7 @@ describe('ARAUJO, tramos y bolsas con canutillo', () => {
     expect(vista.archivo).not.toBeNull();
     expect(vista.archivo!.entidades.textos.some(t=>/\bET\b/.test(t.valor))).toBe(false);
   });
-  it('5365 conserva el cálculo al corregir los rótulos del plano y del bot',()=>{
+  it('5365 conserva el cálculo al corregir los rótulos del plano y del DXF de corte',()=>{
     const p=araujo5365(),doc=pedido(p);
     const valores=[JSON.stringify(calcularPuerta(p))];
     expect(valores.map(x=>createHash('sha256').update(x).digest('hex'))).toEqual([
@@ -304,7 +304,7 @@ describe('ARAUJO, tramos y bolsas con canutillo', () => {
       expect(generarCortePuertas(pedido(p)).archivo).toBeNull();
     }
   });
-  it('la zona de corte del plano se puede recuperar con las mismas rayas y curvas que el bot', () => {
+  it('la zona de corte del plano se puede recuperar con las mismas rayas y curvas que el DXF de corte', () => {
     const p=pedido(araujo5365()),bot=generarCortePuertas(p).archivo!;
     const corte=corteDelPlano(escribirPlanoPuertas({pedido:p,cabecera:{cliente:'J. ARAUJO S.L.',tecnico:'IVÁN',revisor:'',fecha:'2026-11-03'}}));
     expect(corte.error).toBeNull();

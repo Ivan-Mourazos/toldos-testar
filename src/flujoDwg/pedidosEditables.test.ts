@@ -41,7 +41,7 @@ afterEach(async () => {
   for (const raiz of raices.splice(0)) await fs.rm(raiz, { recursive: true, force: true });
 });
 
-async function preparar(tipo: 'puertas' | 'remolques', conPdf = false, directo = false) {
+async function preparar(tipo: 'puertas' | 'remolques', conPdf = false) {
   await fs.mkdir(path.resolve('tmp'), { recursive: true });
   const raiz = await fs.mkdtemp(path.resolve('tmp/pedidos-editables-'));
   raices.push(raiz);
@@ -50,8 +50,8 @@ async function preparar(tipo: 'puertas' | 'remolques', conPdf = false, directo =
   let intentosPlano = 0;
   const ajustes = async () => ({ productionEnabled: produccion, corteLonaPlanoDirectory: path.join(raiz, 'planos'),
     corteBorradoresDirectory: conBorradores ? path.join(raiz, 'borradores') : '', corteBorradoresRed: conBorradores ? String.raw`\\toldosgomez.local\DFS_POL\oftecnica\borradores` : '',
-    corteLonaBotDirectory: path.join(raiz, 'bot'), corteLonaDxfDirectory: path.join(raiz, 'dxfs'),
-    ...(directo ? { corteDirectoEnabled: true, corteMaquinaDxfDirectory: path.join(raiz, 'maquina/{YYYY}/DXF'), corteMaquinaCmtDirectory: path.join(raiz, 'maquina/{YYYY}') } : {}),
+    corteLonaDxfDirectory: path.join(raiz, 'dxfs'),
+    corteDirectoEnabled: true, corteMaquinaDxfDirectory: path.join(raiz, 'maquina/{YYYY}/DXF'), corteMaquinaCmtDirectory: path.join(raiz, 'maquina/{YYYY}'),
     remolquesPlanteamientosDirectory: path.join(raiz, 'pdf'), remolquesOficinaTecnicaDirectory: path.join(raiz, 'oficina/{YYYY}') });
   await fs.mkdir(path.join(raiz, 'pdf'), { recursive: true });
   await fs.mkdir(path.join(raiz, 'oficina'), { recursive: true });
@@ -313,18 +313,18 @@ describe.each(['puertas', 'remolques'] as const)('%s: reglas comunes del pedido 
     expect(await t.obtener()).toMatchObject({ status: 'PRODUCED', entregaActual: 11, entregas: [{ numero: 10 }, { numero: 11, ofs: ['0239998'] }] });
     for (const f of archivos) await comprobarBytes(f.ruta, f.bytes);
   }), 30000);
-  it.each(['generar', 'bot'] as const)('con la marca activa, %s exige decidir antes de escribir y usar el corte queda registrado', esperarAntesDeLimpiar(async accion => {
+  it.each(['generar', 'maquina'] as const)('con la marca activa, %s exige decidir antes de escribir y usar el corte queda registrado', esperarAntesDeLimpiar(async accion => {
     const t = await preparar(tipo);
     await t.servicio.guardar(t.cuerpo());
     await t.servicio.guardar(t.cuerpo(true, { decisionCorte: 'mantener' }));
-    await fs.mkdir(path.join(t.raiz, 'bot'), { recursive: true });
+    await fs.mkdir(path.join(t.raiz, 'maquina/2026/DXF'), { recursive: true });
     const bytes = await fs.readFile((await t.obtener()).corteConfirmado!.plano);
     const salir = (extra = {}) => accion === 'generar'
       ? t.servicio.generar(t.codigo, { savedBy: 'IVÁN', confirmOverwrite: true, ...extra })
-      : t.servicio.enviarCorte(t.codigo, { usuario: 'IVÁN', destino: 'bot', confirmBot: true, ...extra });
+      : t.servicio.enviarCorte(t.codigo, { usuario: 'IVÁN', destino: 'maquina', corteActual: true, confirmarMaquina: true, ...extra });
     const pregunta = await salir();
     expect(pregunta).toMatchObject({ status: 409, cuerpo: { corteNoRegenerado: true, error: expect.stringContaining('El corte no está regenerado') } });
-    expect(await fs.readdir(path.join(t.raiz, 'bot'))).toEqual([]);
+    expect(await fs.readdir(path.join(t.raiz, 'maquina/2026/DXF'))).toEqual([]);
     expect((await t.obtener()).corteNoRegenerado).toBe(true);
     const token = (pregunta.cuerpo as { tokenCorte: string }).tokenCorte;
     expect(typeof token).toBe('string');
@@ -532,11 +532,11 @@ it.each(['EBUSY', 'ETXTBSY'])('con %s dice que el plano está abierto: en la car
 
 describe('un remolque ya pasado a producción se corrige sin volver a revisión (AR2606102 y AR2606153, 29/12/2026)', () => {
   async function pasado() {
-    const t = await preparar('remolques', false, true);
+    const t = await preparar('remolques');
     await fs.mkdir(path.join(t.raiz, 'maquina'), { recursive: true });
     const servicio = t.servicio as ReturnType<typeof crearServicioPedidosRemolques>;
     expect((await servicio.guardar(t.cuerpo())).status).toBe(200);
-    expect((await servicio.produccion(t.codigo, { savedBy: 'IVÁN', confirmBot: true, confirmPlanoOverwrite: true })).status).toBe(200);
+    expect((await servicio.produccion(t.codigo, { savedBy: 'IVÁN', confirmarMaquina: true, confirmPlanoOverwrite: true })).status).toBe(200);
     expect((await t.obtener()).status).toBe('PRODUCED');
     return { ...t, servicio };
   }
@@ -550,7 +550,7 @@ describe('un remolque ya pasado a producción se corrige sin volver a revisión 
     expect((await servicio.guardar(cuerpo(true, { decisionCorte: 'regenerar' }), { registro: true })).status).toBe(200);
     expect(await servicio.generar(codigo, pdf)).toMatchObject({ status: 200 });
     expect((await obtener()).status).toBe('PRODUCED');
-    expect(await servicio.enviarCorte(codigo, { usuario: 'IVÁN', destino: 'maquina', confirmBot: true, confirmOverwrite: true })).toMatchObject({ status: 200 });
+    expect(await servicio.enviarCorte(codigo, { usuario: 'IVÁN', destino: 'maquina', confirmarMaquina: true, confirmOverwrite: true })).toMatchObject({ status: 200 });
     const envio = (await obtener()).enviosCorte!.at(-1)!;
     expect(envio.archivos[0].dxfBase64).not.toBe(primero);
     expect(envio.nota ?? '').not.toContain('DXF original');

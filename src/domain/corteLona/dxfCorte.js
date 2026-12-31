@@ -1,22 +1,22 @@
 // Escribe un DXF 2004 (AC1018) en mm a partir de una plantilla guardada por AutoCAD: cabecera,
-// tablas y objetos tal cual; solo se cambian las entidades. Lleva la leyenda del bot explotada.
+// tablas y objetos tal cual; solo se cambian las entidades. Lleva la leyenda del corte explotada.
 import { leerPlantilla } from './plantillas.js';
-import leyendaBot from './plantillas/leyenda-bot.json' with { type: 'json' };
+import leyendaCorte from './plantillas/leyenda-corte.json' with { type: 'json' };
 import { anchoArial, textoLatin1 } from './texto.js';
 import { encuadrarModelo } from './vista.js';
 
-export const CAPAS_BOT = ['DISCO1', 'DISCO2', 'CUTTER', 'ROTULADOR', 'taladro', 'texto'];
+export const CAPAS_DXF_CORTE = ['DISCO1', 'DISCO2', 'CUTTER', 'ROTULADOR', 'taladro', 'texto'];
 
 const MODEL_SPACE = '1F';
 
 /** lineas: { capa, x1, y1, x2, y2 }; textos: { capa, x, y, h, valor, giro? en grados }; circulos (los
  *  ollaos de remolque): { capa, x, y, r }; arcos (esquinas redondeadas): { capa, x, y, r, desde, hasta }
  *  en grados, en sentido antihorario. Desplaza todo a (dx, dy). Con `escala` 0,001 y `leyenda` false sale el
- *  plano de revisión de remolques en metros (Iván, 20/10/2026), sin la leyenda del bot. */
+ *  plano de revisión de remolques en metros (Iván, 20/10/2026), sin la leyenda del corte. */
 /** @param {{lineas: Array<{capa:string,x1:number,y1:number,x2:number,y2:number}>, textos: Array<{capa:string,x:number,y:number,h:number,valor:string,giro?:number,centrado?:boolean,literal?:boolean}>, circulos?: Array<{capa:string,x:number,y:number,r:number}>, arcos?: Array<{capa:string,x:number,y:number,r:number,desde:number,hasta:number}>, textosCad?: Array<{capa:string, pares:[number,string][]}>}} entidades */
 export function escribirDxf2004({ lineas, textos, circulos = [], arcos = [], textosCad = [] }, { dx = 1000, dy = 1000, escala = 1, leyenda = true } = {}) {
   const src = leerPlantilla('base-corte.dxf');
-  if ([...lineas, ...textos, ...circulos, ...arcos, ...textosCad].some((e) => !CAPAS_BOT.includes(e.capa))) throw new Error('El DXF de corte solo admite capas del bot.');
+  if ([...lineas, ...textos, ...circulos, ...arcos, ...textosCad].some((e) => !CAPAS_DXF_CORTE.includes(e.capa))) throw new Error('El DXF de corte solo admite capas del corte.');
   const start = src.indexOf('\nENTITIES\n') + '\nENTITIES\n'.length;
   const head = src.slice(0, start);
   const tail = src.slice(src.indexOf('  0\nENDSEC\n', start));
@@ -42,7 +42,7 @@ export function escribirDxf2004({ lineas, textos, circulos = [], arcos = [], tex
   const circulo = (c, x, y, r) => ent('CIRCLE', c, 'AcDbCircle', ` 10\n${n(x)}\n 20\n${n(y)}\n 30\n0.0\n 40\n${n(r)}\n`);
   const arco = (c, x, y, r, a0, a1) => ent('ARC', c, 'AcDbCircle', ` 10\n${n(x)}\n 20\n${n(y)}\n 30\n0.0\n 40\n${n(r)}\n100\nAcDbArc\n 50\n${n(a0)}\n 51\n${n(a1)}\n`);
   let body = '';
-  for (const e of leyenda ? leyendaBot : []) {
+  for (const e of leyenda ? leyendaCorte : []) {
     const v = (c) => e.g.find((x) => x[0] === c)?.[1];
     if (e.t === 'LINE') body += linea(v('8'), v('10'), v('20'), v('11'), v('21'));
     if (e.t === 'TEXT') body += texto(v('8'), v('10'), v('20'), v('40'), v('1'));

@@ -11,7 +11,7 @@ describe('Apilable: raya de rotulador para soldar el saco en el paño de abajo',
     [false, 110, 2],
     [true, 80, 22],   // rematado 9 → 2 × (9 + 2) = 22
     [true, 120, 30],  // rematado 13 → 2 × (13 + 2) = 30 (AR2605641)
-  ] as const)('doble saco %s (interior %s): la raya va a %s cm del borde inferior y el bot la corta', (doble, saco, yEsperada) => {
+  ] as const)('doble saco %s (interior %s): la raya va a %s cm del borde inferior y el DXF de corte la corta', (doble, saco, yEsperada) => {
     const p = apilable();
     p.apilable = { ...p.apilable, doble, saco };
     const r = calcularPuerta(p);

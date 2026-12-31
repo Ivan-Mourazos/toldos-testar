@@ -56,7 +56,7 @@ describe('Correcciones de Iván: marcas y piezas independientes de Araujo',()=>{
     ['4373',araujo4373,'62a9910ac5e3dcfaab86b345be6185448387fbab2df89660dbb23c103b953b1e'],
     ['2391',araujo2391,'a3809ee8a2e930e57b23587e738bda2296c30f614498435fb959c3e10fdbac16'],
     ['6255',araujo6255,'aaa1e687f611038a0b288d9ca6ebf734187360e0572e190b36485f4a14585e0b'],
-  ] as const)('%s: el resultado completo y el DXF del bot conservan la huella de b8c23c3',(_codigo,crear,huella)=>{
+  ] as const)('%s: el resultado completo y el DXF de corte conservan la huella de b8c23c3',(_codigo,crear,huella)=>{
     const doc=pedido([crear()].flat());
     expect(createHash('sha256').update(JSON.stringify(generarCortePuertas(doc))).digest('hex')).toBe(huella);
   });

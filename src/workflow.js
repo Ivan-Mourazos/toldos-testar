@@ -32,7 +32,6 @@ export function defaultWorkflowSettings(seed = {}) {
     corteDirectoEnabled: seed.corteDirectoEnabled === true,
     corteMaquinaDxfDirectory: seed.corteMaquinaDxfDirectory || '',
     corteMaquinaCmtDirectory: seed.corteMaquinaCmtDirectory || '',
-    corteLonaBotDirectory: seed.corteLonaBotDirectory || '',
     corteLonaPlanoDirectory: seed.corteLonaPlanoDirectory || '',
     corteLonaDxfDirectory: seed.corteLonaDxfDirectory || '',
     corteBorradoresDirectory: seed.corteBorradoresDirectory || '',
@@ -55,7 +54,6 @@ export function normalizeWorkflowSettings(input, current = defaultWorkflowSettin
     corteDirectoEnabled: (input?.corteDirectoEnabled ?? current.corteDirectoEnabled) === true,
     corteMaquinaDxfDirectory: cleanPath(input?.corteMaquinaDxfDirectory ?? current.corteMaquinaDxfDirectory),
     corteMaquinaCmtDirectory: cleanPath(input?.corteMaquinaCmtDirectory ?? current.corteMaquinaCmtDirectory),
-    corteLonaBotDirectory: cleanPath(input?.corteLonaBotDirectory ?? current.corteLonaBotDirectory),
     corteLonaPlanoDirectory: cleanPath(input?.corteLonaPlanoDirectory ?? current.corteLonaPlanoDirectory),
     corteLonaDxfDirectory: cleanPath(input?.corteLonaDxfDirectory ?? current.corteLonaDxfDirectory),
     // Borradores del corte (flujo del DWG, fase 1): la carpeta en el servidor y la misma vista desde los PC, para abrirla en ZWCAD.
@@ -74,7 +72,6 @@ export function normalizeWorkflowSettings(input, current = defaultWorkflowSettin
   for (const [label, value] of [
     ['corteMaquinaDxfDirectory', settings.corteMaquinaDxfDirectory],
     ['corteMaquinaCmtDirectory', settings.corteMaquinaCmtDirectory],
-    ['carpeta de DXF del corte', settings.corteLonaBotDirectory],
     ['carpeta de planos del corte', settings.corteLonaPlanoDirectory],
     ['carpeta de DXFs de oficina técnica', settings.corteLonaDxfDirectory],
     ['carpeta de borradores del corte', settings.corteBorradoresDirectory],
@@ -94,7 +91,7 @@ export function normalizeWorkflowSettings(input, current = defaultWorkflowSettin
   if (settings.remolquesOficinaTecnicaDirectory && !settings.remolquesOficinaTecnicaDirectory.includes('{YYYY}')) {
     throw new Error('La carpeta de oficina técnica de remolques debe llevar {YYYY}.');
   }
-  for (const [clave, permitidas] of [['corteLonaBotDirectory', ['YYYY', 'PEDIDO', 'TECNICO']], ['corteLonaPlanoDirectory', ['YYYY', 'PEDIDO', 'TECNICO']], ['corteLonaDxfDirectory', ['YYYY']]]) {
+  for (const [clave, permitidas] of [['corteLonaPlanoDirectory', ['YYYY', 'PEDIDO', 'TECNICO']], ['corteLonaDxfDirectory', ['YYYY']]]) {
     if ([...settings[clave].matchAll(/\{([^}]*)\}/g)].some((m) => !permitidas.includes(m[1]))) {
       throw new Error(`La ruta ${clave} lleva una plantilla no admitida.`);
     }
@@ -142,7 +139,6 @@ export async function checkWorkflowDirectories(input, { year = new Date().getFul
     ['rpsUploadDirectory', 'Subida de material', settings.rpsUploadDirectory, 'write']
   ];
   if (settings.productionEnabled) {
-    if (!settings.corteDirectoEnabled && settings.corteLonaBotDirectory) definitions.push(['corteLonaBotDirectory', 'Corte de lona · DXF del bot', settings.corteLonaBotDirectory, 'write']);
     if (settings.corteLonaPlanoDirectory) definitions.push(['corteLonaPlanoDirectory', 'Corte de lona · planos', settings.corteLonaPlanoDirectory, 'write']);
     if (settings.corteLonaDxfDirectory) definitions.push(['corteLonaDxfDirectory', 'Corte de lona · DXFs de oficina técnica', settings.corteLonaDxfDirectory, 'write']);
     if (settings.corteBorradoresDirectory) definitions.push(['corteBorradoresDirectory', 'Corte · borradores del DWG', settings.corteBorradoresDirectory, 'write']);
@@ -169,8 +165,7 @@ export async function checkWorkflowDirectories(input, { year = new Date().getFul
   }
   const directories = await Promise.all(definitions.map(async ([key, label, template, modo]) => {
     if (!template) return { key, label, path: '', ok: false, error: 'Falta indicar la ruta.' };
-    // Con la carpeta de cada técnico (BOT/Pendientes/{TECNICO}) se comprueba la de arriba, y solo leyendo:
-    // ahí mira el bot y no se deja ni un fichero de prueba (Iván, 20/10/2026).
+    // Con la carpeta de cada técnico ({TECNICO}) se comprueba la de arriba, y solo leyendo.
     const porTecnico = template.includes('{TECNICO}');
     const accessMode = porTecnico ? 'read' : modo;
     const base = porTecnico ? template.slice(0, template.indexOf('{TECNICO}')) : template;

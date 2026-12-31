@@ -15,7 +15,7 @@ beforeEach(async () => {
   pedido = structuredClone(revision);
   pedido.order.technician = 'IVÁN';
   pedido.corteLona = crearEstadoCorteLona(pedido.order, { resultado: generarCorteLona(pedido.order, { ofStockSacos: '0230811' }), ofStockSacos: '0230811' });
-  settings = { productionEnabled: true, corteLonaBotDirectory: path.join(raiz, 'bot/{TECNICO}'), corteLonaDxfDirectory: path.join(raiz, '{YYYY}/DXFs') };
+  settings = { productionEnabled: true, corteDirectoEnabled: true, corteMaquinaDxfDirectory: path.join(raiz, 'maquina/{YYYY}/DXF'), corteMaquinaCmtDirectory: path.join(raiz, 'maquina/{YYYY}'), corteLonaDxfDirectory: path.join(raiz, '{YYYY}/DXFs') };
   aprobada = true;
   guardar = vi.fn(async (actualizado) => { pedido = actualizado; });
   const app = express();
@@ -23,7 +23,7 @@ beforeEach(async () => {
   registrarRutasEnviosCorte(app, {
     ruta: '/api/reviews/:orderCode/corte-lona', obtener: async () => pedido, ajustes: async () => settings,
     contexto: (p) => ({ order: p.order, elementos: p.order.awnings.map((a) => ({ letter: 'A', of: a.of })), comprobarCorte: () => exigirCorteAlDia(p.order, p.corteLona) }),
-    preparar: async (p) => (await prepararArchivosCorte({ order: p.order, corteLona: p.corteLona, settings, tipo: 'bot' })).files,
+    preparar: async (p) => (await prepararArchivosCorte({ order: p.order, corteLona: p.corteLona, settings, tipo: 'corte' })).files,
     desdeDwg: async (p, cuerpo, usuario) => dwg?.(p, cuerpo, usuario) ?? null,
     convertir: () => ({ cmt: Buffer.from('CMT de prueba'), dudas: [] }),
     guardar, tecnicos: ['IVÁN'], coordina: { statusOf: async () => ({ disponible: true, ofs: { '0232568': { estado: aprobada ? 'aprobada' : 'pendiente' } } }) },
@@ -79,10 +79,21 @@ it('el reenvío explícito usa el original registrado aunque falte o cambie el D
   settings.corteMaquinaCmtDirectory = path.join(raiz, '{YYYY}/maquina-cmt');
   pedido.enviosCorte = [{ archivos: [{ filename: 'AR2604784.dxf', dxfBase64: Buffer.from('DXF enviado').toString('base64') }] }];
   dwg = vi.fn(() => { throw new Error('El DWG ya no está'); });
-  expect((await enviar({ destino: 'maquina', confirmBot: true })).status).toBe(200);
+  expect((await enviar({ destino: 'maquina', confirmarMaquina: true })).status).toBe(200);
   expect(dwg).not.toHaveBeenCalled();
   expect(await fs.readFile(path.join(raiz, '2026/maquina-dxf/AR2604784.dxf'), 'utf8')).toBe('DXF enviado');
   expect(pedido.enviosCorte.at(-1).nota).toContain('DXF original');
+});
+
+it('«DXF de corte» manda el corte de ahora, aunque haya un envío anterior', async () => {
+  settings.corteDirectoEnabled = true;
+  settings.corteMaquinaDxfDirectory = path.join(raiz, '{YYYY}/maquina-dxf');
+  settings.corteMaquinaCmtDirectory = path.join(raiz, '{YYYY}/maquina-cmt');
+  pedido.enviosCorte = [{ archivos: [{ filename: 'AR2604784.dxf', dxfBase64: Buffer.from('DXF enviado').toString('base64') }] }];
+  dwg = () => ({ nota: '', archivos: [{ type: 'corte-lona', filename: 'AR2604784.dxf', savedPath: '', contents: Buffer.from('DEL DWG') }] });
+  expect((await enviar({ destino: 'maquina', corteActual: true, confirmarMaquina: true })).status).toBe(200);
+  expect(await fs.readFile(path.join(raiz, '2026/maquina-dxf/AR2604784.dxf'), 'utf8')).toBe('DEL DWG');
+  expect(pedido.enviosCorte.at(-1).nota).toBeUndefined();
 });
 
 it('con el corte regenerado después del último envío, el botón de la máquina manda el del DWG actual', async () => {
@@ -92,7 +103,7 @@ it('con el corte regenerado después del último envío, el botón de la máquin
   pedido.corteConfirmado = { fecha: '2026-12-29T10:34:00.000Z' };
   pedido.enviosCorte = [{ fecha: '2026-12-29T07:25:00.000Z', archivos: [{ filename: 'AR2604784.dxf', dxfBase64: Buffer.from('DXF anterior').toString('base64') }] }];
   dwg = () => ({ nota: '', archivos: [{ type: 'corte-lona', filename: 'AR2604784.dxf', savedPath: '', contents: Buffer.from('DEL DWG') }] });
-  expect((await enviar({ destino: 'maquina', confirmBot: true })).status).toBe(200);
+  expect((await enviar({ destino: 'maquina', confirmarMaquina: true })).status).toBe(200);
   expect(await fs.readFile(path.join(raiz, '2026/maquina-dxf/AR2604784.dxf'), 'utf8')).toBe('DEL DWG');
   expect(pedido.enviosCorte.at(-1).nota).toBeUndefined();
 });
