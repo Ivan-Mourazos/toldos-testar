@@ -51,10 +51,12 @@ No des `pnpm build && pnpm pm2:reload`: la web sirve desde `dist-a`/`dist-b` (`.
   - **Antes del commit:** `pnpm test:cambios && pnpm typecheck && pnpm lint:cache`.
     `--changed` sigue los imports: si cambias fixtures, plantillas o datos que se leen con
     `fs`, añade por ruta las pruebas que los usan.
-  - **Antes de subir a `main`:** solo quien sube, tras el `git pull --rebase` y sin otra
-    batería completa en marcha: `pnpm test:completo && pnpm typecheck && pnpm lint`, y
-    `pnpm exec vite build` si el cambio toca el cliente (`src/client/`, los `.html`, Vite).
-    Si algo cambia después, se repite antes de subir.
+  - **Antes de subir a `main`:** solo quien sube, tras el `git pull --rebase`:
+    `pnpm antes-de-subir`. Pasa a la vez los tipos, el lint, el build y las pruebas de lo que
+    toca el cambio, que elige sola. La batería completa solo va la primera vez del día en cada
+    equipo, si el cambio toca piezas comunes o con `--todo` (úsalo si dudas). Si otro agente
+    está con la suya, espera su turno: no lances la batería completa por otro lado, que dos
+    juntas tardan más del doble. Si algo cambia después, se repite antes de subir.
 - Si cambias pantallas, haz capturas con Playwright en la instancia aislada, en claro y
   oscuro, a 1280×720 y 1600×1000, en `tmp/ui-audit/<tarea>/`, y míralas. La guía y las
   ayudas están en `.claude/skills/running-toldos-testar/` (`SKILL.md`, `drive.mjs`).
