@@ -1,4 +1,4 @@
-import { lacadoLabel } from '../../domain/lacados.js';
+import { lacadoCatalog, lacadoLabel } from '../../domain/lacados.js';
 
 export const curtainEtLabels = {
   tube: 'Tubo de la E.T.',
@@ -143,11 +143,19 @@ export function controlLabel(value: string = ''): string {
     .replace(/\be\.t\./gi, 'E.T.');
 }
 
+// Los lacados con «BLANCO», por su nombre histórico y por el del desplegable en mayúsculas (como lo guardan
+// los pedidos nuevos), del más largo al más corto: así «BLANCO MATE 9003» se reconoce entero y no como el
+// blanco 9016 seguido de «MATE 9003».
+const storedLacados: string[] = lacadoCatalog.flatMap((item: { name: string; lacado: { name: string } }) => [item.lacado.name, item.name.toLocaleUpperCase('es-ES')]);
+const whiteLacados = new Set(storedLacados.filter((name) => /\bBLANCO\b/.test(name)));
+const whitePattern = [...whiteLacados].sort((a, b) => b.length - a.length).map((name) => name.replace(/\./g, '\\.')).join('|');
+const diagnosticNames = new RegExp(`NEGRO \\(R-09011\\)|(?<![\\p{L}\\p{N}_])(?:${whitePattern}|ARZUA PRO|ÁGATA BOX|AGATA BOX|ÁMBAR BOX|AMBAR BOX|PERLA BOX|CORAL BOX|CUARZO BOX|MONOBLOCK 350|PUNTO RECTO|MAXISCREEM|GALICIA|XACOBEO|ANTICA|CORTINA|SELENA|ELECTRA|EMBUDO|HERA|IRIS|SOLAPAS|MOTOR|MAQUINA)(?![\\p{L}\\p{N}_])`, 'gu');
+
 // Solo para avisos de pantalla: los diagnósticos originales siguen disponibles para taller.
 export function diagnosticLabel(message: string) {
   if (message.includes('Tela no encontrada en el catálogo:')) return message;
-  return message.replace(/NEGRO \(R-09011\)|(?<![\p{L}\p{N}_])(?:ARZUA PRO|ÁGATA BOX|AGATA BOX|ÁMBAR BOX|AMBAR BOX|PERLA BOX|CORAL BOX|CUARZO BOX|MONOBLOCK 350|PUNTO RECTO|MAXISCREEM|GALICIA|XACOBEO|ANTICA|CORTINA|SELENA|ELECTRA|EMBUDO|HERA|IRIS|SOLAPAS|MOTOR|MAQUINA|BLANCO)(?![\p{L}\p{N}_])/gu, (name) => {
-    if (name === 'BLANCO' || name.startsWith('NEGRO (')) return lacadoLabel(name);
+  return message.replace(diagnosticNames, (name) => {
+    if (whiteLacados.has(name) || name.startsWith('NEGRO (')) return lacadoLabel(name);
     if (name === 'ÁGATA BOX') return 'Ágata Box';
     if (name === 'ÁMBAR BOX') return 'Ámbar Box';
     if (name === 'MOTOR' || name === 'MAQUINA') return controlLabel(name).toLocaleLowerCase('es-ES');

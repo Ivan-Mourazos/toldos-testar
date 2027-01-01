@@ -7,6 +7,24 @@ describe('nombres de modelo contrastados con RPS', () => {
     const literal = 'Tela no encontrada en el catálogo: "HERA BLANCO".';
     expect(diagnosticLabel(literal)).toBe(literal);
   });
+  test.each([
+    ['BLANCO', 'Blanco tráfico brillo 9016'],
+    ['BLANCO 9016 MATE TEXT.', 'Blanco tráfico textura 9016-9416'],
+    ['MARFIL BLANCO OSTRA 1013 TEXT.', 'Blanco ostra textura 1013-1413'],
+    ['BLANCO ALUMINIO 9006 TEXT.', 'Aluminio blanco textura 9006-9406'],
+    ['BLANCO ALUMINIO 99006', 'Aluminio blanco 9006-99006'],
+    ['BLANCO MATE 9003', 'Blanco mate 9003'],
+    // Los pedidos nuevos guardan el nombre del desplegable en mayúsculas.
+    ['BLANCO TRÁFICO BRILLO 9016', 'Blanco tráfico brillo 9016'],
+    ['BLANCO TRÁFICO TEXTURA 9016-9416', 'Blanco tráfico textura 9016-9416'],
+    ['BLANCO PURO BRILLO 9010', 'Blanco puro brillo 9010'],
+    ['BLANCO OSTRA TEXTURA 1013-1413', 'Blanco ostra textura 1013-1413'],
+    ['BLANCO OSTRA MATE 1013-1113', 'Blanco ostra mate 1013-1113'],
+    ['ALUMINIO BLANCO TEXTURA 9006-9406', 'Aluminio blanco textura 9006-9406'],
+    ['ALUMINIO BLANCO 9006-99006', 'Aluminio blanco 9006-99006']
+  ])('un aviso con el lacado %s lo nombra como el desplegable', (lacado, label) => {
+    expect(diagnosticLabel(`Lacado ${lacado}: estas piezas no existen en ese color.`)).toBe(`Lacado ${label}: estas piezas no existen en ese color.`);
+  });
   test.each([['E.T. PLATANERO', 'E.T. platanero'], ['PARED CON SATE', 'Pared con SATE'], ['IVAN / JAIME', 'Iván / Jaime']])('%s conserva siglas y nombres', (value, label) => {
     expect(controlLabel(value)).toBe(label);
   });
